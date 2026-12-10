@@ -47,16 +47,35 @@ enum PermissionGrant {
 
 /// Établissement : le tenant racine. Table globale (pas de RLS) : seules des informations non confidentielles.
 model Institution {
-  id        String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name      String
-  slug      String            @unique
-  status    InstitutionStatus @default(active)
-  currency  String            @default("XOF") @db.Char(3)
-  timezone  String            @default("Africa/Dakar")
-  locale    String            @default("fr")
-  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
-  deletedAt DateTime?         @map("deleted_at") @db.Timestamptz(3)
+  id       String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name     String
+  slug     String            @unique
+  status   InstitutionStatus @default(active)
+  currency String            @default("XOF") @db.Char(3)
+  timezone String            @default("Africa/Dakar")
+  locale   String            @default("fr")
+
+  // Identité et coordonnées (module 02) : informations publiques de l'établissement.
+  officialName String? @map("official_name")
+  acronym      String?
+  /// Logo : fichier de l'établissement (table files), servi par l'API.
+  logoFileId   String? @map("logo_file_id") @db.Uuid
+  addressLine  String? @map("address_line")
+  city         String?
+  country      String  @default("SN") @db.Char(2)
+  phone        String?
+  email        String?
+  website      String?
+  // Informations légales (Sénégal : NINEA, RCCM ; autorisation d'ouverture).
+  legalStatus  String? @map("legal_status")
+  ninea        String?
+  rccm         String?
+  approvalRef  String? @map("approval_ref")
+  updatedById  String? @map("updated_by_id") @db.Uuid
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
 
   memberships       UserInstitution[]
   roles             Role[]
@@ -66,6 +85,15 @@ model Institution {
   activityLogs      ActivityLog[]
   rolePermissions   RolePermission[]
   userRoles         UserRole[]
+  files             StoredFile[]
+  signatories       InstitutionSignatory[]
+  campuses          Campus[]
+  departments       Department[]
+  rooms             Room[]
+  academicYears     AcademicYear[]
+  academicPeriods   AcademicPeriod[]
+  numberingSeqs     NumberingSequence[]
+  numberingCounters NumberingCounter[]
 
   @@map("institutions")
 }
@@ -106,19 +134,22 @@ model User {
 
 /// Session de connexion. Le cookie contient un jeton aléatoire ; seule son empreinte SHA-256 est stockée.
 model UserSession {
-  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId              String    @map("user_id") @db.Uuid
-  tokenHash           String    @unique @map("token_hash")
-  activeInstitutionId String?   @map("active_institution_id") @db.Uuid
-  mfaVerifiedAt       DateTime? @map("mfa_verified_at") @db.Timestamptz(3)
-  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  lastSeenAt          DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
-  idleExpiresAt       DateTime  @map("idle_expires_at") @db.Timestamptz(3)
-  absoluteExpiresAt   DateTime  @map("absolute_expires_at") @db.Timestamptz(3)
-  revokedAt           DateTime? @map("revoked_at") @db.Timestamptz(3)
-  revokedReason       String?   @map("revoked_reason")
-  ip                  String?
-  userAgent           String?   @map("user_agent")
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId               String    @map("user_id") @db.Uuid
+  tokenHash            String    @unique @map("token_hash")
+  activeInstitutionId  String?   @map("active_institution_id") @db.Uuid
+  /// Année académique choisie dans le header (module 02). Vérifiée à chaque requête : elle doit appartenir à
+  /// l'établissement actif, sinon l'année courante est utilisée.
+  activeAcademicYearId String?   @map("active_academic_year_id") @db.Uuid
+  mfaVerifiedAt        DateTime? @map("mfa_verified_at") @db.Timestamptz(3)
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt           DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  idleExpiresAt        DateTime  @map("idle_expires_at") @db.Timestamptz(3)
+  absoluteExpiresAt    DateTime  @map("absolute_expires_at") @db.Timestamptz(3)
+  revokedAt            DateTime? @map("revoked_at") @db.Timestamptz(3)
+  revokedReason        String?   @map("revoked_reason")
+  ip                   String?
+  userAgent            String?   @map("user_agent")
 
   user User @relation(fields: [userId], references: [id], onDelete: Restrict)
 
@@ -365,4 +396,251 @@ model ActivityLog {
   @@index([institutionId, createdAt(sort: Desc)])
   @@index([userId, createdAt(sort: Desc)])
   @@map("activity_logs")
+}
+
+// ─── Module 02 : établissement, campus, années académiques, numérotation ─────────
+
+enum RoomType {
+  amphitheater
+  classroom
+  lab
+  computer_lab
+  workshop
+  meeting_room
+  other
+}
+
+enum AcademicYearStatus {
+  preparation
+  open
+  closed
+}
+
+enum AcademicPeriodType {
+  semester
+  trimester
+  enrollment
+  exams
+  holidays
+  other
+}
+
+enum NumberingReset {
+  never
+  yearly
+  academic_year
+}
+
+/// Fichier déposé (logo, signature, cachet…). Le contenu est sur disque (D-10) : storageKey est le chemin relatif
+/// sous FILES_STORAGE_DIR, jamais exposé. Les fichiers sensibles sont chiffrés (encrypted = true).
+model StoredFile {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  /// Usage : institution_logo, signatory_signature, signatory_stamp…
+  purpose       String
+  originalName  String    @map("original_name")
+  mimeType      String    @map("mime_type")
+  sizeBytes     Int       @map("size_bytes")
+  sha256        String
+  storageKey    String    @unique @map("storage_key")
+  encrypted     Boolean   @default(false)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdById   String?   @map("created_by_id") @db.Uuid
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@map("files")
+}
+
+/// Signataire des documents officiels (attestations, relevés, reçus — moteur de documents, module 08).
+model InstitutionSignatory {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId   String    @map("institution_id") @db.Uuid
+  fullName        String    @map("full_name")
+  /// Fonction affichée sous la signature (« Le Directeur général »…).
+  title           String
+  signatureFileId String?   @map("signature_file_id") @db.Uuid
+  stampFileId     String?   @map("stamp_file_id") @db.Uuid
+  isActive        Boolean   @default(true) @map("is_active")
+  sortOrder       Int       @default(0) @map("sort_order")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById     String?   @map("created_by_id") @db.Uuid
+  updatedById     String?   @map("updated_by_id") @db.Uuid
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@map("institution_signatories")
+}
+
+/// Campus (site) de l'établissement. Code unique parmi les campus non supprimés (index SQL partiel).
+model Campus {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  code          String
+  name          String
+  addressLine   String?   @map("address_line")
+  city          String?
+  phone         String?
+  email         String?
+  /// Responsable du campus (texte libre ; lien vers un compte au module 03).
+  managerName   String?   @map("manager_name")
+  isMain        Boolean   @default(false) @map("is_main")
+  archivedAt    DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?   @map("created_by_id") @db.Uuid
+  updatedById   String?   @map("updated_by_id") @db.Uuid
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution  @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  departments Department[]
+  rooms       Room[]
+
+  @@index([institutionId])
+  @@map("campuses")
+}
+
+/// Département (ou UFR, faculté) rattaché à un campus.
+model Department {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  campusId      String    @map("campus_id") @db.Uuid
+  code          String
+  name          String
+  /// Chef de département (texte libre ; lien vers un compte au module 03).
+  headName      String?   @map("head_name")
+  archivedAt    DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?   @map("created_by_id") @db.Uuid
+  updatedById   String?   @map("updated_by_id") @db.Uuid
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  campus      Campus      @relation(fields: [campusId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([campusId])
+  @@map("departments")
+}
+
+/// Salle d'un campus (emplois du temps, module 10).
+model Room {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  campusId      String    @map("campus_id") @db.Uuid
+  building      String?
+  name          String
+  type          RoomType  @default(classroom)
+  capacity      Int
+  archivedAt    DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?   @map("created_by_id") @db.Uuid
+  updatedById   String?   @map("updated_by_id") @db.Uuid
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  campus      Campus      @relation(fields: [campusId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([campusId])
+  @@map("rooms")
+}
+
+/// Année académique. Garanties SQL : fin après le début, pas de chevauchement entre années d'un établissement
+/// (contrainte d'exclusion), une seule année courante par établissement (index unique partiel).
+/// Une année clôturée est en lecture seule ; rien n'est supprimé.
+model AcademicYear {
+  id            String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String             @map("institution_id") @db.Uuid
+  name          String
+  startDate     DateTime           @map("start_date") @db.Date
+  endDate       DateTime           @map("end_date") @db.Date
+  status        AcademicYearStatus @default(preparation)
+  isCurrent     Boolean            @default(false) @map("is_current")
+  closedAt      DateTime?          @map("closed_at") @db.Timestamptz(3)
+  closedById    String?            @map("closed_by_id") @db.Uuid
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?            @map("created_by_id") @db.Uuid
+  updatedById   String?            @map("updated_by_id") @db.Uuid
+  deletedAt     DateTime?          @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution      @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  periods     AcademicPeriod[]
+
+  @@index([institutionId])
+  @@map("academic_years")
+}
+
+/// Période d'une année : semestre, trimestre, inscriptions, examens, vacances. Incluse dans son année
+/// (vérifié par l'API) ; deux périodes du même type ne se chevauchent pas (contrainte d'exclusion).
+model AcademicPeriod {
+  id             String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String             @map("institution_id") @db.Uuid
+  academicYearId String             @map("academic_year_id") @db.Uuid
+  name           String
+  type           AcademicPeriodType
+  startDate      DateTime           @map("start_date") @db.Date
+  endDate        DateTime           @map("end_date") @db.Date
+  sortOrder      Int                @default(0) @map("sort_order")
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById    String?            @map("created_by_id") @db.Uuid
+  updatedById    String?            @map("updated_by_id") @db.Uuid
+  deletedAt      DateTime?          @map("deleted_at") @db.Timestamptz(3)
+
+  institution  Institution  @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([academicYearId])
+  @@map("academic_periods")
+}
+
+/// Séquence de numérotation (matricules, factures, reçus, documents). Le format combine des jetons :
+/// {PREFIX} {YYYY} {YY} {AY} (année académique) {SEQ:n} (compteur sur n chiffres).
+model NumberingSequence {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String         @map("institution_id") @db.Uuid
+  /// Usage : student_matricule, invoice, receipt, document…
+  type          String
+  prefix        String         @default("")
+  format        String         @default("{PREFIX}{YYYY}-{SEQ:5}")
+  reset         NumberingReset @default(yearly)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?        @map("created_by_id") @db.Uuid
+  updatedById   String?        @map("updated_by_id") @db.Uuid
+
+  institution Institution        @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  counters    NumberingCounter[]
+
+  @@unique([institutionId, type])
+  @@index([institutionId])
+  @@map("numbering_sequences")
+}
+
+/// Compteur d'une séquence pour une période (« all », une année civile « 2026 » ou une année académique).
+/// Incrémenté par INSERT … ON CONFLICT DO UPDATE … RETURNING : atomique, sans doublon en accès concurrent.
+model NumberingCounter {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String   @map("institution_id") @db.Uuid
+  sequenceId    String   @map("sequence_id") @db.Uuid
+  periodKey     String   @map("period_key")
+  value         Int      @default(0)
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution Institution       @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  sequence    NumberingSequence @relation(fields: [sequenceId], references: [id], onDelete: Restrict)
+
+  @@unique([sequenceId, periodKey])
+  @@index([institutionId])
+  @@map("numbering_counters")
 }
