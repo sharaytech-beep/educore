@@ -1,0 +1,21 @@
+{
+  "name": "educore",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",
+    "db:migrate": "pnpm --filter @educore/database migrate",
+    "db:seed": "pnpm --filter @educore/database seed",
+    "db:studio": "pnpm --filter @educore/database studio"
+  },
+  "devDependencies": {
+    "turbo": "^2.3.0",
+    "typescript": "^5.6.0"
+  }
+}
