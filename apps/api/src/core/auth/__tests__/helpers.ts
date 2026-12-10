@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 /**
  * Banc d'essai des tests d'intégration du socle : application Nest complète sur la base de test,
  * e-mails capturés, Redis simulé, données créées avec des identifiants uniques (pas de vidage de la base).
@@ -36,6 +38,8 @@ export function testEnv(overrides: Record<string, string> = {}): Env {
     DATABASE_URL: appUrl,
     REDIS_URL: 'redis://localhost:6999',
     MFA_ENCRYPTION_KEY: Buffer.alloc(32, 9).toString('base64'),
+    FILES_ENCRYPTION_KEY: Buffer.alloc(32, 8).toString('base64'),
+    FILES_STORAGE_DIR: join(tmpdir(), 'educore-test-files'),
     APP_URL: 'http://localhost:3000',
     LOGIN_IP_MAX_FAILURES: '100000',
     ...overrides,

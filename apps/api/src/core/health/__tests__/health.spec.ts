@@ -19,6 +19,7 @@ const env = loadEnv({
   DATABASE_URL: 'postgresql://test:test@localhost:5999/test',
   REDIS_URL: 'redis://localhost:6999',
   MFA_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
+  FILES_ENCRYPTION_KEY: Buffer.alloc(32, 2).toString('base64'),
 });
 
 /** Doublures contrôlables : on simule une base ou un Redis en panne sans dépendre d'un vrai service. */

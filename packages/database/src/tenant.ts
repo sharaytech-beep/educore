@@ -184,7 +184,11 @@ export type TenantTransactionClient = Parameters<
 export async function runInTenantTransaction<T>(
   client: TenantPrismaClient,
   fn: (tx: TenantTransactionClient) => Promise<T>,
-  options?: { isolationLevel?: Prisma.TransactionIsolationLevel; timeout?: number },
+  options?: {
+    isolationLevel?: Prisma.TransactionIsolationLevel;
+    maxWait?: number;
+    timeout?: number;
+  },
 ): Promise<T> {
   const store = tenantStorage.getStore();
   const institutionId = store?.institutionId;

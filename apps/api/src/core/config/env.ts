@@ -43,6 +43,17 @@ export const envSchema = z.object({
   /** Échecs de connexion tolérés par adresse IP sur 15 minutes avant blocage temporaire de cette IP. */
   LOGIN_IP_MAX_FAILURES: z.coerce.number().int().min(5).default(30),
 
+  // ─── Stockage des fichiers (D-10 : disque, volume en ligne) ───
+  /** Dossier des fichiers déposés (logos, signatures…). En ligne : le volume monté sur /app/storage. */
+  FILES_STORAGE_DIR: z.string().min(1).default('storage'),
+  /** Clé AES-256 (32 octets en base64) qui chiffre les fichiers sensibles (signatures, cachets). Jamais changée. */
+  FILES_ENCRYPTION_KEY: z
+    .string({ error: 'FILES_ENCRYPTION_KEY est obligatoire (openssl rand -base64 32)' })
+    .refine(
+      (value) => Buffer.from(value, 'base64').length === 32,
+      'FILES_ENCRYPTION_KEY doit faire 32 octets encodés en base64 (openssl rand -base64 32)',
+    ),
+
   // ─── E-mail (Mailpit en développement) ───
   SMTP_HOST: z.string().default('localhost'),
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),

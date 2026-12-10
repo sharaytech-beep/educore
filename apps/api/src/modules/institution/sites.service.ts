@@ -1,0 +1,435 @@
+import { Injectable } from '@nestjs/common';
+import type { Campus, Department, Room } from '@educore/database';
+import type {
+  ArchivableListQuery,
+  CampusDto,
+  CampusInput,
+  DepartmentDto,
+  DepartmentInput,
+  DepartmentListQuery,
+  PaginatedResult,
+  RoomDto,
+  RoomInput,
+  RoomListQuery,
+  UpdateCampusInput,
+  UpdateDepartmentInput,
+  UpdateRoomInput,
+} from '@educore/validation';
+import { AuditService } from '../../core/audit/audit.service';
+import {
+  conflict,
+  currentInstitutionId,
+  currentUserId,
+  isUniqueViolation,
+  notFound,
+  orderByFrom,
+  paginated,
+  skipTake,
+  violatedConstraint,
+} from './common';
+import { InstitutionEvents } from './institution.events';
+import { SitesRepository } from './sites.repository';
+
+type CampusWithCounts = Campus & { _count: { departments: number; rooms: number } };
+type WithCampus<T> = T & { campus: { name: string } };
+
+function campusDto(row: CampusWithCounts): CampusDto {
+  return {
+    id: row.id,
+    code: row.code,
+    name: row.name,
+    addressLine: row.addressLine,
+    city: row.city,
+    phone: row.phone,
+    email: row.email,
+    managerName: row.managerName,
+    isMain: row.isMain,
+    archivedAt: row.archivedAt?.toISOString() ?? null,
+    departmentCount: row._count.departments,
+    roomCount: row._count.rooms,
+  };
+}
+
+function departmentDto(row: WithCampus<Department>): DepartmentDto {
+  return {
+    id: row.id,
+    campusId: row.campusId,
+    campusName: row.campus.name,
+    code: row.code,
+    name: row.name,
+    headName: row.headName,
+    archivedAt: row.archivedAt?.toISOString() ?? null,
+  };
+}
+
+function roomDto(row: WithCampus<Room>): RoomDto {
+  return {
+    id: row.id,
+    campusId: row.campusId,
+    campusName: row.campus.name,
+    building: row.building,
+    name: row.name,
+    type: row.type,
+    capacity: row.capacity,
+    archivedAt: row.archivedAt?.toISOString() ?? null,
+  };
+}
+
+const CODE_TAKEN = (what: string) =>
+  conflict('CODE_TAKEN', `Ce code est déjà utilisé par un autre ${what}.`);
+
+/**
+ * Campus, départements et salles. Règle PRD : on ne supprime pas un élément qui a des données liées,
+ * on l'archive (il disparaît des listes et des choix, ses données restent).
+ */
+@Injectable()
+export class SitesService {
+  constructor(
+    private readonly repository: SitesRepository,
+    private readonly audit: AuditService,
+  ) {}
+
+  // ─── Campus ───
+
+  async listCampuses(query: ArchivableListQuery): Promise<PaginatedResult<CampusDto>> {
+    const { total, rows } = await this.repository.listCampuses({
+      q: query.q,
+      includeArchived: query.includeArchived,
+      orderBy: orderByFrom(
+        query.sort,
+        ['name', 'code', 'city', 'createdAt'],
+        [{ isMain: 'desc' }, { name: 'asc' }],
+      ),
+      ...skipTake(query),
+    });
+    return paginated(rows.map(campusDto), total, query);
+  }
+
+  async getCampus(id: string): Promise<CampusDto> {
+    return campusDto(await this.campus(id));
+  }
+
+  async createCampus(input: CampusInput): Promise<CampusDto> {
+    try {
+      const created = await this.repository.tx(async (tx) => {
+        if (input.isMain) await this.repository.clearMainCampus(tx);
+        const row = await this.repository.createCampus(tx, {
+          ...input,
+          institutionId: currentInstitutionId(),
+          createdById: currentUserId(),
+        });
+        await this.audit.log(
+          {
+            action: InstitutionEvents.campusCreated,
+            entity: 'campus',
+            entityId: row.id,
+            after: input,
+          },
+          tx,
+        );
+        return row;
+      });
+      return this.getCampus(created.id);
+    } catch (error) {
+      if (isUniqueViolation(error)) throw CODE_TAKEN('campus');
+      throw error;
+    }
+  }
+
+  async updateCampus(id: string, input: UpdateCampusInput): Promise<CampusDto> {
+    const before = await this.campus(id);
+    try {
+      await this.repository.tx(async (tx) => {
+        if (input.isMain) await this.repository.clearMainCampus(tx, id);
+        await this.repository.updateCampus(tx, id, { ...input, updatedById: currentUserId() });
+        await this.audit.log(
+          {
+            action: InstitutionEvents.campusUpdated,
+            entity: 'campus',
+            entityId: id,
+            before: campusDto(before),
+            after: input,
+          },
+          tx,
+        );
+      });
+    } catch (error) {
+      if (isUniqueViolation(error)) throw CODE_TAKEN('campus');
+      throw error;
+    }
+    return this.getCampus(id);
+  }
+
+  async archiveCampus(id: string, archived: boolean): Promise<CampusDto> {
+    const before = await this.campus(id);
+    if (archived && before.isMain) {
+      throw conflict(
+        'MAIN_CAMPUS',
+        'Le campus principal ne peut pas être archivé : désignez d’abord un autre campus principal.',
+      );
+    }
+    await this.repository.tx(async (tx) => {
+      await this.repository.updateCampus(tx, id, {
+        archivedAt: archived ? new Date() : null,
+        updatedById: currentUserId(),
+      });
+      await this.audit.log(
+        {
+          action: archived ? InstitutionEvents.campusArchived : InstitutionEvents.campusRestored,
+          entity: 'campus',
+          entityId: id,
+        },
+        tx,
+      );
+    });
+    return this.getCampus(id);
+  }
+
+  async deleteCampus(id: string): Promise<void> {
+    const before = await this.campus(id);
+    const links = await this.repository.campusLinks(id);
+    if (links.departments > 0 || links.rooms > 0) {
+      throw conflict(
+        'HAS_LINKED_DATA',
+        'Ce campus a des départements ou des salles : archivez-le plutôt que de le supprimer.',
+        links,
+      );
+    }
+    await this.repository.tx(async (tx) => {
+      await this.repository.updateCampus(tx, id, {
+        deletedAt: new Date(),
+        isMain: false,
+        updatedById: currentUserId(),
+      });
+      await this.audit.log(
+        {
+          action: InstitutionEvents.campusDeleted,
+          entity: 'campus',
+          entityId: id,
+          before: campusDto(before),
+        },
+        tx,
+      );
+    });
+  }
+
+  // ─── Départements ───
+
+  async listDepartments(query: DepartmentListQuery): Promise<PaginatedResult<DepartmentDto>> {
+    const { total, rows } = await this.repository.listDepartments({
+      q: query.q,
+      campusId: query.campusId,
+      includeArchived: query.includeArchived,
+      orderBy: orderByFrom(query.sort, ['name', 'code', 'createdAt'], [{ name: 'asc' }]),
+      ...skipTake(query),
+    });
+    return paginated(rows.map(departmentDto), total, query);
+  }
+
+  async getDepartment(id: string): Promise<DepartmentDto> {
+    return departmentDto(await this.department(id));
+  }
+
+  async createDepartment(input: DepartmentInput): Promise<DepartmentDto> {
+    await this.usableCampus(input.campusId);
+    try {
+      const row = await this.repository.createDepartment({
+        ...input,
+        institutionId: currentInstitutionId(),
+        createdById: currentUserId(),
+      });
+      await this.audit.log({
+        action: InstitutionEvents.departmentCreated,
+        entity: 'department',
+        entityId: row.id,
+        after: input,
+      });
+      return departmentDto(row);
+    } catch (error) {
+      if (isUniqueViolation(error)) throw CODE_TAKEN('département');
+      throw error;
+    }
+  }
+
+  async updateDepartment(id: string, input: UpdateDepartmentInput): Promise<DepartmentDto> {
+    const before = await this.department(id);
+    if (input.campusId && input.campusId !== before.campusId)
+      await this.usableCampus(input.campusId);
+    try {
+      const row = await this.repository.updateDepartment(id, {
+        ...input,
+        updatedById: currentUserId(),
+      });
+      await this.audit.log({
+        action: InstitutionEvents.departmentUpdated,
+        entity: 'department',
+        entityId: id,
+        before: departmentDto(before),
+        after: input,
+      });
+      return departmentDto(row);
+    } catch (error) {
+      if (isUniqueViolation(error)) throw CODE_TAKEN('département');
+      throw error;
+    }
+  }
+
+  async archiveDepartment(id: string, archived: boolean): Promise<DepartmentDto> {
+    const before = await this.department(id);
+    if (!archived) await this.usableCampus(before.campusId);
+    const row = await this.repository.updateDepartment(id, {
+      archivedAt: archived ? new Date() : null,
+      updatedById: currentUserId(),
+    });
+    await this.audit.log({
+      action: archived
+        ? InstitutionEvents.departmentArchived
+        : InstitutionEvents.departmentRestored,
+      entity: 'department',
+      entityId: id,
+    });
+    return departmentDto(row);
+  }
+
+  /**
+   * Aucun module ne référence encore les départements : la suppression est permise. Les modules suivants
+   * (filières, enseignants) ajouteront ici leur contrôle de données liées.
+   */
+  async deleteDepartment(id: string): Promise<void> {
+    const before = await this.department(id);
+    await this.repository.updateDepartment(id, {
+      deletedAt: new Date(),
+      updatedById: currentUserId(),
+    });
+    await this.audit.log({
+      action: InstitutionEvents.departmentDeleted,
+      entity: 'department',
+      entityId: id,
+      before: departmentDto(before),
+    });
+  }
+
+  // ─── Salles ───
+
+  async listRooms(query: RoomListQuery): Promise<PaginatedResult<RoomDto>> {
+    const { total, rows } = await this.repository.listRooms({
+      q: query.q,
+      campusId: query.campusId,
+      type: query.type,
+      includeArchived: query.includeArchived,
+      orderBy: orderByFrom(
+        query.sort,
+        ['name', 'building', 'capacity', 'type', 'createdAt'],
+        [{ building: 'asc' }, { name: 'asc' }],
+      ),
+      ...skipTake(query),
+    });
+    return paginated(rows.map(roomDto), total, query);
+  }
+
+  async getRoom(id: string): Promise<RoomDto> {
+    return roomDto(await this.room(id));
+  }
+
+  async createRoom(input: RoomInput): Promise<RoomDto> {
+    await this.usableCampus(input.campusId);
+    try {
+      const row = await this.repository.createRoom({
+        ...input,
+        institutionId: currentInstitutionId(),
+        createdById: currentUserId(),
+      });
+      await this.audit.log({
+        action: InstitutionEvents.roomCreated,
+        entity: 'room',
+        entityId: row.id,
+        after: input,
+      });
+      return roomDto(row);
+    } catch (error) {
+      throw this.roomError(error);
+    }
+  }
+
+  async updateRoom(id: string, input: UpdateRoomInput): Promise<RoomDto> {
+    const before = await this.room(id);
+    if (input.campusId && input.campusId !== before.campusId)
+      await this.usableCampus(input.campusId);
+    try {
+      const row = await this.repository.updateRoom(id, { ...input, updatedById: currentUserId() });
+      await this.audit.log({
+        action: InstitutionEvents.roomUpdated,
+        entity: 'room',
+        entityId: id,
+        before: roomDto(before),
+        after: input,
+      });
+      return roomDto(row);
+    } catch (error) {
+      throw this.roomError(error);
+    }
+  }
+
+  async archiveRoom(id: string, archived: boolean): Promise<RoomDto> {
+    const before = await this.room(id);
+    if (!archived) await this.usableCampus(before.campusId);
+    const row = await this.repository.updateRoom(id, {
+      archivedAt: archived ? new Date() : null,
+      updatedById: currentUserId(),
+    });
+    await this.audit.log({
+      action: archived ? InstitutionEvents.roomArchived : InstitutionEvents.roomRestored,
+      entity: 'room',
+      entityId: id,
+    });
+    return roomDto(row);
+  }
+
+  /** Emplois du temps au module 10 : leur contrôle de données liées s'ajoutera ici. */
+  async deleteRoom(id: string): Promise<void> {
+    const before = await this.room(id);
+    await this.repository.updateRoom(id, { deletedAt: new Date(), updatedById: currentUserId() });
+    await this.audit.log({
+      action: InstitutionEvents.roomDeleted,
+      entity: 'room',
+      entityId: id,
+      before: roomDto(before),
+    });
+  }
+
+  // ─── Outils ───
+
+  private async campus(id: string): Promise<CampusWithCounts> {
+    const row = await this.repository.findCampus(id);
+    if (!row) throw notFound('Campus introuvable.');
+    return row;
+  }
+
+  /** Un département ou une salle ne se crée (ou ne se restaure) que dans un campus actif. */
+  private async usableCampus(id: string): Promise<void> {
+    const row = await this.repository.findCampus(id);
+    if (!row) throw notFound('Campus introuvable.');
+    if (row.archivedAt) {
+      throw conflict('CAMPUS_ARCHIVED', 'Ce campus est archivé : restaurez-le d’abord.');
+    }
+  }
+
+  private async department(id: string) {
+    const row = await this.repository.findDepartment(id);
+    if (!row) throw notFound('Département introuvable.');
+    return row;
+  }
+
+  private async room(id: string) {
+    const row = await this.repository.findRoom(id);
+    if (!row) throw notFound('Salle introuvable.');
+    return row;
+  }
+
+  private roomError(error: unknown): unknown {
+    if (isUniqueViolation(error) || violatedConstraint(error, ['rooms_name_unique'])) {
+      return conflict('ROOM_NAME_TAKEN', 'Une salle porte déjà ce nom dans ce bâtiment.');
+    }
+    return error;
+  }
+}

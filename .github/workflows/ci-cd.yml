@@ -40,6 +40,7 @@ jobs:
       REDIS_URL: redis://localhost:6379
       # Clé de test uniquement (32 octets nuls), jamais utilisée hors CI.
       MFA_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      FILES_ENCRYPTION_KEY: AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

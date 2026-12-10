@@ -141,8 +141,17 @@ export class SessionService {
     return (await this.accessibleInstitutions(user)).find((i) => i.id === institutionId) ?? null;
   }
 
+  /** Changer d'établissement oublie l'année choisie : elle appartenait à l'établissement précédent. */
   async setActiveInstitution(sessionId: string, institutionId: string | null): Promise<void> {
-    await this.auth.updateSession(sessionId, { activeInstitutionId: institutionId });
+    await this.auth.updateSession(sessionId, {
+      activeInstitutionId: institutionId,
+      activeAcademicYearId: null,
+    });
+  }
+
+  /** Année académique choisie dans le header (l'appelant a vérifié qu'elle appartient à l'établissement actif). */
+  async setActiveAcademicYear(sessionId: string, academicYearId: string | null): Promise<void> {
+    await this.auth.updateSession(sessionId, { activeAcademicYearId: academicYearId });
   }
 
   revoke(sessionId: string, reason: string) {

@@ -5,6 +5,7 @@ const valid = {
   DATABASE_URL: 'postgresql://educore:secret@localhost:5432/educore',
   REDIS_URL: 'redis://localhost:6379',
   MFA_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+  FILES_ENCRYPTION_KEY: Buffer.alloc(32, 6).toString('base64'),
 };
 
 describe('loadEnv', () => {
@@ -31,6 +32,7 @@ describe('loadEnv', () => {
       expect(problems).toContain('DATABASE_URL');
       expect(problems).toContain('REDIS_URL');
       expect(problems).toContain('MFA_ENCRYPTION_KEY');
+      expect(problems).toContain('FILES_ENCRYPTION_KEY');
     }
   });
 

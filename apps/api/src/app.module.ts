@@ -8,6 +8,8 @@ import { HealthModule } from './core/health/health.module';
 import { LoggerModule } from './core/logger/logger.module';
 import { MailModule } from './core/mail/mail.module';
 import { RedisModule } from './core/redis/redis.module';
+import { StorageModule } from './core/storage/storage.module';
+import { InstitutionModule } from './modules/institution/institution.module';
 
 /**
  * Module racine : socle (core) puis modules métier (apps/api/src/modules/*), ajoutés un par un.
@@ -24,8 +26,10 @@ export class AppModule {
         RedisModule,
         MailModule,
         AuditModule,
+        StorageModule,
         AuthModule,
         HealthModule,
+        InstitutionModule,
       ],
     };
   }

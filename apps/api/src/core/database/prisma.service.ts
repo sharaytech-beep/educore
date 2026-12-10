@@ -27,8 +27,11 @@ export class PrismaService implements OnModuleDestroy {
   }
 
   /** Transaction interactive dans l'établissement courant (opérations en plusieurs étapes). */
-  tx<T>(fn: (tx: TenantTransactionClient) => Promise<T>): Promise<T> {
-    return runInTenantTransaction(this.db, fn);
+  tx<T>(
+    fn: (tx: TenantTransactionClient) => Promise<T>,
+    options?: { maxWait?: number; timeout?: number },
+  ): Promise<T> {
+    return runInTenantTransaction(this.db, fn, options);
   }
 
   /** Vérifie que la base répond. */

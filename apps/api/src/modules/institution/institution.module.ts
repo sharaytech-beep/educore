@@ -1,0 +1,50 @@
+import { Module } from '@nestjs/common';
+import { AuthModule } from '../../core/auth/auth.module';
+import { AcademicPeriodsController, AcademicYearsController } from './academic-years.controller';
+import { AcademicYearsRepository } from './academic-years.repository';
+import { AcademicYearsService } from './academic-years.service';
+import { NumberingController } from './numbering.controller';
+import { NumberingRepository } from './numbering.repository';
+import { NumberingService } from './numbering.service';
+import { SettingsController } from './settings.controller';
+import { SettingsRepository } from './settings.repository';
+import { SettingsService } from './settings.service';
+import { SignatoriesController } from './signatories.controller';
+import { SignatoriesRepository } from './signatories.repository';
+import { SignatoriesService } from './signatories.service';
+import { CampusesController, DepartmentsController, RoomsController } from './sites.controller';
+import { SitesRepository } from './sites.repository';
+import { SitesService } from './sites.service';
+
+/**
+ * Module 02 : établissement, signataires, campus, départements, salles, années et périodes académiques,
+ * numérotation. Contrats publics pour les autres modules : AcademicYearsService (année de travail),
+ * NumberingService (numéros sans doublon).
+ */
+@Module({
+  imports: [AuthModule],
+  controllers: [
+    SettingsController,
+    SignatoriesController,
+    CampusesController,
+    DepartmentsController,
+    RoomsController,
+    AcademicYearsController,
+    AcademicPeriodsController,
+    NumberingController,
+  ],
+  providers: [
+    SettingsRepository,
+    SettingsService,
+    SignatoriesRepository,
+    SignatoriesService,
+    SitesRepository,
+    SitesService,
+    AcademicYearsRepository,
+    AcademicYearsService,
+    NumberingRepository,
+    NumberingService,
+  ],
+  exports: [AcademicYearsService, NumberingService],
+})
+export class InstitutionModule {}

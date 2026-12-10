@@ -33,5 +33,6 @@ import { SessionService } from './session.service';
     PermissionCatalogSync,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
+  exports: [SessionService],
 })
 export class AuthModule {}

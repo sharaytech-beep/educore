@@ -1,0 +1,38 @@
+/**
+ * Événements métier du module établissement. Ils sont aujourd'hui écrits dans le journal d'audit
+ * (action = nom de l'événement) ; les modules suivants pourront s'y abonner.
+ */
+export const InstitutionEvents = {
+  settingsUpdated: 'institution.settings.updated',
+  logoUpdated: 'institution.logo.updated',
+  logoRemoved: 'institution.logo.removed',
+  signatoryCreated: 'institution.signatory.created',
+  signatoryUpdated: 'institution.signatory.updated',
+  signatoryFileUpdated: 'institution.signatory.file_updated',
+  signatoryDeleted: 'institution.signatory.deleted',
+  campusCreated: 'institution.campus.created',
+  campusUpdated: 'institution.campus.updated',
+  campusArchived: 'institution.campus.archived',
+  campusRestored: 'institution.campus.restored',
+  campusDeleted: 'institution.campus.deleted',
+  departmentCreated: 'institution.department.created',
+  departmentUpdated: 'institution.department.updated',
+  departmentArchived: 'institution.department.archived',
+  departmentRestored: 'institution.department.restored',
+  departmentDeleted: 'institution.department.deleted',
+  roomCreated: 'institution.room.created',
+  roomUpdated: 'institution.room.updated',
+  roomArchived: 'institution.room.archived',
+  roomRestored: 'institution.room.restored',
+  roomDeleted: 'institution.room.deleted',
+  academicYearCreated: 'institution.academic_year.created',
+  academicYearUpdated: 'institution.academic_year.updated',
+  academicYearOpened: 'institution.academic_year.opened',
+  academicYearSetCurrent: 'institution.academic_year.set_current',
+  academicYearClosed: 'institution.academic_year.closed',
+  academicYearDeleted: 'institution.academic_year.deleted',
+  academicPeriodCreated: 'institution.academic_period.created',
+  academicPeriodUpdated: 'institution.academic_period.updated',
+  academicPeriodDeleted: 'institution.academic_period.deleted',
+  numberingUpdated: 'institution.numbering.updated',
+} as const;

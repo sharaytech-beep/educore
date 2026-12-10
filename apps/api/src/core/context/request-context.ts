@@ -14,6 +14,11 @@ export interface RequestContext extends TenantStore {
   isPlatformAdmin?: boolean;
   /** Nature de l'accès à l'établissement courant. */
   access?: 'member' | 'exceptional';
+  /**
+   * Année académique choisie dans le header (session). Non vérifiée ici : le module établissement la contrôle
+   * (elle doit exister dans l'établissement courant) et retombe sur l'année courante sinon.
+   */
+  academicYearId?: string;
   /** Permissions dans l'établissement courant (et permissions de plateforme du Super Admin). */
   permissions?: ReadonlySet<string>;
 }
