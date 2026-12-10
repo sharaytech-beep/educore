@@ -1,0 +1,37 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { apiFetch, type ApiError } from './api-client';
+
+/**
+ * Lecture d'une ressource de l'API depuis un composant client : chargement, erreur, rechargement.
+ * `path` null : rien n'est chargé (paramètre pas encore connu).
+ */
+export function useApi<T>(path: string | null) {
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [loading, setLoading] = useState(path !== null);
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    if (path === null) return;
+    let cancelled = false;
+    setLoading(true);
+    void apiFetch<T>(path).then((result) => {
+      if (cancelled) return;
+      if (result.ok) {
+        setData(result.data);
+        setError(null);
+      } else {
+        setError(result.error);
+      }
+      setLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [path, version]);
+
+  const reload = useCallback(() => setVersion((v) => v + 1), []);
+  return { data, error, loading, reload };
+}

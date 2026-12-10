@@ -12,7 +12,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   return (
     <MeProvider me={me}>
       <AppHeader />
-      <main className="mx-auto max-w-5xl p-6">{children}</main>
+      <main className="mx-auto max-w-6xl p-6">{children}</main>
     </MeProvider>
   );
 }

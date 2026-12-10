@@ -48,6 +48,40 @@ export async function apiFetch<T = unknown>(
   }
 }
 
+/** Envoi d'un fichier (multipart) : le navigateur pose lui-même l'en-tête Content-Type et sa frontière. */
+export async function apiUpload<T = unknown>(path: string, file: File): Promise<ApiResult<T>> {
+  const form = new FormData();
+  form.append('file', file);
+  try {
+    const res = await fetch(`/api/v1${path}`, {
+      method: 'POST',
+      body: form,
+      credentials: 'same-origin',
+      cache: 'no-store',
+    });
+    const json = (await res.json().catch(() => undefined)) as unknown;
+    if (res.ok) return { ok: true, data: json as T };
+    const error = (json as { error?: Omit<ApiError, 'status'> } | undefined)?.error;
+    return {
+      ok: false,
+      error: {
+        status: res.status,
+        code: error?.code ?? 'ERROR',
+        message: error?.message ?? 'L’envoi du fichier a échoué. Réessayez.',
+      },
+    };
+  } catch {
+    return {
+      ok: false,
+      error: {
+        status: 0,
+        code: 'NETWORK_ERROR',
+        message: 'Le serveur est injoignable. Vérifiez votre connexion et réessayez.',
+      },
+    };
+  }
+}
+
 /** Message d'erreur d'un champ renvoyé par l'API (details: [{ path, message }]). */
 export function fieldError(error: ApiError | null, field: string): string | undefined {
   return error?.details?.find((d) => d.path === field)?.message;

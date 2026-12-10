@@ -13,3 +13,6 @@ test-results/
 
 # Fichiers déposés en développement (logos, signatures…)
 /storage/
+
+# Cache de compilation TypeScript
+*.tsbuildinfo
