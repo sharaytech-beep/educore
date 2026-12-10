@@ -11,6 +11,8 @@ const EDITABLE_FIELDS = [
   'name',
   'officialName',
   'acronym',
+  'brandPrimaryColor',
+  'brandAccentColor',
   'addressLine',
   'city',
   'country',
@@ -35,6 +37,8 @@ export function toSettings(row: Institution): InstitutionSettings {
     acronym: row.acronym,
     // ?v= : change à chaque nouveau logo, le navigateur ne garde donc jamais l'ancien en cache.
     logoUrl: row.logoFileId ? `/api/v1/institution/logo?v=${row.logoFileId}` : null,
+    brandPrimaryColor: row.brandPrimaryColor,
+    brandAccentColor: row.brandAccentColor,
     addressLine: row.addressLine,
     city: row.city,
     country: row.country,

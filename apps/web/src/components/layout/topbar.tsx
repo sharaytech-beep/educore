@@ -49,6 +49,11 @@ export function Topbar({ onOpenMobile }: { onOpenMobile: () => void }) {
 
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-white/90 px-4 backdrop-blur lg:px-8">
+      {/* Liseré aux couleurs de la charte (principale → accent). */}
+      <span
+        className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-primary to-accent"
+        aria-hidden
+      />
       <button
         type="button"
         className="rounded-lg p-2 text-muted hover:bg-surface lg:hidden"

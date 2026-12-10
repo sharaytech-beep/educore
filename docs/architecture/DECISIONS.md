@@ -136,3 +136,13 @@ comme police web : l'interface l'utilise quand elle est installée sur le poste 
 police libre aux mêmes dimensions, servie par `next/font` (aucune requête vers Google pour l'utilisateur). Remplace Inter
 (PRD §9.1 : « Inter ou équivalent »).
 **Conséquence.** Même rendu et même mise en page sur tous les postes ; aucune licence de police à acheter.
+
+## D-18 — Couleurs propres à chaque établissement (Acceptée le 10/12/2026)
+
+**Décision.** Chaque établissement peut régler sa **couleur principale** et sa **couleur d'accent** (`#rrggbb`, champs
+`brand_primary_color` et `brand_accent_color` d'`institutions`). Une fois connecté, l'interface prend ces couleurs :
+boutons, liens et onglets (principale), barre latérale et titres (principale très foncée, calculée), repère du menu et
+liserés (accent). Sans réglage, la palette EDUCORE de CLAUDE.md §8 s'applique. Les pages de connexion, où aucun
+établissement n'est encore choisi, restent aux couleurs EDUCORE.
+**Conséquence.** IUP-Santé a les couleurs de son logo (violet `#670CD7`, vert `#0ABA00`) sans figer l'application pour les
+autres établissements. Les couleurs d'état (vert succès, orange alerte, rouge erreur) ne changent jamais.

@@ -50,6 +50,18 @@ const website = z
   ])
   .nullish();
 
+/** Couleur #rrggbb (normalisée en minuscules) ; chaîne vide : retour aux couleurs EDUCORE. */
+const brandColor = z
+  .union([
+    z.literal('').transform(() => null),
+    z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^#[0-9a-f]{6}$/, 'Couleur au format #RRGGBB (ex. #670CD7).'),
+  ])
+  .nullish();
+
 export const uuidSchema = z.uuid({ error: 'Identifiant invalide.' });
 
 /** Date calendaire AAAA-MM-JJ (sans heure ni fuseau). */
@@ -89,6 +101,8 @@ export const updateInstitutionSchema = z
     name: required(150),
     officialName: optionalText(250),
     acronym: optionalText(20),
+    brandPrimaryColor: brandColor,
+    brandAccentColor: brandColor,
     addressLine: optionalText(250),
     city: optionalText(100),
     country: z
@@ -329,6 +343,8 @@ export interface InstitutionSettings {
   officialName: string | null;
   acronym: string | null;
   logoUrl: string | null;
+  brandPrimaryColor: string | null;
+  brandAccentColor: string | null;
   addressLine: string | null;
   city: string | null;
   country: string;

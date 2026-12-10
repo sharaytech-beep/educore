@@ -107,8 +107,9 @@ D-09 (outbox + BullMQ), D-11 (worker PDF séparé) et D-13 (déploiement k8s com
 
 ## Vérifications du module 02 (10/12/2026)
 
-- ✅ `pnpm lint`, `pnpm typecheck`, `pnpm test` (145 tests : shared 11, permissions 13, validation 14, database 17, API 90), `pnpm build`.
-- ✅ 20 tests d'intégration du module sur PostgreSQL (compte soumis à la RLS) : dates, chevauchements, année courante unique,
+- ✅ `pnpm lint`, `pnpm typecheck`, `pnpm test` (147 tests : shared 11, permissions 13, validation 15, database 17, API 91), `pnpm build`.
+- ✅ Couleurs de l'établissement (D-18) : réglées pour l'Institut A aux couleurs IUP-Santé, vérifiées dans la page servie.
+- ✅ 21 tests d'intégration du module sur PostgreSQL (compte soumis à la RLS) : dates, chevauchements, année courante unique,
   clôture, données liées, fichiers, 100 numéros en parallèle sans doublon, isolation A/B (404), permissions (403).
 - ✅ Parcours réel (API et site compilés) : pages `/etablissement/*` avec le directeur de l'Institut A, dépôt du logo
   (écrit dans `storage/`), choix de l'année dans le header, origine étrangère refusée.

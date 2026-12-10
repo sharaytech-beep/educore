@@ -56,22 +56,25 @@ model Institution {
   locale   String            @default("fr")
 
   // Identité et coordonnées (module 02) : informations publiques de l'établissement.
-  officialName String? @map("official_name")
-  acronym      String?
+  officialName      String? @map("official_name")
+  acronym           String?
   /// Logo : fichier de l'établissement (table files), servi par l'API.
-  logoFileId   String? @map("logo_file_id") @db.Uuid
-  addressLine  String? @map("address_line")
-  city         String?
-  country      String  @default("SN") @db.Char(2)
-  phone        String?
-  email        String?
-  website      String?
+  logoFileId        String? @map("logo_file_id") @db.Uuid
+  /// Couleurs de la charte de l'établissement (#rrggbb) : l'interface s'y adapte. Null : couleurs EDUCORE.
+  brandPrimaryColor String? @map("brand_primary_color") @db.Char(7)
+  brandAccentColor  String? @map("brand_accent_color") @db.Char(7)
+  addressLine       String? @map("address_line")
+  city              String?
+  country           String  @default("SN") @db.Char(2)
+  phone             String?
+  email             String?
+  website           String?
   // Informations légales (Sénégal : NINEA, RCCM ; autorisation d'ouverture).
-  legalStatus  String? @map("legal_status")
-  ninea        String?
-  rccm         String?
-  approvalRef  String? @map("approval_ref")
-  updatedById  String? @map("updated_by_id") @db.Uuid
+  legalStatus       String? @map("legal_status")
+  ninea             String?
+  rccm              String?
+  approvalRef       String? @map("approval_ref")
+  updatedById       String? @map("updated_by_id") @db.Uuid
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)

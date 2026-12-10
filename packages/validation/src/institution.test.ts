@@ -60,6 +60,19 @@ describe('schémas du module établissement', () => {
     });
   });
 
+  it('valide les couleurs de la charte', () => {
+    expect(updateInstitutionSchema.parse({ brandPrimaryColor: '#670CD7' })).toEqual({
+      brandPrimaryColor: '#670cd7',
+    });
+    expect(updateInstitutionSchema.parse({ brandAccentColor: '' })).toEqual({
+      brandAccentColor: null,
+    });
+    expect(updateInstitutionSchema.safeParse({ brandPrimaryColor: 'violet' }).success).toBe(false);
+    expect(updateInstitutionSchema.safeParse({ brandPrimaryColor: 'red;}body{' }).success).toBe(
+      false,
+    );
+  });
+
   it('refuse une mise à jour vide et un fuseau inconnu', () => {
     expect(updateInstitutionSchema.safeParse({}).success).toBe(false);
     expect(updateInstitutionSchema.safeParse({ timezone: 'Mars/Olympus' }).success).toBe(false);

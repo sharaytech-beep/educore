@@ -77,7 +77,7 @@ export function Sidebar({
 
         {institution && (
           <div className={cn('shrink-0 px-3 pt-4', collapsed && 'lg:hidden')}>
-            <div className="flex h-20 items-center justify-center rounded-xl bg-white px-3 py-2 shadow-sm">
+            <div className="flex h-20 items-center justify-center overflow-hidden rounded-xl border-b-4 border-accent bg-white px-3 py-2 shadow-sm">
               {institution.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- logo servi par l'API après contrôle d'accès
                 <img
@@ -126,7 +126,7 @@ export function Sidebar({
                       >
                         {active && (
                           <span
-                            className="absolute inset-y-1.5 left-0 w-1 rounded-r bg-primary"
+                            className="absolute inset-y-1.5 left-0 w-1 rounded-r bg-accent"
                             aria-hidden
                           />
                         )}

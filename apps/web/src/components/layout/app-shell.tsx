@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
+import { useMe } from '@/components/providers/me-provider';
 import { ToastProvider } from '@/components/ui/toast';
+import { brandStyle } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Sidebar } from './sidebar';
 import { Topbar } from './topbar';
@@ -12,6 +14,8 @@ const COLLAPSED_KEY = 'educore.sidebar.collapsed';
 export function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  // Charte de l'établissement actif : toute l'interface prend ses couleurs (variables CSS).
+  const style = brandStyle(useMe().activeInstitution?.brand);
 
   useEffect(() => {
     setCollapsed(window.localStorage.getItem(COLLAPSED_KEY) === '1');
@@ -24,22 +28,24 @@ export function AppShell({ children }: { children: ReactNode }) {
     });
 
   return (
-    <ToastProvider>
-      <Sidebar
-        collapsed={collapsed}
-        onToggle={toggle}
-        mobileOpen={mobileOpen}
-        onCloseMobile={() => setMobileOpen(false)}
-      />
-      <div
-        className={cn(
-          'min-h-screen transition-[padding] duration-200',
-          collapsed ? 'lg:pl-[72px]' : 'lg:pl-64',
-        )}
-      >
-        <Topbar onOpenMobile={() => setMobileOpen(true)} />
-        <main className="mx-auto max-w-7xl px-4 py-6 lg:px-8 lg:py-8">{children}</main>
-      </div>
-    </ToastProvider>
+    <div style={style} className="min-h-screen text-navy">
+      <ToastProvider>
+        <Sidebar
+          collapsed={collapsed}
+          onToggle={toggle}
+          mobileOpen={mobileOpen}
+          onCloseMobile={() => setMobileOpen(false)}
+        />
+        <div
+          className={cn(
+            'min-h-screen transition-[padding] duration-200',
+            collapsed ? 'lg:pl-[72px]' : 'lg:pl-64',
+          )}
+        >
+          <Topbar onOpenMobile={() => setMobileOpen(true)} />
+          <main className="mx-auto max-w-7xl px-4 py-6 lg:px-8 lg:py-8">{children}</main>
+        </div>
+      </ToastProvider>
+    </div>
   );
 }

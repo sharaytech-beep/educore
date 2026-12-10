@@ -83,6 +83,21 @@ describe("paramètres de l'établissement", () => {
     expect((await dgB.get('/api/v1/institution')).body.officialName).toBeNull();
   });
 
+  it("applique les couleurs de la charte à la session de l'établissement", async () => {
+    const res = await dgA
+      .patch('/api/v1/institution')
+      .send({ brandPrimaryColor: '#670CD7', brandAccentColor: '#0ABA00' });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ brandPrimaryColor: '#670cd7', brandAccentColor: '#0aba00' });
+    const me = await teacherA.get('/api/v1/auth/me');
+    expect(me.body.activeInstitution.brand).toEqual({ primary: '#670cd7', accent: '#0aba00' });
+    // B garde les couleurs EDUCORE.
+    expect((await dgB.get('/api/v1/auth/me')).body.activeInstitution.brand).toEqual({
+      primary: null,
+      accent: null,
+    });
+  });
+
   it('refuse des données invalides avec des messages en français', async () => {
     const res = await dgA.patch('/api/v1/institution').send({ email: 'pas-un-email' });
     expect(res.status).toBe(400);
@@ -91,10 +106,13 @@ describe("paramètres de l'établissement", () => {
 
   it("journalise la modification dans l'audit", async () => {
     const audit = await dgA.get('/api/v1/audit-logs?q=institution.settings.updated');
-    expect(audit.body.data[0]).toMatchObject({
-      action: 'institution.settings.updated',
-      after: { city: 'Dakar' },
-    });
+    // D'autres modifications (charte) peuvent suivre : on cherche celle de la ville.
+    const entries = audit.body.data as Array<{
+      action: string;
+      after: Record<string, unknown> | null;
+    }>;
+    expect(entries.every((e) => e.action === 'institution.settings.updated')).toBe(true);
+    expect(entries.find((e) => e.after?.city === 'Dakar')).toBeDefined();
   });
 
   it('dépose un logo vérifié, visible par tout membre ; refuse un SVG', async () => {

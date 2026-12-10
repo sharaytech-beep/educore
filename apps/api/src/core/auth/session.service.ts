@@ -118,6 +118,7 @@ export class SessionService {
       slug: m.slug,
       access: 'member',
       logoUrl: logoUrl(m.logoFileId),
+      brand: { primary: m.brandPrimaryColor, accent: m.brandAccentColor },
     }));
     if (user.isPlatformAdmin) {
       const grants = await this.access.activeExceptionalAccess(user.id);
@@ -132,6 +133,7 @@ export class SessionService {
           slug: institution.slug,
           access: 'exceptional',
           logoUrl: logoUrl(institution.logoFileId),
+          brand: { primary: institution.brandPrimaryColor, accent: institution.brandAccentColor },
           expiresAt: grant.expiresAt.toISOString(),
         });
       }

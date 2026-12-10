@@ -5,8 +5,9 @@
 
 ## 1. Ce que fait le module
 
-- **Paramètres de l'établissement**, en 4 étapes : identité (nom, nom officiel, sigle, logo), coordonnées, informations
-  légales (statut, NINEA, RCCM, autorisation d'ouverture), préférences (devise, fuseau, langue).
+- **Paramètres de l'établissement**, en 5 étapes : identité (nom, nom officiel, sigle, logo), charte graphique (couleur
+  principale et d'accent, appliquées à toute l'interface, D-18), coordonnées, informations légales (statut, NINEA, RCCM,
+  autorisation d'ouverture), préférences (devise, fuseau, langue).
 - **Signataires** des documents officiels, avec image de signature et cachet (utilisés par le moteur de documents, module 08).
 - **Campus**, **départements** (rattachés à un campus) et **salles** (bâtiment, type, capacité).
 - **Années académiques** : en préparation → ouverte → clôturée. Une seule année **courante** par établissement.

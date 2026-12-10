@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useCan } from '@/components/providers/me-provider';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { ColorField } from '@/components/ui/color-field';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { SelectField } from '@/components/ui/select';
@@ -19,6 +20,7 @@ type Key = Exclude<keyof InstitutionSettings, 'id' | 'slug' | 'logoUrl' | 'updat
 
 const STEPS: Array<{ title: string; fields: Key[] }> = [
   { title: 'Identité', fields: ['name', 'officialName', 'acronym'] },
+  { title: 'Charte graphique', fields: ['brandPrimaryColor', 'brandAccentColor'] },
   { title: 'Coordonnées', fields: ['addressLine', 'city', 'country', 'phone', 'email', 'website'] },
   { title: 'Informations légales', fields: ['legalStatus', 'ninea', 'rccm', 'approvalRef'] },
   { title: 'Préférences', fields: ['currency', 'timezone', 'locale'] },
@@ -31,6 +33,14 @@ const LABELS: Record<Key, { label: string; hint?: string; required?: boolean }> 
     hint: 'Tel qu’il apparaîtra sur les documents officiels.',
   },
   acronym: { label: 'Sigle' },
+  brandPrimaryColor: {
+    label: 'Couleur principale',
+    hint: 'Boutons, liens, onglets ; la barre latérale en prend une teinte foncée. Vide : couleurs EDUCORE.',
+  },
+  brandAccentColor: {
+    label: 'Couleur d’accent',
+    hint: 'Touches secondaires (repère du menu, liserés). Vide : la couleur principale.',
+  },
   addressLine: { label: 'Adresse' },
   city: { label: 'Ville' },
   country: { label: 'Pays (code sur 2 lettres)', hint: 'SN pour le Sénégal, CI, ML, BF…' },
@@ -148,6 +158,19 @@ export function SettingsForm() {
                 value: form[key],
               };
               const set = (value: string) => setForm({ ...form, [key]: value });
+              if (key === 'brandPrimaryColor' || key === 'brandAccentColor') {
+                return (
+                  <ColorField
+                    key={key}
+                    {...common}
+                    placeholder={
+                      key === 'brandPrimaryColor' ? '#2563EB' : form.brandPrimaryColor || '#2563EB'
+                    }
+                    disabled={!canEdit || saving}
+                    onChange={set}
+                  />
+                );
+              }
               if (key === 'timezone') {
                 return (
                   <SelectField key={key} {...common} onChange={(e) => set(e.target.value)}>
