@@ -5,11 +5,11 @@
 #   https://educore.sharay.tech/api    → API (NestJS, port 4000)
 #
 # Ce fichier ne contient AUCUN secret. Les adresses de la base (compte applicatif et compte des migrations),
-# la clé des sessions et la clé MFA sont dans le Secret « educore-secrets », créé sur le serveur par creer-secrets.sh.
+# la clé MFA et la clé des fichiers sont dans le Secret « educore-secrets », créé sur le serveur par creer-secrets.sh.
 #
 # Première installation : voir DEPLOYMENT.md
 # Appliquer ce fichier  : kubectl apply -f educore.yaml
-# ⚠️ Ne JAMAIS faire « kubectl delete -f educore.yaml » : cela supprimerait aussi le volume de Redis.
+# ⚠️ Ne JAMAIS faire « kubectl delete -f educore.yaml » : cela supprimerait aussi les volumes (Redis, fichiers déposés).
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -92,6 +92,20 @@ spec:
       targetPort: 6379
   type: ClusterIP
 ---
+# ───────────────────────────── Fichiers déposés (logos, signatures, cachets…) ─────────────────────────────
+# Même méthode que transit-storage-pvc (DECISIONS D-10). À sauvegarder avec la base.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: educore-storage-pvc
+  namespace: educore
+spec:
+  accessModes: ['ReadWriteOnce']
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 5Gi
+---
 # ───────────────────────────── API (NestJS) ─────────────────────────────
 apiVersion: apps/v1
 kind: Deployment
@@ -116,6 +130,12 @@ spec:
       securityContext:
         runAsUser: 1000
         runAsGroup: 1000
+        # Le volume des fichiers est accessible en écriture au compte de l'API.
+        fsGroup: 1000
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: educore-storage-pvc
       initContainers:
         # Applique les migrations Prisma avec le compte PROPRIÉTAIRE du schéma (jamais « migrate dev » ni « db push » ici).
         - name: migrate
@@ -170,6 +190,16 @@ spec:
                 secretKeyRef:
                   name: educore-secrets
                   key: MFA_ENCRYPTION_KEY
+            - name: FILES_STORAGE_DIR
+              value: '/app/storage'
+            - name: FILES_ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: educore-secrets
+                  key: FILES_ENCRYPTION_KEY
+          volumeMounts:
+            - name: storage
+              mountPath: /app/storage
           # « prêt » : la base et Redis répondent. Sinon, plus de trafic envoyé à ce pod (sans le redémarrer).
           readinessProbe:
             httpGet:

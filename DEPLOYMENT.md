@@ -66,12 +66,15 @@ Contrôle : `kubectl -n educore get secret educore-secrets` → colonne `DATA` =
 
 > PostgreSQL n'est pas à l'adresse habituelle ? Indiquer la bonne : `DB_HOTE=<adresse> bash /opt/educore/creer-base.sh`
 
-**Sauvegarder la clé MFA (obligatoire)** : l'afficher **une fois** et la ranger dans un gestionnaire de mots de passe, jamais dans un message ni dans le projet.
+**Sauvegarder la clé MFA et la clé des fichiers (obligatoire)** : les afficher **une fois** et les ranger dans un gestionnaire de mots de passe, jamais dans un message ni dans le projet. Sans elles, la MFA des utilisateurs et les signatures/cachets déposés deviennent illisibles.
 
 ```bash
 kubectl -n educore get secret educore-secrets -o jsonpath='{.data.MFA_ENCRYPTION_KEY}' | base64 -d; echo
+kubectl -n educore get secret educore-secrets -o jsonpath='{.data.FILES_ENCRYPTION_KEY}' | base64 -d; echo
 clear
 ```
+
+> Installation déjà faite avant le module 02 : relancer `bash /opt/educore/creer-secrets.sh` (les valeurs existantes sont conservées, la clé des fichiers est ajoutée), puis `kubectl apply -f educore.yaml` (crée le volume `educore-storage-pvc`).
 
 ## Étape 3 — Services et adresse
 
@@ -133,11 +136,11 @@ La commande affiche **une seule fois** un mot de passe temporaire aléatoire (à
 
 ## Sauvegardes
 
-| Quoi                | Quand                              | Comment                                                                                                   |
-| ------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Base `educore`      | Chaque jour                        | `pg_dump` (script automatique à ajouter dans `infrastructure/`, sur le modèle de `sauvegarde-transit.sh`) |
-| Fichiers (S3/MinIO) | Chaque jour, à partir du module 02 | Copie du bucket                                                                                           |
-| Clé MFA             | Une fois                           | Gestionnaire de mots de passe, **à part**                                                                 |
+| Quoi                 | Quand       | Comment                                                                                                   |
+| -------------------- | ----------- | --------------------------------------------------------------------------------------------------------- |
+| Base `educore`       | Chaque jour | `pg_dump` (script automatique à ajouter dans `infrastructure/`, sur le modèle de `sauvegarde-transit.sh`) |
+| Fichiers déposés     | Chaque jour | Copie du volume `educore-storage-pvc` (dossier `local-path` sur le nœud), comme `transit-storage-pvc`     |
+| Clés MFA et fichiers | Une fois    | Gestionnaire de mots de passe, **à part**                                                                 |
 
 La procédure de restauration est testée avant la mise en production réelle (PRD §17, livrable 15).
 
@@ -146,7 +149,7 @@ La procédure de restauration est testée avant la mise en production réelle (P
 ## Développement local (PC)
 
 ```powershell
-copy .env.example .env      # puis remplir MFA_ENCRYPTION_KEY (openssl rand -base64 32), SUPER_ADMIN_*, SEED_DEMO_PASSWORD
+copy .env.example .env      # puis remplir MFA_ENCRYPTION_KEY et FILES_ENCRYPTION_KEY (openssl rand -base64 32), SUPER_ADMIN_*, SEED_DEMO_PASSWORD
 pnpm install
 pnpm db:generate
 pnpm db:migrate              # base de développement (compte propriétaire educore_owner)

@@ -3,6 +3,7 @@
 #   DATABASE_URL             compte APPLICATIF (soumis à la Row Level Security)
 #   DATABASE_URL_MIGRATIONS  compte PROPRIÉTAIRE du schéma (utilisé seulement par le conteneur « migrate »)
 #   MFA_ENCRYPTION_KEY       clé de chiffrement des secrets MFA (JAMAIS remplacée une fois enregistrée)
+#   FILES_ENCRYPTION_KEY     clé de chiffrement des signatures et cachets (JAMAIS remplacée une fois enregistrée)
 #
 # Les valeurs sont lues au clavier (masquées) ou dans l'environnement. Elles ne sont écrites NI dans un fichier,
 # NI dans le dépôt, NI affichées, et ne passent pas en argument de commande (envoyées à kubectl par l'entrée standard).
@@ -76,6 +77,19 @@ elif [ -z "${MFA_ENCRYPTION_KEY:-}" ]; then
   echo "Nouvelle clé MFA générée. ➜ Sauvegardez-la À PART (voir DEPLOYMENT.md)."
 fi
 
+# Clé des fichiers : même règle (une autre clé rendrait illisibles les signatures et cachets déjà déposés)
+CLE_FICHIERS_EXISTANTE="$(existant FILES_ENCRYPTION_KEY)"
+if [ -n "$CLE_FICHIERS_EXISTANTE" ]; then
+  if [ -n "${FILES_ENCRYPTION_KEY:-}" ] && [ "$FILES_ENCRYPTION_KEY" != "$CLE_FICHIERS_EXISTANTE" ]; then
+    echec "Une clé des fichiers est déjà enregistrée et diffère de celle fournie. Refus : la remplacer rendrait illisibles les signatures et cachets."
+  fi
+  FILES_ENCRYPTION_KEY="$CLE_FICHIERS_EXISTANTE"
+  echo "Clé des fichiers existante conservée."
+elif [ -z "${FILES_ENCRYPTION_KEY:-}" ]; then
+  FILES_ENCRYPTION_KEY="$(openssl rand -base64 32)"
+  echo "Nouvelle clé des fichiers générée. ➜ Sauvegardez-la À PART (voir DEPLOYMENT.md)."
+fi
+
 kubectl get namespace "$NAMESPACE" >/dev/null 2>&1 || kubectl create namespace "$NAMESPACE" >/dev/null
 
 kubectl apply -f - >/dev/null <<YAML
@@ -89,6 +103,7 @@ stringData:
   DATABASE_URL: "postgresql://${DB_COMPTE_APP}:${DB_MDP_APP}@${DB_HOTE}:${DB_PORT}/${DB_NOM}?schema=public"
   DATABASE_URL_MIGRATIONS: "postgresql://${DB_COMPTE_OWNER}:${DB_MDP_OWNER}@${DB_HOTE}:${DB_PORT}/${DB_NOM}?schema=public"
   MFA_ENCRYPTION_KEY: "${MFA_ENCRYPTION_KEY}"
+  FILES_ENCRYPTION_KEY: "${FILES_ENCRYPTION_KEY}"
 YAML
 
 echo "✔ Secret ${NOM_SECRET} enregistré dans le namespace ${NAMESPACE} (valeurs non affichées)."
