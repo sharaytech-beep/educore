@@ -1,8 +1,7 @@
+import { AccountSecurity } from '@/components/auth/account-security';
 import { getPlatformHealth, type ServiceStatus } from '@/lib/api';
+import { requireMe } from '@/lib/session';
 import { cn } from '@/lib/utils';
-
-// Page rendue à chaque requête : l'état affiché est toujours celui du moment.
-export const dynamic = 'force-dynamic';
 
 const LABELS: Record<ServiceStatus, string> = {
   ok: 'Opérationnel',
@@ -28,31 +27,35 @@ function StatusRow({ name, status }: { name: string; status: ServiceStatus }) {
 }
 
 /**
- * Accueil provisoire (module 00) : présente la plateforme et l'état réel de ses services.
- * La page de connexion et le tableau de bord arrivent aux modules 01 et 05.
+ * Accueil de l'espace connecté. Le tableau de bord par rôle arrive au module 05 ;
+ * en attendant, seules des données réelles sont affichées : la session et l'état des services.
  */
 export default async function HomePage() {
-  const health = await getPlatformHealth();
+  const [me, health] = await Promise.all([requireMe(), getPlatformHealth()]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-lg bg-white p-8 shadow-sm ring-1 ring-black/5">
-        <p className="text-sm font-semibold tracking-widest text-primary">EDUCORE</p>
-        <h1 className="mt-2 text-2xl font-semibold text-navy">
-          Gestion d&apos;établissements universitaires et professionnels
-        </h1>
-        <p className="mt-2 text-sm text-muted">
-          Admissions, scolarité, pédagogie, examens, finances et portails, sur une plateforme
-          unique.
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold text-navy">Bonjour {me.user.firstName}</h1>
+        <p className="mt-1 text-sm text-muted">
+          {me.activeInstitution
+            ? `Vous travaillez dans ${me.activeInstitution.name}.`
+            : me.user.isPlatformAdmin
+              ? 'Vous êtes connecté(e) en tant que Super Admin de la plateforme.'
+              : 'Vous n’êtes rattaché(e) à aucun établissement pour le moment.'}
         </p>
+      </div>
 
-        <h2 className="mt-8 text-sm font-medium text-muted">État de la plateforme</h2>
+      <AccountSecurity />
+
+      <section className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5">
+        <h2 className="text-lg font-semibold text-navy">État de la plateforme</h2>
         <ul className="mt-2 divide-y divide-border">
           <StatusRow name="API" status={health.api} />
           <StatusRow name="Base de données" status={health.database} />
           <StatusRow name="Files de tâches (Redis)" status={health.redis} />
         </ul>
-      </div>
-    </main>
+      </section>
+    </div>
   );
 }

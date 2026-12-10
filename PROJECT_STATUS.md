@@ -3,8 +3,9 @@
 > À mettre à jour par Claude Code à chaque étape importante. C'est le point de reprise de chaque nouvelle session.
 
 **Dernière mise à jour :** 10 décembre 2026
-**Module en cours :** 00 — Initialisation : parties A et B faites ; reste la vérification avec une vraie base PostgreSQL et Redis (Docker absent du poste de dev)
-**Prochain prompt à lancer :** `docs/prompts/01-…` (socle auth / tenants / permissions) une fois le module 00 vérifié
+**Module en cours :** 01 — Socle : développé et testé sur PostgreSQL local ; reste la vérification sur le serveur
+**Prochain prompt à lancer :** `docs/prompts/02-etablissement-annees.md`
+**Dépôt :** https://github.com/sharaytech-beep/educore (branche `main`)
 
 ## Avancement des modules
 
@@ -94,6 +95,18 @@ D-09 (outbox + BullMQ), D-11 (worker PDF séparé) et D-13 (déploiement k8s com
 | R-10 | Performance avec des milliers d'étudiants (PRD §13)                                                | Lenteur du tableau de bord                                          | Index `institution_id` en tête, `pg_trgm`, pagination serveur, caches d'indicateurs, seed de charge au module 18           |
 | R-11 | Fuseau horaire : serveurs en UTC, établissement en `Africa/Dakar`                                  | Dates décalées (échéances, séances)                                 | `timestamptz` en base, conversion à l'affichage, `date` pour les dates civiles, tests dédiés                               |
 | R-12 | Conformité (loi 2008-12, CDP)                                                                      | Juridique                                                           | Minimisation, export et rectification, conservation paramétrable ; déclaration CDP à la charge du client                   |
+
+## Vérifications du module 01 (10/12/2026)
+
+- ✅ `pnpm lint`, `pnpm typecheck`, `pnpm test` (103 tests : shared 5, permissions 13, validation 8, database 17, API 60), `pnpm build`.
+- ✅ Tests d'intégration sur PostgreSQL 17 local, avec le compte applicatif soumis à la RLS : isolation A/B, SQL brut bloqué,
+  verrouillage, session expirée, 403, MFA, invitations, escalade, accès exceptionnel.
+- ✅ Parcours réel sur l'application compilée (API + web) : redirection sans session, connexion du directeur, MFA imposé et
+  configuré, accueil, journal d'audit, origine étrangère refusée, déconnexion.
+- ⬜ Tests e2e Playwright (navigateurs non installés), Redis réel, SMTP (Mailpit absent : e-mails vérifiés par doublure en test).
+- Décisions prises pendant le module : Directeur des études sensible (MFA) ; session 8 h d'inactivité, 7 jours au plus ;
+  verrouillage 5/10/15 échecs ; le DG peut attribuer tous les rôles (exception à la règle d'escalade) ; accès exceptionnel
+  immédiat (sans approbation préalable), en lecture seule, 8 h au plus, signalé et révocable.
 
 ## Vérifications du module 00 (10/12/2026)
 

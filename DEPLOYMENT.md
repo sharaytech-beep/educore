@@ -93,7 +93,7 @@ kubectl patch pv "$PV" -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'
 
 ## Étape 4 — Dépôt GitHub et premier déploiement
 
-1. Créer un dépôt **privé** sur GitHub (ex. `educore`).
+1. Dépôt GitHub : `https://github.com/sharaytech-beep/educore` (créé le 10/12/2026, branche `main` poussée). Vérifier qu'il est **privé**.
 2. Secrets du dépôt (Settings → Secrets and variables → Actions → **Secrets**), mêmes valeurs que pour Transit et Espoir :
    `DOCKERHUB_USERNAME` (= `sharaytech`), `DOCKERHUB_TOKEN`, `SERVER_HOST`, `SERVER_USER`, `SERVER_SSH_KEY`.
 3. Variable du dépôt (même écran, onglet **Variables**) : `DEPLOY_ENABLED` = `true`.
@@ -102,8 +102,9 @@ kubectl patch pv "$PV" -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'
    ```powershell
    cd educore
    git status                     # vérifier qu'aucun .env, node_modules, .next ni dist n'apparaît
-   git remote add origin https://github.com/<COMPTE>/educore.git
-   git push -u origin main
+   git push                       # le dépôt distant « origin » est déjà configuré
+   # Si « SSL certificate problem » (antivirus ou proxy qui inspecte HTTPS) :
+   # git config --local http.sslBackend schannel   (vérification par le magasin de certificats Windows)
    ```
 5. Onglet **Actions** : suivre vérifications → images → déploiement. Les migrations s'appliquent seules
    (`kubectl -n educore logs deployment/educore-api -c migrate`).
@@ -119,7 +120,16 @@ Dans le navigateur, https://educore.sharay.tech affiche l'état réel des trois 
 
 ## Étape 6 — Compte Super Admin
 
-Il arrive avec le module 01 : un script de création interactif, avec un mot de passe saisi en masqué. Il n'y a pas de compte par défaut.
+Il n'y a **aucun compte par défaut** (le seed de démonstration est interdit en production). Une seule fois :
+
+```bash
+kubectl -n educore exec -it deploy/educore-api -c api -- \
+  node node_modules/@educore/database/dist/create-super-admin.js <adresse-email>
+```
+
+La commande affiche **une seule fois** un mot de passe temporaire aléatoire (à transmettre de vive voix ou par un canal sûr, jamais par e-mail en clair). À la première connexion, la double authentification puis un nouveau mot de passe sont exigés. Elle refuse si un compte existe déjà pour cette adresse.
+
+**E-mails** (invitations, mot de passe oublié) : renseigner `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` (question ouverte 7 de `PROJECT_STATUS.md`). Sans SMTP, une invitation renvoie « e-mail non envoyé » et n'est pas créée : rien n'est simulé.
 
 ## Sauvegardes
 
@@ -136,14 +146,24 @@ La procédure de restauration est testée avant la mise en production réelle (P
 ## Développement local (PC)
 
 ```powershell
-copy .env.example .env      # puis remplir les valeurs
+copy .env.example .env      # puis remplir MFA_ENCRYPTION_KEY (openssl rand -base64 32), SUPER_ADMIN_*, SEED_DEMO_PASSWORD
 pnpm install
 pnpm db:generate
+pnpm db:migrate              # base de développement (compte propriétaire educore_owner)
+pnpm --filter @educore/database migrate:test   # base des tests d'intégration
+pnpm db:seed                 # Super Admin + « Institut A » et « Institut B » avec un directeur chacun
 pnpm dev                     # web http://localhost:3000, API http://localhost:4000/api/v1/health
 ```
 
-Services nécessaires : PostgreSQL et Redis. Avec Docker Desktop : `docker compose up -d` (PostgreSQL, Redis, MinIO, Mailpit).
-Sans Docker : un PostgreSQL local (déclarer son adresse dans `DATABASE_URL`) et un Redis (Memurai sous Windows, ou WSL).
+Services nécessaires : PostgreSQL et Redis (Mailpit pour lire les e-mails : http://localhost:8025).
+
+- Avec Docker Desktop : `docker compose up -d` crée tout, y compris les deux bases et les deux comptes PostgreSQL.
+- Sans Docker, avec un PostgreSQL local : `psql -U postgres -f infrastructure/docker/postgres-init/01-educore.sql`
+  crée les comptes `educore_owner` / `educore_app` et les bases `educore` / `educore_test` (mots de passe de développement
+  de `.env.example`). Redis : Memurai sous Windows, ou WSL. Sans Redis, `/health` signale la panne mais la connexion fonctionne.
+
+Comptes du seed : directeurs `directeur@institut-a.test` et `directeur@institut-b.test` (mot de passe `SEED_DEMO_PASSWORD`),
+Super Admin `SUPER_ADMIN_EMAIL`. Rôles sensibles : la double authentification est configurée à la première connexion.
 
 ---
 

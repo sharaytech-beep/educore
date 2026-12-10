@@ -41,4 +41,48 @@ Les modules ajoutent leurs codes métier (ex. `INVOICE_ALREADY_PAID`) dans la se
 
 Chaque vérification est limitée à 2 secondes.
 
+### Authentification et socle (module 01)
+
+Session : cookie `educore_session` (`__Host-educore_session` en HTTPS), `HttpOnly`, `SameSite=Lax`. Les requêtes d'écriture venant d'une autre origine que `APP_URL` sont refusées (`403 ORIGIN_REJECTED`).
+Accès : **Public** (sans session), **Connecté** (session complète, sans permission particulière), ou permission du catalogue. États de session : `mfa_setup_required`, `mfa_required`, `password_change_required`, `active`.
+
+| Méthode | Chemin                           | Accès                                  | Corps → réponse                                                                                   |
+| ------- | -------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| POST    | `/auth/login`                    | Public                                 | `{ email, password }` → `200 MeResponse` + cookie                                                 |
+| POST    | `/auth/logout`                   | Connecté (tout état)                   | → `204`, cookie effacé                                                                            |
+| GET     | `/auth/me`                       | Connecté (tout état)                   | → `MeResponse` : utilisateur, état, établissement actif, établissements accessibles, permissions  |
+| POST    | `/auth/institution`              | Connecté                               | `{ institutionId }` → `MeResponse` (404 si aucun accès)                                           |
+| POST    | `/auth/mfa/setup`                | `mfa_setup_required` ou `active`       | → `{ secret, otpauthUri, qrCodeDataUrl }`                                                         |
+| POST    | `/auth/mfa/activate`             | `mfa_setup_required` ou `active`       | `{ code }` → `{ recoveryCodes: string[10] }` + nouveau cookie                                     |
+| POST    | `/auth/mfa/verify`               | `mfa_required`                         | `{ code }` ou `{ recoveryCode }` → `204` + nouveau cookie                                         |
+| POST    | `/auth/password/forgot`          | Public                                 | `{ email }` → `204` (toujours, compte existant ou non)                                            |
+| POST    | `/auth/password/reset`           | Public                                 | `{ token, password }` → `204`, toutes les sessions fermées                                        |
+| POST    | `/auth/password/change`          | `password_change_required` ou `active` | `{ currentPassword, newPassword }` → `204` + nouveau cookie, autres sessions fermées              |
+| POST    | `/auth/email/verification`       | Connecté                               | → `204` (lien envoyé, 48 h)                                                                       |
+| POST    | `/auth/email/verify`             | Public                                 | `{ token }` → `204`                                                                               |
+| POST    | `/invitations`                   | `users.user.invite`                    | `{ email, roleId, scopeType?, scopeId? }` → `201 { id, email, expiresAt }` (lien envoyé, 7 jours) |
+| GET     | `/invitations/:token`            | Public                                 | → `{ institutionName, email, roleName, accountExists }`                                           |
+| POST    | `/invitations/accept`            | Public                                 | `{ token, firstName?, lastName?, password? }` (obligatoires sans compte existant) → `204`         |
+| POST    | `/platform/exceptional-access`   | `platform.exceptional_access.request`  | `{ institutionId, reason, durationMinutes (15–480) }` → `201 { id, institutionId, expiresAt }`    |
+| GET     | `/exceptional-access`            | `platform.exceptional_access.review`   | liste paginée des accès à l'établissement courant                                                 |
+| POST    | `/exceptional-access/:id/revoke` | `platform.exceptional_access.review`   | → `204`                                                                                           |
+| GET     | `/audit-logs`                    | `audit.log.read`                       | `?page&pageSize&q&sort=createdAt` (défaut : plus récent d'abord) → liste paginée                  |
+
+Codes métier :
+
+| HTTP | `code`                                                             | Cas                                                                          |
+| ---- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| 401  | `INVALID_CREDENTIALS`                                              | E-mail ou mot de passe incorrect (même réponse si le compte n'existe pas)    |
+| 401  | `SESSION_EXPIRED`                                                  | Session expirée, révoquée ou compte désactivé                                |
+| 403  | `MFA_SETUP_REQUIRED` / `MFA_REQUIRED` / `PASSWORD_CHANGE_REQUIRED` | Étape de connexion à terminer                                                |
+| 403  | `NO_ACTIVE_INSTITUTION`                                            | Permission d'établissement demandée sans établissement actif                 |
+| 403  | `ROLE_ESCALATION`                                                  | Rôle plus puissant que celui qui invite (voir PERMISSIONS.md §1)             |
+| 403  | `ORIGIN_REJECTED`                                                  | Écriture depuis une autre origine                                            |
+| 429  | `ACCOUNT_LOCKED`                                                   | Verrouillage progressif : 5 échecs → 15 min, 10 → 1 h, 15 → 24 h             |
+| 429  | `TOO_MANY_ATTEMPTS`                                                | Trop d'échecs depuis la même adresse IP (`LOGIN_IP_MAX_FAILURES` sur 15 min) |
+| 400  | `MFA_CODE_INVALID` / `TOKEN_INVALID` / `INVALID_PASSWORD`          | Code, lien ou mot de passe actuel incorrect                                  |
+| 404  | `INVITATION_INVALID`                                               | Invitation inconnue, expirée, révoquée ou déjà acceptée                      |
+| 409  | `ALREADY_MEMBER` / `MFA_ALREADY_ENABLED` / `ALREADY_REVOKED`       | Conflit d'état                                                               |
+| 503  | `MAIL_UNAVAILABLE`                                                 | L'e-mail n'a pas pu être envoyé (l'invitation est alors annulée)             |
+
 <!-- Les modules suivants ajoutent ici leurs routes : méthode, chemin, permission requise, corps, réponses. -->

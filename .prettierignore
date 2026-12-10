@@ -9,3 +9,4 @@ docs/PRD.md
 CLAUDE.md
 docs/prompts
 .claude
+apps/web/next-env.d.ts

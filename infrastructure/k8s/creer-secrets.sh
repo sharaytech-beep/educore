@@ -2,7 +2,6 @@
 # Crée (ou met à jour) le Secret Kubernetes « educore-secrets » :
 #   DATABASE_URL             compte APPLICATIF (soumis à la Row Level Security)
 #   DATABASE_URL_MIGRATIONS  compte PROPRIÉTAIRE du schéma (utilisé seulement par le conteneur « migrate »)
-#   SESSION_SECRET           clé des sessions (conservée d'une exécution à l'autre)
 #   MFA_ENCRYPTION_KEY       clé de chiffrement des secrets MFA (JAMAIS remplacée une fois enregistrée)
 #
 # Les valeurs sont lues au clavier (masquées) ou dans l'environnement. Elles ne sont écrites NI dans un fichier,
@@ -64,16 +63,6 @@ exiger DB_COMPTE_OWNER "Le compte propriétaire" '^[a-z0-9_]+$' "minuscules, chi
 exiger DB_MDP_APP "Le mot de passe applicatif" '^[A-Za-z0-9]{12,}$' "$MOTIF_MDP"
 exiger DB_MDP_OWNER "Le mot de passe propriétaire" '^[A-Za-z0-9]{12,}$' "$MOTIF_MDP"
 
-# Clé des sessions : conservée (sinon tout le monde serait déconnecté à chaque mise à jour du Secret)
-if [ -z "${SESSION_SECRET:-}" ] && [ "${RENOUVELER_SESSIONS:-}" != "oui" ]; then
-  SESSION_SECRET="$(existant SESSION_SECRET)"
-  [ -n "$SESSION_SECRET" ] && echo "Clé des sessions existante conservée."
-fi
-if [ -z "${SESSION_SECRET:-}" ]; then
-  SESSION_SECRET="$(openssl rand -hex 32)"
-  echo "Nouvelle clé des sessions générée."
-fi
-
 # Clé MFA : JAMAIS remplacée une fois enregistrée (une autre clé rendrait illisibles les secrets MFA des utilisateurs)
 CLE_EXISTANTE="$(existant MFA_ENCRYPTION_KEY)"
 if [ -n "$CLE_EXISTANTE" ]; then
@@ -99,7 +88,6 @@ type: Opaque
 stringData:
   DATABASE_URL: "postgresql://${DB_COMPTE_APP}:${DB_MDP_APP}@${DB_HOTE}:${DB_PORT}/${DB_NOM}?schema=public"
   DATABASE_URL_MIGRATIONS: "postgresql://${DB_COMPTE_OWNER}:${DB_MDP_OWNER}@${DB_HOTE}:${DB_PORT}/${DB_NOM}?schema=public"
-  SESSION_SECRET: "${SESSION_SECRET}"
   MFA_ENCRYPTION_KEY: "${MFA_ENCRYPTION_KEY}"
 YAML
 

@@ -1,0 +1,120 @@
+'use client';
+
+import { passwordSchema } from '@educore/validation';
+import Link from 'next/link';
+import { useState, type FormEvent } from 'react';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
+import { apiFetch, fieldError, type ApiError } from '@/lib/api-client';
+
+export interface InvitationPreview {
+  institutionName: string;
+  email: string;
+  roleName: string;
+  accountExists: boolean;
+}
+
+export function AcceptInvitationForm({
+  token,
+  preview,
+}: {
+  token: string;
+  preview: InvitationPreview;
+}) {
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const [localError, setLocalError] = useState<string | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [done, setDone] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!preview.accountExists) {
+      const parsed = passwordSchema.safeParse(password);
+      const problem = !parsed.success
+        ? (parsed.error.issues[0]?.message ?? 'Mot de passe invalide.')
+        : password !== confirmation
+          ? 'Les deux mots de passe ne correspondent pas.'
+          : null;
+      setLocalError(problem);
+      if (problem) return;
+    }
+    setLoading(true);
+    setError(null);
+    const body = preview.accountExists ? { token } : { token, firstName, lastName, password };
+    const result = await apiFetch('/invitations/accept', { body });
+    setLoading(false);
+    if (result.ok) setDone(true);
+    else setError(result.error);
+  }
+
+  if (done) {
+    return (
+      <div className="space-y-4">
+        <Alert tone="success">Bienvenue ! Vous avez rejoint {preview.institutionName}.</Alert>
+        <Link href="/connexion" className="block text-center text-sm text-primary hover:underline">
+          Se connecter
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      {error && !error.details && <Alert tone="error">{error.message}</Alert>}
+      <Alert tone="info">
+        Rôle proposé : <strong>{preview.roleName}</strong>, pour l’adresse{' '}
+        <strong>{preview.email}</strong>.
+      </Alert>
+      {preview.accountExists ? (
+        <p className="text-sm text-navy">
+          Vous avez déjà un compte EDUCORE : acceptez pour rejoindre cet établissement.
+        </p>
+      ) : (
+        <>
+          <Field
+            label="Prénom"
+            autoComplete="given-name"
+            required
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
+            error={fieldError(error, 'firstName')}
+          />
+          <Field
+            label="Nom"
+            autoComplete="family-name"
+            required
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
+            error={fieldError(error, 'lastName')}
+          />
+          <Field
+            label="Mot de passe"
+            type="password"
+            autoComplete="new-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            hint="Au moins 10 caractères, avec au moins une lettre et un chiffre."
+            error={localError ?? fieldError(error, 'password')}
+          />
+          <Field
+            label="Confirmation"
+            type="password"
+            autoComplete="new-password"
+            required
+            value={confirmation}
+            onChange={(e) => setConfirmation(e.target.value)}
+          />
+        </>
+      )}
+      <Button type="submit" className="w-full" loading={loading}>
+        Accepter l’invitation
+      </Button>
+    </form>
+  );
+}

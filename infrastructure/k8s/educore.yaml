@@ -165,11 +165,6 @@ spec:
                 secretKeyRef:
                   name: educore-secrets
                   key: DATABASE_URL
-            - name: SESSION_SECRET
-              valueFrom:
-                secretKeyRef:
-                  name: educore-secrets
-                  key: SESSION_SECRET
             - name: MFA_ENCRYPTION_KEY
               valueFrom:
                 secretKeyRef:
