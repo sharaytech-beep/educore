@@ -1,0 +1,15 @@
+// Schéma Prisma d'EDUCORE.
+// Conventions (CLAUDE.md §6, docs/database/DATABASE.md) :
+//   - modèles en PascalCase, tables en snake_case au pluriel via @@map ;
+//   - toute table métier a institutionId (uuid, non nul, indexé) et la RLS activée par une migration SQL ;
+//   - argent en BigInt (FCFA entiers), notes en Decimal ; jamais de Float pour ces usages.
+// Les modèles sont ajoutés module par module, à partir du module 01.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}

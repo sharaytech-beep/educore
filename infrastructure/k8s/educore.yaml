@@ -1,0 +1,316 @@
+# EDUCORE : site + API + Redis dans le namespace « educore »
+# (même serveur et même méthode que « transit », « espoir-test », « immosharay » et « demo » ; on ne touche à rien d'autre).
+#
+#   https://educore.sharay.tech        → site (Next.js, port 3000)
+#   https://educore.sharay.tech/api    → API (NestJS, port 4000)
+#
+# Ce fichier ne contient AUCUN secret. Les adresses de la base (compte applicatif et compte des migrations),
+# la clé des sessions et la clé MFA sont dans le Secret « educore-secrets », créé sur le serveur par creer-secrets.sh.
+#
+# Première installation : voir DEPLOYMENT.md
+# Appliquer ce fichier  : kubectl apply -f educore.yaml
+# ⚠️ Ne JAMAIS faire « kubectl delete -f educore.yaml » : cela supprimerait aussi le volume de Redis.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: educore
+---
+# ───────────────────────────── Redis (files de tâches BullMQ) ─────────────────────────────
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: educore-redis-pvc
+  namespace: educore
+spec:
+  accessModes: ['ReadWriteOnce']
+  # local-path fixé explicitement : le cluster a aussi longhorn, qui a posé problème chez DS Group.
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: educore-redis
+  namespace: educore
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: educore-redis
+  template:
+    metadata:
+      labels:
+        app: educore-redis
+    spec:
+      securityContext:
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          # appendonly : les tâches en attente survivent à un redémarrage
+          args: ['--appendonly', 'yes', '--save', '60', '1']
+          ports:
+            - containerPort: 6379
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          readinessProbe:
+            exec:
+              command: ['redis-cli', 'ping']
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: educore-redis-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: educore-redis
+  namespace: educore
+spec:
+  selector:
+    app: educore-redis
+  ports:
+    - port: 6379
+      targetPort: 6379
+  type: ClusterIP
+---
+# ───────────────────────────── API (NestJS) ─────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: educore-api
+  namespace: educore
+spec:
+  # Un seul exemplaire pour l'instant (les tâches planifiées ne doivent tourner qu'une fois).
+  replicas: 1
+  revisionHistoryLimit: 3
+  # Recreate : l'ancien pod s'arrête avant le nouveau (pas deux migrations qui se chevauchent).
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: educore-api
+  template:
+    metadata:
+      labels:
+        app: educore-api
+    spec:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+      initContainers:
+        # Applique les migrations Prisma avec le compte PROPRIÉTAIRE du schéma (jamais « migrate dev » ni « db push » ici).
+        - name: migrate
+          image: sharaytech/educore-api:latest
+          imagePullPolicy: Always
+          command:
+            [
+              'npx',
+              'prisma',
+              'migrate',
+              'deploy',
+              '--schema',
+              'node_modules/@educore/database/prisma/schema.prisma',
+            ]
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: educore-secrets
+                  key: DATABASE_URL_MIGRATIONS
+      containers:
+        - name: api
+          image: sharaytech/educore-api:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 4000
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+          env:
+            - name: NODE_ENV
+              value: 'production'
+            - name: PORT
+              value: '4000'
+            - name: LOG_LEVEL
+              value: 'info'
+            - name: APP_URL
+              value: 'https://educore.sharay.tech'
+            # Derrière l'Ingress : sans cela, tous les visiteurs auraient la même adresse pour les limites anti-abus
+            - name: TRUST_PROXY
+              value: 'true'
+            - name: REDIS_URL
+              value: 'redis://educore-redis:6379'
+            # Compte APPLICATIF : soumis à la Row Level Security (pas propriétaire des tables, pas de BYPASSRLS)
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: educore-secrets
+                  key: DATABASE_URL
+            - name: SESSION_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: educore-secrets
+                  key: SESSION_SECRET
+            - name: MFA_ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: educore-secrets
+                  key: MFA_ENCRYPTION_KEY
+          # « prêt » : la base et Redis répondent. Sinon, plus de trafic envoyé à ce pod (sans le redémarrer).
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 4000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          # « vivant » : le processus répond. Sinon, le conteneur est redémarré.
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health/live
+              port: 4000
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 768Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: educore-api
+  namespace: educore
+spec:
+  selector:
+    app: educore-api
+  ports:
+    - port: 4000
+      targetPort: 4000
+  type: ClusterIP
+---
+# ───────────────────────────── Site (Next.js) ─────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: educore-web
+  namespace: educore
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: educore-web
+  template:
+    metadata:
+      labels:
+        app: educore-web
+    spec:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+      containers:
+        - name: web
+          image: sharaytech/educore-web:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 3000
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+          env:
+            # Les pages rendues côté serveur appellent l'API par le réseau interne du cluster
+            - name: API_INTERNAL_URL
+              value: 'http://educore-api:4000'
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: educore-web
+  namespace: educore
+spec:
+  selector:
+    app: educore-web
+  ports:
+    - port: 3000
+      targetPort: 3000
+  type: ClusterIP
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: educore-ingress
+  namespace: educore
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: 'true'
+spec:
+  tls:
+    - hosts:
+        - educore.sharay.tech
+      secretName: educore-tls
+  rules:
+    - host: educore.sharay.tech
+      http:
+        paths:
+          # /api : l'API ; tout le reste : le site
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: educore-api
+                port:
+                  number: 4000
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: educore-web
+                port:
+                  number: 3000

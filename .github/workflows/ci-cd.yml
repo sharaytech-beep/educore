@@ -1,0 +1,120 @@
+name: EDUCORE CI/CD
+
+on:
+  push:
+    branches: ['main']
+  pull_request:
+  workflow_dispatch: # bouton « Run workflow » dans l'onglet Actions : relancer sans commit
+
+# Un seul déploiement à la fois
+concurrency:
+  group: educore-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # Adresse publique de l'environnement déployé (à confirmer, voir DEPLOYMENT.md)
+  ADRESSE: https://educore.sharay.tech
+
+jobs:
+  verifications:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: educore
+          POSTGRES_PASSWORD: educore_test
+          POSTGRES_DB: educore_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U educore" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+    env:
+      DATABASE_URL: postgresql://educore:educore_test@localhost:5432/educore_test
+      DATABASE_URL_TEST: postgresql://educore:educore_test@localhost:5432/educore_test
+      REDIS_URL: redis://localhost:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Installation
+        run: pnpm install --frozen-lockfile
+      - name: Client Prisma
+        run: pnpm db:generate
+      - name: Migrations sur la base de test
+        run: pnpm db:deploy
+      - name: Lint
+        run: pnpm lint
+      - name: Vérification des types
+        run: pnpm typecheck
+      - name: Tests
+        run: pnpm test
+      - name: Compilation
+        run: pnpm build
+
+  images:
+    runs-on: ubuntu-latest
+    needs: [verifications]
+    # Activé quand le serveur est prêt : variable de dépôt DEPLOY_ENABLED = true (voir DEPLOYMENT.md)
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Image de l'API
+        run: |
+          docker build \
+            -t ${{ secrets.DOCKERHUB_USERNAME }}/educore-api:latest \
+            -t ${{ secrets.DOCKERHUB_USERNAME }}/educore-api:${{ github.sha }} \
+            -f apps/api/Dockerfile .
+          docker push ${{ secrets.DOCKERHUB_USERNAME }}/educore-api:latest
+          docker push ${{ secrets.DOCKERHUB_USERNAME }}/educore-api:${{ github.sha }}
+      - name: Image du site
+        run: |
+          docker build \
+            -t ${{ secrets.DOCKERHUB_USERNAME }}/educore-web:latest \
+            -t ${{ secrets.DOCKERHUB_USERNAME }}/educore-web:${{ github.sha }} \
+            -f apps/web/Dockerfile .
+          docker push ${{ secrets.DOCKERHUB_USERNAME }}/educore-web:latest
+          docker push ${{ secrets.DOCKERHUB_USERNAME }}/educore-web:${{ github.sha }}
+
+  deploiement:
+    runs-on: ubuntu-latest
+    needs: [images]
+    steps:
+      - uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          script_stop: true
+          script: |
+            API="${{ secrets.DOCKERHUB_USERNAME }}/educore-api:${{ github.sha }}"
+            WEB="${{ secrets.DOCKERHUB_USERNAME }}/educore-web:${{ github.sha }}"
+
+            # Le conteneur d'initialisation « migrate » utilise la même image que « api » : les deux changent ensemble
+            kubectl -n educore set image deployment/educore-api api="$API" migrate="$API"
+            kubectl -n educore set image deployment/educore-web web="$WEB"
+
+            ok=1
+            kubectl -n educore rollout status deployment/educore-api --timeout=300s || ok=0
+            kubectl -n educore rollout status deployment/educore-web --timeout=180s || ok=0
+            if [ "$ok" = 0 ]; then
+              echo "=== Le déploiement a échoué : diagnostic ==="
+              kubectl -n educore get pods -o wide
+              echo "--- journal des migrations ---"
+              kubectl -n educore logs deployment/educore-api -c migrate --tail=60 || true
+              echo "--- journal de l'API ---"
+              kubectl -n educore logs deployment/educore-api -c api --tail=60 || true
+              echo "--- journal du site ---"
+              kubectl -n educore logs deployment/educore-web --tail=60 || true
+              exit 1
+            fi

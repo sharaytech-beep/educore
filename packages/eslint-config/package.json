@@ -1,0 +1,10 @@
+{
+  "name": "@educore/eslint-config",
+  "version": "0.0.0",
+  "private": true,
+  "main": "index.mjs",
+  "exports": {
+    ".": "./index.mjs",
+    "./next": "./next.mjs"
+  }
+}

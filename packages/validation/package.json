@@ -1,0 +1,25 @@
+{
+  "name": "@educore/validation",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Schémas Zod partagés entre le web et l'API",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@educore/eslint-config": "workspace:*",
+    "@educore/tsconfig": "workspace:*"
+  }
+}

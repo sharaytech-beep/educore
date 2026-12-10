@@ -3,24 +3,24 @@
 > Chaque décision a un numéro, un statut et une justification. Pour en changer une, on ajoute une nouvelle entrée qui la remplace, sans effacer l'ancienne.
 > Statuts : **Acceptée** · **Proposée** (à valider) · **Remplacée par D-xx**.
 
-| # | Décision | Statut |
-|---|---|---|
-| D-01 | Monolithe modulaire, pas de microservices | Acceptée |
-| D-02 | Monorepo pnpm + Turborepo, modules métier dans `apps/api/src/modules` | Acceptée |
-| D-03 | Next.js (App Router) + React + TypeScript strict + Tailwind + shadcn/ui | Acceptée |
-| D-04 | NestJS pour l'API REST `/api/v1` | Acceptée |
-| D-05 | PostgreSQL 16 + Prisma, migrations versionnées | Acceptée |
-| D-06 | Isolation : `institution_id` + extension Prisma + RLS, deux comptes PostgreSQL | Acceptée |
-| D-07 | Sessions en base + cookie httpOnly (pas de JWT), argon2id, MFA TOTP | Acceptée |
-| D-08 | Zod partagé front/back | Acceptée |
-| D-09 | Événements métier via une outbox transactionnelle + BullMQ | Proposée |
-| D-10 | Stockage compatible S3, URLs signées | Acceptée |
-| D-11 | PDF via Playwright/Chromium dans un **worker** séparé de l'API | Proposée |
-| D-12 | Tests : Vitest, Supertest + base de test, Playwright | Acceptée |
-| D-13 | Déploiement : Docker → Docker Hub → Kubernetes (Traefik, cert-manager), comme les autres projets de l'équipe | Proposée |
-| D-14 | Argent en `BigInt` FCFA, notes en `Decimal` | Acceptée |
-| D-15 | Identifiants UUID générés en base | Acceptée |
-| D-16 | Règles de calcul des notes en JSON versionné, validé par Zod, moteur pur | Acceptée |
+| #    | Décision                                                                                                     | Statut                |
+| ---- | ------------------------------------------------------------------------------------------------------------ | --------------------- |
+| D-01 | Monolithe modulaire, pas de microservices                                                                    | Acceptée              |
+| D-02 | Monorepo pnpm + Turborepo, modules métier dans `apps/api/src/modules`                                        | Acceptée              |
+| D-03 | Next.js (App Router) + React + TypeScript strict + Tailwind + shadcn/ui                                      | Acceptée              |
+| D-04 | NestJS pour l'API REST `/api/v1`                                                                             | Acceptée              |
+| D-05 | PostgreSQL 16 + Prisma, migrations versionnées                                                               | Acceptée              |
+| D-06 | Isolation : `institution_id` + extension Prisma + RLS, deux comptes PostgreSQL                               | Acceptée              |
+| D-07 | Sessions en base + cookie httpOnly (pas de JWT), argon2id, MFA TOTP                                          | Acceptée              |
+| D-08 | Zod partagé front/back                                                                                       | Acceptée              |
+| D-09 | Événements métier via une outbox transactionnelle + BullMQ                                                   | Acceptée              |
+| D-10 | Stockage compatible S3, URLs signées                                                                         | Acceptée              |
+| D-11 | PDF via Playwright/Chromium dans un **worker** séparé de l'API                                               | Acceptée              |
+| D-12 | Tests : Vitest, Supertest + base de test, Playwright                                                         | Acceptée              |
+| D-13 | Déploiement : Docker → Docker Hub → Kubernetes (Traefik, cert-manager), comme les autres projets de l'équipe | Acceptée (10/12/2026) |
+| D-14 | Argent en `BigInt` FCFA, notes en `Decimal`                                                                  | Acceptée              |
+| D-15 | Identifiants UUID générés en base                                                                            | Acceptée              |
+| D-16 | Règles de calcul des notes en JSON versionné, validé par Zod, moteur pur                                     | Acceptée              |
 
 ---
 
@@ -33,7 +33,7 @@
 ## D-02 — Monorepo pnpm + Turborepo
 
 **Décision.** Un dépôt unique : `apps/web`, `apps/api`, `packages/*`. pnpm pour l'espace disque et la rigueur des dépendances, Turborepo pour le cache des tâches.
-**Écart assumé avec le PRD §16.3.** Le PRD propose un dossier `modules/` à la racine. Avec NestJS, un module métier *est* un module Nest : on le place dans `apps/api/src/modules/<module>` (`CLAUDE.md` §4). Le PRD précise que sa structure est indicative.
+**Écart assumé avec le PRD §16.3.** Le PRD propose un dossier `modules/` à la racine. Avec NestJS, un module métier _est_ un module Nest : on le place dans `apps/api/src/modules/<module>` (`CLAUDE.md` §4). Le PRD précise que sa structure est indicative.
 **Conséquences.** Les autres projets de l'équipe utilisent les workspaces npm. Les Dockerfiles doivent donc utiliser `corepack` + `pnpm fetch` / `turbo prune` (voir D-13).
 
 ## D-03 — Frontend Next.js
@@ -69,7 +69,7 @@
 
 **Décision.** Les schémas sont dans `packages/validation`, importés par le web (formulaires) et par l'API (pipe de validation). L'API valide toujours, même si le web a déjà validé.
 
-## D-09 — Événements métier : outbox transactionnelle (Proposée)
+## D-09 — Événements métier : outbox transactionnelle (Acceptée)
 
 **Contexte.** Les modules communiquent par événements (PRD §6.2). Un émetteur en mémoire simple perd l'événement si le processus s'arrête après le `COMMIT`, ou l'émet alors que la transaction a échoué.
 **Décision proposée.** Table `domain_events` écrite dans la transaction métier, publiée dans BullMQ par un dispatcher, avec des consommateurs idempotents.
@@ -80,7 +80,7 @@
 **Décision.** Une API compatible S3 (MinIO en dev et en auto-hébergement, ou un fournisseur S3). Les clés sont préfixées par l'établissement. Le téléchargement passe par une URL signée de courte durée après un contrôle de permission. Le type MIME est vérifié sur le contenu réel et la taille est limitée.
 **Écart avec Sharay Espoir** (Cloudinary). Les documents d'EDUCORE sont confidentiels et officiels : on reste sur S3, indépendant du fournisseur.
 
-## D-11 — Génération PDF dans un worker (Proposée)
+## D-11 — Génération PDF dans un worker (Acceptée)
 
 **Décision proposée.** Rendu HTML → PDF via Playwright/Chromium, exécuté **uniquement** par le worker (même image, `APP_ROLE=worker`, déploiement séparé). L'API dépose la demande dans la file `pdf` ; un document unitaire urgent (un reçu) peut être attendu jusqu'à 10 s.
 **Justification.** Chromium ajoute environ 400 Mo à l'image et consomme beaucoup de mémoire. Isolé dans le worker, un rendu lourd ne ralentit pas l'API.
@@ -88,12 +88,13 @@
 ## D-12 — Stratégie de tests
 
 **Décision.**
+
 - Vitest pour les tests unitaires des règles métier, en particulier `packages/shared` (argent, numérotation, moteur de notes).
 - Vitest + Supertest sur une vraie base PostgreSQL de test (`postgres_test`, port 5433) pour les tests d'intégration, **RLS active**.
 - Playwright pour les scénarios d'acceptation 1 à 8 (PRD §15).
 - Pour chaque module : un test d'isolation multi-tenant et un test de permission refusée.
 
-## D-13 — Déploiement Kubernetes (Proposée)
+## D-13 — Déploiement Kubernetes (Acceptée le 10/12/2026 : même méthode que Sharay Transit, Immo et Espoir)
 
 **Contexte.** L'équipe déploie déjà Sharay Transit, Sharay Espoir, Sharay Immo et DS Group selon le même schéma sur un cluster Kubernetes : Traefik, cert-manager, PostgreSQL du serveur, un namespace par projet.
 **Décision proposée.** Le même schéma pour EDUCORE : GitHub Actions (lint, typecheck, test) → images Docker Hub `educore-api` et `educore-web` (tag = SHA du commit) → `kubectl set image` par SSH. Un namespace dédié contiendra les déploiements `api`, `web` et `worker`, plus Redis et MinIO (volume `local-path` passé en `Retain`).

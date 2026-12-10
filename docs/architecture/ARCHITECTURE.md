@@ -42,14 +42,14 @@ flowchart LR
   PAY -->|webhooks signés| A
 ```
 
-| Composant | Rôle | Ne fait jamais |
-|---|---|---|
-| `apps/web` | Affichage, formulaires, navigation, appels à l'API | Calcul métier (moyennes, soldes, conflits), accès direct à la base |
-| `apps/api` | Règles métier, permissions, isolation des tenants, audit | Rendu d'interface |
-| worker | Tâches longues : PDF, notifications, relances, imports volumineux | Recevoir du trafic HTTP public |
-| PostgreSQL | Source de vérité, RLS par établissement | — |
-| Redis | Files BullMQ, limitation de débit | Stocker une donnée métier durable |
-| S3 / MinIO | Fichiers : photos, pièces, PDF générés, supports de cours | Être exposé publiquement : accès par URLs signées temporaires |
+| Composant  | Rôle                                                              | Ne fait jamais                                                     |
+| ---------- | ----------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `apps/web` | Affichage, formulaires, navigation, appels à l'API                | Calcul métier (moyennes, soldes, conflits), accès direct à la base |
+| `apps/api` | Règles métier, permissions, isolation des tenants, audit          | Rendu d'interface                                                  |
+| worker     | Tâches longues : PDF, notifications, relances, imports volumineux | Recevoir du trafic HTTP public                                     |
+| PostgreSQL | Source de vérité, RLS par établissement                           | —                                                                  |
+| Redis      | Files BullMQ, limitation de débit                                 | Stocker une donnée métier durable                                  |
+| S3 / MinIO | Fichiers : photos, pièces, PDF générés, supports de cours         | Être exposé publiquement : accès par URLs signées temporaires      |
 
 Le worker est **la même image** que l'API, lancée avec `APP_ROLE=worker`. Il porte Chromium pour les PDF, ce qui garde l'API légère (voir DECISIONS D-11).
 
@@ -79,7 +79,7 @@ educore/
 │           │   ├── storage/      # service S3 (URLs signées, contrôle type/taille)
 │           │   ├── queue/        # BullMQ
 │           │   ├── errors/       # filtre global { error: { code, message, details } }
-│           │   └── health/       # /health (vivant) et /health/ready (base + Redis)
+│           │   └── health/       # /health/live (vivant) et /health (base + Redis)
 │           └── modules/          # un dossier par module métier (structure CLAUDE.md §4)
 ├── packages/
 │   ├── database/     # schema.prisma, migrations (dont SQL RLS), client + extension tenant, seed
@@ -144,13 +144,14 @@ sequenceDiagram
 
 ## 4. Isolation multi-tenant : trois verrous
 
-| Verrou | Mécanisme | Ce qu'il arrête |
-|---|---|---|
-| 1. Contexte | `TenantContext` (AsyncLocalStorage) posé par le `TenantGuard`. Absent → erreur 500 `TENANT_CONTEXT_MISSING`, jamais une requête sans filtre. | Un oubli dans un job ou un service |
-| 2. Extension Prisma | Sur chaque modèle marqué tenant : `where.institutionId` ajouté en lecture, `data.institutionId` imposé en écriture. Une valeur contradictoire est rejetée. | Une requête Prisma mal écrite |
-| 3. RLS PostgreSQL | `ENABLE` + `FORCE ROW LEVEL SECURITY` sur chaque table tenant. Policy : `institution_id = current_setting('app.current_institution_id', true)::uuid` en `USING` et en `WITH CHECK`. | Une requête SQL brute, un bug de l'extension |
+| Verrou              | Mécanisme                                                                                                                                                                           | Ce qu'il arrête                              |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| 1. Contexte         | `TenantContext` (AsyncLocalStorage) posé par le `TenantGuard`. Absent → erreur 500 `TENANT_CONTEXT_MISSING`, jamais une requête sans filtre.                                        | Un oubli dans un job ou un service           |
+| 2. Extension Prisma | Sur chaque modèle marqué tenant : `where.institutionId` ajouté en lecture, `data.institutionId` imposé en écriture. Une valeur contradictoire est rejetée.                          | Une requête Prisma mal écrite                |
+| 3. RLS PostgreSQL   | `ENABLE` + `FORCE ROW LEVEL SECURITY` sur chaque table tenant. Policy : `institution_id = current_setting('app.current_institution_id', true)::uuid` en `USING` et en `WITH CHECK`. | Une requête SQL brute, un bug de l'extension |
 
 **Comptes PostgreSQL** (DECISIONS D-06) :
+
 - `educore_owner` : propriétaire du schéma, utilisé **seulement** par `prisma migrate deploy` (conteneur d'initialisation).
 - `educore_app` : utilisé par l'API et le worker, sans `BYPASSRLS` et sans être propriétaire des tables. La RLS s'applique donc toujours.
 
@@ -174,41 +175,41 @@ Les modules se parlent par **événements** pour éviter le couplage (PRD §6.2)
 
 **Fiabilité : outbox transactionnelle** (DECISIONS D-09). Le service écrit l'événement dans la table `domain_events`, dans la **même transaction** que le changement métier. Un dispatcher le publie ensuite dans BullMQ, puis les abonnés le consomment avec reprises. On ne perd donc jamais un événement quand la transaction est validée, et on n'en émet jamais un quand elle est annulée. Chaque consommateur est **idempotent** : il garde une trace des identifiants d'événements déjà traités.
 
-| Événement | Émis par | Consommé par |
-|---|---|---|
-| `application.submitted` | 06 Admissions | 16 Notifications |
-| `admission.accepted` | 06 Admissions | 07 Étudiants (création du dossier + matricule), 16 |
-| `enrollment.created` | 07 Étudiants | 14 Facturation (facture selon la grille), 16 |
-| `enrollment.validated` | 07 Étudiants | 16 |
-| `student.status_changed` | 07 Étudiants | 16, 23 Alumni (passage à « diplômé ») |
-| `document.ready` | 08 Documents | 16 |
-| `schedule.changed` | 10 Emplois du temps | 16 |
-| `schedule.session_completed` | 10 Emplois du temps | 09 Enseignants (heures réalisées) |
-| `attendance.recorded` | 11 Présences | 16 |
-| `attendance.threshold_reached` | 11 Présences | 16 |
-| `grade.published` | 12 Notes | 16 |
-| `results.published` | 13 Délibérations | 16, 17 Portails, 07 (réinscription proposée) |
-| `invoice.issued` | 14 Facturation | 16 |
-| `payment.received` | 15 Paiements | 14 (statut de la facture), 08 (reçu), 16 |
-| `payment.overdue` | 15 Paiements (job planifié) | 16 |
-| `teacher.hours_validated` | 09 Enseignants | 14/15 (vacations, plus tard) |
+| Événement                      | Émis par                    | Consommé par                                       |
+| ------------------------------ | --------------------------- | -------------------------------------------------- |
+| `application.submitted`        | 06 Admissions               | 16 Notifications                                   |
+| `admission.accepted`           | 06 Admissions               | 07 Étudiants (création du dossier + matricule), 16 |
+| `enrollment.created`           | 07 Étudiants                | 14 Facturation (facture selon la grille), 16       |
+| `enrollment.validated`         | 07 Étudiants                | 16                                                 |
+| `student.status_changed`       | 07 Étudiants                | 16, 23 Alumni (passage à « diplômé »)              |
+| `document.ready`               | 08 Documents                | 16                                                 |
+| `schedule.changed`             | 10 Emplois du temps         | 16                                                 |
+| `schedule.session_completed`   | 10 Emplois du temps         | 09 Enseignants (heures réalisées)                  |
+| `attendance.recorded`          | 11 Présences                | 16                                                 |
+| `attendance.threshold_reached` | 11 Présences                | 16                                                 |
+| `grade.published`              | 12 Notes                    | 16                                                 |
+| `results.published`            | 13 Délibérations            | 16, 17 Portails, 07 (réinscription proposée)       |
+| `invoice.issued`               | 14 Facturation              | 16                                                 |
+| `payment.received`             | 15 Paiements                | 14 (statut de la facture), 08 (reçu), 16           |
+| `payment.overdue`              | 15 Paiements (job planifié) | 16                                                 |
+| `teacher.hours_validated`      | 09 Enseignants              | 14/15 (vacations, plus tard)                       |
 
 **Files BullMQ** : `events`, `pdf` (génération HTML → PDF), `notifications` (e-mail, SMS, WhatsApp), `imports` (Excel/CSV volumineux), `scheduled` (relances d'impayés, alertes de fin de stage, purges).
 
 ## 7. Données sensibles et règles transverses
 
-| Règle (CLAUDE.md §5) | Mise en œuvre |
-|---|---|
-| Argent en entiers FCFA | `BigInt` en base, helpers `packages/shared/money`, aucun `Float`, sérialisé en chaîne dans le JSON |
-| Opérations financières | Transaction + `SELECT … FOR UPDATE` sur la facture ; le total affecté est recalculé en base, jamais côté client |
-| Notes | `Decimal(7,3)` ; moteur de calcul pur dans `packages/shared/grading`, règles en base (`grading_rules`, JSON versionné et validé par Zod) |
-| Pas de suppression | `deletedAt` sur les entités archivables ; annulation motivée pour les finances ; `ON DELETE RESTRICT` sur toutes les clés vers les données financières et académiques officielles |
-| Audit | `AuditService.log({ action, entity, entityId, before, after })` dans la transaction de l'opération |
-| Numérotation | Table `numbering_sequences` + `UPDATE … RETURNING` dans la transaction : pas de doublon ni de trou en accès concurrent |
-| Dates | `timestamptz` en UTC en base, affichage en `Africa/Dakar` (ou fuseau de l'établissement) ; dates civiles (naissance, échéances) en `date` |
-| Fichiers | Clés S3 préfixées par `institutionId/` ; téléchargement via URL signée de 5 min, après contrôle de permission |
-| Erreurs | `{ error: { code, message, details } }`, message en français ; aucune trace interne envoyée au client |
-| Journaux | pino en JSON, identifiant de corrélation par requête, aucune donnée personnelle ni aucun secret dans les logs |
+| Règle (CLAUDE.md §5)   | Mise en œuvre                                                                                                                                                                     |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Argent en entiers FCFA | `BigInt` en base, helpers `packages/shared/money`, aucun `Float`, sérialisé en chaîne dans le JSON                                                                                |
+| Opérations financières | Transaction + `SELECT … FOR UPDATE` sur la facture ; le total affecté est recalculé en base, jamais côté client                                                                   |
+| Notes                  | `Decimal(7,3)` ; moteur de calcul pur dans `packages/shared/grading`, règles en base (`grading_rules`, JSON versionné et validé par Zod)                                          |
+| Pas de suppression     | `deletedAt` sur les entités archivables ; annulation motivée pour les finances ; `ON DELETE RESTRICT` sur toutes les clés vers les données financières et académiques officielles |
+| Audit                  | `AuditService.log({ action, entity, entityId, before, after })` dans la transaction de l'opération                                                                                |
+| Numérotation           | Table `numbering_sequences` + `UPDATE … RETURNING` dans la transaction : pas de doublon ni de trou en accès concurrent                                                            |
+| Dates                  | `timestamptz` en UTC en base, affichage en `Africa/Dakar` (ou fuseau de l'établissement) ; dates civiles (naissance, échéances) en `date`                                         |
+| Fichiers               | Clés S3 préfixées par `institutionId/` ; téléchargement via URL signée de 5 min, après contrôle de permission                                                                     |
+| Erreurs                | `{ error: { code, message, details } }`, message en français ; aucune trace interne envoyée au client                                                                             |
+| Journaux               | pino en JSON, identifiant de corrélation par requête, aucune donnée personnelle ni aucun secret dans les logs                                                                     |
 
 ## 8. Frontend
 
@@ -233,7 +234,7 @@ https://<domaine> ── Ingress Traefik + cert-manager (Let's Encrypt)
 ```
 
 - Les migrations sont appliquées par un conteneur d'initialisation `prisma migrate deploy` (compte `educore_owner`), jamais `migrate dev` ni `db push` en production.
-- Les sondes : `GET /api/v1/health` (vivant), `GET /api/v1/health/ready` (base et Redis).
+- Les sondes : `GET /api/v1/health/live` (vivant), `GET /api/v1/health` (base et Redis, sonde « prêt »).
 - Les secrets sont créés sur le serveur par un script, jamais dans le dépôt.
 - Les sauvegardes quotidiennes portent sur `pg_dump` + le contenu du bucket. La procédure de restauration est testée (PRD §17, livrable 15).
 - Trois environnements : `dev` (docker compose local), `test`/recette (namespace dédié), `prod`.

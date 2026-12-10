@@ -1,0 +1,32 @@
+{
+  "name": "@educore/web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Application web d'EDUCORE : back-office, portails et pages publiques",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@educore/permissions": "workspace:*",
+    "@educore/shared": "workspace:*",
+    "@educore/ui": "workspace:*",
+    "@educore/validation": "workspace:*",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@educore/eslint-config": "workspace:*",
+    "@educore/tsconfig": "workspace:*",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5"
+  }
+}

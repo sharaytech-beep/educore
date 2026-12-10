@@ -1,0 +1,11 @@
+node_modules
+dist
+.next
+.turbo
+coverage
+pnpm-lock.yaml
+packages/database/prisma/migrations
+docs/PRD.md
+CLAUDE.md
+docs/prompts
+.claude

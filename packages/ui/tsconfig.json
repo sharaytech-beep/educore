@@ -1,0 +1,10 @@
+{
+  "extends": "@educore/tsconfig/library.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "jsx": "react-jsx",
+    "lib": ["DOM", "ES2023"]
+  },
+  "include": ["src"]
+}
