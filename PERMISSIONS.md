@@ -1,0 +1,257 @@
+# Permissions d'EDUCORE
+
+> Version 0.1 — 10 décembre 2026 — module 00, partie A. Référence : PRD §3, §8 (règles 11 à 13), §10.
+> Source de vérité dans le code : `packages/permissions` (module 01). Ce document en est la version lisible et doit rester synchronisé.
+
+## 1. Principes
+
+- **Nommage** : `<module>.<ressource>.<action>`, par exemple `finance.invoice.create`.
+- **Vérification côté serveur, sur chaque route**, par le guard central (`@RequirePermission`). Masquer un bouton côté web ne suffit jamais.
+- **Portée** : un rôle est attribué avec une portée (`institution`, `campus`, `department`, `class`). Un directeur de campus a donc `students.student.read` sur **son** campus seulement.
+- **Policies** de module pour les accès fins :
+  - `teacherCanAccess(classId, subjectId)` : l'enseignant ne voit que ses classes et matières (PRD §8 règle 11) ;
+  - `studentIsSelf(studentId)` : l'étudiant ne voit que son propre dossier ;
+  - `guardianCanSee(studentId, right)` : le parent ne voit que ses enfants, et seulement selon les droits du lien (PRD §8 règle 12).
+- **Refus** : sans la permission → 403 `FORBIDDEN`. Ressource d'un autre établissement → **404** `NOT_FOUND`. Module désactivé → 403 `MODULE_DISABLED`.
+- **Pas d'escalade** : on ne peut pas attribuer une permission qu'on n'a pas soi-même, ni retirer le dernier Directeur général.
+- **MFA obligatoire** pour les rôles sensibles : Super Admin, Directeur général, Comptable.
+- **Audit** : chaque attribution ou retrait de rôle ou de permission est journalisé.
+
+## 2. Rôles par défaut
+
+| Code | Rôle (PRD §3) | Portée par défaut | Sensible (MFA) |
+|---|---|---|---|
+| `SA` `platform_admin` | Super Admin de la plateforme | Plateforme, **sans** accès aux données des établissements (PRD §3.1) | Oui |
+| `DG` `institution_admin` | Directeur général / Administrateur d'établissement | Établissement | Oui |
+| `DE` `academic_director` | Directeur des études | Établissement ou campus | Non (activable) |
+| `SCO` `registrar` | Responsable de la scolarité | Établissement ou campus | Non |
+| `CPT` `accountant` | Comptable / Responsable financier | Établissement | Oui |
+| `ENS` `teacher` | Enseignant | Ses affectations (policy) | Non |
+| `ETU` `student` | Étudiant | Lui-même (policy) | Non |
+| `PAR` `guardian` | Parent / Tuteur | Ses enfants, selon les droits du lien (policy) | Non |
+
+Les rôles par défaut sont copiés dans chaque établissement à sa création. Ils ne peuvent pas être supprimés, mais l'établissement peut créer des **rôles personnalisés** (PRD §3.9). Ces modèles seront proposés au module 03 :
+
+| Modèle de rôle personnalisé | Base suggérée |
+|---|---|
+| Secrétaire | Lecture des étudiants, demandes de documents |
+| Responsable des admissions | Admissions complètes, lecture des formations |
+| Responsable des examens | Évaluations, sessions d'examen, délibérations (sans validation officielle) |
+| Responsable des stages | Module Stages (et Santé si activé) |
+| Bibliothécaire | Module Bibliothèque |
+| Responsable RH | Module RH |
+| Responsable informatique | Utilisateurs (sans rôles financiers), journal d'audit en lecture |
+| Surveillant | Présences : saisie pour plusieurs classes |
+| Caissier | `finance.payment.create`, `finance.cash.operate` |
+
+## 3. Matrice des permissions
+
+Légende : ✅ accordé dans la portée du rôle · 🎯 accordé et limité par une policy (ses classes, lui-même, ses enfants) · — refusé
+
+> Le Super Admin (`SA`) n'a **aucune** permission métier dans un établissement. Il n'y accède qu'avec un accès exceptionnel motivé, limité dans le temps et journalisé (`platform.exceptional_access.request`).
+
+### 3.1 Plateforme (module 19) — hors établissement
+
+| Permission | SA | DG | Autres |
+|---|---|---|---|
+| `platform.institution.create` / `.update` / `.suspend` | ✅ | — | — |
+| `platform.plan.manage` (offres, limites) | ✅ | — | — |
+| `platform.module.manage` (registre) | ✅ | — | — |
+| `platform.subscription.manage` | ✅ | — | — |
+| `platform.stats.read` (agrégats sans contenu confidentiel) | ✅ | — | — |
+| `platform.security_log.read` | ✅ | — | — |
+| `platform.exceptional_access.request` | ✅ | — | — |
+| `platform.exceptional_access.review` (voir et révoquer les accès à son établissement) | — | ✅ | — |
+
+### 3.2 Socle de l'établissement (modules 01, 02, 03, 05)
+
+| Permission | DG | DE | SCO | CPT | ENS | ETU | PAR |
+|---|---|---|---|---|---|---|---|
+| `institution.settings.read` | ✅ | ✅ | ✅ | ✅ | — | — | — |
+| `institution.settings.update` | ✅ | — | — | — | — | — | — |
+| `institution.campus.manage` | ✅ | — | — | — | — | — | — |
+| `institution.department.manage` | ✅ | ✅ | — | — | — | — | — |
+| `institution.room.manage` | ✅ | ✅ | — | — | — | — | — |
+| `institution.academic_year.manage` | ✅ | ✅ | — | — | — | — | — |
+| `institution.academic_year.close` | ✅ | — | — | — | — | — | — |
+| `institution.signatory.manage` | ✅ | — | — | — | — | — | — |
+| `institution.numbering.manage` | ✅ | — | — | — | — | — | — |
+| `institution.module.toggle` (activer et désactiver dans les limites de l'offre) | ✅ | — | — | — | — | — | — |
+| `users.user.read` | ✅ | ✅ | ✅ | — | — | — | — |
+| `users.user.invite` | ✅ | — | — | — | — | — | — |
+| `users.user.update` / `.deactivate` | ✅ | — | — | — | — | — | — |
+| `users.session.revoke` | ✅ | — | — | — | — | — | — |
+| `roles.role.read` | ✅ | ✅ | — | — | — | — | — |
+| `roles.role.manage` (rôles personnalisés, matrice) | ✅ | — | — | — | — | — | — |
+| `roles.assignment.manage` | ✅ | — | — | — | — | — | — |
+| `audit.log.read` | ✅ | — | — | — | — | — | — |
+| `dashboard.director.read` | ✅ | ✅ | — | — | — | — | — |
+
+Chaque utilisateur connecté peut toujours gérer son **propre profil** : mot de passe, MFA, sessions. Ce droit implicite ne figure pas au catalogue.
+
+### 3.3 Structure académique (module 04)
+
+| Permission | DG | DE | SCO | CPT | ENS | ETU | PAR |
+|---|---|---|---|---|---|---|---|
+| `academics.structure.read` (diplômes, formations, niveaux, classes, UE, matières) | ✅ | ✅ | ✅ | ✅ | 🎯 | — | — |
+| `academics.structure.manage` | ✅ | ✅ | — | — | — | — | — |
+| `academics.curriculum.manage` (maquettes par année, duplication) | ✅ | ✅ | — | — | — | — | — |
+| `academics.grading_rule.manage` | ✅ | ✅ | — | — | — | — | — |
+
+### 3.4 Admissions (module 06)
+
+| Permission | DG | DE | SCO | CPT | ENS | ETU | PAR |
+|---|---|---|---|---|---|---|---|
+| `admissions.campaign.read` | ✅ | ✅ | ✅ | — | — | — | — |
+| `admissions.campaign.manage` | ✅ | — | ✅ | — | — | — | — |
+| `admissions.application.read` | ✅ | ✅ | ✅ | — | — | — | — |
+| `admissions.application.update_status` | ✅ | — | ✅ | — | — | — | — |
+| `admissions.application.review` (évaluer, commenter) | ✅ | ✅ | ✅ | — | — | — | — |
+| `admissions.decision.validate` (décision finale) | ✅ | ✅ | — | — | — | — | — |
+| `admissions.fee.confirm` (frais de candidature encaissés) | ✅ | — | ✅ | ✅ | — | — | — |
+| `admissions.application.convert` (en étudiant) | ✅ | — | ✅ | — | — | — | — |
+
+Le candidat n'est pas un rôle du back-office : son compte léger ne voit que son propre dossier (policy `applicantIsSelf`).
+
+### 3.5 Étudiants et inscriptions (module 07)
+
+| Permission | DG | DE | SCO | CPT | ENS | ETU | PAR |
+|---|---|---|---|---|---|---|---|
+| `students.student.read` | ✅ | ✅ | ✅ | ✅ | 🎯 | 🎯 | 🎯 |
+| `students.student.create` / `.update` | ✅ | — | ✅ | — | — | — | — |
+| `students.student.update_self` (champs personnels autorisés, PRD §8 règle 13) | — | — | — | — | — | 🎯 | — |
+| `students.status.change` | ✅ | ✅ | ✅ | — | — | — | — |
+| `students.enrollment.create` / `.update` | ✅ | — | ✅ | — | — | — | — |
+| `students.guardian.manage` | ✅ | — | ✅ | — | — | — | — |
+| `students.document.validate` | ✅ | — | ✅ | — | — | — | — |
+| `students.import.run` | ✅ | — | ✅ | — | — | — | — |
+| `students.export.run` | ✅ | ✅ | ✅ | ✅ | 🎯 | — | — |
+
+### 3.6 Documents et cartes (module 08)
+
+| Permission | DG | DE | SCO | CPT | ENS | ETU | PAR |
+|---|---|---|---|---|---|---|---|
+| `documents.template.manage` | ✅ | — | ✅ | — | — | — | — |
+| `documents.document.generate` | ✅ | ✅ | ✅ | ✅ | — | — | — |
+| `documents.document.read` | ✅ | ✅ | ✅ | ✅ | — | 🎯 | 🎯 |
+| `documents.document.revoke` | ✅ | — | ✅ | — | — | — | — |
+| `documents.request.create` | ✅ | — | ✅ | — | — | 🎯 | — |
+| `documents.request.approve` | ✅ | — | ✅ | — | — | — | — |
+| `documents.card.generate` | ✅ | — | ✅ | — | — | — | — |
+
+La page publique `/verifier/[code]` ne demande aucune permission. Elle n'affiche aucune donnée confidentielle et son débit est limité.
+
+### 3.7 Enseignants (module 09)
+
+| Permission | DG | DE | SCO | CPT | ENS | ETU | PAR |
+|---|---|---|---|---|---|---|---|
+| `teachers.teacher.read` | ✅ | ✅ | ✅ | ✅ | 🎯 | — | — |
+| `teachers.teacher.manage` | ✅ | ✅ | — | — | — | — | — |
+| `teachers.contract.manage` | ✅ | ✅ | — | ✅ | — | — | — |
+| `teachers.assignment.manage` | ✅ | ✅ | — | — | — | — | — |
+| `teachers.availability.update` | ✅ | ✅ | — | — | 🎯 | — | — |
+| `teachers.hours.validate` | ✅ | ✅ | — | — | — | — | — |
+| `teachers.payroll.read` (vacations) | ✅ | ✅ | — | ✅ | 🎯 | — | — |
+
+### 3.8 Emplois du temps (module 10)
+
+| Permission | DG | DE | SCO | CPT | ENS | ETU | PAR |
+|---|---|---|---|---|---|---|---|
+| `schedules.schedule.read` | ✅ | ✅ | ✅ | — | 🎯 | 🎯 | 🎯 |
+| `schedules.schedule.manage` | ✅ | ✅ | — | — | — | — | — |
+| `schedules.conflict.override` (forcer un avertissement, avec motif) | ✅ | ✅ | — | — | — | — | — |
+| `schedules.session.complete` | ✅ | ✅ | — | — | 🎯 | — | — |
+
+### 3.9 Présences (module 11)
+
+| Permission | DG | DE | SCO | CPT | ENS | ETU | PAR |
+|---|---|---|---|---|---|---|---|
+| `attendance.record.read` | ✅ | ✅ | ✅ | — | 🎯 | 🎯 | 🎯 |
+| `attendance.record.take` (faire l'appel) | — | — | — | — | 🎯 | — | — |
+| `attendance.record.correct` (après verrouillage, tracé) | ✅ | ✅ | ✅ | — | — | — | — |
+| `attendance.justification.submit` | — | — | — | — | — | 🎯 | 🎯 |
+| `attendance.justification.review` | ✅ | — | ✅ | — | — | — | — |
+| `attendance.threshold.manage` | ✅ | ✅ | — | — | — | — | — |
+
+### 3.10 Évaluations, notes, délibérations (modules 12, 13)
+
+| Permission | DG | DE | SCO | CPT | ENS | ETU | PAR |
+|---|---|---|---|---|---|---|---|
+| `grades.assessment.manage` | ✅ | ✅ | — | — | 🎯 | — | — |
+| `grades.exam_session.manage` | ✅ | ✅ | — | — | — | — | — |
+| `grades.grade.read` | ✅ | ✅ | ✅ | — | 🎯 | 🎯 publiées | 🎯 publiées |
+| `grades.grade.enter` | — | — | — | — | 🎯 | — | — |
+| `grades.grade.validate` (verrouille) | ✅ | ✅ | — | — | — | — | — |
+| `grades.correction.request` | — | ✅ | — | — | 🎯 | — | — |
+| `grades.correction.approve` | ✅ | ✅ | — | — | — | — | — |
+| `deliberations.deliberation.read` | ✅ | ✅ | ✅ | — | 🎯 | — | — |
+| `deliberations.deliberation.manage` (étapes jusqu'à la décision) | ✅ | ✅ | — | — | — | — | — |
+| `deliberations.decision.validate` (validation officielle) | ✅ | ✅ | — | — | — | — | — |
+| `deliberations.results.publish` | ✅ | ✅ | — | — | — | — | — |
+| `deliberations.deliberation.reopen` (exceptionnel, motif et audit) | ✅ | — | — | — | — | — | — |
+
+### 3.11 Finances (modules 14, 15)
+
+| Permission | DG | DE | SCO | CPT | ENS | ETU | PAR |
+|---|---|---|---|---|---|---|---|
+| `finance.fee_structure.manage` | ✅ | — | — | ✅ | — | — | — |
+| `finance.invoice.read` | ✅ | — | ✅ | ✅ | — | 🎯 | 🎯 si droit « finances » |
+| `finance.invoice.create` | ✅ | — | — | ✅ | — | — | — |
+| `finance.invoice.cancel` (avoir, motif) | ✅ | — | — | ✅ | — | — | — |
+| `finance.discount.request` | ✅ | — | ✅ | ✅ | — | — | — |
+| `finance.discount.approve` (au-dessus du seuil : DG) | ✅ | — | — | ✅ | — | — | — |
+| `finance.payment.read` | ✅ | — | — | ✅ | — | 🎯 | 🎯 si droit « finances » |
+| `finance.payment.create` | ✅ | — | — | ✅ | — | — | — |
+| `finance.payment.cancel` (motif, audit) | ✅ | — | — | ✅ | — | — | — |
+| `finance.payment.pay_online` (mobile money, adaptateur actif) | — | — | — | — | — | 🎯 | 🎯 |
+| `finance.refund.request` | ✅ | — | — | ✅ | — | — | — |
+| `finance.refund.approve` | ✅ | — | — | — | — | — | — |
+| `finance.cash.operate` (ouvrir, encaisser, clôturer) | — | — | — | ✅ | — | — | — |
+| `finance.cash.supervise` (journaux, écarts) | ✅ | — | — | ✅ | — | — | — |
+| `finance.debt.read` / `finance.reminder.send` | ✅ | — | ✅ | ✅ | — | — | — |
+| `finance.report.read` | ✅ | — | — | ✅ | — | — | — |
+
+### 3.12 Communication (module 16)
+
+| Permission | DG | DE | SCO | CPT | ENS | ETU | PAR |
+|---|---|---|---|---|---|---|---|
+| `communication.template.manage` | ✅ | — | ✅ | — | — | — | — |
+| `communication.announcement.publish` | ✅ | ✅ | ✅ | — | 🎯 ses classes | — | — |
+| `communication.message.send` | ✅ | ✅ | ✅ | ✅ | 🎯 | 🎯 | 🎯 |
+| `communication.delivery_log.read` | ✅ | — | — | — | — | — | — |
+
+### 3.13 Reporting (module 18)
+
+| Permission | DG | DE | SCO | CPT | ENS | ETU | PAR |
+|---|---|---|---|---|---|---|---|
+| `reporting.admin.read` (effectifs, admissions) | ✅ | ✅ | ✅ | — | — | — | — |
+| `reporting.academic.read` (réussite, présence) | ✅ | ✅ | — | — | — | — | — |
+| `reporting.finance.read` | ✅ | — | — | ✅ | — | — | — |
+| `reporting.export.run` | ✅ | ✅ | ✅ | ✅ | — | — | — |
+
+### 3.14 Extensions (modules 20 à 23) — si le module est activé
+
+| Permission | DG | DE | SCO | CPT | ENS | ETU | PAR |
+|---|---|---|---|---|---|---|---|
+| `internships.company.manage` / `.internship.manage` | ✅ | ✅ | — | — | — | — | — |
+| `internships.internship.read` | ✅ | ✅ | ✅ | — | 🎯 encadrant | 🎯 | — |
+| `internships.evaluation.submit` | — | — | — | — | 🎯 | — | — |
+| `health.facility.manage` / `.rotation.manage` | ✅ | ✅ | — | — | — | — | — |
+| `health.logbook.declare` | — | — | — | — | — | 🎯 | — |
+| `health.logbook.validate` (encadreur, compte externe limité à ses stagiaires) | — | ✅ | — | — | 🎯 | — | — |
+| `library.catalog.manage` / `.loan.manage` | ✅ | — | — | — | — | — | — |
+| `library.resource.read` | ✅ | ✅ | ✅ | — | ✅ | 🎯 | — |
+| `hr.employee.manage` / `.leave.approve` | ✅ | — | — | — | — | — | — |
+| `facilities.equipment.manage` | ✅ | — | — | — | — | — | — |
+| `facilities.incident.report` | ✅ | ✅ | ✅ | ✅ | ✅ | — | — |
+| `alumni.profile.update_self` | — | — | — | — | — | 🎯 diplômé | — |
+| `alumni.directory.read` | ✅ | ✅ | — | — | — | 🎯 opt-in | — |
+
+Les rôles Bibliothécaire, Responsable des stages, Responsable RH, Surveillant et Caissier reçoivent ces permissions par des rôles personnalisés (voir §2).
+
+## 4. Tests exigés (CLAUDE.md §7)
+
+Pour chaque module :
+1. Un rôle sans la permission reçoit **403**.
+2. Un utilisateur de l'établissement A qui demande une ressource de B, même avec un identifiant valide, reçoit **404**.
+3. Chaque policy 🎯 a un test positif (sa classe, son enfant) et un test négatif (la classe d'un collègue, l'enfant d'un autre).

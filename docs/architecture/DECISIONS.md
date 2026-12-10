@@ -1,0 +1,114 @@
+# Décisions d'architecture (ADR)
+
+> Chaque décision a un numéro, un statut et une justification. Pour en changer une, on ajoute une nouvelle entrée qui la remplace, sans effacer l'ancienne.
+> Statuts : **Acceptée** · **Proposée** (à valider) · **Remplacée par D-xx**.
+
+| # | Décision | Statut |
+|---|---|---|
+| D-01 | Monolithe modulaire, pas de microservices | Acceptée |
+| D-02 | Monorepo pnpm + Turborepo, modules métier dans `apps/api/src/modules` | Acceptée |
+| D-03 | Next.js (App Router) + React + TypeScript strict + Tailwind + shadcn/ui | Acceptée |
+| D-04 | NestJS pour l'API REST `/api/v1` | Acceptée |
+| D-05 | PostgreSQL 16 + Prisma, migrations versionnées | Acceptée |
+| D-06 | Isolation : `institution_id` + extension Prisma + RLS, deux comptes PostgreSQL | Acceptée |
+| D-07 | Sessions en base + cookie httpOnly (pas de JWT), argon2id, MFA TOTP | Acceptée |
+| D-08 | Zod partagé front/back | Acceptée |
+| D-09 | Événements métier via une outbox transactionnelle + BullMQ | Proposée |
+| D-10 | Stockage compatible S3, URLs signées | Acceptée |
+| D-11 | PDF via Playwright/Chromium dans un **worker** séparé de l'API | Proposée |
+| D-12 | Tests : Vitest, Supertest + base de test, Playwright | Acceptée |
+| D-13 | Déploiement : Docker → Docker Hub → Kubernetes (Traefik, cert-manager), comme les autres projets de l'équipe | Proposée |
+| D-14 | Argent en `BigInt` FCFA, notes en `Decimal` | Acceptée |
+| D-15 | Identifiants UUID générés en base | Acceptée |
+| D-16 | Règles de calcul des notes en JSON versionné, validé par Zod, moteur pur | Acceptée |
+
+---
+
+## D-01 — Monolithe modulaire
+
+**Contexte.** Le PRD §6.2 demande explicitement un « Modular Monolith » pour la première version. L'équipe est réduite et le produit doit être livré par étapes.
+**Décision.** Une API, un site web et une base, découpés en modules aux frontières vérifiées (règles de dépendance, test d'architecture en CI).
+**Conséquences.** Déploiement et transactions simples (un paiement et son audit dans la même transaction). On pourra extraire un module plus tard si un besoin de charge réel apparaît.
+
+## D-02 — Monorepo pnpm + Turborepo
+
+**Décision.** Un dépôt unique : `apps/web`, `apps/api`, `packages/*`. pnpm pour l'espace disque et la rigueur des dépendances, Turborepo pour le cache des tâches.
+**Écart assumé avec le PRD §16.3.** Le PRD propose un dossier `modules/` à la racine. Avec NestJS, un module métier *est* un module Nest : on le place dans `apps/api/src/modules/<module>` (`CLAUDE.md` §4). Le PRD précise que sa structure est indicative.
+**Conséquences.** Les autres projets de l'équipe utilisent les workspaces npm. Les Dockerfiles doivent donc utiliser `corepack` + `pnpm fetch` / `turbo prune` (voir D-13).
+
+## D-03 — Frontend Next.js
+
+**Décision.** Next.js App Router, React, TypeScript `strict`, Tailwind CSS, shadcn/ui (Radix, accessible), Recharts, TanStack Table et Query. Police Inter, palette de `CLAUDE.md` §8.
+**Justification.** C'est la stack imposée par le PRD §6.1, maîtrisée par l'équipe (Sharay Espoir). La sortie `standalone` produit une image Docker légère.
+**Règle.** Aucune logique métier côté web : les calculs sont faits par l'API.
+
+## D-04 — Backend NestJS
+
+**Décision.** NestJS (TypeScript) avec préfixe `/api/v1`, configuration validée par Zod au démarrage, filtre d'erreurs global au format `{ error: { code, message, details } }`, logger pino en JSON.
+**Justification.** Modules, injection de dépendances et guards correspondent exactement au besoin : modules métier, guard central de permissions, contexte tenant. L'équipe l'utilise déjà (Transit, Espoir, Immo).
+
+## D-05 — PostgreSQL 16 + Prisma
+
+**Décision.** PostgreSQL 16, ORM Prisma, migrations versionnées. Le SQL spécifique (RLS, contraintes d'exclusion, index trigramme, `CHECK`) est placé dans des migrations SQL écrites à la main.
+**Conséquences.** Prisma ne gère pas nativement les variables de session pour la RLS : on passe par une extension du client (voir D-06).
+
+## D-06 — Isolation des établissements : trois verrous
+
+**Décision.** (1) `institution_id` non nul et indexé sur toute table métier ; (2) une extension Prisma qui l'impose en lecture et en écriture et échoue sans contexte ; (3) la RLS PostgreSQL (`ENABLE` + `FORCE`) avec `current_setting('app.current_institution_id')`, posé par `set_config(…, true)` dans chaque transaction.
+**Deux comptes PostgreSQL.** `educore_owner` (migrations) et `educore_app` (exécution, sans `BYPASSRLS`, non propriétaire des tables).
+**Justification.** PRD §6.3 : séparation « au niveau des API et de la base ». Un seul verrou applicatif ne résiste pas à une requête brute oubliée.
+**Conséquences.** Chaque opération tenant passe dans une transaction, avec un léger surcoût à mesurer au module 01. Sur le serveur partagé, il faut pouvoir créer deux rôles PostgreSQL (risque R-02).
+
+## D-07 — Sessions en base plutôt que JWT
+
+**Décision.** Un jeton opaque de 256 bits dans un cookie `httpOnly`, `Secure`, `SameSite=Lax`. Seul son hash SHA-256 est stocké dans `user_sessions`. Mots de passe hachés en argon2id. MFA TOTP obligatoire pour les rôles sensibles (Super Admin, Directeur général, Comptable), avec des codes de secours. Verrouillage progressif après des échecs répétés.
+**Justification.** La révocation immédiate est exigée : désactivation d'un compte, changement de rôle, vol de session. Avec un JWT, il faudrait une liste noire, ce qui revient à une session en base. Le cookie `httpOnly` n'est pas lisible par du JavaScript injecté.
+**Écart avec les autres projets.** Transit et Espoir utilisent JWT. EDUCORE manipule des notes et des paiements : la révocation prime.
+
+## D-08 — Validation Zod partagée
+
+**Décision.** Les schémas sont dans `packages/validation`, importés par le web (formulaires) et par l'API (pipe de validation). L'API valide toujours, même si le web a déjà validé.
+
+## D-09 — Événements métier : outbox transactionnelle (Proposée)
+
+**Contexte.** Les modules communiquent par événements (PRD §6.2). Un émetteur en mémoire simple perd l'événement si le processus s'arrête après le `COMMIT`, ou l'émet alors que la transaction a échoué.
+**Décision proposée.** Table `domain_events` écrite dans la transaction métier, publiée dans BullMQ par un dispatcher, avec des consommateurs idempotents.
+**Alternative écartée.** `@nestjs/event-emitter` seul : simple mais non fiable (exemple : facture non créée après une inscription).
+
+## D-10 — Stockage S3
+
+**Décision.** Une API compatible S3 (MinIO en dev et en auto-hébergement, ou un fournisseur S3). Les clés sont préfixées par l'établissement. Le téléchargement passe par une URL signée de courte durée après un contrôle de permission. Le type MIME est vérifié sur le contenu réel et la taille est limitée.
+**Écart avec Sharay Espoir** (Cloudinary). Les documents d'EDUCORE sont confidentiels et officiels : on reste sur S3, indépendant du fournisseur.
+
+## D-11 — Génération PDF dans un worker (Proposée)
+
+**Décision proposée.** Rendu HTML → PDF via Playwright/Chromium, exécuté **uniquement** par le worker (même image, `APP_ROLE=worker`, déploiement séparé). L'API dépose la demande dans la file `pdf` ; un document unitaire urgent (un reçu) peut être attendu jusqu'à 10 s.
+**Justification.** Chromium ajoute environ 400 Mo à l'image et consomme beaucoup de mémoire. Isolé dans le worker, un rendu lourd ne ralentit pas l'API.
+
+## D-12 — Stratégie de tests
+
+**Décision.**
+- Vitest pour les tests unitaires des règles métier, en particulier `packages/shared` (argent, numérotation, moteur de notes).
+- Vitest + Supertest sur une vraie base PostgreSQL de test (`postgres_test`, port 5433) pour les tests d'intégration, **RLS active**.
+- Playwright pour les scénarios d'acceptation 1 à 8 (PRD §15).
+- Pour chaque module : un test d'isolation multi-tenant et un test de permission refusée.
+
+## D-13 — Déploiement Kubernetes (Proposée)
+
+**Contexte.** L'équipe déploie déjà Sharay Transit, Sharay Espoir, Sharay Immo et DS Group selon le même schéma sur un cluster Kubernetes : Traefik, cert-manager, PostgreSQL du serveur, un namespace par projet.
+**Décision proposée.** Le même schéma pour EDUCORE : GitHub Actions (lint, typecheck, test) → images Docker Hub `educore-api` et `educore-web` (tag = SHA du commit) → `kubectl set image` par SSH. Un namespace dédié contiendra les déploiements `api`, `web` et `worker`, plus Redis et MinIO (volume `local-path` passé en `Retain`).
+**Conditions.** Le domaine, le serveur cible (celui de l'équipe ou celui du client) et la possibilité de créer deux rôles PostgreSQL sont à confirmer (voir `PROJECT_STATUS.md`).
+**Indépendance.** Le Docker Compose et les manifestes restent standards : aucune dépendance à un hébergeur précis (PRD §6.1).
+
+## D-14 — Montants et notes
+
+**Décision.** Montants en `BigInt` (FCFA, sans décimales, PRD), sérialisés en chaîne dans le JSON et formatés `500 000 FCFA` à l'affichage. Notes en `Decimal(7,3)`, avec barème et coefficients en `Decimal`. `Float` est interdit pour ces deux usages, et un lint sur le schéma Prisma le vérifie.
+
+## D-15 — Identifiants
+
+**Décision.** UUID générés en base (`gen_random_uuid()`). Les numéros lisibles (matricules, factures, reçus, documents) viennent du service de numérotation, configurable par établissement. Ils ne servent jamais de clé primaire.
+
+## D-16 — Règles de calcul des notes
+
+**Décision.** `grading_rules` : un document JSON par diplôme, formation et année, avec un champ `version`, validé par un schéma Zod. Le moteur est un ensemble de **fonctions pures** dans `packages/shared/grading`, testées de façon exhaustive (LMD avec et sans compensation, système classique à coefficients). Chaque résultat enregistre la version de la règle utilisée.
+**Justification.** PRD §8.4 : « ne jamais coder définitivement les règles de calcul ».
