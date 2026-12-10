@@ -13,7 +13,7 @@
   - `studentIsSelf(studentId)` : l'étudiant ne voit que son propre dossier ;
   - `guardianCanSee(studentId, right)` : le parent ne voit que ses enfants, et seulement selon les droits du lien (PRD §8 règle 12).
 - **Refus** : sans la permission → 403 `FORBIDDEN`. Ressource d'un autre établissement → **404** `NOT_FOUND`. Module désactivé → 403 `MODULE_DISABLED`.
-- **Pas d'escalade** : on ne peut pas attribuer une permission qu'on n'a pas soi-même, ni retirer le dernier Directeur général.
+- **Pas d'escalade** : on ne peut pas attribuer une permission qu'on n'a pas soi-même, ni retirer le dernier Directeur général. Exception : le titulaire de `roles.assignment.manage` (Directeur général) peut attribuer tous les rôles de son établissement, même ceux dont il n'exerce pas les actions (un enseignant saisit des notes, un comptable tient la caisse : le DG doit pouvoir les inviter).
 - **MFA obligatoire** pour les rôles sensibles : Super Admin, Directeur général, Directeur des études, Comptable (indicateur `is_sensitive` du rôle, modifiable par établissement).
 - **Audit** : chaque attribution ou retrait de rôle ou de permission est journalisé.
 

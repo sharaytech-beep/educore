@@ -4,6 +4,7 @@ import { InvalidEnvironmentError, loadEnv } from './env';
 const valid = {
   DATABASE_URL: 'postgresql://educore:secret@localhost:5432/educore',
   REDIS_URL: 'redis://localhost:6379',
+  MFA_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
 };
 
 describe('loadEnv', () => {
@@ -29,6 +30,19 @@ describe('loadEnv', () => {
       const problems = (error as InvalidEnvironmentError).problems.join('\n');
       expect(problems).toContain('DATABASE_URL');
       expect(problems).toContain('REDIS_URL');
+      expect(problems).toContain('MFA_ENCRYPTION_KEY');
     }
+  });
+
+  it('refuse une clé MFA de mauvaise longueur', () => {
+    expect(() => loadEnv({ ...valid, MFA_ENCRYPTION_KEY: 'trop-courte' })).toThrow(
+      /MFA_ENCRYPTION_KEY/,
+    );
+  });
+
+  it('applique les durées de session validées', () => {
+    const env = loadEnv(valid);
+    expect(env.SESSION_IDLE_HOURS).toBe(8);
+    expect(env.SESSION_ABSOLUTE_DAYS).toBe(7);
   });
 });

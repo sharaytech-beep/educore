@@ -1,0 +1,237 @@
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
+import { hashPassword } from '@educore/database';
+import type { AcceptInvitationInput, CreateInvitationInput } from '@educore/validation';
+import { AuditService } from '../audit/audit.service';
+import { ENV } from '../config/config.module';
+import type { Env } from '../config/env';
+import { currentContext, withTenant } from '../context/request-context';
+import { PrismaService } from '../database/prisma.service';
+import { ApiException } from '../errors/api-exception';
+import { MailService } from '../mail/mail.service';
+import { invitationMail } from '../mail/templates';
+import { randomToken, sha256 } from './crypto';
+import { InvitationRepository } from './invitation.repository';
+
+const INVITATION_TTL_MS = 7 * 86_400_000;
+
+const INVALID = new ApiException(
+  HttpStatus.NOT_FOUND,
+  'INVITATION_INVALID',
+  'Cette invitation est invalide ou a expiré.',
+);
+
+export interface InvitationPreview {
+  institutionName: string;
+  email: string;
+  roleName: string;
+  accountExists: boolean;
+}
+
+/**
+ * Invitations : seule porte d'entrée des comptes du back-office (pas d'inscription publique).
+ * L'interface d'administration des utilisateurs arrive au module 03 ; ce service en fournit la base.
+ */
+@Injectable()
+export class InvitationService {
+  private readonly logger = new Logger(InvitationService.name);
+
+  constructor(
+    @Inject(ENV) private readonly env: Env,
+    private readonly repository: InvitationRepository,
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly mail: MailService,
+  ) {}
+
+  async create(
+    input: CreateInvitationInput,
+  ): Promise<{ id: string; email: string; expiresAt: Date }> {
+    const ctx = currentContext();
+    const institutionId = ctx.institutionId;
+    if (!institutionId) throw new Error('Établissement courant requis.');
+
+    const role = await this.repository.findRole(input.roleId);
+    if (!role) throw new ApiException(HttpStatus.NOT_FOUND, 'ROLE_NOT_FOUND', 'Rôle introuvable.');
+
+    // Pas d'escalade (PERMISSIONS.md §1) : sans roles.assignment.manage, on n'attribue pas un rôle qui donne
+    // plus que ses propres droits. Le titulaire de roles.assignment.manage (Directeur général) attribue tous les
+    // rôles de son établissement, y compris ceux dont il n'exerce pas les actions (saisie des notes, caisse…).
+    if (!ctx.permissions?.has('roles.assignment.manage')) {
+      const granted = await this.repository.rolePermissionCodes(role.id);
+      const missing = granted.filter((code) => !ctx.permissions?.has(code));
+      if (missing.length > 0) {
+        throw new ApiException(
+          HttpStatus.FORBIDDEN,
+          'ROLE_ESCALATION',
+          "Vous ne pouvez pas attribuer un rôle qui donne des droits que vous n'avez pas.",
+          { permissions: missing },
+        );
+      }
+    }
+
+    const existingUser = await this.repository.findUserIdByEmail(input.email);
+    if (existingUser) {
+      const membership = await this.repository.findMembership(existingUser.id);
+      if (membership?.status === 'active') {
+        throw new ApiException(
+          HttpStatus.CONFLICT,
+          'ALREADY_MEMBER',
+          'Cette personne fait déjà partie de l’établissement.',
+        );
+      }
+    }
+
+    await this.repository.revokePending(input.email);
+    const token = randomToken();
+    const invitation = await this.repository.create({
+      institutionId,
+      email: input.email,
+      tokenHash: sha256(token),
+      roleId: role.id,
+      scopeType: input.scopeType,
+      scopeId: input.scopeId ?? null,
+      expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
+      createdById: ctx.userId ?? null,
+    });
+
+    const institution = await this.repository.findInstitution(institutionId);
+    try {
+      await this.mail.send(
+        invitationMail(
+          input.email,
+          institution?.name ?? 'EDUCORE',
+          role.name,
+          `${this.env.APP_URL}/invitation?token=${token}`,
+        ),
+      );
+    } catch (error) {
+      this.logger.error(`Envoi de l'invitation impossible : ${(error as Error).message}`);
+      await this.repository.revoke(invitation.id);
+      throw new ApiException(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        'MAIL_UNAVAILABLE',
+        "L'invitation n'a pas pu être envoyée par e-mail. Réessayez dans quelques instants.",
+      );
+    }
+
+    await this.audit.log({
+      action: 'users.invitation.created',
+      entity: 'invitation',
+      entityId: invitation.id,
+      after: {
+        email: input.email,
+        roleId: role.id,
+        scopeType: input.scopeType,
+        scopeId: input.scopeId ?? null,
+      },
+    });
+    return { id: invitation.id, email: invitation.email, expiresAt: invitation.expiresAt };
+  }
+
+  /** Informations affichées sur la page publique d'acceptation. */
+  async preview(token: string): Promise<InvitationPreview> {
+    const tokenHash = sha256(token);
+    const institutionId = await this.repository.institutionOfToken(tokenHash);
+    if (!institutionId) throw INVALID;
+    return withTenant(institutionId, async () => {
+      const invitation = await this.repository.findByTokenHash(tokenHash);
+      if (!invitation || !this.isUsable(invitation)) throw INVALID;
+      const user = await this.repository.findUserIdByEmail(invitation.email);
+      return {
+        institutionName: invitation.institution.name,
+        email: invitation.email,
+        roleName: invitation.role.name,
+        accountExists: Boolean(user),
+      };
+    });
+  }
+
+  async accept(input: AcceptInvitationInput): Promise<void> {
+    const tokenHash = sha256(input.token);
+    const institutionId = await this.repository.institutionOfToken(tokenHash);
+    if (!institutionId) throw INVALID;
+    // Hachage (coûteux) avant la transaction, pour ne pas la garder ouverte.
+    const passwordHash = input.password ? await hashPassword(input.password) : null;
+
+    await withTenant(institutionId, () =>
+      this.prisma.tx(async (tx) => {
+        const invitation = await this.repository.findByTokenHash(tokenHash, tx);
+        if (!invitation || !this.isUsable(invitation)) throw INVALID;
+        if (!(await this.repository.markAccepted(tx, invitation.id))) throw INVALID;
+
+        let user = await this.repository.findUserByEmail(tx, invitation.email);
+        if (user && (user.status !== 'active' || user.deletedAt)) {
+          throw new ApiException(
+            HttpStatus.FORBIDDEN,
+            'ACCOUNT_DISABLED',
+            'Ce compte est désactivé. Contactez votre établissement.',
+          );
+        }
+        if (!user) {
+          const details = [
+            ...(!input.firstName
+              ? [{ path: 'firstName', message: 'Ce champ est obligatoire.' }]
+              : []),
+            ...(!input.lastName
+              ? [{ path: 'lastName', message: 'Ce champ est obligatoire.' }]
+              : []),
+            ...(!passwordHash
+              ? [{ path: 'password', message: 'Le mot de passe est obligatoire.' }]
+              : []),
+          ];
+          if (details.length > 0 || !input.firstName || !input.lastName || !passwordHash) {
+            throw new ApiException(
+              HttpStatus.BAD_REQUEST,
+              'VALIDATION_ERROR',
+              'Les données envoyées sont invalides.',
+              details,
+            );
+          }
+          user = await this.repository.createUser(tx, {
+            email: invitation.email,
+            firstName: input.firstName,
+            lastName: input.lastName,
+            passwordHash,
+            passwordChangedAt: new Date(),
+            // Le lien a été reçu à cette adresse : elle est donc vérifiée.
+            emailVerifiedAt: new Date(),
+          });
+        }
+
+        await this.repository.ensureMembership(tx, institutionId, user.id, invitation.createdById);
+        await this.repository.ensureRole(tx, {
+          institutionId,
+          userId: user.id,
+          roleId: invitation.roleId,
+          scopeType: invitation.scopeType,
+          scopeId: invitation.scopeId,
+          createdById: invitation.createdById,
+        });
+        await this.audit.log(
+          {
+            action: 'users.invitation.accepted',
+            entity: 'invitation',
+            entityId: invitation.id,
+            actorUserId: user.id,
+            after: { userId: user.id, roleId: invitation.roleId },
+          },
+          tx,
+        );
+      }),
+    );
+  }
+
+  private isUsable(invitation: {
+    acceptedAt: Date | null;
+    revokedAt: Date | null;
+    expiresAt: Date;
+    role: { deletedAt: Date | null };
+  }): boolean {
+    return (
+      !invitation.acceptedAt &&
+      !invitation.revokedAt &&
+      invitation.expiresAt > new Date() &&
+      !invitation.role.deletedAt
+    );
+  }
+}

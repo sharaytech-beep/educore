@@ -22,6 +22,28 @@ export const envSchema = z.object({
   /** Derrière l'Ingress Traefik : nécessaire pour avoir la vraie IP du client (limites de tentatives). */
   TRUST_PROXY: booleanFromString.default(false),
   APP_URL: z.url().default('http://localhost:3000'),
+
+  // ─── Module 01 : authentification ───
+  /** Clé AES-256 (32 octets en base64) qui chiffre les secrets MFA en base. Obligatoire, jamais de valeur par défaut. */
+  MFA_ENCRYPTION_KEY: z
+    .string({ error: 'MFA_ENCRYPTION_KEY est obligatoire (openssl rand -base64 32)' })
+    .refine(
+      (value) => Buffer.from(value, 'base64').length === 32,
+      'MFA_ENCRYPTION_KEY doit faire 32 octets encodés en base64 (openssl rand -base64 32)',
+    ),
+  /** Durée d'inactivité après laquelle une session expire. */
+  SESSION_IDLE_HOURS: z.coerce.number().positive().max(72).default(8),
+  /** Durée maximale d'une session, même active. */
+  SESSION_ABSOLUTE_DAYS: z.coerce.number().positive().max(30).default(7),
+  /** Échecs de connexion tolérés par adresse IP sur 15 minutes avant blocage temporaire de cette IP. */
+  LOGIN_IP_MAX_FAILURES: z.coerce.number().int().min(5).default(30),
+
+  // ─── E-mail (Mailpit en développement) ───
+  SMTP_HOST: z.string().default('localhost'),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASSWORD: z.string().optional(),
+  MAIL_FROM: z.string().default('EDUCORE <no-reply@educore.local>'),
 });
 
 export type Env = z.infer<typeof envSchema>;

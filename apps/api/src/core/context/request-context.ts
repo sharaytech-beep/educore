@@ -1,0 +1,44 @@
+import { tenantStorage, type TenantStore } from '@educore/database';
+
+/**
+ * Contexte d'une requête HTTP, porté par AsyncLocalStorage (le même stockage que l'isolation Prisma).
+ * Rempli par le middleware (IP, agent) puis par AuthGuard (utilisateur, session, établissement, permissions).
+ * `institutionId` n'est renseigné que si l'utilisateur a réellement accès à l'établissement actif de sa session.
+ */
+export interface RequestContext extends TenantStore {
+  requestId?: () => string | undefined;
+  ip?: string;
+  userAgent?: string;
+  userId?: string;
+  sessionId?: string;
+  isPlatformAdmin?: boolean;
+  /** Nature de l'accès à l'établissement courant. */
+  access?: 'member' | 'exceptional';
+  /** Permissions dans l'établissement courant (et permissions de plateforme du Super Admin). */
+  permissions?: ReadonlySet<string>;
+}
+
+export function currentContext(): RequestContext {
+  return (tenantStorage.getStore() as RequestContext | undefined) ?? {};
+}
+
+export function runWithContext<T>(context: RequestContext, fn: () => T): T {
+  return tenantStorage.run(context, fn);
+}
+
+/** Contexte obligatoire : son absence signifie que le middleware n'a pas été installé (erreur de configuration). */
+export function requireContext(): RequestContext {
+  const store = tenantStorage.getStore() as RequestContext | undefined;
+  if (!store)
+    throw new Error('Contexte de requête absent : requestContextMiddleware non installé.');
+  return store;
+}
+
+/**
+ * Exécute `fn` dans le contexte d'un établissement donné, en gardant le reste du contexte (IP, utilisateur…).
+ * Réservé aux étapes où l'établissement est déterminé autrement que par la session (lien d'invitation, accès
+ * exceptionnel) : l'appelant doit avoir vérifié le droit d'y accéder.
+ */
+export function withTenant<T>(institutionId: string, fn: () => Promise<T>): Promise<T> {
+  return tenantStorage.run({ ...currentContext(), institutionId }, async () => await fn());
+}

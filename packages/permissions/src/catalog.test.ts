@@ -5,6 +5,7 @@ import {
   can,
   DEFAULT_ROLES,
   defaultPermissionsFor,
+  EXCEPTIONAL_ACCESS_PERMISSIONS,
   INSTITUTION_DEFAULT_ROLES,
   isCatalogPermission,
   isPermissionCode,
@@ -119,5 +120,13 @@ describe('can', () => {
     ];
     expect(can(assignments, 'students.student.read')).toBe(true);
     expect(can(assignments, 'students.student.create')).toBe(false);
+  });
+});
+
+describe('accès exceptionnel', () => {
+  it('ne donne que des permissions de lecture', () => {
+    expect(EXCEPTIONAL_ACCESS_PERMISSIONS.length).toBeGreaterThan(0);
+    expect(EXCEPTIONAL_ACCESS_PERMISSIONS.every((c) => c.endsWith('.read'))).toBe(true);
+    expect(EXCEPTIONAL_ACCESS_PERMISSIONS).toContain('students.student.read');
   });
 });

@@ -2,6 +2,8 @@
   "$schema": "https://json.schemastore.org/tsconfig",
   "extends": "./base.json",
   "compilerOptions": {
+    "declaration": false,
+    "declarationMap": false,
     "module": "CommonJS",
     "moduleResolution": "Node10",
     "experimentalDecorators": true,

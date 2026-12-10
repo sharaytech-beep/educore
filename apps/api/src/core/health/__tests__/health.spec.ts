@@ -6,6 +6,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../../../app.module';
 import { configureApp } from '../../../bootstrap';
+import { Public } from '../../auth/decorators';
 import { loadEnv } from '../../config/env';
 import { ApiException } from '../../errors/api-exception';
 import { PrismaService } from '../../database/prisma.service';
@@ -17,11 +18,13 @@ const env = loadEnv({
   LOG_LEVEL: 'silent',
   DATABASE_URL: 'postgresql://test:test@localhost:5999/test',
   REDIS_URL: 'redis://localhost:6999',
+  MFA_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
 });
 
 /** Doublures contrôlables : on simule une base ou un Redis en panne sans dépendre d'un vrai service. */
 const fakeDb = {
   up: true,
+  db: {},
   ping: async () => {
     if (!fakeDb.up) throw new Error('down');
   },
@@ -37,6 +40,7 @@ const fakeRedis = {
 };
 
 /** Routes de test uniquement, pour vérifier le format standard des erreurs. */
+@Public()
 @Controller('test-errors')
 class ErrorsTestController {
   @Get('business')

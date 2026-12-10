@@ -1,5 +1,6 @@
 import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
 import type { Response } from 'express';
+import { Public } from '../auth/decorators';
 import { PrismaService } from '../database/prisma.service';
 import { RedisService } from '../redis/redis.service';
 
@@ -43,6 +44,7 @@ async function check(probe: () => Promise<void>): Promise<CheckStatus> {
  * - GET /api/v1/health      : la base et Redis répondent (sonde « prêt » : un échec coupe le trafic, sans redémarrer).
  * Aucune donnée d'établissement n'est exposée ici.
  */
+@Public()
 @Controller('health')
 export class HealthController {
   constructor(

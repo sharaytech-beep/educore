@@ -81,3 +81,13 @@ export interface PermissionAssignment {
 export function can(assignments: readonly PermissionAssignment[], code: PermissionCode): boolean {
   return assignments.some((a) => a.code === code);
 }
+
+/**
+ * Permissions d'un accès exceptionnel du Super Admin (PRD §3.1) : LECTURE SEULE,
+ * limitée aux permissions de lecture du Directeur général.
+ */
+export const EXCEPTIONAL_ACCESS_PERMISSIONS: readonly PermissionCode[] = defaultPermissionsFor(
+  'institution_admin',
+)
+  .map((p) => p.code)
+  .filter((code) => code.endsWith('.read'));

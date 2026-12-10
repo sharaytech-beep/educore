@@ -1,27 +1,42 @@
 import { Inject, Injectable, OnModuleDestroy } from '@nestjs/common';
-import { createPrismaClient, type PrismaClient } from '@educore/database';
+import {
+  createPrismaClient,
+  runInTenantTransaction,
+  withTenantIsolation,
+  type PrismaClient,
+  type TenantPrismaClient,
+  type TenantTransactionClient,
+} from '@educore/database';
 import { ENV } from '../config/config.module';
 import type { Env } from '../config/env';
 
 /**
- * Accès à PostgreSQL. La connexion est ouverte à la première requête :
- * l'API démarre même si la base est momentanément injoignable, et /health le signale.
- * Seuls les repositories des modules utilisent ce service (CLAUDE.md §4).
+ * Accès à PostgreSQL avec le compte applicatif (educore_app), toujours soumis à la RLS.
+ * La connexion est ouverte à la première requête : l'API démarre même si la base est injoignable, et /health le signale.
+ * Seuls les repositories utilisent ce service (CLAUDE.md §4).
  */
 @Injectable()
 export class PrismaService implements OnModuleDestroy {
-  readonly client: PrismaClient;
+  private readonly base: PrismaClient;
+  /** Client isolé par établissement : filtre institutionId automatique, refus sans contexte, variable RLS posée. */
+  readonly db: TenantPrismaClient;
 
   constructor(@Inject(ENV) env: Env) {
-    this.client = createPrismaClient({ databaseUrl: env.DATABASE_URL });
+    this.base = createPrismaClient({ databaseUrl: env.DATABASE_URL });
+    this.db = withTenantIsolation(this.base);
+  }
+
+  /** Transaction interactive dans l'établissement courant (opérations en plusieurs étapes). */
+  tx<T>(fn: (tx: TenantTransactionClient) => Promise<T>): Promise<T> {
+    return runInTenantTransaction(this.db, fn);
   }
 
   /** Vérifie que la base répond. */
   async ping(): Promise<void> {
-    await this.client.$queryRaw`SELECT 1`;
+    await this.base.$queryRaw`SELECT 1`;
   }
 
   async onModuleDestroy(): Promise<void> {
-    await this.client.$disconnect();
+    await this.base.$disconnect();
   }
 }

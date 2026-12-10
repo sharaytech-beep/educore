@@ -1,0 +1,323 @@
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
+import { hashPassword, verifyPassword, type User } from '@educore/database';
+import type { InstitutionAccess, LoginInput, MeResponse } from '@educore/validation';
+import { AuditService } from '../audit/audit.service';
+import { ENV } from '../config/config.module';
+import type { Env } from '../config/env';
+import { currentContext } from '../context/request-context';
+import { ApiException } from '../errors/api-exception';
+import { MailService } from '../mail/mail.service';
+import { emailVerificationMail, passwordResetMail } from '../mail/templates';
+import { AuthRepository } from './auth.repository';
+import type { AuthInfo } from './auth.guard';
+import { randomToken, sha256 } from './crypto';
+import { computeLockout, formatWait, LOCKOUT_WINDOW_HOURS } from './lockout';
+import { PermissionService } from './permission.service';
+import { SessionService } from './session.service';
+
+const IP_WINDOW_MS = 15 * 60_000;
+const RESET_TTL_MS = 30 * 60_000;
+const RESET_MAX_PER_HOUR = 3;
+const EMAIL_VERIFICATION_TTL_MS = 48 * 3_600_000;
+
+const INVALID_CREDENTIALS = new ApiException(
+  HttpStatus.UNAUTHORIZED,
+  'INVALID_CREDENTIALS',
+  'Adresse e-mail ou mot de passe incorrect.',
+);
+
+export interface LoginResult {
+  token: string;
+  expires: Date;
+  me: MeResponse;
+}
+
+@Injectable()
+export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+  private dummyHash?: Promise<string>;
+
+  constructor(
+    @Inject(ENV) private readonly env: Env,
+    private readonly repository: AuthRepository,
+    private readonly sessions: SessionService,
+    private readonly audit: AuditService,
+    private readonly mail: MailService,
+    private readonly permissions: PermissionService,
+  ) {}
+
+  // ─── Connexion ───
+
+  async login(input: LoginInput): Promise<LoginResult> {
+    const now = new Date();
+    const ip = currentContext().ip ?? null;
+
+    if (ip) {
+      const ipFailures = await this.repository.countIpFailures(
+        ip,
+        new Date(now.getTime() - IP_WINDOW_MS),
+      );
+      if (ipFailures >= this.env.LOGIN_IP_MAX_FAILURES) {
+        throw new ApiException(
+          HttpStatus.TOO_MANY_REQUESTS,
+          'TOO_MANY_ATTEMPTS',
+          'Trop de tentatives depuis cette adresse. Réessayez dans 15 minutes.',
+        );
+      }
+    }
+
+    await this.assertNotLocked(input.email, 'login', now);
+
+    const user = await this.repository.findUserByEmail(input.email);
+    // Même coût de calcul que le compte existe ou non : on ne révèle pas quels e-mails sont inscrits.
+    const valid = user?.passwordHash
+      ? await verifyPassword(user.passwordHash, input.password)
+      : (await verifyPassword(await this.getDummyHash(), input.password)) && false;
+
+    if (!user || !valid || user.status !== 'active' || user.deletedAt) {
+      const reason = !user ? 'unknown_email' : !valid ? 'bad_password' : 'user_disabled';
+      await this.repository.recordAttempt({ email: input.email, ip, success: false, reason });
+      await this.audit.activity(
+        'auth.login.failed',
+        { email: input.email, reason },
+        user?.id ?? null,
+      );
+      await this.assertNotLocked(input.email, 'login', new Date());
+      throw INVALID_CREDENTIALS;
+    }
+
+    await this.repository.recordAttempt({ email: input.email, ip, success: true, reason: 'ok' });
+    await this.repository.updateUser(user.id, { lastLoginAt: now });
+
+    // Un seul établissement : il est choisi d'office. Plusieurs : l'utilisateur choisit après la connexion.
+    const institutions = await this.sessions.accessibleInstitutions(user);
+    const only =
+      institutions.length === 1 && institutions[0]?.access === 'member' ? institutions[0].id : null;
+    const { token, session } = await this.sessions.create(user.id, { activeInstitutionId: only });
+    await this.audit.activity('auth.login.succeeded', { sessionId: session.id }, user.id);
+
+    const state = await this.sessions.state(session, user);
+    return {
+      token,
+      expires: session.absoluteExpiresAt,
+      me: await this.buildMe({ session: { ...session, user }, user, state }, institutions),
+    };
+  }
+
+  private getDummyHash(): Promise<string> {
+    this.dummyHash ??= hashPassword(randomToken());
+    return this.dummyHash;
+  }
+
+  /** Refuse si le verrouillage progressif est actif pour cet e-mail (connexion ou saisie du code MFA). */
+  async assertNotLocked(email: string, kind: 'login' | 'mfa', now: Date): Promise<void> {
+    const since = new Date(now.getTime() - LOCKOUT_WINDOW_HOURS * 3_600_000);
+    const attempts = await this.repository.recentAttempts(email, kind, since);
+    const { lockedUntil } = computeLockout(attempts, now);
+    if (lockedUntil) {
+      throw new ApiException(
+        HttpStatus.TOO_MANY_REQUESTS,
+        'ACCOUNT_LOCKED',
+        `Trop de tentatives incorrectes. Réessayez dans ${formatWait(lockedUntil, now)}.`,
+      );
+    }
+  }
+
+  async logout(auth: AuthInfo): Promise<void> {
+    await this.sessions.revoke(auth.session.id, 'logout');
+    await this.audit.activity('auth.logout', { sessionId: auth.session.id });
+  }
+
+  // ─── Profil de session ───
+
+  async buildMe(auth: AuthInfo, institutions?: InstitutionAccess[]): Promise<MeResponse> {
+    const { user, state, session } = auth;
+    const list =
+      state === 'active'
+        ? (institutions ?? (await this.sessions.accessibleInstitutions(user)))
+        : [];
+    const ctx = currentContext();
+    const activeId = ctx.institutionId ?? session.activeInstitutionId;
+    return {
+      user: {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        isPlatformAdmin: user.isPlatformAdmin,
+        mfaEnabled: Boolean(user.mfaEnabledAt),
+        emailVerified: Boolean(user.emailVerifiedAt),
+      },
+      state,
+      activeInstitution: state === 'active' ? (list.find((i) => i.id === activeId) ?? null) : null,
+      institutions: list,
+      permissions: [...(ctx.permissions ?? [])].sort(),
+    };
+  }
+
+  /** Change l'établissement actif de la session (membre actif ou accès exceptionnel en cours). */
+  async selectInstitution(auth: AuthInfo, institutionId: string): Promise<void> {
+    const access = await this.sessions.institutionAccess(auth.user, institutionId);
+    if (!access) {
+      throw new ApiException(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'Établissement introuvable.');
+    }
+    await this.sessions.setActiveInstitution(auth.session.id, institutionId);
+    const ctx = currentContext();
+    ctx.institutionId = institutionId;
+    ctx.access = access.access;
+    ctx.permissions = await this.permissions.resolve(ctx, auth.user);
+    if (access.access === 'exceptional') {
+      await this.audit.log({
+        action: 'platform.exceptional_access.entered',
+        entity: 'institution',
+        entityId: institutionId,
+      });
+    }
+    await this.audit.activity('auth.institution.selected', {
+      institutionId,
+      access: access.access,
+    });
+  }
+
+  // ─── Mots de passe ───
+
+  /** Toujours la même réponse : on ne révèle pas si l'adresse a un compte. */
+  async forgotPassword(email: string): Promise<void> {
+    const user = await this.repository.findUserByEmail(email);
+    if (!user || user.status !== 'active' || user.deletedAt) return;
+    const now = new Date();
+    const recent = await this.repository.countRecentPasswordResets(
+      user.id,
+      new Date(now.getTime() - 3_600_000),
+    );
+    if (recent >= RESET_MAX_PER_HOUR) return;
+
+    const token = randomToken();
+    await this.repository.createPasswordReset({
+      userId: user.id,
+      tokenHash: sha256(token),
+      expiresAt: new Date(now.getTime() + RESET_TTL_MS),
+      ip: currentContext().ip ?? null,
+    });
+    const url = `${this.env.APP_URL}/reinitialiser-mot-de-passe?token=${token}`;
+    try {
+      await this.mail.send(passwordResetMail(user.email, url));
+    } catch (error) {
+      this.logger.error(
+        `Envoi du lien de réinitialisation impossible : ${(error as Error).message}`,
+      );
+    }
+  }
+
+  async resetPassword(token: string, password: string): Promise<void> {
+    const reset = await this.repository.findPasswordReset(sha256(token));
+    const invalid = new ApiException(
+      HttpStatus.BAD_REQUEST,
+      'TOKEN_INVALID',
+      'Ce lien est invalide ou a expiré. Faites une nouvelle demande.',
+    );
+    if (!reset || reset.usedAt || reset.expiresAt <= new Date() || reset.user.status !== 'active')
+      throw invalid;
+    if (!(await this.repository.consumePasswordReset(reset.id))) throw invalid;
+
+    await this.setPassword(reset.user, password, { emailVerified: true });
+    // Toutes les sessions ouvertes sont fermées : celui qui connaissait l'ancien mot de passe est déconnecté.
+    await this.sessions.revokeAllForUser(reset.userId, 'password_reset');
+    await this.audit.log({
+      action: 'auth.password.reset',
+      entity: 'user',
+      entityId: reset.userId,
+      actorUserId: reset.userId,
+      institutionId: null,
+    });
+  }
+
+  /** Changement par l'utilisateur connecté. Renvoie le nouveau jeton de session (rotation). */
+  async changePassword(
+    auth: AuthInfo,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<string> {
+    const { user, session } = auth;
+    if (!user.passwordHash || !(await verifyPassword(user.passwordHash, currentPassword))) {
+      throw new ApiException(
+        HttpStatus.BAD_REQUEST,
+        'INVALID_PASSWORD',
+        'Le mot de passe actuel est incorrect.',
+        [{ path: 'currentPassword', message: 'Le mot de passe actuel est incorrect.' }],
+      );
+    }
+    await this.setPassword(user, newPassword);
+    await this.sessions.revokeAllForUser(user.id, 'password_changed', session.id);
+    await this.audit.log({ action: 'auth.password.changed', entity: 'user', entityId: user.id });
+    return this.sessions.rotate(session.id);
+  }
+
+  private async setPassword(
+    user: User,
+    password: string,
+    options: { emailVerified?: boolean } = {},
+  ): Promise<void> {
+    await this.repository.updateUser(user.id, {
+      passwordHash: await hashPassword(password),
+      passwordChangedAt: new Date(),
+      mustChangePassword: false,
+      ...(options.emailVerified && !user.emailVerifiedAt ? { emailVerifiedAt: new Date() } : {}),
+    });
+  }
+
+  // ─── Vérification de l'adresse e-mail ───
+
+  async sendEmailVerification(user: User): Promise<void> {
+    if (user.emailVerifiedAt) {
+      throw new ApiException(
+        HttpStatus.CONFLICT,
+        'EMAIL_ALREADY_VERIFIED',
+        'Votre adresse e-mail est déjà confirmée.',
+      );
+    }
+    const token = randomToken();
+    await this.repository.createEmailVerification({
+      userId: user.id,
+      email: user.email,
+      tokenHash: sha256(token),
+      expiresAt: new Date(Date.now() + EMAIL_VERIFICATION_TTL_MS),
+    });
+    try {
+      await this.mail.send(
+        emailVerificationMail(user.email, `${this.env.APP_URL}/verifier-email?token=${token}`),
+      );
+    } catch (error) {
+      this.logger.error(
+        `Envoi de la vérification d'e-mail impossible : ${(error as Error).message}`,
+      );
+      throw new ApiException(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        'MAIL_UNAVAILABLE',
+        "L'e-mail n'a pas pu être envoyé. Réessayez dans quelques instants.",
+      );
+    }
+  }
+
+  async verifyEmail(token: string): Promise<void> {
+    const record = await this.repository.findEmailVerification(sha256(token));
+    const invalid = new ApiException(
+      HttpStatus.BAD_REQUEST,
+      'TOKEN_INVALID',
+      'Ce lien est invalide ou a expiré.',
+    );
+    if (!record || record.usedAt || record.expiresAt <= new Date()) throw invalid;
+    const user = await this.repository.findUserById(record.userId);
+    // L'adresse a pu changer depuis l'envoi du lien : on ne confirme que l'adresse à laquelle il a été envoyé.
+    if (!user || user.email !== record.email) throw invalid;
+    if (!(await this.repository.consumeEmailVerification(record.id))) throw invalid;
+    await this.repository.updateUser(user.id, { emailVerifiedAt: new Date() });
+    await this.audit.log({
+      action: 'auth.email.verified',
+      entity: 'user',
+      entityId: user.id,
+      actorUserId: user.id,
+      institutionId: null,
+    });
+  }
+}

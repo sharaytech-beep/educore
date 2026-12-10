@@ -1,0 +1,124 @@
+import { Injectable } from '@nestjs/common';
+import type { Prisma, TenantTransactionClient } from '@educore/database';
+import { PrismaService } from '../database/prisma.service';
+
+type Client = TenantTransactionClient | PrismaService['db'];
+
+/** Invitations et appartenances (tables d'établissement : contexte requis). */
+@Injectable()
+export class InvitationRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** Établissement d'une invitation, via la fonction d'accès contrôlé (avant tout contexte). */
+  async institutionOfToken(tokenHash: string): Promise<string | null> {
+    const rows = await this.prisma.db.$queryRaw<{ id: string | null }[]>`
+      SELECT educore_invitation_institution(${tokenHash}) AS id`;
+    return rows[0]?.id ?? null;
+  }
+
+  findByTokenHash(tokenHash: string, client: Client = this.prisma.db) {
+    return client.invitation.findFirst({
+      where: { tokenHash },
+      include: {
+        role: { select: { id: true, name: true, deletedAt: true } },
+        institution: { select: { name: true } },
+      },
+    });
+  }
+
+  findRole(roleId: string) {
+    return this.prisma.db.role.findFirst({ where: { id: roleId, deletedAt: null } });
+  }
+
+  async rolePermissionCodes(roleId: string): Promise<string[]> {
+    const rows = await this.prisma.db.rolePermission.findMany({
+      where: { roleId },
+      select: { permission: { select: { code: true } } },
+    });
+    return rows.map((r) => r.permission.code);
+  }
+
+  findInstitution(id: string) {
+    return this.prisma.db.institution.findUnique({
+      where: { id },
+      select: { id: true, name: true },
+    });
+  }
+
+  findUserIdByEmail(email: string) {
+    return this.prisma.db.user.findUnique({ where: { email }, select: { id: true } });
+  }
+
+  findMembership(userId: string) {
+    return this.prisma.db.userInstitution.findFirst({ where: { userId } });
+  }
+
+  revokePending(email: string) {
+    return this.prisma.db.invitation.updateMany({
+      where: { email, acceptedAt: null, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+  }
+
+  create(data: Prisma.InvitationUncheckedCreateInput) {
+    return this.prisma.db.invitation.create({ data });
+  }
+
+  revoke(id: string) {
+    return this.prisma.db.invitation.updateMany({ where: { id }, data: { revokedAt: new Date() } });
+  }
+
+  /** Marque l'invitation acceptée ; false si elle l'a déjà été (acceptations simultanées). */
+  async markAccepted(tx: TenantTransactionClient, id: string): Promise<boolean> {
+    const result = await tx.invitation.updateMany({
+      where: { id, acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
+      data: { acceptedAt: new Date() },
+    });
+    return result.count === 1;
+  }
+
+  findUserByEmail(tx: TenantTransactionClient, email: string) {
+    return tx.user.findUnique({ where: { email } });
+  }
+
+  createUser(tx: TenantTransactionClient, data: Prisma.UserCreateInput) {
+    return tx.user.create({ data });
+  }
+
+  async ensureMembership(
+    tx: TenantTransactionClient,
+    institutionId: string,
+    userId: string,
+    createdById: string | null,
+  ) {
+    const existing = await tx.userInstitution.findFirst({ where: { userId } });
+    if (existing) {
+      return tx.userInstitution.update({ where: { id: existing.id }, data: { status: 'active' } });
+    }
+    return tx.userInstitution.create({
+      data: { institutionId, userId, status: 'active', createdById },
+    });
+  }
+
+  async ensureRole(
+    tx: TenantTransactionClient,
+    data: {
+      institutionId: string;
+      userId: string;
+      roleId: string;
+      scopeType: Prisma.UserRoleUncheckedCreateInput['scopeType'];
+      scopeId: string | null;
+      createdById: string | null;
+    },
+  ) {
+    const existing = await tx.userRole.findFirst({
+      where: {
+        userId: data.userId,
+        roleId: data.roleId,
+        scopeType: data.scopeType,
+        scopeId: data.scopeId,
+      },
+    });
+    return existing ?? tx.userRole.create({ data });
+  }
+}

@@ -9,7 +9,16 @@ import {
 } from '@educore/permissions';
 import type { Prisma } from '@prisma/client';
 
-type CatalogClient = Pick<Prisma.TransactionClient, 'permission'>;
+/** Forme minimale attendue : accepte le client Prisma de base comme le client isolé par établissement. */
+interface CatalogClient {
+  permission: {
+    findMany(args: { select: { code: true } }): PromiseLike<Array<{ code: string }>>;
+    createMany(args: {
+      data: Array<{ code: string; module: string; description: string | null }>;
+      skipDuplicates: boolean;
+    }): PromiseLike<unknown>;
+  };
+}
 type RolesClient = Pick<Prisma.TransactionClient, 'permission' | 'role' | 'rolePermission'>;
 
 /**
