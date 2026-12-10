@@ -136,5 +136,7 @@ export interface InstitutionAccess {
   slug: string;
   /** member : membre de l'établissement ; exceptional : accès exceptionnel du Super Admin, en lecture seule. */
   access: 'member' | 'exceptional';
+  /** Logo, à afficher seulement pour l'établissement actif (la route sert le logo de l'établissement actif). */
+  logoUrl: string | null;
   expiresAt?: string;
 }

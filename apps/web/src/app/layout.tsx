@@ -1,9 +1,17 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { Carlito } from 'next/font/google';
 import type { ReactNode } from 'react';
 import './globals.css';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
+// Police de la charte : Calibri (Microsoft, non distribuable sur le web). Utilisée si elle est installée sur le poste,
+// sinon Carlito, police libre aux mêmes dimensions (DECISIONS D-17).
+const carlito = Carlito({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  style: ['normal', 'italic'],
+  variable: '--font-carlito',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: { default: 'EDUCORE', template: '%s · EDUCORE' },
@@ -12,7 +20,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="fr" className={inter.variable}>
+    <html lang="fr" className={carlito.variable}>
       <body className="min-h-screen font-sans">{children}</body>
     </html>
   );

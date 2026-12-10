@@ -36,6 +36,7 @@ export function Sidebar({
   const me = useMe();
   const pathname = usePathname();
   const groups = visibleNav(me.permissions);
+  const institution = me.activeInstitution;
   const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
 
   return (
@@ -73,6 +74,25 @@ export function Sidebar({
             <X className="size-5" />
           </button>
         </div>
+
+        {institution && (
+          <div className={cn('shrink-0 px-3 pt-4', collapsed && 'lg:hidden')}>
+            <div className="flex h-20 items-center justify-center rounded-xl bg-white px-3 py-2 shadow-sm">
+              {institution.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- logo servi par l'API après contrôle d'accès
+                <img
+                  src={institution.logoUrl}
+                  alt={`Logo de ${institution.name}`}
+                  className="max-h-16 max-w-full object-contain"
+                />
+              ) : (
+                <span className="text-center text-sm font-semibold leading-tight text-navy">
+                  {institution.name}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
 
         <nav className="scroll-thin flex-1 space-y-6 overflow-y-auto px-3 py-5">
           {groups.map((group) => (

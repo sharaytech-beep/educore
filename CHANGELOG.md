@@ -15,6 +15,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Police de l'interface : Calibri, charte d'IUP-Santé (Carlito en repli quand Calibri n'est pas installée, D-17). Logo de l'établissement actif affiché en haut de la sidebar (`logoUrl` ajouté aux établissements de `/auth/me`).
 - Stockage des fichiers sur disque comme Transit (D-10 modifiée) : MinIO retiré de `docker-compose.yml` ; volume `educore-storage-pvc` et clé `FILES_ENCRYPTION_KEY` ajoutés au déploiement.
 - Directeur des études : rôle sensible (MFA obligatoire). Le Directeur général peut attribuer tous les rôles de son établissement (exception à la règle d'escalade, `PERMISSIONS.md` §1).
 - `docker-compose.yml` : une instance PostgreSQL avec les bases `educore` et `educore_test` et les deux comptes ; CI alignée.

@@ -108,7 +108,7 @@ Un module n'est terminé que si :
 
 ## 8. Design UI
 
-Palette : bleu nuit `#142B4A`, bleu principal `#2563EB`, bleu clair `#EFF6FF`, gris clair `#F3F5F9`, gris texte `#64748B`, vert `#16A34A`, orange `#F59E0B`, rouge `#DC2626`. Police Inter.
+Palette : bleu nuit `#142B4A`, bleu principal `#2563EB`, bleu clair `#EFF6FF`, gris clair `#F3F5F9`, gris texte `#64748B`, vert `#16A34A`, orange `#F59E0B`, rouge `#DC2626`. Police Calibri (Carlito, son équivalent libre, quand Calibri n'est pas installée ; D-17).
 Sidebar à gauche générée selon les modules activés et les permissions. Header avec sélecteur d'établissement/campus, sélecteur d'année académique, recherche, notifications et profil. Les formulaires longs sont découpés en étapes. Les tableaux ont pagination, filtres et export Excel/PDF.
 
 ## 9. Commandes utiles

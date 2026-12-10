@@ -5,7 +5,7 @@
  * Les variables shadcn/ui (--background, --primary…) s'appuient sur la même palette.
  */
 @theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: Calibri, var(--font-carlito), 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
 
   --color-navy: #142b4a;
   --color-primary: #2563eb;

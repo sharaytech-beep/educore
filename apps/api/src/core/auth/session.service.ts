@@ -117,6 +117,7 @@ export class SessionService {
       name: m.name,
       slug: m.slug,
       access: 'member',
+      logoUrl: logoUrl(m.logoFileId),
     }));
     if (user.isPlatformAdmin) {
       const grants = await this.access.activeExceptionalAccess(user.id);
@@ -130,6 +131,7 @@ export class SessionService {
           name: institution.name,
           slug: institution.slug,
           access: 'exceptional',
+          logoUrl: logoUrl(institution.logoFileId),
           expiresAt: grant.expiresAt.toISOString(),
         });
       }
@@ -161,4 +163,9 @@ export class SessionService {
   revokeAllForUser(userId: string, reason: string, exceptSessionId?: string) {
     return this.auth.revokeUserSessions(userId, reason, exceptSessionId);
   }
+}
+
+/** Logo servi par l'API pour l'établissement ACTIF de la session (?v= change à chaque nouveau logo). */
+function logoUrl(fileId: string | null): string | null {
+  return fileId ? `/api/v1/institution/logo?v=${fileId}` : null;
 }

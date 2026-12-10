@@ -21,6 +21,7 @@
 | D-14 | Argent en `BigInt` FCFA, notes en `Decimal`                                                                  | Acceptée              |
 | D-15 | Identifiants UUID générés en base                                                                            | Acceptée              |
 | D-16 | Règles de calcul des notes en JSON versionné, validé par Zod, moteur pur                                     | Acceptée              |
+| D-17 | Police Calibri (Carlito en repli), à la place d'Inter                                                        | Acceptée (10/12/2026) |
 
 ---
 
@@ -127,3 +128,11 @@ aux modules.
 
 **Décision.** `grading_rules` : un document JSON par diplôme, formation et année, avec un champ `version`, validé par un schéma Zod. Le moteur est un ensemble de **fonctions pures** dans `packages/shared/grading`, testées de façon exhaustive (LMD avec et sans compensation, système classique à coefficients). Chaque résultat enregistre la version de la règle utilisée.
 **Justification.** PRD §8.4 : « ne jamais coder définitivement les règles de calcul ».
+
+## D-17 — Police de l'interface (Acceptée le 10/12/2026)
+
+**Décision.** Police de la charte du client : **Calibri**. Calibri appartient à Microsoft et ne peut pas être servie
+comme police web : l'interface l'utilise quand elle est installée sur le poste (Windows, Office), sinon **Carlito**,
+police libre aux mêmes dimensions, servie par `next/font` (aucune requête vers Google pour l'utilisateur). Remplace Inter
+(PRD §9.1 : « Inter ou équivalent »).
+**Conséquence.** Même rendu et même mise en page sur tous les postes ; aucune licence de police à acheter.

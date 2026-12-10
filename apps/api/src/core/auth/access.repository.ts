@@ -6,6 +6,7 @@ export interface MembershipRow {
   name: string;
   slug: string;
   status: 'invited' | 'active' | 'disabled';
+  logoFileId: string | null;
 }
 
 export interface ExceptionalAccessRow {
@@ -25,7 +26,8 @@ export class AccessRepository {
   /** Établissements dont l'utilisateur est membre (tous statuts), établissements actifs et non supprimés. */
   memberships(userId: string): Promise<MembershipRow[]> {
     return this.prisma.db.$queryRaw<MembershipRow[]>`
-      SELECT m.institution_id AS "institutionId", i.name, i.slug, m.status::text AS status
+      SELECT m.institution_id AS "institutionId", i.name, i.slug, m.status::text AS status,
+             i.logo_file_id AS "logoFileId"
       FROM educore_user_memberships(${userId}::uuid) m
       JOIN institutions i ON i.id = m.institution_id
       WHERE i.deleted_at IS NULL AND i.status = 'active'
@@ -49,7 +51,7 @@ export class AccessRepository {
   findInstitutions(ids: string[]) {
     return this.prisma.db.institution.findMany({
       where: { id: { in: ids }, deletedAt: null },
-      select: { id: true, name: true, slug: true, status: true },
+      select: { id: true, name: true, slug: true, status: true, logoFileId: true },
     });
   }
 
