@@ -3,8 +3,8 @@
 > À mettre à jour par Claude Code à chaque étape importante. C'est le point de reprise de chaque nouvelle session.
 
 **Dernière mise à jour :** 10 décembre 2026
-**Module en cours :** 01 — Socle : développé et testé sur PostgreSQL local ; reste la vérification sur le serveur
-**Prochain prompt à lancer :** `docs/prompts/02-etablissement-annees.md`
+**Module en cours :** 02 — Établissement et années : développé et testé sur PostgreSQL local ; modules 01 et 02 restent à vérifier sur le serveur
+**Prochain prompt à lancer :** `docs/prompts/03-utilisateurs-roles.md`
 **Dépôt :** https://github.com/sharaytech-beep/educore (branche `main`)
 
 ## Avancement des modules
@@ -12,8 +12,8 @@
 | #   | Module                                                                | Statut          | Tests                       | Notes                                                                                                                     |
 | --- | --------------------------------------------------------------------- | --------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | 00  | Initialisation du monorepo + infrastructure                           | 🟡 A + B faites | 25 unitaires/intégration ✅ | Monorepo, API `/api/v1/health`, web, CI, Docker, k8s. Non vérifié : `/health` 200 avec vraie base + Redis, e2e Playwright |
-| 01  | Socle : authentification, tenants, permissions, audit                 | ⬜              | —                           |                                                                                                                           |
-| 02  | Établissement, campus, départements, années académiques               | ⬜              | —                           |                                                                                                                           |
+| 01  | Socle : authentification, tenants, permissions, audit                 | 🟡 développé    | 78 ✅                       | Reste : e2e, Redis et SMTP réels, vérification sur le serveur                                                             |
+| 02  | Établissement, campus, départements, années académiques               | 🟡 développé    | 42 ✅                       | Reste : export Excel/PDF (module 05), e2e                                                                                 |
 | 03  | Utilisateurs et rôles (UI d'administration)                           | ⬜              | —                           |                                                                                                                           |
 | 04  | Structure académique : diplômes, filières, niveaux, classes, matières | ⬜              | —                           |                                                                                                                           |
 | 05  | Layout, navigation dynamique, tableau de bord v1                      | ⬜              | —                           |                                                                                                                           |
@@ -40,16 +40,16 @@ Légende : ⬜ non commencé · 🟡 en cours · ✅ terminé (selon la « Défi
 
 ## Scénarios d'acceptation (PRD §15)
 
-| #   | Scénario                                               | Statut |
-| --- | ------------------------------------------------------ | ------ |
-| 1   | Admission → conversion en étudiant sans ressaisie      | ⬜     |
-| 2   | Inscription → matricule + dossier                      | ⬜     |
-| 3   | Facture 500 000 / payé 200 000 / solde 300 000 + reçu  | ⬜     |
-| 4   | Appel → absences dans le dossier                       | ⬜     |
-| 5   | Notes → moyennes configurées → publication             | ⬜     |
-| 6   | Bulletin PDF depuis le portail étudiant                | ⬜     |
-| 7   | Isolation entre deux établissements                    | ⬜     |
-| 8   | Désactivation de la Bibliothèque sans perte de données | ⬜     |
+| #   | Scénario                                               | Statut                         |
+| --- | ------------------------------------------------------ | ------------------------------ |
+| 1   | Admission → conversion en étudiant sans ressaisie      | ⬜                             |
+| 2   | Inscription → matricule + dossier                      | ⬜                             |
+| 3   | Facture 500 000 / payé 200 000 / solde 300 000 + reçu  | ⬜                             |
+| 4   | Appel → absences dans le dossier                       | ⬜                             |
+| 5   | Notes → moyennes configurées → publication             | ⬜                             |
+| 6   | Bulletin PDF depuis le portail étudiant                | ⬜                             |
+| 7   | Isolation entre deux établissements                    | 🟡 (API testée, modules 01–02) |
+| 8   | Désactivation de la Bibliothèque sans perte de données | ⬜                             |
 
 ## Bugs connus
 
@@ -86,7 +86,7 @@ D-09 (outbox + BullMQ), D-11 (worker PDF séparé) et D-13 (déploiement k8s com
 | R-01 | RLS + Prisma : Prisma ne gère pas les variables de session ; surcoût d'une transaction par requête | Fuite de données si mal fait ; performance                          | Extension Prisma + `set_config(…, true)` ; tests « SQL brut sans contexte bloqué » ; mesure de la performance au module 01 |
 | R-02 | PostgreSQL partagé sur le serveur : il faut créer **deux rôles** (owner et app sans `BYPASSRLS`)   | La RLS ne protège rien si l'application est propriétaire des tables | Script de création de base adapté (modèle `creer-base.sh` de Sharay Espoir), vérifié à la mise en ligne                    |
 | R-03 | Image API alourdie par Chromium (≈ 400 Mo, mémoire)                                                | Démarrages lents, OOM                                               | Worker séparé (D-11), limites mémoire, file `pdf`                                                                          |
-| R-04 | Nouveaux services à état sur le cluster (Redis, MinIO)                                             | Perte de fichiers si le volume est supprimé                         | Volume `local-path` en `Retain`, sauvegarde quotidienne bucket + `pg_dump`, procédure de restauration testée               |
+| R-04 | Nouveaux services à état sur le cluster (Redis, volume des fichiers)                               | Perte de fichiers si le volume est supprimé                         | Volume `local-path` en `Retain`, sauvegarde quotidienne du volume + `pg_dump`, procédure de restauration testée            |
 | R-05 | Moteur de notes (LMD, compensation, capitalisation) complexe et propre à chaque établissement      | Résultats officiels faux                                            | Règles en base, moteur pur testé exhaustivement, simulateur validé par la direction des études (module 04)                 |
 | R-06 | Concurrence sur la numérotation et les paiements                                                   | Doublons, sur-affectation                                           | `UPDATE … RETURNING` et `SELECT … FOR UPDATE` en transaction ; tests de 100 appels parallèles                              |
 | R-07 | API mobile money (Wave, Orange Money) : contrats, sandbox, webhooks publics                        | Retard du module 15                                                 | Adaptateurs derrière une interface ; adaptateur désactivé sans clés (jamais de paiement simulé)                            |
@@ -95,6 +95,18 @@ D-09 (outbox + BullMQ), D-11 (worker PDF séparé) et D-13 (déploiement k8s com
 | R-10 | Performance avec des milliers d'étudiants (PRD §13)                                                | Lenteur du tableau de bord                                          | Index `institution_id` en tête, `pg_trgm`, pagination serveur, caches d'indicateurs, seed de charge au module 18           |
 | R-11 | Fuseau horaire : serveurs en UTC, établissement en `Africa/Dakar`                                  | Dates décalées (échéances, séances)                                 | `timestamptz` en base, conversion à l'affichage, `date` pour les dates civiles, tests dédiés                               |
 | R-12 | Conformité (loi 2008-12, CDP)                                                                      | Juridique                                                           | Minimisation, export et rectification, conservation paramétrable ; déclaration CDP à la charge du client                   |
+
+## Vérifications du module 02 (10/12/2026)
+
+- ✅ `pnpm lint`, `pnpm typecheck`, `pnpm test` (145 tests : shared 11, permissions 13, validation 14, database 17, API 90), `pnpm build`.
+- ✅ 20 tests d'intégration du module sur PostgreSQL (compte soumis à la RLS) : dates, chevauchements, année courante unique,
+  clôture, données liées, fichiers, 100 numéros en parallèle sans doublon, isolation A/B (404), permissions (403).
+- ✅ Parcours réel (API et site compilés) : pages `/etablissement/*` avec le directeur de l'Institut A, dépôt du logo
+  (écrit dans `storage/`), choix de l'année dans le header, origine étrangère refusée.
+- ⬜ Export Excel/PDF des tableaux (prévu avec le `DataTable` du module 05), e2e Playwright.
+- Décisions prises pendant le module : stockage sur disque comme Transit (D-10 modifiée, MinIO retiré) ; signatures et
+  cachets chiffrés ; clôture d'une année réservée au DG et interdite sur l'année courante ; formats de numérotation par
+  défaut proposés (ex. `FAC-2026-000001`), modifiables par l'établissement (répond en partie à la question 5).
 
 ## Vérifications du module 01 (10/12/2026)
 
@@ -118,7 +130,7 @@ D-09 (outbox + BullMQ), D-11 (worker PDF séparé) et D-13 (déploiement k8s com
 
 ## Prochaines tâches
 
-1. Vérifier le module 00 avec PostgreSQL et Redis (Docker sur un poste, ou sur le serveur après `creer-base.sh` + `creer-secrets.sh`), puis lancer les e2e.
-2. Activer le déploiement : dépôt GitHub, secrets Docker Hub / SSH, variable `DEPLOY_ENABLED=true` (voir `DEPLOYMENT.md`).
-3. Module 01 : socle authentification, tenants, permissions, audit.
+1. Module 03 : utilisateurs et rôles (écrans d'administration).
+2. Activer le déploiement : secrets Docker Hub / SSH, `DEPLOY_ENABLED=true`, `creer-base.sh`, `creer-secrets.sh` (clés MFA et fichiers), `create-super-admin` (voir `DEPLOYMENT.md`).
+3. Installer Redis, Mailpit et les navigateurs Playwright sur un poste pour les vérifications restantes des modules 00 à 02.
 4. Obtenir les réponses aux questions ouvertes 1 à 4 avant le module 04.

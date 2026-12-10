@@ -85,4 +85,51 @@ Codes métier :
 | 409  | `ALREADY_MEMBER` / `MFA_ALREADY_ENABLED` / `ALREADY_REVOKED`       | Conflit d'état                                                               |
 | 503  | `MAIL_UNAVAILABLE`                                                 | L'e-mail n'a pas pu être envoyé (l'invitation est alors annulée)             |
 
+### Établissement, campus, salles, années, numérotation (module 02)
+
+Lecture : `institution.settings.read` (DG, Directeur des études, Scolarité, Comptable). Les listes acceptent `?page&pageSize&q&sort` et, pour les éléments archivables, `includeArchived=true`. Fichiers : envoi en `multipart/form-data`, champ `file`, PNG/JPEG/WebP de 2 Mo au plus (format réel vérifié, SVG refusé).
+
+| Méthode              | Chemin                                           | Accès                                        | Corps → réponse                                                               |
+| -------------------- | ------------------------------------------------ | -------------------------------------------- | ----------------------------------------------------------------------------- |
+| GET                  | `/institution`                                   | `institution.settings.read`                  | → `InstitutionSettings`                                                       |
+| PATCH                | `/institution`                                   | `institution.settings.update`                | champs partiels (identité, coordonnées, légal, devise, fuseau, langue) → idem |
+| GET                  | `/institution/logo`                              | Connecté (membre)                            | → image                                                                       |
+| POST / DELETE        | `/institution/logo`                              | `institution.settings.update`                | fichier → `201 InstitutionSettings` / → `200`                                 |
+| GET / POST           | `/institution/signatories`                       | `institution.signatory.manage`               | `{ fullName, title, isActive?, sortOrder? }` → `SignatoryDto`                 |
+| PATCH / DELETE       | `/institution/signatories/:id`                   | `institution.signatory.manage`               | → `SignatoryDto` / `204` (suppression logique)                                |
+| GET / POST / DELETE  | `/institution/signatories/:id/signature\|stamp`  | `institution.signatory.manage`               | image (`Cache-Control: no-store`, chiffrée sur disque)                        |
+| GET / POST           | `/campuses`                                      | lecture / `institution.campus.manage`        | `{ code, name, addressLine?, city?, phone?, email?, managerName?, isMain? }`  |
+| GET / PATCH / DELETE | `/campuses/:id`                                  | idem                                         | `DELETE` → `409 HAS_LINKED_DATA` si départements ou salles                    |
+| POST                 | `/campuses/:id/archive`, `/campuses/:id/restore` | `institution.campus.manage`                  | → `CampusDto`                                                                 |
+| GET / POST           | `/departments` (`?campusId`)                     | lecture / `institution.department.manage`    | `{ campusId, code, name, headName? }`                                         |
+| GET / PATCH / DELETE | `/departments/:id` (+ `/archive`, `/restore`)    | idem                                         |                                                                               |
+| GET / POST           | `/rooms` (`?campusId&type`)                      | lecture / `institution.room.manage`          | `{ campusId, building?, name, type, capacity }`                               |
+| GET / PATCH / DELETE | `/rooms/:id` (+ `/archive`, `/restore`)          | idem                                         |                                                                               |
+| GET                  | `/academic-years/options`                        | Connecté (membre)                            | → `{ selected, years }` pour le sélecteur du header                           |
+| POST                 | `/academic-years/select`                         | Connecté (membre)                            | `{ academicYearId }` → année mémorisée dans la session                        |
+| GET / POST           | `/academic-years`                                | lecture / `institution.academic_year.manage` | `{ name, startDate, endDate }` (AAAA-MM-JJ) → `AcademicYearDto` avec périodes |
+| GET / PATCH / DELETE | `/academic-years/:id`                            | idem                                         | `DELETE` : année vide, ni courante ni clôturée                                |
+| POST                 | `/academic-years/:id/open`, `/set-current`       | `institution.academic_year.manage`           | → `AcademicYearDto`                                                           |
+| POST                 | `/academic-years/:id/close`                      | `institution.academic_year.close`            | → `AcademicYearDto` (lecture seule ensuite)                                   |
+| POST                 | `/academic-years/:id/periods`                    | `institution.academic_year.manage`           | `{ name, type, startDate, endDate, sortOrder? }` → `AcademicPeriodDto`        |
+| PATCH / DELETE       | `/academic-periods/:id`                          | `institution.academic_year.manage`           |                                                                               |
+| GET                  | `/numbering-sequences`                           | `institution.numbering.manage`               | → `NumberingSequenceDto[]` (format, aperçu, compteur)                         |
+| PUT                  | `/numbering-sequences/:type`                     | `institution.numbering.manage`               | `{ prefix, format, reset }` → `NumberingSequenceDto`                          |
+
+Codes métier :
+
+| HTTP | `code`                                                     | Cas                                                                     |
+| ---- | ---------------------------------------------------------- | ----------------------------------------------------------------------- |
+| 400  | `INVALID_DATES` / `PERIOD_OUTSIDE_YEAR`                    | Dates inversées ; période hors de son année                             |
+| 400  | `FILE_REQUIRED`                                            | Aucun fichier envoyé                                                    |
+| 409  | `CODE_TAKEN` / `ROOM_NAME_TAKEN` / `NAME_TAKEN`            | Code de campus ou département, nom de salle ou d'année déjà pris        |
+| 409  | `HAS_LINKED_DATA`                                          | Suppression refusée : données rattachées (archiver à la place)          |
+| 409  | `CAMPUS_ARCHIVED` / `MAIN_CAMPUS`                          | Campus archivé ; archivage du campus principal                          |
+| 409  | `ACADEMIC_YEAR_OVERLAP` / `PERIOD_OVERLAP`                 | Chevauchement entre années ; entre périodes du même type                |
+| 409  | `PERIODS_OUTSIDE_YEAR`                                     | Nouvelles dates d'année qui excluent des périodes existantes            |
+| 409  | `ACADEMIC_YEAR_CLOSED` / `CURRENT_YEAR` / `INVALID_STATUS` | Année clôturée (lecture seule) ; année courante ; transition impossible |
+| 409  | `CURRENT_YEAR_CONFLICT`                                    | Deux désignations simultanées d'année courante                          |
+| 413  | `FILE_TOO_LARGE` (ou `PAYLOAD_TOO_LARGE`)                  | Fichier de plus de 2 Mo                                                 |
+| 415  | `FILE_TYPE_NOT_ALLOWED`                                    | Le contenu n'est pas une image PNG, JPEG ou WebP                        |
+
 <!-- Les modules suivants ajoutent ici leurs routes : méthode, chemin, permission requise, corps, réponses. -->
