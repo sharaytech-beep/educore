@@ -1,6 +1,7 @@
 'use client';
 
 import type { SignatoryDto } from '@educore/validation';
+import { PenLine, Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -44,24 +45,36 @@ export function Signatories() {
           Personnes habilitées à signer les documents officiels, avec leur signature et le cachet de
           l’établissement.
         </p>
-        <Button onClick={() => setEditing('new')}>Nouveau signataire</Button>
+        <Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>
+          Nouveau signataire
+        </Button>
       </div>
       {loading && !data ? (
         <Loading />
       ) : error ? (
         <LoadError message={error.message} onRetry={reload} />
       ) : !data || data.length === 0 ? (
-        <EmptyState title="Aucun signataire">
+        <EmptyState title="Aucun signataire" icon={<PenLine className="size-5" />}>
           Ajoutez par exemple le Directeur général et le Directeur des études.
         </EmptyState>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {data.map((s) => (
-            <Card key={s.id} className="space-y-3">
+            <Card key={s.id} className="space-y-4">
               <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="font-semibold text-navy">{s.fullName}</p>
-                  <p className="text-sm text-muted">{s.title}</p>
+                <div className="flex items-center gap-3">
+                  <span className="flex size-10 items-center justify-center rounded-full bg-primary-light text-sm font-semibold text-primary">
+                    {s.fullName
+                      .split(' ')
+                      .map((w) => w.charAt(0))
+                      .slice(0, 2)
+                      .join('')
+                      .toUpperCase()}
+                  </span>
+                  <div>
+                    <p className="font-semibold text-navy">{s.fullName}</p>
+                    <p className="text-sm text-muted">{s.title}</p>
+                  </div>
                 </div>
                 {!s.isActive && <Badge>Inactif</Badge>}
               </div>

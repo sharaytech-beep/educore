@@ -20,7 +20,7 @@ export function SelectField({
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
         className={cn(
-          'h-10 w-full rounded-md border bg-white px-3 text-sm text-navy outline-none',
+          'h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-navy shadow-sm outline-none disabled:bg-surface',
           'focus:border-primary focus:ring-2 focus:ring-primary/20',
           error && 'border-danger',
           className,

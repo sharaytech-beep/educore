@@ -10,6 +10,7 @@ import { ConfirmDialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { SelectField } from '@/components/ui/select';
 import { Card, LoadError, Loading } from '@/components/ui/states';
+import { useToast } from '@/components/ui/toast';
 import { apiFetch, apiUpload, fieldError, type ApiError } from '@/lib/api-client';
 import { useApi } from '@/lib/use-api';
 import { cn } from '@/lib/utils';
@@ -82,7 +83,7 @@ export function SettingsForm() {
   const [form, setForm] = useState<Form | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<ApiError | null>(null);
-  const [saved, setSaved] = useState<string | null>(null);
+  const toast = useToast();
 
   useEffect(() => {
     if (data) setForm(toForm(data));
@@ -99,7 +100,6 @@ export function SettingsForm() {
     if (!form) return;
     setSaving(true);
     setSaveError(null);
-    setSaved(null);
     const body = Object.fromEntries(current.fields.map((k) => [k, form[k]]));
     const result = await apiFetch<InstitutionSettings>('/institution', { method: 'PATCH', body });
     setSaving(false);
@@ -108,7 +108,7 @@ export function SettingsForm() {
       return;
     }
     setForm(toForm(result.data));
-    setSaved(`Étape « ${current.title} » enregistrée.`);
+    toast.success(`Étape « ${current.title} » enregistrée.`);
     router.refresh();
     if (step < STEPS.length - 1) setStep(step + 1);
   }
@@ -124,7 +124,6 @@ export function SettingsForm() {
                 onClick={() => {
                   setStep(i);
                   setSaveError(null);
-                  setSaved(null);
                 }}
                 aria-current={i === step ? 'step' : undefined}
                 className={cn(
@@ -185,7 +184,6 @@ export function SettingsForm() {
 
           {saveError && !saveError.details && <Alert tone="error">{saveError.message}</Alert>}
           {saveError?.details && <Alert tone="error">Corrigez les champs signalés.</Alert>}
-          {saved && <Alert tone="success">{saved}</Alert>}
 
           <div className="flex justify-between gap-2">
             <Button

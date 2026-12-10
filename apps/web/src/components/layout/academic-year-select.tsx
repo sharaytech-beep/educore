@@ -1,8 +1,10 @@
 'use client';
 
 import type { AcademicYearOption } from '@educore/validation';
+import { CalendarDays, Check, ChevronDown } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { Menu, MenuItem } from '@/components/ui/menu';
+import { useToast } from '@/components/ui/toast';
 import { apiFetch } from '@/lib/api-client';
 import { useApi } from '@/lib/use-api';
 
@@ -12,47 +14,76 @@ import { useApi } from '@/lib/use-api';
  */
 export function AcademicYearSelect() {
   const router = useRouter();
+  const toast = useToast();
   const { data, error, reload } = useApi<{
     selected: AcademicYearOption | null;
     years: AcademicYearOption[];
   }>('/academic-years/options');
-  const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState<string | null>(null);
 
   if (error || !data || data.years.length === 0) return null;
 
-  async function choose(id: string) {
-    setSaving(true);
-    setFailed(null);
-    const result = await apiFetch('/academic-years/select', { body: { academicYearId: id } });
-    setSaving(false);
+  async function choose(year: AcademicYearOption) {
+    const result = await apiFetch('/academic-years/select', { body: { academicYearId: year.id } });
     if (!result.ok) {
-      setFailed(result.error.message);
+      toast.error(result.error.message);
       return;
     }
+    toast.success(`Année ${year.name} sélectionnée.`);
     reload();
     router.refresh();
   }
 
   return (
-    <label className="flex items-center gap-2 text-sm">
-      <span className="text-white/70">Année</span>
-      <select
-        className="h-8 rounded-md bg-white/10 px-2 text-white ring-1 ring-white/20 [&>option]:text-navy"
-        value={data.selected?.id ?? ''}
-        disabled={saving}
-        onChange={(e) => void choose(e.target.value)}
-        title={failed ?? 'Année académique de travail'}
-        aria-invalid={failed ? true : undefined}
-      >
-        {!data.selected && <option value="">Choisir…</option>}
-        {data.years.map((y) => (
-          <option key={y.id} value={y.id}>
-            {y.name}
-            {y.isCurrent ? ' (courante)' : y.status === 'closed' ? ' (clôturée)' : ''}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Menu
+      label="Année académique"
+      trigger={(open) => (
+        <span className="flex items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm text-navy hover:bg-surface">
+          <CalendarDays className="size-4 text-primary" aria-hidden />
+          <span className="font-medium">{data.selected?.name ?? 'Choisir une année'}</span>
+          {data.selected?.isCurrent && (
+            <span
+              className="hidden size-1.5 rounded-full bg-success sm:block"
+              title="Année courante"
+            />
+          )}
+          <ChevronDown
+            className={`size-4 text-muted transition-transform ${open ? 'rotate-180' : ''}`}
+            aria-hidden
+          />
+        </span>
+      )}
+    >
+      {(close) => (
+        <>
+          <p className="px-2.5 pb-1.5 pt-1 text-xs font-medium text-muted">
+            Année académique de travail
+          </p>
+          {data.years.map((y) => (
+            <MenuItem
+              key={y.id}
+              active={y.id === data.selected?.id}
+              icon={
+                y.id === data.selected?.id ? (
+                  <Check className="size-4" />
+                ) : (
+                  <span className="size-4" />
+                )
+              }
+              onClick={() => {
+                close();
+                void choose(y);
+              }}
+            >
+              <span className="flex items-center justify-between gap-3">
+                {y.name}
+                <span className="text-xs text-muted">
+                  {y.isCurrent ? 'Courante' : y.status === 'closed' ? 'Clôturée' : ''}
+                </span>
+              </span>
+            </MenuItem>
+          ))}
+        </>
+      )}
+    </Menu>
   );
 }

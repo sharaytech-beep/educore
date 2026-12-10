@@ -2,6 +2,9 @@ import type { PaginatedResult } from '@educore/validation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Alert } from '@/components/ui/alert';
+import { PageHeader } from '@/components/ui/page-header';
+import { Card } from '@/components/ui/states';
+import { Table, THead, Th, Td, Tr } from '@/components/ui/table';
 import { serverApi } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'Journal d’audit' };
@@ -36,19 +39,23 @@ export default async function AuditLogPage({
     `/journal-audit?${new URLSearchParams({ page: String(p), ...(q ? { q } : {}) }).toString()}`;
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold text-navy">Journal d’audit</h1>
+    <div className="space-y-6">
+      <PageHeader
+        title="Journal d’audit"
+        description="Opérations sensibles de l’établissement : qui, quoi, quand. Les entrées ne peuvent être ni modifiées ni supprimées."
+        breadcrumbs={[{ label: 'Administration' }, { label: 'Journal d’audit' }]}
+      />
       <form className="flex gap-2" action="/journal-audit">
         <input
           name="q"
           defaultValue={q}
           placeholder="Rechercher une action ou un type d’élément…"
-          className="h-10 flex-1 rounded-md border bg-white px-3 text-sm"
+          className="h-10 flex-1 rounded-lg border border-line bg-white px-3 text-sm shadow-sm"
           aria-label="Rechercher"
         />
         <button
           type="submit"
-          className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-white"
+          className="h-10 rounded-lg bg-primary px-4 text-sm font-medium text-white shadow-sm hover:bg-primary/90"
         >
           Rechercher
         </button>
@@ -60,39 +67,37 @@ export default async function AuditLogPage({
         <Alert tone="info">Aucune opération enregistrée{q ? ' pour cette recherche' : ''}.</Alert>
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg bg-white shadow-sm ring-1 ring-black/5">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-surface text-muted">
-                <tr>
-                  <th className="px-4 py-2 font-medium">Date</th>
-                  <th className="px-4 py-2 font-medium">Action</th>
-                  <th className="px-4 py-2 font-medium">Élément</th>
-                  <th className="px-4 py-2 font-medium">Auteur</th>
-                  <th className="px-4 py-2 font-medium">Adresse IP</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+          <Card>
+            <Table>
+              <THead>
+                <Tr>
+                  <Th>Date</Th>
+                  <Th>Action</Th>
+                  <Th>Élément</Th>
+                  <Th>Auteur</Th>
+                  <Th>Adresse IP</Th>
+                </Tr>
+              </THead>
+              <tbody>
                 {result.data.data.map((row) => (
-                  <tr key={row.id}>
-                    <td className="whitespace-nowrap px-4 py-2">
+                  <Tr key={row.id}>
+                    <Td className="whitespace-nowrap">
                       {dateFormat.format(new Date(row.createdAt))}
-                    </td>
-                    <td className="px-4 py-2 font-mono text-xs">{row.action}</td>
-                    <td className="px-4 py-2">
+                    </Td>
+                    <Td className="font-mono text-xs">{row.action}</Td>
+                    <Td>
                       {row.entityType}
                       {row.entityId && (
                         <span className="block font-mono text-xs text-muted">{row.entityId}</span>
                       )}
-                    </td>
-                    <td className="px-4 py-2 font-mono text-xs text-muted">
-                      {row.actorUserId ?? '—'}
-                    </td>
-                    <td className="px-4 py-2 text-muted">{row.ip ?? '—'}</td>
-                  </tr>
+                    </Td>
+                    <Td className="font-mono text-xs text-muted">{row.actorUserId ?? '—'}</Td>
+                    <Td className="text-muted">{row.ip ?? '—'}</Td>
+                  </Tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+            </Table>
+          </Card>
           <nav className="flex items-center justify-between text-sm" aria-label="Pagination">
             <span className="text-muted">
               Page {result.data.meta.page} sur {Math.max(1, result.data.meta.totalPages)} ·{' '}

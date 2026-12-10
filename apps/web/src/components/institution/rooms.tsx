@@ -6,6 +6,7 @@ import {
   type PaginatedResult,
   type RoomDto,
 } from '@educore/validation';
+import { DoorOpen, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useCan } from '@/components/providers/me-provider';
 import { Badge } from '@/components/ui/badge';
@@ -14,6 +15,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Pagination } from '@/components/ui/pagination';
 import { SelectField } from '@/components/ui/select';
+import { Table, THead, Th, Td, Tr } from '@/components/ui/table';
 import { Card, EmptyState, LoadError, Loading } from '@/components/ui/states';
 import { fieldError } from '@/lib/api-client';
 import { useApi } from '@/lib/use-api';
@@ -39,7 +41,11 @@ export function Rooms() {
   const [editing, setEditing] = useState<RoomDto | 'new' | null>(null);
 
   return (
-    <Card className="space-y-4">
+    <Card
+      title="Salles"
+      description="Salles de cours, amphithéâtres, laboratoires : elles serviront aux emplois du temps."
+      className="space-y-4"
+    >
       <ListToolbar
         search={list.search}
         onSearch={list.setSearch}
@@ -49,6 +55,7 @@ export function Rooms() {
         actions={
           canManage && (
             <Button
+              icon={<Plus className="size-4" />}
               onClick={() => setEditing('new')}
               disabled={campuses.length === 0}
               title={campuses.length === 0 ? 'Créez d’abord un campus' : undefined}
@@ -99,51 +106,52 @@ export function Rooms() {
       ) : error ? (
         <LoadError message={error.message} onRetry={reload} />
       ) : !data || data.data.length === 0 ? (
-        <EmptyState title="Aucune salle">
+        <EmptyState title="Aucune salle" icon={<DoorOpen className="size-5" />}>
           {campuses.length === 0 ? 'Créez d’abord un campus.' : 'Aucune salle pour ces critères.'}
         </EmptyState>
       ) : (
         <>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-surface text-muted">
-                <tr>
-                  <th className="px-3 py-2 font-medium">Salle</th>
-                  <th className="px-3 py-2 font-medium">Bâtiment</th>
-                  <th className="px-3 py-2 font-medium">Campus</th>
-                  <th className="px-3 py-2 font-medium">Type</th>
-                  <th className="px-3 py-2 text-right font-medium">Capacité</th>
-                  {canManage && <th className="px-3 py-2" />}
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {data.data.map((r) => (
-                  <tr key={r.id} className={r.archivedAt ? 'text-muted' : ''}>
-                    <td className="px-3 py-2">
-                      <span className="font-medium">{r.name}</span>{' '}
-                      {r.archivedAt && <Badge>Archivée</Badge>}
-                    </td>
-                    <td className="px-3 py-2">{r.building ?? '—'}</td>
-                    <td className="px-3 py-2">{r.campusName}</td>
-                    <td className="px-3 py-2">{ROOM_TYPE_LABELS[r.type]}</td>
-                    <td className="px-3 py-2 text-right">{r.capacity} places</td>
-                    {canManage && (
-                      <td className="px-3 py-2">
-                        <RowActions
-                          basePath="/rooms"
-                          id={r.id}
-                          label={r.name}
-                          archived={r.archivedAt !== null}
-                          onEdit={() => setEditing(r)}
-                          onDone={reload}
-                        />
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table>
+            <THead>
+              <Tr>
+                <Th>Salle</Th>
+                <Th>Bâtiment</Th>
+                <Th>Campus</Th>
+                <Th>Type</Th>
+                <Th align="right">Capacité</Th>
+                {canManage && <Th />}
+              </Tr>
+            </THead>
+            <tbody>
+              {data.data.map((r) => (
+                <Tr key={r.id} muted={r.archivedAt !== null}>
+                  <Td>
+                    <span className="font-medium">{r.name}</span>{' '}
+                    {r.archivedAt && <Badge>Archivée</Badge>}
+                  </Td>
+                  <Td>{r.building ?? '—'}</Td>
+                  <Td>{r.campusName}</Td>
+                  <Td>{ROOM_TYPE_LABELS[r.type]}</Td>
+                  <Td align="right">
+                    <span className="font-medium text-navy">{r.capacity}</span>{' '}
+                    <span className="text-muted">places</span>
+                  </Td>
+                  {canManage && (
+                    <Td>
+                      <RowActions
+                        basePath="/rooms"
+                        id={r.id}
+                        label={r.name}
+                        archived={r.archivedAt !== null}
+                        onEdit={() => setEditing(r)}
+                        onDone={reload}
+                      />
+                    </Td>
+                  )}
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
           <Pagination meta={data.meta} onPage={list.setPage} unit="salle(s)" />
         </>
       )}

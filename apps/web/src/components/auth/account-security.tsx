@@ -24,17 +24,19 @@ export function AccountSecurity() {
   }
 
   return (
-    <section className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5">
-      <h2 className="text-lg font-semibold text-navy">Sécurité du compte</h2>
-      <ul className="mt-4 divide-y divide-border text-sm">
+    <section id="securite" className="rounded-xl border border-line bg-white p-5 shadow-card">
+      <h2 className="text-base font-semibold text-navy">Sécurité du compte</h2>
+      <ul className="mt-3 divide-y divide-line text-sm">
         <li className="flex items-center justify-between py-3">
           <span className="text-navy">Adresse e-mail ({me.user.email})</span>
           {me.user.emailVerified ? (
-            <span className="text-success">Confirmée</span>
+            <span className="rounded-full bg-success/10 px-2.5 py-0.5 text-xs font-medium text-success">
+              Confirmée
+            </span>
           ) : sent ? (
             <span className="text-muted">Lien envoyé</span>
           ) : (
-            <Button variant="ghost" onClick={sendVerification} loading={loading}>
+            <Button variant="ghost" size="sm" onClick={sendVerification} loading={loading}>
               Confirmer mon adresse
             </Button>
           )}
@@ -42,7 +44,9 @@ export function AccountSecurity() {
         <li className="flex items-center justify-between py-3">
           <span className="text-navy">Double authentification</span>
           {me.user.mfaEnabled ? (
-            <span className="text-success">Activée</span>
+            <span className="rounded-full bg-success/10 px-2.5 py-0.5 text-xs font-medium text-success">
+              Activée
+            </span>
           ) : (
             <Link href="/connexion/configurer-mfa" className="text-primary hover:underline">
               Activer

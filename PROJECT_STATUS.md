@@ -16,7 +16,7 @@
 | 02  | Établissement, campus, départements, années académiques               | 🟡 développé    | 42 ✅                       | Reste : export Excel/PDF (module 05), e2e                                                                                 |
 | 03  | Utilisateurs et rôles (UI d'administration)                           | ⬜              | —                           |                                                                                                                           |
 | 04  | Structure académique : diplômes, filières, niveaux, classes, matières | ⬜              | —                           |                                                                                                                           |
-| 05  | Layout, navigation dynamique, tableau de bord v1                      | ⬜              | —                           |                                                                                                                           |
+| 05  | Layout, navigation dynamique, tableau de bord v1                      | 🟡 cadre fait   | —                           | Fait : sidebar, header, profil, KPI réels. Reste : registre des modules, recherche, notifications, DataTable + export     |
 | 06  | Admissions et candidatures                                            | ⬜              | —                           |                                                                                                                           |
 | 07  | Étudiants et inscriptions                                             | ⬜              | —                           |                                                                                                                           |
 | 08  | Moteur de documents, cartes étudiantes, vérification QR               | ⬜              | —                           |                                                                                                                           |
@@ -95,6 +95,15 @@ D-09 (outbox + BullMQ), D-11 (worker PDF séparé) et D-13 (déploiement k8s com
 | R-10 | Performance avec des milliers d'étudiants (PRD §13)                                                | Lenteur du tableau de bord                                          | Index `institution_id` en tête, `pg_trgm`, pagination serveur, caches d'indicateurs, seed de charge au module 18           |
 | R-11 | Fuseau horaire : serveurs en UTC, établissement en `Africa/Dakar`                                  | Dates décalées (échéances, séances)                                 | `timestamptz` en base, conversion à l'affichage, `date` pour les dates civiles, tests dédiés                               |
 | R-12 | Conformité (loi 2008-12, CDP)                                                                      | Juridique                                                           | Minimisation, export et rectification, conservation paramétrable ; déclaration CDP à la charge du client                   |
+
+## Design de l'interface (avancé du module 05, 10/12/2026)
+
+- Demande de la direction : construire dès maintenant dans le design final (PRD §9) plutôt qu'avec une interface provisoire.
+- Fait : sidebar bleu nuit repliable (tiroir sur mobile) construite depuis un registre filtré par permissions (`lib/nav.ts`),
+  header avec changement d'établissement, sélecteur d'année et menu profil, notifications de réussite/erreur, en-têtes de
+  page, tableaux, cartes d'indicateurs lus en base, page « Mon compte », pages de connexion avec panneau de marque.
+- Volontairement absent tant que ce n'est pas branché (aucune fonctionnalité factice) : recherche globale, cloche de
+  notifications, entrées de menu des modules non développés.
 
 ## Vérifications du module 02 (10/12/2026)
 

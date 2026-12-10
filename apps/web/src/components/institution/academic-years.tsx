@@ -9,7 +9,9 @@ import {
   type PaginatedResult,
 } from '@educore/validation';
 import { useRouter } from 'next/navigation';
+import { CalendarDays, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { useToast } from '@/components/ui/toast';
 import { useCan } from '@/components/providers/me-provider';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -18,6 +20,7 @@ import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Pagination } from '@/components/ui/pagination';
 import { SelectField } from '@/components/ui/select';
+import { Table, THead, Th, Td, Tr } from '@/components/ui/table';
 import { Card, EmptyState, LoadError, Loading } from '@/components/ui/states';
 import { apiFetch, fieldError } from '@/lib/api-client';
 import { useApi } from '@/lib/use-api';
@@ -83,6 +86,7 @@ export function AcademicYears() {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  const toast = useToast();
   const refresh = () => {
     reload();
     router.refresh(); // le sélecteur d'année du header relit ses choix
@@ -102,6 +106,14 @@ export function AcademicYears() {
       setActionError(result.error.message);
       return;
     }
+    toast.success(
+      {
+        open: 'Année ouverte.',
+        'set-current': `${year.name} est l’année courante.`,
+        close: 'Année clôturée.',
+        delete: 'Année supprimée.',
+      }[action],
+    );
     setPending(null);
     refresh();
   }
@@ -116,6 +128,7 @@ export function AcademicYears() {
       setActionError(result.error.message);
       return;
     }
+    toast.success('Période supprimée.');
     setDeletingPeriod(null);
     reload();
   }
@@ -127,7 +140,11 @@ export function AcademicYears() {
           Une seule année courante par établissement. Les périodes (semestres, inscriptions,
           examens, vacances) sont comprises dans leur année.
         </p>
-        {canManage && <Button onClick={() => setYearForm('new')}>Nouvelle année</Button>}
+        {canManage && (
+          <Button icon={<Plus className="size-4" />} onClick={() => setYearForm('new')}>
+            Nouvelle année
+          </Button>
+        )}
       </div>
 
       {loading && !data ? (
@@ -135,7 +152,7 @@ export function AcademicYears() {
       ) : error ? (
         <LoadError message={error.message} onRetry={reload} />
       ) : !data || data.data.length === 0 ? (
-        <EmptyState title="Aucune année académique">
+        <EmptyState title="Aucune année académique" icon={<CalendarDays className="size-5" />}>
           {canManage
             ? 'Créez la première année, par exemple « 2026-2027 ».'
             : 'Aucune année n’a encore été créée.'}
@@ -207,25 +224,25 @@ export function AcademicYears() {
                 {year.periods.length === 0 ? (
                   <p className="text-sm text-muted">Aucune période définie.</p>
                 ) : (
-                  <table className="w-full text-left text-sm">
-                    <thead className="bg-surface text-muted">
-                      <tr>
-                        <th className="px-3 py-2 font-medium">Période</th>
-                        <th className="px-3 py-2 font-medium">Type</th>
-                        <th className="px-3 py-2 font-medium">Début</th>
-                        <th className="px-3 py-2 font-medium">Fin</th>
-                        {canManage && !closed && <th className="px-3 py-2" />}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
+                  <Table>
+                    <THead>
+                      <Tr>
+                        <Th>Période</Th>
+                        <Th>Type</Th>
+                        <Th>Début</Th>
+                        <Th>Fin</Th>
+                        {canManage && !closed && <Th />}
+                      </Tr>
+                    </THead>
+                    <tbody>
                       {year.periods.map((p) => (
-                        <tr key={p.id}>
-                          <td className="px-3 py-2 font-medium">{p.name}</td>
-                          <td className="px-3 py-2">{ACADEMIC_PERIOD_TYPE_LABELS[p.type]}</td>
-                          <td className="px-3 py-2">{frDate(p.startDate)}</td>
-                          <td className="px-3 py-2">{frDate(p.endDate)}</td>
+                        <Tr key={p.id}>
+                          <Td className="font-medium">{p.name}</Td>
+                          <Td>{ACADEMIC_PERIOD_TYPE_LABELS[p.type]}</Td>
+                          <Td>{frDate(p.startDate)}</Td>
+                          <Td>{frDate(p.endDate)}</Td>
                           {canManage && !closed && (
-                            <td className="px-3 py-2 text-right">
+                            <Td align="right">
                               <button
                                 type="button"
                                 className="mr-3 text-primary hover:underline"
@@ -240,15 +257,20 @@ export function AcademicYears() {
                               >
                                 Supprimer
                               </button>
-                            </td>
+                            </Td>
                           )}
-                        </tr>
+                        </Tr>
                       ))}
                     </tbody>
-                  </table>
+                  </Table>
                 )}
                 {canManage && !closed && (
-                  <Button variant="secondary" onClick={() => setPeriodForm({ year, period: null })}>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={<Plus className="size-4" />}
+                    onClick={() => setPeriodForm({ year, period: null })}
+                  >
                     Ajouter une période
                   </Button>
                 )}

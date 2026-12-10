@@ -18,7 +18,7 @@ export function Alert({
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
-      className={cn('rounded-md px-3 py-2 text-sm ring-1', TONES[tone])}
+      className={cn('rounded-lg px-3.5 py-2.5 text-sm ring-1', TONES[tone])}
     >
       {children}
     </div>

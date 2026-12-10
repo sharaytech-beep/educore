@@ -33,7 +33,7 @@ export function Dialog({
         e.preventDefault();
         onClose();
       }}
-      className={`m-auto w-full ${wide ? 'max-w-2xl' : 'max-w-lg'} rounded-lg bg-white p-0 shadow-xl backdrop:bg-navy/40`}
+      className={`m-auto w-full ${wide ? 'max-w-2xl' : 'max-w-lg'} rounded-2xl border border-line bg-white p-0 shadow-pop backdrop:bg-navy/40 backdrop:backdrop-blur-[2px]`}
     >
       {open && (
         <div className="space-y-4 p-6">

@@ -1,39 +1,82 @@
 import type { ReactNode } from 'react';
+import { Inbox } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { Alert } from './alert';
 import { Button } from './button';
 
 export function Loading({ label = 'Chargement…' }: { label?: string }) {
   return (
-    <div className="flex items-center gap-2 py-6 text-sm text-muted" role="status">
-      <span className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-      {label}
+    <div className="space-y-3 py-2" role="status" aria-label={label}>
+      {[0, 1, 2].map((i) => (
+        <div
+          key={i}
+          className="h-10 animate-pulse rounded-lg bg-slate-100"
+          style={{ opacity: 1 - i * 0.25 }}
+        />
+      ))}
+      <span className="sr-only">{label}</span>
     </div>
   );
 }
 
 export function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <Alert tone="error">{message}</Alert>
-      <Button type="button" variant="secondary" onClick={onRetry}>
+      <Button type="button" variant="secondary" size="sm" onClick={onRetry}>
         Réessayer
       </Button>
     </div>
   );
 }
 
-export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
+export function EmptyState({
+  title,
+  children,
+  icon,
+  action,
+}: {
+  title: string;
+  children?: ReactNode;
+  icon?: ReactNode;
+  action?: ReactNode;
+}) {
   return (
-    <div className="rounded-lg border border-dashed bg-white px-6 py-10 text-center">
+    <div className="flex flex-col items-center rounded-xl border border-dashed border-line bg-slate-50/50 px-6 py-12 text-center">
+      <div className="mb-3 flex size-11 items-center justify-center rounded-full bg-primary-light text-primary">
+        {icon ?? <Inbox className="size-5" aria-hidden />}
+      </div>
       <p className="font-medium text-navy">{title}</p>
-      {children && <div className="mt-2 text-sm text-muted">{children}</div>}
+      {children && <div className="mt-1 max-w-md text-sm text-muted">{children}</div>}
+      {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }
 
-export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function Card({
+  children,
+  className = '',
+  title,
+  description,
+  actions,
+}: {
+  children: ReactNode;
+  className?: string;
+  title?: string;
+  description?: ReactNode;
+  actions?: ReactNode;
+}) {
   return (
-    <section className={`rounded-lg bg-white p-5 shadow-sm ring-1 ring-black/5 ${className}`}>
+    <section className={cn('rounded-xl border border-line bg-white p-5 shadow-card', className)}>
+      {(title || actions) && (
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            {title && <h2 className="text-base font-semibold text-navy">{title}</h2>}
+            {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
+          </div>
+          {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+        </div>
+      )}
       {children}
     </section>
   );

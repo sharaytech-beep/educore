@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { SelectField } from '@/components/ui/select';
+import { Table, THead, Th, Td, Tr } from '@/components/ui/table';
 import { Card, LoadError, Loading } from '@/components/ui/states';
 import { fieldError } from '@/lib/api-client';
 import { useApi } from '@/lib/use-api';
@@ -37,29 +38,29 @@ export function Numbering() {
         <code className="text-navy">{'{SEQ:5}'}</code> compteur sur 5 chiffres (obligatoire).
       </Card>
       <Card>
-        <table className="w-full text-left text-sm">
-          <thead className="bg-surface text-muted">
-            <tr>
-              <th className="px-3 py-2 font-medium">Usage</th>
-              <th className="px-3 py-2 font-medium">Format</th>
-              <th className="px-3 py-2 font-medium">Remise à zéro</th>
-              <th className="px-3 py-2 font-medium">Prochain numéro</th>
-              <th className="px-3 py-2 text-right font-medium">Déjà attribués</th>
-              <th className="px-3 py-2" />
-            </tr>
-          </thead>
-          <tbody className="divide-y">
+        <Table>
+          <THead>
+            <Tr>
+              <Th>Usage</Th>
+              <Th>Format</Th>
+              <Th>Remise à zéro</Th>
+              <Th>Prochain numéro</Th>
+              <Th align="right">Déjà attribués</Th>
+              <Th />
+            </Tr>
+          </THead>
+          <tbody>
             {data.map((s) => (
-              <tr key={s.type}>
-                <td className="px-3 py-2">
+              <Tr key={s.type}>
+                <Td>
                   <span className="font-medium">{s.label}</span>{' '}
                   {!s.configured && <Badge>Par défaut</Badge>}
-                </td>
-                <td className="px-3 py-2 font-mono text-xs">{s.format}</td>
-                <td className="px-3 py-2">{NUMBERING_RESET_LABELS[s.reset]}</td>
-                <td className="px-3 py-2 font-mono">{s.preview}</td>
-                <td className="px-3 py-2 text-right">{s.currentValue}</td>
-                <td className="px-3 py-2 text-right">
+                </Td>
+                <Td className="font-mono text-xs">{s.format}</Td>
+                <Td>{NUMBERING_RESET_LABELS[s.reset]}</Td>
+                <Td className="font-mono">{s.preview}</Td>
+                <Td align="right">{s.currentValue}</Td>
+                <Td align="right">
                   <button
                     type="button"
                     className="text-primary hover:underline"
@@ -67,11 +68,11 @@ export function Numbering() {
                   >
                     Modifier
                   </button>
-                </td>
-              </tr>
+                </Td>
+              </Tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       </Card>
 
       <Dialog

@@ -1,6 +1,7 @@
 'use client';
 
 import type { CampusDto, DepartmentDto, PaginatedResult } from '@educore/validation';
+import { Building2, Network, Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useCan } from '@/components/providers/me-provider';
 import { Alert } from '@/components/ui/alert';
@@ -10,7 +11,9 @@ import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Pagination } from '@/components/ui/pagination';
 import { CheckboxField, SelectField } from '@/components/ui/select';
+import { Table, THead, Th, Td, Tr } from '@/components/ui/table';
 import { Card, EmptyState, LoadError, Loading } from '@/components/ui/states';
+import { useToast } from '@/components/ui/toast';
 import { apiFetch, fieldError, type ApiError } from '@/lib/api-client';
 import { useApi } from '@/lib/use-api';
 import { ListToolbar, useListQuery } from './list-toolbar';
@@ -59,71 +62,78 @@ function CampusSection({ onChange }: { onChange: () => void }) {
   };
 
   return (
-    <Card className="space-y-4">
-      <h2 className="text-lg font-semibold text-navy">Campus</h2>
+    <Card
+      title="Campus"
+      description="Sites de l’établissement. Le campus principal apparaît en premier."
+      className="space-y-4"
+    >
       <ListToolbar
         search={list.search}
         onSearch={list.setSearch}
         placeholder="Rechercher un campus (nom, code, ville)…"
         includeArchived={list.includeArchived}
         onIncludeArchived={list.setIncludeArchived}
-        actions={canManage && <Button onClick={() => setEditing('new')}>Nouveau campus</Button>}
+        actions={
+          canManage && (
+            <Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>
+              Nouveau campus
+            </Button>
+          )
+        }
       />
       {loading && !data ? (
         <Loading />
       ) : error ? (
         <LoadError message={error.message} onRetry={reload} />
       ) : !data || data.data.length === 0 ? (
-        <EmptyState title="Aucun campus">
+        <EmptyState title="Aucun campus" icon={<Building2 className="size-5" />}>
           {canManage
             ? 'Créez le premier campus de l’établissement.'
             : 'Aucun campus n’a encore été créé.'}
         </EmptyState>
       ) : (
         <>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-surface text-muted">
-                <tr>
-                  <th className="px-3 py-2 font-medium">Code</th>
-                  <th className="px-3 py-2 font-medium">Nom</th>
-                  <th className="px-3 py-2 font-medium">Ville</th>
-                  <th className="px-3 py-2 font-medium">Responsable</th>
-                  <th className="px-3 py-2 text-right font-medium">Départements</th>
-                  <th className="px-3 py-2 text-right font-medium">Salles</th>
-                  {canManage && <th className="px-3 py-2" />}
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {data.data.map((c) => (
-                  <tr key={c.id} className={c.archivedAt ? 'text-muted' : ''}>
-                    <td className="px-3 py-2 font-mono text-xs">{c.code}</td>
-                    <td className="px-3 py-2">
-                      <span className="font-medium">{c.name}</span>{' '}
-                      {c.isMain && <Badge tone="info">Principal</Badge>}{' '}
-                      {c.archivedAt && <Badge>Archivé</Badge>}
-                    </td>
-                    <td className="px-3 py-2">{c.city ?? '—'}</td>
-                    <td className="px-3 py-2">{c.managerName ?? '—'}</td>
-                    <td className="px-3 py-2 text-right">{c.departmentCount}</td>
-                    <td className="px-3 py-2 text-right">{c.roomCount}</td>
-                    {canManage && (
-                      <td className="px-3 py-2">
-                        <RowActions
-                          basePath="/campuses"
-                          id={c.id}
-                          label={c.name}
-                          archived={c.archivedAt !== null}
-                          onEdit={() => setEditing(c)}
-                          onDone={done}
-                        />
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table>
+            <THead>
+              <Tr>
+                <Th>Code</Th>
+                <Th>Nom</Th>
+                <Th>Ville</Th>
+                <Th>Responsable</Th>
+                <Th align="right">Départements</Th>
+                <Th align="right">Salles</Th>
+                {canManage && <Th />}
+              </Tr>
+            </THead>
+            <tbody>
+              {data.data.map((c) => (
+                <Tr key={c.id} muted={c.archivedAt !== null}>
+                  <Td className="font-mono text-xs">{c.code}</Td>
+                  <Td>
+                    <span className="font-medium">{c.name}</span>{' '}
+                    {c.isMain && <Badge tone="info">Principal</Badge>}{' '}
+                    {c.archivedAt && <Badge>Archivé</Badge>}
+                  </Td>
+                  <Td>{c.city ?? '—'}</Td>
+                  <Td>{c.managerName ?? '—'}</Td>
+                  <Td align="right">{c.departmentCount}</Td>
+                  <Td align="right">{c.roomCount}</Td>
+                  {canManage && (
+                    <Td>
+                      <RowActions
+                        basePath="/campuses"
+                        id={c.id}
+                        label={c.name}
+                        archived={c.archivedAt !== null}
+                        onEdit={() => setEditing(c)}
+                        onDone={done}
+                      />
+                    </Td>
+                  )}
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
           <Pagination meta={data.meta} onPage={list.setPage} unit="campus" />
         </>
       )}
@@ -243,8 +253,11 @@ function DepartmentSection() {
   const [editing, setEditing] = useState<DepartmentDto | 'new' | null>(null);
 
   return (
-    <Card className="space-y-4">
-      <h2 className="text-lg font-semibold text-navy">Départements</h2>
+    <Card
+      title="Départements"
+      description="Départements, UFR ou facultés, rattachés à un campus."
+      className="space-y-4"
+    >
       <ListToolbar
         search={list.search}
         onSearch={list.setSearch}
@@ -254,6 +267,7 @@ function DepartmentSection() {
         actions={
           canManage && (
             <Button
+              icon={<Plus className="size-4" />}
               onClick={() => setEditing('new')}
               disabled={campuses.length === 0}
               title={campuses.length === 0 ? 'Créez d’abord un campus' : undefined}
@@ -286,51 +300,49 @@ function DepartmentSection() {
       ) : error ? (
         <LoadError message={error.message} onRetry={reload} />
       ) : !data || data.data.length === 0 ? (
-        <EmptyState title="Aucun département">
+        <EmptyState title="Aucun département" icon={<Network className="size-5" />}>
           {campuses.length === 0
             ? 'Créez d’abord un campus.'
             : 'Aucun département pour ces critères.'}
         </EmptyState>
       ) : (
         <>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-surface text-muted">
-                <tr>
-                  <th className="px-3 py-2 font-medium">Code</th>
-                  <th className="px-3 py-2 font-medium">Nom</th>
-                  <th className="px-3 py-2 font-medium">Campus</th>
-                  <th className="px-3 py-2 font-medium">Chef de département</th>
-                  {canManage && <th className="px-3 py-2" />}
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {data.data.map((d) => (
-                  <tr key={d.id} className={d.archivedAt ? 'text-muted' : ''}>
-                    <td className="px-3 py-2 font-mono text-xs">{d.code}</td>
-                    <td className="px-3 py-2">
-                      <span className="font-medium">{d.name}</span>{' '}
-                      {d.archivedAt && <Badge>Archivé</Badge>}
-                    </td>
-                    <td className="px-3 py-2">{d.campusName}</td>
-                    <td className="px-3 py-2">{d.headName ?? '—'}</td>
-                    {canManage && (
-                      <td className="px-3 py-2">
-                        <RowActions
-                          basePath="/departments"
-                          id={d.id}
-                          label={d.name}
-                          archived={d.archivedAt !== null}
-                          onEdit={() => setEditing(d)}
-                          onDone={reload}
-                        />
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table>
+            <THead>
+              <Tr>
+                <Th>Code</Th>
+                <Th>Nom</Th>
+                <Th>Campus</Th>
+                <Th>Chef de département</Th>
+                {canManage && <Th />}
+              </Tr>
+            </THead>
+            <tbody>
+              {data.data.map((d) => (
+                <Tr key={d.id} muted={d.archivedAt !== null}>
+                  <Td className="font-mono text-xs">{d.code}</Td>
+                  <Td>
+                    <span className="font-medium">{d.name}</span>{' '}
+                    {d.archivedAt && <Badge>Archivé</Badge>}
+                  </Td>
+                  <Td>{d.campusName}</Td>
+                  <Td>{d.headName ?? '—'}</Td>
+                  {canManage && (
+                    <Td>
+                      <RowActions
+                        basePath="/departments"
+                        id={d.id}
+                        label={d.name}
+                        archived={d.archivedAt !== null}
+                        onEdit={() => setEditing(d)}
+                        onDone={reload}
+                      />
+                    </Td>
+                  )}
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
           <Pagination meta={data.meta} onPage={list.setPage} unit="département(s)" />
         </>
       )}
@@ -432,6 +444,7 @@ export function EntityForm<T extends Record<string, string | number | boolean>>(
   const [form, setForm] = useState<T>(initial);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
+  const toast = useToast();
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -445,6 +458,7 @@ export function EntityForm<T extends Record<string, string | number | boolean>>(
       setError(result.error);
       return;
     }
+    toast.success(method === 'POST' ? 'Création enregistrée.' : 'Modifications enregistrées.');
     onSaved(result.data);
   }
 

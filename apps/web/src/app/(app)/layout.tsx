@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { AppHeader } from '@/components/layout/app-header';
+import { AppShell } from '@/components/layout/app-shell';
 import { MeProvider } from '@/components/providers/me-provider';
 import { requireMe } from '@/lib/session';
 
@@ -11,8 +11,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const me = await requireMe();
   return (
     <MeProvider me={me}>
-      <AppHeader />
-      <main className="mx-auto max-w-6xl p-6">{children}</main>
+      <AppShell>{children}</AppShell>
     </MeProvider>
   );
 }

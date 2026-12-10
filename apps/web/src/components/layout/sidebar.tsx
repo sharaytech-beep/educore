@@ -1,0 +1,141 @@
+'use client';
+
+import {
+  Building2,
+  ChevronsLeft,
+  GraduationCap,
+  LayoutDashboard,
+  ScrollText,
+  UserCircle,
+  X,
+} from 'lucide-react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useMe } from '@/components/providers/me-provider';
+import { visibleNav, type NavIcon } from '@/lib/nav';
+import { cn } from '@/lib/utils';
+
+const ICONS: Record<NavIcon, typeof LayoutDashboard> = {
+  dashboard: LayoutDashboard,
+  institution: Building2,
+  audit: ScrollText,
+  account: UserCircle,
+};
+
+export function Sidebar({
+  collapsed,
+  onToggle,
+  mobileOpen,
+  onCloseMobile,
+}: {
+  collapsed: boolean;
+  onToggle: () => void;
+  mobileOpen: boolean;
+  onCloseMobile: () => void;
+}) {
+  const me = useMe();
+  const pathname = usePathname();
+  const groups = visibleNav(me.permissions);
+  const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
+
+  return (
+    <>
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-navy/50 lg:hidden"
+          onClick={onCloseMobile}
+          aria-hidden
+        />
+      )}
+      <aside
+        className={cn(
+          'fixed inset-y-0 left-0 z-40 flex flex-col bg-navy text-white transition-all duration-200',
+          collapsed ? 'lg:w-[72px]' : 'lg:w-64',
+          'w-64',
+          mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
+        )}
+        aria-label="Navigation principale"
+      >
+        <div className="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-4">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary shadow-lg shadow-primary/30">
+            <GraduationCap className="size-5" aria-hidden />
+          </div>
+          <div className={cn('min-w-0 flex-1', collapsed && 'lg:hidden')}>
+            <p className="text-sm font-bold tracking-[0.2em]">EDUCORE</p>
+            <p className="truncate text-[11px] text-white/50">Gestion d’établissement</p>
+          </div>
+          <button
+            type="button"
+            className="rounded p-1 text-white/60 hover:bg-white/10 lg:hidden"
+            onClick={onCloseMobile}
+            aria-label="Fermer le menu"
+          >
+            <X className="size-5" />
+          </button>
+        </div>
+
+        <nav className="scroll-thin flex-1 space-y-6 overflow-y-auto px-3 py-5">
+          {groups.map((group) => (
+            <div key={group.label}>
+              <p
+                className={cn(
+                  'mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-white/35',
+                  collapsed && 'lg:hidden',
+                )}
+              >
+                {group.label}
+              </p>
+              <ul className="space-y-1">
+                {group.items.map((item) => {
+                  const Icon = ICONS[item.icon];
+                  const active = isActive(item.href);
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        onClick={onCloseMobile}
+                        title={collapsed ? item.label : undefined}
+                        aria-current={active ? 'page' : undefined}
+                        className={cn(
+                          'relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                          active
+                            ? 'bg-white/10 text-white'
+                            : 'text-white/65 hover:bg-white/5 hover:text-white',
+                          collapsed && 'lg:justify-center lg:px-0',
+                        )}
+                      >
+                        {active && (
+                          <span
+                            className="absolute inset-y-1.5 left-0 w-1 rounded-r bg-primary"
+                            aria-hidden
+                          />
+                        )}
+                        <Icon className="size-[18px] shrink-0" aria-hidden />
+                        <span className={cn(collapsed && 'lg:hidden')}>{item.label}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+
+        <div className="hidden shrink-0 border-t border-white/10 p-3 lg:block">
+          <button
+            type="button"
+            onClick={onToggle}
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-white/55 hover:bg-white/5 hover:text-white"
+            aria-label={collapsed ? 'Déplier le menu' : 'Replier le menu'}
+          >
+            <ChevronsLeft
+              className={cn('size-[18px] transition-transform', collapsed && 'rotate-180')}
+              aria-hidden
+            />
+            <span className={cn(collapsed && 'hidden')}>Replier le menu</span>
+          </button>
+        </div>
+      </aside>
+    </>
+  );
+}
