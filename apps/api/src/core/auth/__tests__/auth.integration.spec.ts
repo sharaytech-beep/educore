@@ -494,3 +494,20 @@ describe('accès exceptionnel du Super Admin (PRD §3.1)', () => {
     expect(after.body.activeInstitution).toBeNull();
   });
 });
+
+describe('MFA_ENFORCED=false (développement uniquement)', () => {
+  it('laisse entrer un rôle sensible sans MFA configuré', async () => {
+    const devApp = await createTestApp(testEnv({ MFA_ENFORCED: 'false' }), new FakeMail());
+    try {
+      const dg = await fx.user('dg-dev', {
+        memberOf: [{ institutionId: A.id, roleId: A.roles.institution_admin as string }],
+      });
+      const res = await request(devApp.getHttpServer())
+        .post('/api/v1/auth/login')
+        .send({ email: dg.email, password: PASSWORD });
+      expect(res.body.state).toBe('active');
+    } finally {
+      await devApp.close();
+    }
+  });
+});

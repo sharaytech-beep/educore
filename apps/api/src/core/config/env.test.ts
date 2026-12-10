@@ -40,6 +40,14 @@ describe('loadEnv', () => {
     );
   });
 
+  it('interdit de désactiver le MFA obligatoire en production', () => {
+    expect(loadEnv({ ...valid, MFA_ENFORCED: 'false' }).MFA_ENFORCED).toBe(false);
+    expect(() => loadEnv({ ...valid, NODE_ENV: 'production', MFA_ENFORCED: 'false' })).toThrow(
+      /MFA_ENFORCED/,
+    );
+    expect(loadEnv({ ...valid, NODE_ENV: 'production' }).MFA_ENFORCED).toBe(true);
+  });
+
   it('applique les durées de session validées', () => {
     const env = loadEnv(valid);
     expect(env.SESSION_IDLE_HOURS).toBe(8);

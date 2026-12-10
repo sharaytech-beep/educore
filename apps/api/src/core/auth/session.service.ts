@@ -88,9 +88,14 @@ export class SessionService {
     await this.auth.updateSession(session.id, { lastSeenAt: new Date(now), idleExpiresAt: idle });
   }
 
-  /** Le MFA est exigé si l'utilisateur l'a activé, est Super Admin ou a un rôle sensible. */
+  /**
+   * Le MFA est exigé si l'utilisateur l'a activé, est Super Admin ou a un rôle sensible.
+   * Avec MFA_ENFORCED=false (développement uniquement), il n'est exigé que de ceux qui l'ont activé eux-mêmes.
+   */
   async mfaRequired(user: User): Promise<boolean> {
-    if (user.mfaEnabledAt || user.isPlatformAdmin) return true;
+    if (user.mfaEnabledAt) return true;
+    if (!this.env.MFA_ENFORCED) return false;
+    if (user.isPlatformAdmin) return true;
     return this.access.hasSensitiveRole(user.id);
   }
 

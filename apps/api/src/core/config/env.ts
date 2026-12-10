@@ -35,6 +35,11 @@ export const envSchema = z.object({
   SESSION_IDLE_HOURS: z.coerce.number().positive().max(72).default(8),
   /** Durée maximale d'une session, même active. */
   SESSION_ABSOLUTE_DAYS: z.coerce.number().positive().max(30).default(7),
+  /**
+   * MFA obligatoire pour le Super Admin et les rôles sensibles. `false` est réservé au DÉVELOPPEMENT
+   * (essais sans application d'authentification) : refusé en production.
+   */
+  MFA_ENFORCED: booleanFromString.default(true),
   /** Échecs de connexion tolérés par adresse IP sur 15 minutes avant blocage temporaire de cette IP. */
   LOGIN_IP_MAX_FAILURES: z.coerce.number().int().min(5).default(30),
 
@@ -48,6 +53,18 @@ export const envSchema = z.object({
 
 export type Env = z.infer<typeof envSchema>;
 
+/** Règles qui croisent plusieurs variables. */
+const crossChecks = envSchema.superRefine((env, ctx) => {
+  if (env.NODE_ENV === 'production' && !env.MFA_ENFORCED) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['MFA_ENFORCED'],
+      message:
+        'MFA_ENFORCED=false est interdit en production (double authentification obligatoire)',
+    });
+  }
+});
+
 export class InvalidEnvironmentError extends Error {
   constructor(public readonly problems: string[]) {
     super(`Configuration invalide :\n${problems.map((p) => `  - ${p}`).join('\n')}`);
@@ -56,7 +73,7 @@ export class InvalidEnvironmentError extends Error {
 }
 
 export function loadEnv(source: Record<string, string | undefined>): Env {
-  const result = envSchema.safeParse(source);
+  const result = crossChecks.safeParse(source);
   if (!result.success) {
     throw new InvalidEnvironmentError(
       result.error.issues.map(
