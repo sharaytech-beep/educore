@@ -1,9 +1,10 @@
 // Schéma Prisma d'EDUCORE.
 // Conventions (CLAUDE.md §6, docs/database/DATABASE.md) :
 //   - modèles en PascalCase, tables en snake_case au pluriel via @@map ;
-//   - toute table métier a institutionId (uuid, non nul, indexé) et la RLS activée par une migration SQL ;
-//   - argent en BigInt (FCFA entiers), notes en Decimal ; jamais de Float pour ces usages.
-// Les modèles sont ajoutés module par module, à partir du module 01.
+//   - toute table d'un établissement a institutionId (uuid, non nul, indexé), la RLS activée par la migration SQL,
+//     et figure dans TENANT_MODELS (packages/database/src/tenant.ts) ;
+//   - argent en BigInt (FCFA entiers), notes en Decimal ; jamais de Float pour ces usages ;
+//   - identifiants UUID générés par la base (D-15).
 
 generator client {
   provider = "prisma-client-js"
@@ -12,4 +13,356 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+// ─── Module 01 : socle ────────────────────────────────────────────────────────
+
+enum InstitutionStatus {
+  active
+  suspended
+}
+
+enum UserStatus {
+  active
+  disabled
+}
+
+enum MembershipStatus {
+  invited
+  active
+  disabled
+}
+
+enum RoleScope {
+  institution
+  campus
+  department
+  class
+}
+
+enum PermissionGrant {
+  full
+  policy
+}
+
+/// Établissement : le tenant racine. Table globale (pas de RLS) : seules des informations non confidentielles.
+model Institution {
+  id        String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  slug      String            @unique
+  status    InstitutionStatus @default(active)
+  currency  String            @default("XOF") @db.Char(3)
+  timezone  String            @default("Africa/Dakar")
+  locale    String            @default("fr")
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime?         @map("deleted_at") @db.Timestamptz(3)
+
+  memberships       UserInstitution[]
+  roles             Role[]
+  invitations       Invitation[]
+  exceptionalAccess ExceptionalAccessGrant[]
+  auditLogs         AuditLog[]
+  activityLogs      ActivityLog[]
+  rolePermissions   RolePermission[]
+  userRoles         UserRole[]
+
+  @@map("institutions")
+}
+
+/// Compte d'une personne, unique sur la plateforme (une personne peut appartenir à plusieurs établissements).
+model User {
+  id                 String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Toujours en minuscules (normalisé par l'API).
+  email              String     @unique
+  passwordHash       String?    @map("password_hash")
+  firstName          String     @map("first_name")
+  lastName           String     @map("last_name")
+  status             UserStatus @default(active)
+  isPlatformAdmin    Boolean    @default(false) @map("is_platform_admin")
+  emailVerifiedAt    DateTime?  @map("email_verified_at") @db.Timestamptz(3)
+  mustChangePassword Boolean    @default(false) @map("must_change_password")
+  passwordChangedAt  DateTime?  @map("password_changed_at") @db.Timestamptz(3)
+  /// Secret TOTP chiffré (AES-256-GCM, clé MFA_ENCRYPTION_KEY). Présent dès la configuration, actif quand mfaEnabledAt est renseigné.
+  mfaSecretEnc       String?    @map("mfa_secret_enc")
+  mfaEnabledAt       DateTime?  @map("mfa_enabled_at") @db.Timestamptz(3)
+  /// Dernier pas de temps TOTP accepté : un code ne sert qu'une fois.
+  mfaLastStep        BigInt?    @map("mfa_last_step")
+  lastLoginAt        DateTime?  @map("last_login_at") @db.Timestamptz(3)
+  createdAt          DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt          DateTime?  @map("deleted_at") @db.Timestamptz(3)
+
+  sessions           UserSession[]
+  memberships        UserInstitution[]
+  userRoles          UserRole[]
+  passwordResets     PasswordResetToken[]
+  emailVerifications EmailVerificationToken[]
+  recoveryCodes      MfaRecoveryCode[]
+  exceptionalAccess  ExceptionalAccessGrant[]
+
+  @@map("users")
+}
+
+/// Session de connexion. Le cookie contient un jeton aléatoire ; seule son empreinte SHA-256 est stockée.
+model UserSession {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId              String    @map("user_id") @db.Uuid
+  tokenHash           String    @unique @map("token_hash")
+  activeInstitutionId String?   @map("active_institution_id") @db.Uuid
+  mfaVerifiedAt       DateTime? @map("mfa_verified_at") @db.Timestamptz(3)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt          DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  idleExpiresAt       DateTime  @map("idle_expires_at") @db.Timestamptz(3)
+  absoluteExpiresAt   DateTime  @map("absolute_expires_at") @db.Timestamptz(3)
+  revokedAt           DateTime? @map("revoked_at") @db.Timestamptz(3)
+  revokedReason       String?   @map("revoked_reason")
+  ip                  String?
+  userAgent           String?   @map("user_agent")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@map("user_sessions")
+}
+
+/// Appartenance d'un utilisateur à un établissement.
+model UserInstitution {
+  id            String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String           @map("institution_id") @db.Uuid
+  userId        String           @map("user_id") @db.Uuid
+  status        MembershipStatus @default(active)
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?          @map("created_by_id") @db.Uuid
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([institutionId, userId])
+  @@index([institutionId])
+  @@index([userId])
+  @@map("user_institutions")
+}
+
+/// Invitation par e-mail : seule porte d'entrée des comptes du back-office (pas d'inscription publique).
+model Invitation {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  email         String
+  tokenHash     String    @unique @map("token_hash")
+  roleId        String    @map("role_id") @db.Uuid
+  scopeType     RoleScope @default(institution) @map("scope_type")
+  scopeId       String?   @map("scope_id") @db.Uuid
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz(3)
+  acceptedAt    DateTime? @map("accepted_at") @db.Timestamptz(3)
+  revokedAt     DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdById   String?   @map("created_by_id") @db.Uuid
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  role        Role        @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([institutionId, email])
+  @@map("invitations")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  ip        String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  email     String
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@map("email_verification_tokens")
+}
+
+/// Codes de secours MFA, hachés, à usage unique.
+model MfaRecoveryCode {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  codeHash  String    @map("code_hash")
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, codeHash])
+  @@map("mfa_recovery_codes")
+}
+
+/// Tentatives de connexion (verrouillage progressif par e-mail, limite par adresse IP).
+model LoginAttempt {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email     String
+  ip        String?
+  success   Boolean
+  reason    String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([email, createdAt(sort: Desc)])
+  @@index([ip, createdAt(sort: Desc)])
+  @@map("login_attempts")
+}
+
+/// Catalogue des permissions, synchronisé depuis packages/permissions au démarrage de l'API.
+model Permission {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code        String   @unique
+  module      String
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+}
+
+/// Rôle d'un établissement : rôles par défaut (isSystem, copiés à la création) et rôles personnalisés.
+model Role {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  /// Code des rôles par défaut (institution_admin…) ; null pour un rôle personnalisé.
+  code          String?
+  name          String
+  description   String?
+  isSystem      Boolean   @default(false) @map("is_system")
+  /// Rôle sensible : MFA obligatoire pour ses titulaires.
+  isSensitive   Boolean   @default(false) @map("is_sensitive")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?   @map("created_by_id") @db.Uuid
+  updatedById   String?   @map("updated_by_id") @db.Uuid
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution      @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  permissions RolePermission[]
+  userRoles   UserRole[]
+  invitations Invitation[]
+
+  @@unique([institutionId, code])
+  @@unique([institutionId, name])
+  @@index([institutionId])
+  @@map("roles")
+}
+
+model RolePermission {
+  id            String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String          @map("institution_id") @db.Uuid
+  roleId        String          @map("role_id") @db.Uuid
+  permissionId  String          @map("permission_id") @db.Uuid
+  grant         PermissionGrant @default(full)
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  role        Role        @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  permission  Permission  @relation(fields: [permissionId], references: [id], onDelete: Restrict)
+
+  @@unique([roleId, permissionId])
+  @@index([institutionId])
+  @@map("role_permissions")
+}
+
+/// Rôle attribué à un utilisateur avec une portée (établissement, campus, département, classe).
+/// Unicité (utilisateur, rôle, portée) garantie par un index SQL « NULLS NOT DISTINCT » (migration).
+model UserRole {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  roleId        String    @map("role_id") @db.Uuid
+  scopeType     RoleScope @default(institution) @map("scope_type")
+  scopeId       String?   @map("scope_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdById   String?   @map("created_by_id") @db.Uuid
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role        Role        @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([institutionId, userId])
+  @@map("user_roles")
+}
+
+/// Accès exceptionnel du Super Admin aux données d'un établissement (PRD §3.1) : motivé, limité dans le temps,
+/// en lecture seule, journalisé et révocable par le Directeur général.
+model ExceptionalAccessGrant {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  reason        String
+  startsAt      DateTime  @default(now()) @map("starts_at") @db.Timestamptz(3)
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt     DateTime? @map("revoked_at") @db.Timestamptz(3)
+  revokedById   String?   @map("revoked_by_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([userId, expiresAt])
+  @@map("exceptional_access_grants")
+}
+
+/// Journal d'audit des opérations sensibles. Ajout seul pour l'application : la RLS n'autorise ni UPDATE ni DELETE.
+/// institutionId est null pour les événements de plateforme (connexion d'un Super Admin hors établissement…).
+model AuditLog {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String?  @map("institution_id") @db.Uuid
+  actorUserId   String?  @map("actor_user_id") @db.Uuid
+  action        String
+  entityType    String   @map("entity_type")
+  entityId      String?  @map("entity_id")
+  before        Json?
+  after         Json?
+  ip            String?
+  userAgent     String?  @map("user_agent")
+  requestId     String?  @map("request_id")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  institution Institution? @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId, createdAt(sort: Desc)])
+  @@index([institutionId, entityType, entityId])
+  @@map("audit_logs")
+}
+
+/// Activité courante (connexions, déconnexions). Conservation limitée, paramétrable plus tard.
+model ActivityLog {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String?  @map("institution_id") @db.Uuid
+  userId        String?  @map("user_id") @db.Uuid
+  action        String
+  details       Json?
+  ip            String?
+  userAgent     String?  @map("user_agent")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  institution Institution? @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId, createdAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("activity_logs")
 }

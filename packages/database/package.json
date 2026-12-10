@@ -7,7 +7,8 @@
   "types": "dist/index.d.ts",
   "files": [
     "dist",
-    "prisma"
+    "prisma",
+    "scripts"
   ],
   "scripts": {
     "generate": "prisma generate",
@@ -16,12 +17,15 @@
     "typecheck": "prisma generate && tsc -p tsconfig.json --noEmit",
     "lint": "eslint src",
     "test": "vitest run --passWithNoTests",
-    "migrate": "dotenv -e ../../.env -- prisma migrate dev",
+    "migrate": "node scripts/with-owner-url.mjs prisma migrate dev",
     "migrate:deploy": "prisma migrate deploy",
-    "seed": "dotenv -e ../../.env -- tsx src/seed.ts",
-    "studio": "dotenv -e ../../.env -- prisma studio"
+    "seed": "node scripts/with-owner-url.mjs tsx src/seed.ts",
+    "studio": "node scripts/with-owner-url.mjs prisma studio",
+    "migrate:test": "node scripts/with-owner-url.mjs --test prisma migrate deploy"
   },
   "dependencies": {
+    "@educore/permissions": "workspace:*",
+    "@node-rs/argon2": "^2.2.2",
     "@prisma/client": "^6.19.3",
     "prisma": "^6.19.3"
   },
