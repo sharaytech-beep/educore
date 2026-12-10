@@ -14,7 +14,7 @@
 | D-07 | Sessions en base + cookie httpOnly (pas de JWT), argon2id, MFA TOTP                                          | Acceptée              |
 | D-08 | Zod partagé front/back                                                                                       | Acceptée              |
 | D-09 | Événements métier via une outbox transactionnelle + BullMQ                                                   | Acceptée              |
-| D-10 | Stockage compatible S3, URLs signées                                                                         | Acceptée              |
+| D-10 | Stockage des fichiers sur disque (volume), derrière un service unique ; ~~S3~~                               | Modifiée (10/12/2026) |
 | D-11 | PDF via Playwright/Chromium dans un **worker** séparé de l'API                                               | Acceptée              |
 | D-12 | Tests : Vitest, Supertest + base de test, Playwright                                                         | Acceptée              |
 | D-13 | Déploiement : Docker → Docker Hub → Kubernetes (Traefik, cert-manager), comme les autres projets de l'équipe | Acceptée (10/12/2026) |
@@ -75,10 +75,24 @@
 **Décision proposée.** Table `domain_events` écrite dans la transaction métier, publiée dans BullMQ par un dispatcher, avec des consommateurs idempotents.
 **Alternative écartée.** `@nestjs/event-emitter` seul : simple mais non fiable (exemple : facture non créée après une inscription).
 
-## D-10 — Stockage S3
+## D-10 — Stockage des fichiers (modifiée le 10/12/2026)
 
-**Décision.** Une API compatible S3 (MinIO en dev et en auto-hébergement, ou un fournisseur S3). Les clés sont préfixées par l'établissement. Le téléchargement passe par une URL signée de courte durée après un contrôle de permission. Le type MIME est vérifié sur le contenu réel et la taille est limitée.
-**Écart avec Sharay Espoir** (Cloudinary). Les documents d'EDUCORE sont confidentiels et officiels : on reste sur S3, indépendant du fournisseur.
+**Décision initiale** : API compatible S3 (MinIO en développement), URLs signées de courte durée.
+
+**Décision actuelle** (validée le 10/12/2026, module 02) : comme Sharay Transit et Sharay Immo, les fichiers sont écrits **sur disque**,
+derrière un service unique (`apps/api/src/core/storage`) :
+
+- en ligne, un volume Kubernetes (`educore-storage-pvc`, `local-path`) monté sur `/app/storage` ; en local, un dossier (`FILES_STORAGE_DIR`) ;
+- un sous-dossier par établissement, des noms aléatoires (`<uuid>.bin`), jamais le nom d'origine ;
+- contenu réel vérifié (signature binaire du format) et taille limitée ; SVG refusé (risque de script) ;
+- signatures et cachets **chiffrés** (AES-256-GCM, `FILES_ENCRYPTION_KEY`), comme les fichiers de Transit ;
+- **aucune URL publique** : les fichiers sont servis par l'API après contrôle de l'établissement et de la permission.
+
+**Pourquoi.** Même méthode que les autres projets de l'équipe, même code en local et en ligne (le stockage se teste sur le PC
+sans MinIO ni Docker), contrôle d'accès à chaque téléchargement.
+**Conséquences.** Une seule instance de l'API en ligne (le volume `local-path` n'est pas partagé entre nœuds) ; sauvegarde du
+volume à prévoir avec celle de la base. Le passage à S3 reste possible en remplaçant l'implémentation du service, sans toucher
+aux modules.
 
 ## D-11 — Génération PDF dans un worker (Acceptée)
 

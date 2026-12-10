@@ -30,7 +30,7 @@ Au début de chaque session :
 | Isolation des tenants | `institutionId` sur toutes les tables métier + extension Prisma qui filtre automatiquement + Row Level Security PostgreSQL |
 | Authentification | Sessions en base (`user_sessions`), cookie httpOnly/secure/SameSite, mots de passe hachés en argon2id, MFA TOTP pour les profils sensibles, limitation des tentatives |
 | Files d'attente | BullMQ + Redis (notifications, génération de PDF lourds, relances) |
-| Stockage | Compatible S3 (MinIO en développement), URLs signées temporaires |
+| Stockage | Disque (volume Kubernetes en ligne, dossier local en développement), derrière un service unique ; fichiers servis par l'API après contrôle des permissions (D-10 modifiée le 10/12/2026) |
 | Documents | PDF : HTML vers PDF via Playwright/Chromium côté serveur ; Excel : exceljs |
 | E-mails en dev | Mailpit |
 | Tests | Vitest (unitaires), Vitest + Supertest + base de test (intégration), Playwright (e2e) |

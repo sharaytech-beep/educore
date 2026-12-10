@@ -10,3 +10,6 @@ test-results/
 *.log
 .DS_Store
 .claude/settings.local.json
+
+# Fichiers déposés en développement (logos, signatures…)
+/storage/
