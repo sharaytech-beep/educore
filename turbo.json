@@ -5,6 +5,9 @@
     "dev": { "cache": false, "persistent": true },
     "lint": {},
     "typecheck": { "dependsOn": ["^build"] },
-    "test": { "dependsOn": ["^build"] }
+    "test": {
+      "dependsOn": ["^build"],
+      "passThroughEnv": ["DATABASE_URL_TEST", "DATABASE_URL_TEST_MIGRATIONS", "MFA_ENCRYPTION_KEY"]
+    }
   }
 }

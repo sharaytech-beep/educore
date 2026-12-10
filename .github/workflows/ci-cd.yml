@@ -23,19 +23,23 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_USER: educore
-          POSTGRES_PASSWORD: educore_test
-          POSTGRES_DB: educore_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_ci
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U educore" --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
       redis:
         image: redis:7-alpine
         ports: ['6379:6379']
     env:
-      DATABASE_URL: postgresql://educore:educore_test@localhost:5432/educore_test
-      DATABASE_URL_TEST: postgresql://educore:educore_test@localhost:5432/educore_test
+      # Mêmes comptes qu'en développement (infrastructure/docker/postgres-init/01-educore.sql) : mots de passe de test.
+      DATABASE_URL: postgresql://educore_app:educore_app_dev@localhost:5432/educore
+      DATABASE_URL_MIGRATIONS: postgresql://educore_owner:educore_owner_dev@localhost:5432/educore
+      DATABASE_URL_TEST: postgresql://educore_app:educore_app_dev@localhost:5432/educore_test
+      DATABASE_URL_TEST_MIGRATIONS: postgresql://educore_owner:educore_owner_dev@localhost:5432/educore_test
       REDIS_URL: redis://localhost:6379
+      # Clé de test uniquement (32 octets nuls), jamais utilisée hors CI.
+      MFA_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -47,8 +51,12 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Client Prisma
         run: pnpm db:generate
-      - name: Migrations sur la base de test
-        run: pnpm db:deploy
+      - name: Bases et comptes PostgreSQL (propriétaire / application soumise à la RLS)
+        run: PGPASSWORD=postgres_ci psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f infrastructure/docker/postgres-init/01-educore.sql
+      - name: Migrations (base de développement et base de test)
+        run: |
+          DATABASE_URL="$DATABASE_URL_MIGRATIONS" pnpm db:deploy
+          DATABASE_URL="$DATABASE_URL_TEST_MIGRATIONS" pnpm db:deploy
       - name: Lint
         run: pnpm lint
       - name: Vérification des types
