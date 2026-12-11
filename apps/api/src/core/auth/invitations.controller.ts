@@ -1,4 +1,13 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+} from '@nestjs/common';
 import {
   acceptInvitationSchema,
   createInvitationSchema,
@@ -18,6 +27,19 @@ export class InvitationsController {
   @Post()
   create(@Body(new ZodValidationPipe(createInvitationSchema)) body: CreateInvitationInput) {
     return this.invitations.create(body);
+  }
+
+  @RequirePermission('users.user.invite')
+  @Post(':id/resend')
+  resend(@Param('id', ParseUUIDPipe) id: string) {
+    return this.invitations.resend(id);
+  }
+
+  @RequirePermission('users.user.invite')
+  @Post(':id/revoke')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async revoke(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    await this.invitations.revoke(id);
   }
 
   @Public()

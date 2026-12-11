@@ -4,3 +4,4 @@ export * from './auth';
 export * from './institution';
 export * from './workspace';
 export * from './audit-labels';
+export * from './users';

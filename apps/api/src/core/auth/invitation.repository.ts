@@ -64,6 +64,18 @@ export class InvitationRepository {
     return this.prisma.db.invitation.create({ data });
   }
 
+  /** Invitation encore ouverte (ni acceptée ni révoquée) de l'établissement courant. */
+  findOpen(id: string) {
+    return this.prisma.db.invitation.findFirst({
+      where: { id, acceptedAt: null, revokedAt: null },
+      include: { role: { select: { id: true, name: true, deletedAt: true } } },
+    });
+  }
+
+  renew(id: string, tokenHash: string, expiresAt: Date) {
+    return this.prisma.db.invitation.update({ where: { id }, data: { tokenHash, expiresAt } });
+  }
+
   revoke(id: string) {
     return this.prisma.db.invitation.updateMany({ where: { id }, data: { revokedAt: new Date() } });
   }

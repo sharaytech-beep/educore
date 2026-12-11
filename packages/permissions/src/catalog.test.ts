@@ -130,3 +130,18 @@ describe('accès exceptionnel', () => {
     expect(EXCEPTIONAL_ACCESS_PERMISSIONS).toContain('students.student.read');
   });
 });
+
+describe('libellés et modèles de rôles', () => {
+  it('donne un libellé français à chaque permission et des modèles valides', async () => {
+    const { permissionLabel, ROLE_TEMPLATES, untranslatedParts } = await import('./labels');
+    const { PERMISSIONS, isCatalogPermission, PLATFORM_PERMISSIONS } = await import('./catalog');
+    expect(permissionLabel('finance.invoice.create')).toBe('Créer : factures');
+    for (const p of PERMISSIONS) expect(untranslatedParts(p.code), p.code).toEqual([]);
+    for (const t of ROLE_TEMPLATES) {
+      for (const code of t.permissions) {
+        expect(isCatalogPermission(code), code).toBe(true);
+        expect(PLATFORM_PERMISSIONS.has(code)).toBe(false);
+      }
+    }
+  });
+});

@@ -23,7 +23,7 @@ import { SitesService } from './sites.service';
 /**
  * Module 02 : établissement, signataires, campus, départements, salles, années et périodes académiques,
  * numérotation. Contrats publics pour les autres modules : AcademicYearsService (année de travail),
- * NumberingService (numéros sans doublon).
+ * NumberingService (numéros sans doublon), SitesService (noms des campus et départements).
  */
 @Module({
   imports: [AuthModule],
@@ -53,6 +53,6 @@ import { SitesService } from './sites.service';
     ModulesService,
     InstitutionWorkspace,
   ],
-  exports: [AcademicYearsService, NumberingService],
+  exports: [AcademicYearsService, NumberingService, SitesService],
 })
 export class InstitutionModule {}

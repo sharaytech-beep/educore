@@ -19,7 +19,7 @@ const tokenSchema = z
   .string({ error: 'Le lien est invalide.' })
   .regex(/^[A-Za-z0-9_-]{32,128}$/, 'Le lien est invalide.');
 
-const personNameSchema = z.string().trim().min(1, 'Ce champ est obligatoire.').max(100);
+export const personNameSchema = z.string().trim().min(1, 'Ce champ est obligatoire.').max(100);
 
 export const loginSchema = z.object({
   email: emailSchema,

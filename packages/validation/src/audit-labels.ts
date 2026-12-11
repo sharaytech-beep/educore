@@ -68,7 +68,19 @@ const ACTIONS: Record<string, string> = {
   new_version: 'nouvelle version',
 };
 
+/** Actions dont la traduction mot à mot serait maladroite. */
+const OVERRIDES: Record<string, string> = {
+  'roles.assignment.granted': 'Rôle attribué',
+  'roles.assignment.revoked': 'Rôle retiré',
+  'roles.role.permissions_updated': 'Rôle : permissions modifiées',
+  'auth.login.succeeded': 'Connexion réussie',
+  'auth.login.failed': 'Échec de connexion',
+  'users.invitation.created': 'Invitation envoyée',
+};
+
 export function auditActionLabel(action: string): string {
+  const override = OVERRIDES[action];
+  if (override) return override;
   const [, resource, verb] = action.split('.');
   const noun = resource ? RESOURCES[resource] : undefined;
   const what = verb ? ACTIONS[verb] : undefined;

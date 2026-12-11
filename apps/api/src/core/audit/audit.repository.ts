@@ -22,10 +22,31 @@ export class AuditRepository {
 
   async list(
     institutionId: string,
-    params: { skip: number; take: number; q?: string; desc: boolean },
+    params: {
+      skip: number;
+      take: number;
+      q?: string;
+      desc: boolean;
+      actorUserId?: string;
+      action?: string;
+      entityType?: string;
+      from?: Date;
+      to?: Date;
+    },
   ) {
     const where: Prisma.AuditLogWhereInput = {
       institutionId,
+      ...(params.actorUserId ? { actorUserId: params.actorUserId } : {}),
+      ...(params.action ? { action: { startsWith: params.action } } : {}),
+      ...(params.entityType ? { entityType: params.entityType } : {}),
+      ...(params.from || params.to
+        ? {
+            createdAt: {
+              ...(params.from ? { gte: params.from } : {}),
+              ...(params.to ? { lt: params.to } : {}),
+            },
+          }
+        : {}),
       ...(params.q
         ? {
             OR: [
@@ -46,5 +67,15 @@ export class AuditRepository {
       }),
     ]);
     return { total, rows };
+  }
+
+  /** Noms des auteurs cités dans le journal (comptes lus par identifiant seulement). */
+  async actorNames(ids: string[]): Promise<Map<string, string>> {
+    if (ids.length === 0) return new Map();
+    const users = await this.prisma.db.user.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, firstName: true, lastName: true },
+    });
+    return new Map(users.map((u) => [u.id, `${u.firstName} ${u.lastName}`]));
   }
 }

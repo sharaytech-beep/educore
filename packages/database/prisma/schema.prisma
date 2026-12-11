@@ -301,7 +301,7 @@ model Role {
   invitations Invitation[]
 
   @@unique([institutionId, code])
-  @@unique([institutionId, name])
+  // Nom unique sans tenir compte de la casse parmi les rôles non supprimés : index roles_name_unique (migration).
   @@index([institutionId])
   @@map("roles")
 }

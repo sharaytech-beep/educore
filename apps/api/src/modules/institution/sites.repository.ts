@@ -35,6 +35,25 @@ export class SitesRepository {
     };
   }
 
+  /** Noms des campus et départements cités (portée des rôles, module 03). */
+  async names(campusIds: string[], departmentIds: string[]) {
+    const [campuses, departments] = await Promise.all([
+      campusIds.length
+        ? this.prisma.db.campus.findMany({
+            where: { id: { in: campusIds } },
+            select: { id: true, name: true },
+          })
+        : [],
+      departmentIds.length
+        ? this.prisma.db.department.findMany({
+            where: { id: { in: departmentIds } },
+            select: { id: true, name: true },
+          })
+        : [],
+    ]);
+    return [...campuses, ...departments];
+  }
+
   // ─── Campus ───
 
   async listCampuses(params: {

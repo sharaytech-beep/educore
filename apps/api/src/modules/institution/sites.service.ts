@@ -95,6 +95,15 @@ export class SitesService {
     return this.repository.counts();
   }
 
+  /**
+   * Contrat public (module 03) : noms des campus et départements de l'établissement courant, par identifiant.
+   * Un identifiant d'un autre établissement est absent du résultat (isolation).
+   */
+  async scopeNames(campusIds: string[], departmentIds: string[]): Promise<Map<string, string>> {
+    const rows = await this.repository.names([...new Set(campusIds)], [...new Set(departmentIds)]);
+    return new Map(rows.map((r) => [r.id, r.name]));
+  }
+
   async listCampuses(query: ArchivableListQuery): Promise<PaginatedResult<CampusDto>> {
     const { total, rows } = await this.repository.listCampuses({
       q: query.q,

@@ -128,6 +128,60 @@ export class InvitationService {
     return { id: invitation.id, email: invitation.email, expiresAt: invitation.expiresAt };
   }
 
+  /**
+   * Renvoi d'une invitation ouverte : nouveau lien (l'ancien ne fonctionne plus), nouvelle échéance de 7 jours.
+   */
+  async resend(id: string): Promise<{ id: string; email: string; expiresAt: Date }> {
+    const invitation = await this.repository.findOpen(id);
+    if (!invitation || invitation.role.deletedAt) {
+      throw new ApiException(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'Invitation introuvable.');
+    }
+    const token = randomToken();
+    const expiresAt = new Date(Date.now() + INVITATION_TTL_MS);
+    const previous = { tokenHash: invitation.tokenHash, expiresAt: invitation.expiresAt };
+    await this.repository.renew(invitation.id, sha256(token), expiresAt);
+    const institution = await this.repository.findInstitution(invitation.institutionId);
+    try {
+      await this.mail.send(
+        invitationMail(
+          invitation.email,
+          institution?.name ?? 'EDUCORE',
+          invitation.role.name,
+          `${this.env.APP_URL}/invitation?token=${token}`,
+        ),
+      );
+    } catch (error) {
+      this.logger.error(`Renvoi de l'invitation impossible : ${(error as Error).message}`);
+      await this.repository.renew(invitation.id, previous.tokenHash, previous.expiresAt);
+      throw new ApiException(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        'MAIL_UNAVAILABLE',
+        "L'invitation n'a pas pu être envoyée par e-mail. Réessayez dans quelques instants.",
+      );
+    }
+    await this.audit.log({
+      action: 'users.invitation.resent',
+      entity: 'invitation',
+      entityId: invitation.id,
+      after: { email: invitation.email, expiresAt: expiresAt.toISOString() },
+    });
+    return { id: invitation.id, email: invitation.email, expiresAt };
+  }
+
+  /** Révocation : le lien envoyé ne fonctionne plus. */
+  async revoke(id: string): Promise<void> {
+    const invitation = await this.repository.findOpen(id);
+    if (!invitation)
+      throw new ApiException(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'Invitation introuvable.');
+    await this.repository.revoke(invitation.id);
+    await this.audit.log({
+      action: 'users.invitation.revoked',
+      entity: 'invitation',
+      entityId: invitation.id,
+      before: { email: invitation.email },
+    });
+  }
+
   /** Informations affichées sur la page publique d'acceptation. */
   async preview(token: string): Promise<InvitationPreview> {
     const tokenHash = sha256(token);

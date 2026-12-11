@@ -13,6 +13,7 @@ import { WorkspaceModule } from './core/workspace/workspace.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { InstitutionModule } from './modules/institution/institution.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { UsersModule } from './modules/users/users.module';
 
 /**
  * Module racine : socle (core) puis modules métier (apps/api/src/modules/*), ajoutés un par un.
@@ -36,6 +37,7 @@ export class AppModule {
         InstitutionModule,
         DashboardModule,
         NotificationsModule,
+        UsersModule,
       ],
     };
   }
