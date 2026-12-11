@@ -15,6 +15,17 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Module 12, évaluations et notes :
+  - barèmes /10, /20, /100, % et par niveaux (D-48) ; évaluations par classe et matière, rattachées aux composantes
+    de la règle de calcul (module 04) ;
+  - grille de saisie type tableur (clavier, sauvegarde automatique, ABS et DISP distincts de 0), import et export
+    Excel ; saisie réservée à l'enseignant affecté (D-51) ;
+  - validation qui verrouille les notes (déclencheur en base), demandes de correction motivées et approuvées
+    (D-47) ;
+  - moyennes de matière calculées par le moteur `@educore/shared` avec la règle et sa version, en cache (D-50) ;
+  - sessions d'examen : épreuves, salles, surveillants, candidats, exclusion motivée, émargement et convocations en
+    PDF (D-49) ; onglet Notes de la fiche étudiant ; seed des barèmes ;
+  - 18 tests (unitaires et intégration) et un e2e.
 - Module 05 : sélecteur de campus dans le header (à partir de deux campus), mémorisé dans la session et appliqué
   par défaut aux listes de classes, d'étudiants, de départements et de salles (D-46).
 - Module 11, présences et absences :

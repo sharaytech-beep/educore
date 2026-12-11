@@ -543,3 +543,77 @@ qu'un campus (question 9).
 
 **Conséquence.** Le tableau de bord et les emplois du temps ne sont pas encore filtrés par campus. On les ajoutera si
 l'établissement travaille réellement sur plusieurs sites.
+
+## D-47 — Cycle d'une évaluation, verrouillage et corrections (Proposée le 11/12/2026, module 12 — à valider)
+
+**Décision.**
+
+- **Statuts** : brouillon → saisie ouverte → saisie close → validée. L'enseignant (ou la direction) ouvre et clôt la
+  saisie ; une saisie close peut être rouverte tant qu'elle n'est pas validée.
+- **Validation** (`grades.grade.validate`, DG et DE) : seulement après clôture. Elle verrouille toutes les notes de
+  l'évaluation (`locked_at`) et recalcule les moyennes de la matière.
+- **Verrou en base** : un déclencheur refuse toute modification ou suppression d'une note verrouillée, sauf dans la
+  transaction qui applique une correction approuvée (`set_config('educore.grade_correction', 'on', true)`). Avant
+  validation, une note mal saisie peut être effacée : elle redevient « non saisie ».
+- **Correction** : demandée par l'enseignant de la matière ou la direction des études (`grades.correction.request`),
+  avec la nouvelle note et un motif ; une seule demande en attente par note. Elle est approuvée ou refusée (motif
+  obligatoire) par `grades.correction.approve`, **jamais par son auteur**. L'ancienne et la nouvelle note, l'auteur,
+  le validateur et les dates sont conservés (`grade_corrections`, figée une fois examinée) et l'audit est écrit.
+
+**Conséquence.** Une validation ne peut pas être annulée : toute erreur passe par une correction tracée (CLAUDE.md
+§5.5).
+
+## D-48 — Barèmes et composantes (Proposée le 11/12/2026, module 12 — à valider)
+
+**Décision.**
+
+- **Barèmes** par établissement : numériques (/10, /20, /100, %) ou par niveaux (A, B, C…, acquis…). Chaque niveau
+  porte une valeur en fraction de la note maximale, ou « non compté » (compétences sans effet sur les moyennes).
+  Gérés par la direction (`grades.assessment.manage` en droit complet). Un barème utilisé ne change plus que de nom ;
+  il s'archive sans être supprimé. Le seed propose /20, /10, /100, %, A à E et acquis / non acquis.
+- **Composante** : chaque évaluation est rattachée à une composante de la règle de calcul de la formation (module 04,
+  ex. contrôle continu, examen). Une évaluation est refusée si aucune règle ne s'applique ou si la composante n'existe
+  pas dans la règle.
+- **Note de composante** : moyenne des évaluations validées de cette composante, pondérée par leurs coefficients,
+  après conversion proportionnelle de chaque barème vers celui de la règle. Absent compte 0, dispensé ne compte pas.
+  Ce calcul est dans `@educore/shared` (grading), comme le reste du moteur ; tout le reste (poids des composantes,
+  note manquante, rattrapage, arrondi, seuils) vient de la règle.
+- **Rattrapage** : les évaluations d'une session de rattrapage donnent la note de seconde session, traitée selon la
+  politique de la règle (meilleure note, remplacement, plafond).
+
+## D-49 — Sessions d'examen (Proposée le 11/12/2026, module 12 — à valider)
+
+**Décision.**
+
+- Une **épreuve** est une évaluation de type examen rattachée à la session, avec son créneau, sa salle et ses
+  surveillants (enseignants). Ses notes sont saisies par l'enseignant affecté, comme toute évaluation.
+- **Candidats** : générés à partir des étudiants inscrits dans les classes des épreuves (sans doublon). Une exclusion
+  exige un motif et se lève ; un candidat n'est jamais supprimé.
+- L'option « exclure les non à jour de paiement » est enregistrée (désactivée par défaut) mais **n'exclut personne**
+  tant que le module Finances (14-15) n'existe pas.
+- **Documents** : feuille d'émargement par épreuve et convocations (toutes, ou d'un candidat), au format tableau du
+  moteur de documents (module 08).
+- Les salles d'examen ne sont pas encore contrôlées contre l'emploi du temps (module 10) : à ajouter si besoin.
+
+## D-50 — Moyennes de matière en cache (Proposée le 11/12/2026, module 12 — à valider)
+
+**Décision.**
+
+- Une moyenne par étudiant, classe et matière (`subject_averages`), calculée par le moteur à partir des seules
+  évaluations **validées**, avec l'identifiant et la **version** de la règle utilisée, et les notes de composantes
+  données au moteur (traçabilité).
+- Recalcul à la validation d'une évaluation, à l'approbation d'une correction, et à la demande (direction) après une
+  nouvelle version de la règle. Événement `grades.averages_computed`.
+- Les moyennes d'UE, de période et d'année, les crédits et les décisions relèvent des délibérations (module 13), qui
+  réutiliseront le même moteur.
+
+## D-51 — Qui saisit, qui voit (Proposée le 11/12/2026, module 12 — à valider)
+
+**Décision.**
+
+- **Saisie** : seul l'enseignant affecté à la classe et à la matière (affectation en cours, module 09) saisit, même si
+  un autre rôle détient `grades.grade.enter` ; la direction lit, valide et corrige par demande.
+- **Lecture** : direction et scolarité voient tout ; l'enseignant voit les évaluations de ses affectations ;
+  l'étudiant et le parent ne voient, sur la fiche, que les évaluations **validées** (pas les notes en cours de
+  saisie).
+- Pas de publication séparée des notes : la publication des résultats (moyennes, décisions) est l'affaire du module 13.

@@ -451,4 +451,45 @@ Erreurs : `409 ATTENDANCE_TOO_EARLY` (plus de 30 min avant), `409 ATTENDANCE_LOC
 
 Événements émis : `attendance.taken`, `attendance.threshold_reached`, `attendance.justification_reviewed`.
 
+### Module 12 : évaluations, notes, corrections, sessions d'examen
+
+Permissions :
+
+- lecture : `grades.grade.read`, filtrée par portée (enseignant : ses affectations ; étudiant et parent : évaluations
+  validées de leur dossier ; sinon `404`) ;
+- évaluations et barèmes : `grades.assessment.manage` (barèmes : droit complet, D-48) ;
+- saisie : `grades.grade.enter`, réservée à l'enseignant affecté (D-51) ;
+- validation et recalcul : `grades.grade.validate` ;
+- corrections : `grades.correction.request` / `grades.correction.approve` (jamais son propre auteur, D-47) ;
+- sessions d'examen : `grades.exam_session.manage`.
+
+Erreurs : `409 NO_GRADING_RULE`, `UNKNOWN_COMPONENT`, `SCALE_IN_USE`, `SCALE_ARCHIVED`, `HAS_GRADES`,
+`ASSESSMENT_NOT_DRAFT`, `ASSESSMENT_CLOSED`, `INVALID_STATUS`, `ENTRY_CLOSED`, `GRADES_LOCKED`, `NOT_ASSIGNED`,
+`GRADE_NOT_LOCKED`, `CORRECTION_PENDING`, `SAME_GRADE`, `SELF_APPROVAL`, `CORRECTION_CLOSED`, `SESSION_CLOSED`,
+`OUTSIDE_SESSION`, `OUTSIDE_YEAR`, `NO_PAPERS`, `NO_CANDIDATES` ; `400 INVALID_GRADE`, `IMPORT_FILE_INVALID`.
+
+| Méthode               | Chemin                                                                                      | Accès                | Corps / réponse                                                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| GET / POST            | `/grade-scales` · PATCH `/grade-scales/:id`                                                 | lecture · gestion    | `{ name, kind: numeric \| levels, max?, isPercent?, levels?: [{ code, label, ratio \| null }], archived? }`              |
+| GET                   | `/assessments` (`?classId&subjectId&status&type&mine&q`)                                    | lecture              | → `AssessmentDto[]` paginé                                                                                               |
+| GET                   | `/assessments/components?classId`                                                           | lecture              | composantes de la règle applicable à la classe                                                                           |
+| POST / PATCH / DELETE | `/assessments` · `/assessments/:id`                                                         | gestion              | `{ classId, subjectId, component, type, title, date, gradeScaleId, coefficient }` ; suppression : brouillon sans note    |
+| GET                   | `/assessments/:id` · `/assessments/:id/sheet`                                               | lecture              | → `AssessmentDto` · `GradeSheetDto` (liste, notes, droits, statistiques)                                                 |
+| POST                  | `/assessments/:id/open` · `/close` · `/validate`                                            | gestion · validation | changement de statut ; la validation verrouille et recalcule                                                             |
+| PUT                   | `/assessments/:id/grades`                                                                   | saisie               | `{ grades: [{ studentId, state, value?, levelCode?, comment?, clear? }] }` → résultat par étudiant                       |
+| GET / POST            | `/assessments/:id/grades/export` · `/grades/import`                                         | lecture · saisie     | modèle Excel (Matricule, Note, Commentaire ; ABS, DISP, niveaux) · multipart `file`                                      |
+| GET                   | `/subject-averages` (`?classId&subjectId`)                                                  | lecture              | → `SubjectAverageDto[]` (règle et version)                                                                               |
+| POST                  | `/subject-averages/recompute`                                                               | validation           | `{ classId, subjectId }`                                                                                                 |
+| GET / POST            | `/grade-corrections` (`?status&classId`)                                                    | lecture · demande    | `{ gradeId, state, value?, levelCode?, reason }`                                                                         |
+| POST                  | `/grade-corrections/:id/review`                                                             | approbation          | `{ status: approved \| rejected, note? }` (note obligatoire si refus)                                                    |
+| GET / POST            | `/exam-sessions` · GET / PUT `/exam-sessions/:id`                                           | lecture · examens    | `{ name, kind: normal \| retake, academicYearId, academicPeriodId?, startDate, endDate, excludeUnpaid }`                 |
+| POST                  | `/exam-sessions/:id/close`                                                                  | examens              | clôture                                                                                                                  |
+| POST                  | `/exam-sessions/:id/papers` · PATCH `/exam-papers/:id`                                      | examens              | `{ classId, subjectId, component, gradeScaleId, coefficient, title?, date, startTime, endTime, roomId?, supervisorIds }` |
+| POST / GET            | `/exam-sessions/:id/candidates/generate` · `/candidates`                                    | examens · lecture    | candidats depuis les classes des épreuves                                                                                |
+| POST                  | `/exam-candidates/:id/exclude` · `/include`                                                 | examens              | `{ reason }` pour exclure                                                                                                |
+| GET                   | `/exam-sessions/:id/convocations.pdf?candidateId` · `/exam-papers/:id/attendance-sheet.pdf` | lecture              | PDF                                                                                                                      |
+| GET                   | `/students/:id/grades`                                                                      | lecture              | → `StudentGradesDto` (évaluations, moyennes de matière)                                                                  |
+
+Événements émis : `grades.assessment_validated`, `grades.correction_approved`, `grades.averages_computed`.
+
 <!-- Les modules suivants ajoutent ici leurs routes : méthode, chemin, permission requise, corps, réponses. -->

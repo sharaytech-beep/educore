@@ -141,6 +141,7 @@ async function main(): Promise<void> {
       await seedTeachers(prisma, institution.id, demo, demoHash, roleIds);
       await seedSchedules(prisma, institution.id, demo);
       await seedAttendance(prisma, institution.id);
+      await seedGradeScales(prisma, institution.id);
     }
   } finally {
     await prisma.$disconnect();
@@ -164,6 +165,51 @@ async function seedAttendance(prisma: PrismaClient, institutionId: string): Prom
     await prisma.attendanceThreshold.create({
       data: { institutionId, maxAbsences: 10, maxAbsenceRate: 20, maxLates: 8 },
     });
+  }
+}
+
+/**
+ * Barèmes de départ (module 12) : sur 10, 20 et 100, pourcentage, lettres A à E et acquis / non acquis. L'établissement
+ * en ajoute ou en archive ; aucune évaluation n'est pré-saisie.
+ */
+async function seedGradeScales(prisma: PrismaClient, institutionId: string): Promise<void> {
+  if ((await prisma.gradeScale.count({ where: { institutionId } })) > 0) return;
+  const numeric = (name: string, max: number, isPercent = false) => ({
+    institutionId,
+    name,
+    kind: 'numeric' as const,
+    max,
+    isPercent,
+  });
+  await prisma.gradeScale.createMany({
+    data: [
+      numeric('Sur 20', 20),
+      numeric('Sur 10', 10),
+      numeric('Sur 100', 100),
+      numeric('Pourcentage', 100, true),
+    ],
+  });
+  const levels = (name: string, rows: [string, string, number | null][]) => ({
+    institutionId,
+    name,
+    kind: 'levels' as const,
+    levels: rows.map(([code, label, ratio]) => ({ code, label, ratio })),
+  });
+  for (const data of [
+    levels('Lettres A à E', [
+      ['A', 'Excellent', 1],
+      ['B', 'Très bien', 0.8],
+      ['C', 'Bien', 0.6],
+      ['D', 'Passable', 0.5],
+      ['E', 'Insuffisant', 0.25],
+    ]),
+    levels('Acquis / non acquis', [
+      ['ACQ', 'Acquis', null],
+      ['ECA', 'En cours d’acquisition', null],
+      ['NA', 'Non acquis', null],
+    ]),
+  ]) {
+    await prisma.gradeScale.create({ data });
   }
 }
 

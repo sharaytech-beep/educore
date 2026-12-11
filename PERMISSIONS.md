@@ -216,6 +216,11 @@ Les réglages (verrouillage, tolérance QR) relèvent de `attendance.threshold.m
 | `deliberations.results.publish`                                    | ✅  | ✅  | —   | —   | —   | —           | —           |
 | `deliberations.deliberation.reopen` (exceptionnel, motif et audit) | ✅  | —   | —   | —   | —   | —           | —           |
 
+Portée (module 12, D-51) : 🎯 = l'enseignant gère les évaluations et saisit les notes de ses affectations en cours
+(classe et matière) ; la saisie est réservée à l'enseignant affecté, quel que soit le rôle. L'étudiant et le parent
+lisent sur la fiche les évaluations validées. Les barèmes relèvent de `grades.assessment.manage` en droit complet
+(D-48). Une correction n'est jamais approuvée par son auteur (D-47).
+
 ### 3.11 Finances (modules 14, 15)
 
 | Permission                                                    | DG  | DE  | SCO | CPT | ENS | ETU | PAR                      |
