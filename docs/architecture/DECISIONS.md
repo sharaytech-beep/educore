@@ -26,6 +26,8 @@
 | D-25 | Comptes candidats : utilisateurs ordinaires sans appartenance à l'établissement                              | Acceptée (12/12/2026) |
 | D-26 | Générateur de documents commun ; PDF courts rendus dans l'API (précise D-11)                                 | Acceptée (12/12/2026) |
 | D-27 | Limitation de débit des routes publiques en mémoire, par route et par adresse IP                             | Acceptée (12/12/2026) |
+| D-28 | Admission sans classe unique : inscription « classe à affecter » ; double cursus par inscription secondaire  | Acceptée (12/12/2026) |
+| D-29 | Numérotation remise à zéro par année académique : {YY} = année de début de l'année académique                | Acceptée (12/12/2026) |
 
 ---
 
@@ -251,3 +253,28 @@ de dossier, envoi de pièces), compté par route et par adresse IP dans une fen�
 TOO_MANY_REQUESTS`. `RATE_LIMIT_FACTOR` multiplie les limites (tests).
 **Conséquence.** Avec plusieurs instances de l'API, la limite s'applique par instance ; un compteur Redis la rendra
 globale quand Redis sera en place partout.
+
+## D-28 — Inscription après admission et double cursus (Acceptée le 12/12/2026, module 07)
+
+**Contexte.** Une candidature acceptée indique une formation et un niveau, pas une classe. Le PRD demande aussi une
+seule inscription active par étudiant et par année, tout en citant les doubles cursus.
+**Décision.** L'abonné de `admission.accepted` affecte l'étudiant d'office s'il n'existe qu'une classe ouverte, avec de
+la place, pour cette formation et ce niveau ; sinon l'inscription est créée « classe à affecter » (`class_id` nul) et la
+scolarité choisit la classe depuis la fiche. La règle « une inscription active par année » vise l'inscription
+**principale** (index unique partiel `WHERE NOT is_secondary`) ; un double cursus est une inscription secondaire, possible
+seulement en plus d'une principale, et jamais deux fois la même formation la même année. Les transferts et changements
+de filière sont des types d'inscription qui closent et lient l'inscription précédente (`previous_id`) : la table
+`student_transfers` prévue dans `DATABASE.md` n'est pas créée.
+**Conséquence.** Les listes affichent « À affecter » ; les effectifs par classe (emplois du temps, notes) ignorent ces
+inscriptions tant qu'elles ne sont pas affectées.
+
+## D-29 — Numérotation par année académique (Acceptée le 12/12/2026, module 07 ; précise le module 02)
+
+**Contexte.** Le matricule par défaut `{PREFIX}{YY}{SEQ:5}` repart à zéro à chaque année académique, mais `{YY}` était
+l'année civile du jour : deux années académiques commencées la même année civile (ou un dossier créé en décembre pour
+l'année suivante) produisaient les mêmes numéros. Les tests l'ont montré (violation d'unicité).
+**Décision.** Quand une séquence est remise à zéro par année académique, `{YY}`/`{YYYY}` désignent l'année de **début**
+de l'année académique concernée (2026-2027 → 26). Un dossier créé sans inscription prend l'année de travail ; sans
+aucune année académique, la création est refusée (`409 NO_ACADEMIC_YEAR`).
+**Conséquence.** Les numéros restent uniques et lisibles (« ETU26… » = promotion 2026-2027). Les séquences remises à zéro
+par année civile ne changent pas.

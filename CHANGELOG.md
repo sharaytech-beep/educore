@@ -15,6 +15,16 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Module 07, étudiants et inscriptions :
+  - dossiers étudiants avec matricule unique, détection des doublons avant création, photo, statuts tracés avec motif ;
+  - inscriptions annuelles : une principale par année, double cursus en inscription secondaire, changement de filière et transfert liés, capacité des classes, affectation et annulation motivée ; réinscription en masse tout ou rien ;
+  - tuteurs (fratrie, tuteur principal unique, droits de consultation) et pièces du dossier (validation, refus motivé) ;
+  - import Excel/CSV avec aperçu ligne par ligne, modes « tout ou rien » et « ligne par ligne » ;
+  - création automatique de l'étudiant à partir de `admission.accepted` (classe unique affectée, sinon « à affecter », D-28) ;
+  - lecture limitée à la portée de l'utilisateur (campus, département, classe, soi-même, ses enfants) ;
+  - exports Excel et PDF ; le tableau générique gagne l'export PDF sur papier à en-tête (module 05) ;
+  - correction : `{YY}` des numérotations remises à zéro par année académique = année de début de l'année académique (D-29) ;
+  - 20 tests d'intégration et un e2e ; seed : 12 étudiants et 2 tuteurs par institut.
 - Module 06, admissions et candidatures :
   - campagnes (dates, frais en FCFA, formations et niveaux d'entrée, places, grille d'évaluation), publication, clôture, archivage ;
   - pièces exigées par formation (formats, taille, caractère obligatoire), format réel des fichiers vérifié ;

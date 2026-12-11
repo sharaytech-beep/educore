@@ -127,6 +127,11 @@ Le candidat n'est pas un rôle du back-office : son compte léger ne voit que so
 | `students.import.run`                                                         | ✅  | —   | ✅  | —   | —   | —   | —   |
 | `students.export.run`                                                         | ✅  | ✅  | ✅  | ✅  | 🎯  | —   | —   |
 
+Application (module 07, `StudentsScope`) : un droit complet attribué sur tout l'établissement donne tous les dossiers ;
+attribué sur un campus, un département ou une classe, il donne les étudiants inscrits dans ce périmètre. Les policies :
+étudiant → son dossier, parent → les étudiants qui lui sont liés, enseignant → les classes de sa portée (affectations au
+module 09). Un dossier hors portée répond `404`. Les exports suivent la même portée.
+
 ### 3.6 Documents et cartes (module 08)
 
 | Permission                    | DG  | DE  | SCO | CPT | ENS | ETU | PAR |

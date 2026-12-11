@@ -103,15 +103,19 @@ Migration `20261212090000_admissions` (D-24, D-25). Toutes les tables ont la RLS
 
 ### Étudiants (module 07)
 
-| Table                    | Type | Rôle                                              | Relations et contraintes clés                                                                                                   |
-| ------------------------ | ---- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `students`               | T·S  | Dossier unique par établissement (PRD §8 règle 1) | `UNIQUE (institution_id, matricule)` ; détection des doublons (nom + naissance + contact) ; → user (compte du portail)          |
-| `guardians`              | T·S  | Parents et tuteurs                                | → user (compte du portail parent)                                                                                               |
-| `student_guardians`      | T    | Lien étudiant ↔ tuteur                            | parenté ; droits par lien (résultats, absences, finances)                                                                       |
-| `student_enrollments`    | T    | Inscriptions (historique)                         | → academic_year (obligatoire), program, level, class ; type ; une seule active par étudiant et par année (index unique partiel) |
-| `student_status_history` | T·H  | Statuts (actif, suspendu, diplômé…)               | motif, auteur                                                                                                                   |
-| `student_transfers`      | T    | Transferts et changements de filière              | origine, destination                                                                                                            |
-| `student_documents`      | T·S  | Pièces du dossier                                 | → files ; statut de validation                                                                                                  |
+Migration `20261212140000_students` (D-28). Toutes les tables ont la RLS `tenant_isolation`.
+
+| Table                    | Type | Rôle                                              | Relations et contraintes clés                                                                                                                                                                                                                                                        |
+| ------------------------ | ---- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `students`               | T·S  | Dossier unique par établissement (PRD §8 règle 1) | `UNIQUE (institution_id, matricule)` ; (→ user) unique ; (→ application) unique ; 7 statuts ; index nom + prénom + naissance pour les doublons ; CHECK sexe F/M                                                                                                                      |
+| `guardians`              | T·S  | Parents et tuteurs                                | (→ user, portail parent au module 17)                                                                                                                                                                                                                                                |
+| `student_guardians`      | T    | Lien étudiant ↔ tuteur                            | `UNIQUE (student_id, guardian_id)` ; parenté ; tuteur principal ; droits résultats / assiduité / finances                                                                                                                                                                            |
+| `student_enrollments`    | T    | Inscriptions (historique)                         | → academic_year, program, level, (class, nul = à affecter), (specialization), (campus) ; 7 types ; en cours / terminée / annulée ; une principale active par année (index partiel `NOT is_secondary`) ; même formation une fois par année ; `previous_id` ; CHECK motif d'annulation |
+| `student_status_history` | T·H  | Statuts (actif, suspendu, diplômé…)               | ancien / nouveau statut, motif, auteur ; ajout seul (trigger)                                                                                                                                                                                                                        |
+| `student_documents`      | T·S  | Pièces du dossier                                 | → files ; à vérifier / validée / refusée ; origine (dépôt ou admission)                                                                                                                                                                                                              |
+
+Les transferts et changements de filière sont des types d'inscription liés par `previous_id` : pas de table
+`student_transfers` (D-28).
 
 ### Documents (module 08)
 
