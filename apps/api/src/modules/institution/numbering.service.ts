@@ -138,11 +138,15 @@ export class NumberingService {
       sequence.reset === 'academic_year' || sequence.format.includes('{AY}');
     if (!needsAcademicYear) return { year, academicYear: null };
 
-    if (options.academicYearId) {
-      const row = await this.yearsRepository.findPlain(options.academicYearId, client);
-      if (!row) throw notFound('Année académique introuvable.');
-      return { year, academicYear: row };
+    const academicYear = options.academicYearId
+      ? await this.yearsRepository.findPlain(options.academicYearId, client)
+      : await this.years.resolveActive(client);
+    if (options.academicYearId && !academicYear) throw notFound('Année académique introuvable.');
+    // Remise à zéro par année académique : {YY}/{YYYY} désignent l'année de début de l'année académique (2026-2027
+    // → 26), sinon deux années académiques commencées la même année civile produiraient les mêmes numéros.
+    if (academicYear && sequence.reset === 'academic_year') {
+      return { year: academicYear.startDate.getUTCFullYear(), academicYear };
     }
-    return { year, academicYear: await this.years.resolveActive(client) };
+    return { year, academicYear };
   }
 }

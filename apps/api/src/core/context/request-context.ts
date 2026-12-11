@@ -52,3 +52,12 @@ export function requireContext(): RequestContext {
 export function withTenant<T>(institutionId: string, fn: () => Promise<T>): Promise<T> {
   return tenantStorage.run({ ...currentContext(), institutionId }, async () => await fn());
 }
+
+/**
+ * Lectures par les services d'autres modules depuis l'intérieur d'une transaction (abonné d'un événement) : leurs
+ * requêtes ne passent pas par `tx`, il faut donc qu'elles posent elles-mêmes la variable RLS, sur leur propre
+ * connexion. Ne jamais y écrire : ces écritures échapperaient à la transaction.
+ */
+export function outsideTransaction<T>(fn: () => Promise<T>): Promise<T> {
+  return tenantStorage.run({ ...currentContext(), inTransaction: false }, async () => await fn());
+}

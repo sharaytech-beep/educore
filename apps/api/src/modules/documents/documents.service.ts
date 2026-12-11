@@ -13,6 +13,19 @@ import {
 } from './document-generator';
 import { PdfRenderer } from './pdf-renderer';
 
+/** Lignes d'un tableau à exporter en PDF : valeurs déjà mises en forme (dates, montants). */
+export interface TableDocument {
+  title: string;
+  subtitle?: string | null;
+  columns: string[];
+  rows: (string | number | null)[][];
+}
+
+/** Au-delà, l'export PDF est refusé (il resterait lisible en Excel). */
+export const MAX_PDF_ROWS = 2_000;
+
+const TABLE_TEMPLATE = 'common.table';
+
 const dataUri = (content: { buffer: Buffer; mimeType: string } | null) =>
   content ? `data:${content.mimeType};base64,${content.buffer.toString('base64')}` : null;
 
@@ -25,7 +38,25 @@ export class DocumentsService implements DocumentGenerator {
     private readonly renderer: PdfRenderer,
     private readonly settings: SettingsService,
     private readonly signatories: SignatoriesService,
-  ) {}
+  ) {
+    this.register({
+      key: TABLE_TEMPLATE,
+      title: (d: TableDocument) => d.title,
+      body: (d: TableDocument, ctx) => `
+        ${d.subtitle ? `<p class="ref" style="text-align:left">${esc(d.subtitle)}</p>` : ''}
+        <table style="font-size:${d.columns.length > 6 ? '8.5pt' : '9.5pt'}">
+          <thead><tr>${d.columns.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>
+          <tbody>${
+            d.rows.length === 0
+              ? `<tr><td colspan="${d.columns.length}">Aucune ligne.</td></tr>`
+              : d.rows
+                  .map((r) => `<tr>${r.map((v) => `<td>${esc(v)}</td>`).join('')}</tr>`)
+                  .join('')
+          }</tbody>
+        </table>
+        <p class="ref">${d.rows.length} ligne(s) · édité le ${esc(longDate(ctx.issuedOn, ctx.institution.timezone))}</p>`,
+    });
+  }
 
   register(template: DocumentTemplate<never>): void {
     this.templates.set(template.key, template as unknown as DocumentTemplate);
@@ -65,6 +96,11 @@ export class DocumentsService implements DocumentGenerator {
     const html = layout(template, request.data as Record<string, unknown>, context);
     const buffer = await this.renderer.render(html, template.format ?? 'A4');
     return { buffer, fileName: request.fileName, mimeType: 'application/pdf' };
+  }
+
+  /** Export PDF d'un tableau (listes du back-office, CLAUDE.md §8), sur papier à en-tête. */
+  table(doc: TableDocument & { fileName: string }): Promise<GeneratedDocument> {
+    return this.generate({ template: TABLE_TEMPLATE, data: doc, fileName: doc.fileName });
   }
 
   /** HTML complet d'un document (aperçu et tests). */

@@ -9,6 +9,7 @@ import {
   PublicAdmissionsController,
   RequiredDocumentsController,
 } from './admissions.controller';
+import { AdmissionsContract } from './admissions.contract';
 import { AdmissionsLetters } from './admissions.letters';
 import { AdmissionsNotifier } from './admissions.notifier';
 import { AdmissionsRepository } from './admissions.repository';
@@ -20,7 +21,7 @@ import { CampaignsService } from './campaigns.service';
 /**
  * Module 06 : campagnes d'admission, pièces exigées, candidatures en ligne, instruction par la commission,
  * décisions validées par une personne habilitée, lettres et conversion en inscription (événement admission.accepted).
- * Pas de service public : les autres modules réagissent à ses événements (outbox domain_events).
+ * Contrat public : `AdmissionsContract` ; les autres modules réagissent à ses événements (outbox domain_events).
  */
 @Module({
   imports: [InstitutionModule, AcademicsModule, DocumentsModule, AuthModule],
@@ -38,6 +39,8 @@ import { CampaignsService } from './campaigns.service';
     AdmissionsNotifier,
     AdmissionsLetters,
     AdmissionsWorkspace,
+    AdmissionsContract,
   ],
+  exports: [AdmissionsContract],
 })
 export class AdmissionsModule {}
