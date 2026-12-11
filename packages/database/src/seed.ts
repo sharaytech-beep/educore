@@ -140,9 +140,30 @@ async function main(): Promise<void> {
       await seedStudents(prisma, institution.id, demo);
       await seedTeachers(prisma, institution.id, demo, demoHash, roleIds);
       await seedSchedules(prisma, institution.id, demo);
+      await seedAttendance(prisma, institution.id);
     }
   } finally {
     await prisma.$disconnect();
+  }
+}
+
+/**
+ * Présences (module 11) : réglages par défaut (verrouillage 48 h, retard QR après 15 min) et un seuil d'alerte
+ * par défaut, valable pour toutes les filières. Aucun appel n'est pré-saisi : l'historique se construit à l'usage.
+ */
+async function seedAttendance(prisma: PrismaClient, institutionId: string): Promise<void> {
+  await prisma.attendanceSettings.upsert({
+    where: { institutionId },
+    create: { institutionId },
+    update: {},
+  });
+  const existing = await prisma.attendanceThreshold.count({
+    where: { institutionId, programId: null },
+  });
+  if (existing === 0) {
+    await prisma.attendanceThreshold.create({
+      data: { institutionId, maxAbsences: 10, maxAbsenceRate: 20, maxLates: 8 },
+    });
   }
 }
 
