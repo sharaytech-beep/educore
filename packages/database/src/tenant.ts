@@ -67,6 +67,9 @@ export const TENANT_MODELS: Readonly<Record<string, { platformRows?: boolean }>>
   StudentEnrollment: {},
   StudentStatusHistory: {},
   StudentDocument: {},
+  DocumentTemplate: {},
+  GeneratedDocument: {},
+  DocumentRequest: {},
   AuditLog: { platformRows: true },
   ActivityLog: { platformRows: true },
 };

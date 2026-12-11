@@ -130,6 +130,10 @@ model Institution {
   studentStatusHistory StudentStatusHistory[]
   studentDocuments     StudentDocument[]
 
+  documentTemplates  DocumentTemplate[]
+  generatedDocuments GeneratedDocument[]
+  documentRequests   DocumentRequest[]
+
   @@map("institutions")
 }
 
@@ -1489,6 +1493,8 @@ model Student {
   guardians     StudentGuardian[]
   statusHistory StudentStatusHistory[]
   documents     StudentDocument[]
+  issuedDocuments  GeneratedDocument[]
+  documentRequests DocumentRequest[]
 
   @@unique([institutionId, matricule])
   @@index([institutionId])
@@ -1628,4 +1634,100 @@ model StudentDocument {
   @@index([institutionId])
   @@index([studentId])
   @@map("student_documents")
+}
+
+// ─── Module 08 — Documents officiels, cartes, vérification ─────────────────────
+
+/// Personnalisation d'un modèle de document par l'établissement (D-30). Sans ligne, le modèle par défaut (déclaré
+/// dans le code du module concerné) s'applique. `body` : HTML avec des variables {{chemin.de.variable}}.
+model DocumentTemplate {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String   @map("institution_id") @db.Uuid
+  /// Clé du modèle : students.school_certificate, students.card, admissions.admission…
+  key           String
+  title         String
+  body          String
+  css           String?
+  /// Incrémentée à chaque enregistrement (les documents émis gardent la version utilisée).
+  version       Int      @default(1)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?  @map("created_by_id") @db.Uuid
+  updatedById   String?  @map("updated_by_id") @db.Uuid
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+
+  @@unique([institutionId, key])
+  @@index([institutionId])
+  @@map("document_templates")
+}
+
+enum DocumentRequestStatus {
+  pending
+  approved
+  rejected
+  cancelled
+}
+
+/// Document officiel émis : numéro unique, données figées, empreinte SHA-256 du PDF, code de vérification (QR).
+/// Jamais supprimé : on le révoque avec un motif.
+model GeneratedDocument {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId    String    @map("institution_id") @db.Uuid
+  number           String
+  templateKey      String    @map("template_key")
+  templateVersion  Int?      @map("template_version")
+  title            String
+  studentId        String?   @map("student_id") @db.Uuid
+  holderName       String    @map("holder_name")
+  /// Données utilisées pour le rendu, figées au moment de la génération.
+  data             Json
+  fileId           String    @map("file_id") @db.Uuid
+  sha256           String
+  /// Code aléatoire non devinable de la page publique /verifier/<code>.
+  verificationCode String    @unique @map("verification_code")
+  issuedAt         DateTime  @default(now()) @map("issued_at") @db.Timestamptz(3)
+  validUntil       DateTime? @map("valid_until") @db.Date
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(3)
+  revokedById      String?   @map("revoked_by_id") @db.Uuid
+  revokeReason     String?   @map("revoke_reason")
+  /// Lot de génération (cartes d'une classe…).
+  batchId          String?   @map("batch_id") @db.Uuid
+  createdById      String?   @map("created_by_id") @db.Uuid
+
+  institution Institution      @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  student     Student?         @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  request     DocumentRequest?
+
+  @@unique([institutionId, number])
+  @@index([institutionId, issuedAt])
+  @@index([studentId])
+  @@index([batchId])
+  @@map("generated_documents")
+}
+
+/// Demande de document (par l'étudiant ou un agent), validée par un agent habilité puis générée.
+model DocumentRequest {
+  id            String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String                @map("institution_id") @db.Uuid
+  studentId     String                @map("student_id") @db.Uuid
+  templateKey   String                @map("template_key")
+  purpose       String?
+  copies        Int                   @default(1)
+  status        DocumentRequestStatus @default(pending)
+  requestedById String?               @map("requested_by_id") @db.Uuid
+  reviewedById  String?               @map("reviewed_by_id") @db.Uuid
+  reviewedAt    DateTime?             @map("reviewed_at") @db.Timestamptz(3)
+  reviewNote    String?               @map("review_note")
+  documentId    String?               @unique @map("document_id") @db.Uuid
+  createdAt     DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution Institution        @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  student     Student            @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  document    GeneratedDocument? @relation(fields: [documentId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId, status])
+  @@index([studentId])
+  @@map("document_requests")
 }
