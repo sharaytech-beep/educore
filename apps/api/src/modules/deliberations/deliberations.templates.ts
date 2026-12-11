@@ -527,7 +527,7 @@ const ATTESTATION_BODY = `<style>
 <div class="page at"><div class="frame">
   <div class="head"><div>{{#if images.logo}}<img src="{{images.logo}}" alt="">{{/if}}</div><div class="num">{{document.number}}</div></div>
   <h1>ATTESTATION DE RÉUSSITE</h1>
-  <p>{{#if signatory}}Le {{signatory.title}} de {{institution.name}}{{else}}La direction de {{institution.name}}{{/if}}, soussigné(e),</p>
+  <p>{{#if signatory}}{{signatory.title}} de l’établissement {{institution.name}}{{else}}La direction de l’établissement {{institution.name}}{{/if}}, soussigné(e),</p>
   <p class="b">Atteste que :</p>
   <p class="b">{{student.civility}} {{student.firstName}} {{student.lastName}}, {{student.born}} le {{student.birthDate}}{{#if student.birthPlace}} à {{student.birthPlace}}{{/if}}</p>
   <p>Matricule : <span class="b">{{student.matricule}}</span></p>

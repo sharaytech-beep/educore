@@ -536,26 +536,21 @@ function PaperDialog({
   const teachers =
     useApi<PaginatedResult<TeacherSummaryDto>>('/teachers?pageSize=100&sort=lastName').data?.data ??
     [];
-  const pairs = useMemo(
-    () =>
-      [
-        ...new Map(
-          assignments
-            .filter((a) => a.academicYearId === session.academicYearId)
-            .map((a) => [
-              `${a.classId}:${a.subjectId}`,
-              {
-                classId: a.classId,
-                subjectId: a.subjectId,
-                label: `${a.className} — ${a.subjectName}`,
-              },
-            ]),
-        ).values(),
-      ].sort((x, y) => x.label.localeCompare(y.label, 'fr')),
+  const yearAssignments = useMemo(
+    () => assignments.filter((a) => a.academicYearId === session.academicYearId),
     [assignments, session.academicYearId],
   );
+  const classes = useMemo(
+    () =>
+      [...new Map(yearAssignments.map((a) => [a.classId, a.className])).entries()]
+        .map(([id, name]) => ({ id, name }))
+        .sort((x, y) => x.name.localeCompare(y.name, 'fr')),
+    [yearAssignments],
+  );
   const [form, setForm] = useState({
-    pair: '',
+    classId: '',
+    // Cible : « s:<matière> » ou « u:<UE> » (examen d'UE, D-52).
+    target: '',
     component: '',
     gradeScaleId: '',
     coefficient: '1',
@@ -566,14 +561,29 @@ function PaperDialog({
     supervisorIds: [] as string[],
   });
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
-  const chosen = pairs.find((p) => `${p.classId}:${p.subjectId}` === form.pair);
+  const subjects = useMemo(
+    () =>
+      [
+        ...new Map(
+          yearAssignments
+            .filter((a) => a.classId === form.classId)
+            .map((a) => [a.subjectId, { id: a.subjectId, label: a.subjectName }]),
+        ).values(),
+      ].sort((x, y) => x.label.localeCompare(y.label, 'fr')),
+    [yearAssignments, form.classId],
+  );
   const components = useApi<AssessmentComponentsDto>(
-    chosen ? `/assessments/components?classId=${chosen.classId}` : null,
+    form.classId ? `/assessments/components?classId=${form.classId}` : null,
   ).data;
+  const unitTarget = form.target.startsWith('u:');
+  const hasUnitComponents = (components?.components ?? []).some((c) => c.level === 'unit');
+  const levelComponents = (components?.components ?? []).filter(
+    (c) => c.level === (unitTarget ? 'unit' : 'subject'),
+  );
   const component =
-    form.component ||
-    components?.components.find((c) => c.key === 'exam')?.key ||
-    components?.components.at(-1)?.key ||
+    (levelComponents.some((c) => c.key === form.component) ? form.component : '') ||
+    levelComponents.find((c) => c.key === 'exam')?.key ||
+    levelComponents.at(-1)?.key ||
     '';
   const scaleId = form.gradeScaleId || scales.find((s) => s.label === '/20')?.id || '';
   const [error, setError] = useState<ApiError | null>(null);
@@ -584,8 +594,10 @@ function PaperDialog({
     setError(null);
     const result = await apiFetch<ExamSessionDetail>(`/exam-sessions/${session.id}/papers`, {
       body: {
-        classId: chosen?.classId,
-        subjectId: chosen?.subjectId,
+        classId: form.classId || undefined,
+        ...(unitTarget
+          ? { teachingUnitId: form.target.slice(2) }
+          : { subjectId: form.target.slice(2) || undefined }),
         component,
         gradeScaleId: scaleId,
         coefficient: form.coefficient,
@@ -614,19 +626,46 @@ function PaperDialog({
           void submit();
         }}
       >
-        <SelectField
-          label="Classe et matière *"
-          value={form.pair}
-          onChange={(e) => set({ pair: e.target.value, component: '' })}
-          error={fieldError(error, 'classId')}
-        >
-          <option value="">Choisir…</option>
-          {pairs.map((p) => (
-            <option key={`${p.classId}:${p.subjectId}`} value={`${p.classId}:${p.subjectId}`}>
-              {p.label}
-            </option>
-          ))}
-        </SelectField>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <SelectField
+            label="Classe *"
+            value={form.classId}
+            onChange={(e) => set({ classId: e.target.value, target: '', component: '' })}
+            error={fieldError(error, 'classId')}
+          >
+            <option value="">Choisir…</option>
+            {classes.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField
+            label="Porte sur *"
+            value={form.target}
+            onChange={(e) => set({ target: e.target.value, component: '' })}
+            disabled={!form.classId}
+            error={fieldError(error, 'subjectId') ?? fieldError(error, 'teachingUnitId')}
+          >
+            <option value="">Choisir…</option>
+            <optgroup label="Matières">
+              {subjects.map((m) => (
+                <option key={m.id} value={`s:${m.id}`}>
+                  {m.label}
+                </option>
+              ))}
+            </optgroup>
+            {hasUnitComponents && (
+              <optgroup label="Examen d’UE">
+                {(components?.units ?? []).map((u) => (
+                  <option key={u.id} value={`u:${u.id}`}>
+                    UE {u.code} — {u.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+          </SelectField>
+        </div>
         <div className="grid gap-4 sm:grid-cols-3">
           <SelectField
             label="Composante *"
@@ -634,7 +673,7 @@ function PaperDialog({
             onChange={(e) => set({ component: e.target.value })}
             error={fieldError(error, 'component')}
           >
-            {(components?.components ?? []).map((c) => (
+            {levelComponents.map((c) => (
               <option key={c.key} value={c.key}>
                 {c.label}
               </option>

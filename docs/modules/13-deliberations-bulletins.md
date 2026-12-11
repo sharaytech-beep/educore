@@ -75,7 +75,14 @@ décisions, documents), `deliberations.decision.validate`, `deliberations.result
   réouverture et révocation, isolation entre établissements, refus par permission.
 - e2e : création, contrôle des notes, étapes et suppression ; réglages.
 
-## 6. Reste à faire
+## 6. Démonstration (développement)
+
+`pnpm demo:iup` (seed fait, API et site lancés) crée par l'API une Licence en sciences infirmières et obstétricales
+(3e année, S5 et S6, 8 UE), la règle « examen d'UE » d'IUP-Santé, une classe de 8 étudiants, les notes saisies par
+l'enseignant et validées, puis les délibérations S5, S6 et annuelle publiées. Les relevés, attestations et PV se
+téléchargent depuis Délibérations. Le script ne fait rien si la formation LSIO existe déjà.
+
+## 7. Reste à faire
 
 - Format du numéro de l'attestation d'IUP-Santé (question 13) ; règle de la moyenne de bloc de l'ESMT (question 14).
 - Notifications de publication (module 16) ; portail étudiant (module 17).

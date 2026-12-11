@@ -18,6 +18,7 @@
     "db:migrate": "pnpm --filter @educore/database migrate",
     "db:deploy": "pnpm --filter @educore/database migrate:deploy",
     "db:seed": "pnpm --filter @educore/database seed",
+    "demo:iup": "node apps/api/scripts/demo-iup.mjs",
     "db:studio": "pnpm --filter @educore/database studio",
     "prepare": "husky"
   },

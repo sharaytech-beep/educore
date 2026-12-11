@@ -313,11 +313,14 @@ export class DeliberationDocumentsService implements OnModuleInit {
   /** Relevé d'un étudiant : émis une fois (numéro, QR), réutilisé ensuite tant qu'il n'est pas révoqué. */
   async bulletin(resultId: string, staffOnly: boolean): Promise<string> {
     const found = await this.service.resultFor(resultId, staffOnly);
+    const settings = await this.service.settings();
+    // Réutilisé tant qu'il est valide et du modèle choisi ; un changement de modèle émet un nouveau relevé.
     if (found.bulletinDocumentId) {
       const existing = await this.registry.row(found.bulletinDocumentId, null).catch(() => null);
-      if (existing && !existing.revokedAt) return existing.id;
+      if (existing && !existing.revokedAt && existing.templateKey === settings.bulletinTemplate) {
+        return existing.id;
+      }
     }
-    const settings = await this.service.settings();
     const data = await this.bulletinData(found);
     const issued = await this.documents.issue({
       template: settings.bulletinTemplate,
@@ -350,13 +353,26 @@ export class DeliberationDocumentsService implements OnModuleInit {
       if (existing && !existing.revokedAt) return existing.id;
     }
     const bulletin = await this.bulletinData(found);
+    // Crédits du cursus : délibérations annuelles validées de l'étudiant, une par année (la meilleure session).
+    const perYear = new Map<string, { credits: number; earned: number }>();
+    for (const r of await this.repository.studentResults(found.studentId, [
+      'validated',
+      'published',
+    ])) {
+      if (r.deliberation.kind !== 'year') continue;
+      const prev = perYear.get(r.deliberation.academicYearId);
+      if (!prev || r.creditsEarned > prev.earned) {
+        perYear.set(r.deliberation.academicYearId, { credits: r.credits, earned: r.creditsEarned });
+      }
+    }
+    const cycle = [...perYear.values()];
     const data: AttestationData = {
       student: bulletin.student,
       enrollment: bulletin.enrollment,
       result: {
         mention: found.mention ?? '',
-        credits: found.credits,
-        creditsEarned: found.creditsEarned,
+        credits: cycle.reduce((t, c) => t + c.credits, 0) || found.credits,
+        creditsEarned: cycle.reduce((t, c) => t + c.earned, 0) || found.creditsEarned,
         juryDate: bulletin.result.juryDate,
         average: bulletin.result.finalAverage,
       },
