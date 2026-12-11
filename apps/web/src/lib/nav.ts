@@ -11,7 +11,8 @@ export type NavIcon =
   | 'account'
   | 'academics'
   | 'admissions'
-  | 'students';
+  | 'students'
+  | 'documents';
 
 export interface NavItem {
   label: string;
@@ -51,6 +52,18 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
         icon: 'students',
         any: ['students.student.read'],
         module: 'students',
+      },
+      {
+        label: 'Documents',
+        href: '/documents',
+        icon: 'documents',
+        any: [
+          'documents.document.read',
+          'documents.request.approve',
+          'documents.card.generate',
+          'documents.template.manage',
+        ],
+        module: 'documents',
       },
     ],
   },

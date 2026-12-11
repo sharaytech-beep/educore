@@ -12,6 +12,7 @@ const PUBLIC_PATHS = [
   '/invitation',
   '/verifier-email',
   '/candidater',
+  '/verifier',
 ];
 const SESSION_COOKIES = ['educore_session', '__Host-educore_session'];
 

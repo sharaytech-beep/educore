@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRef, useState, type ReactNode } from 'react';
+import { StudentIssuedDocuments } from '@/components/documents/student-documents';
 import { useCan } from '@/components/providers/me-provider';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -69,6 +70,7 @@ const TABS = [
   { key: 'enrollments', label: 'Inscriptions' },
   { key: 'documents', label: 'Pièces' },
   { key: 'guardians', label: 'Tuteurs' },
+  { key: 'issued', label: 'Documents émis' },
   { key: 'history', label: 'Historique' },
 ] as const;
 type TabKey = (typeof TABS)[number]['key'];
@@ -117,6 +119,7 @@ export function StudentDetailView({ id }: { id: string }) {
       {tab === 'enrollments' && <Enrollments student={data} update={update} />}
       {tab === 'documents' && <Documents student={data} update={update} />}
       {tab === 'guardians' && <Guardians student={data} update={update} />}
+      {tab === 'issued' && <StudentIssuedDocuments student={data} />}
       {tab === 'history' && <History student={data} />}
     </div>
   );

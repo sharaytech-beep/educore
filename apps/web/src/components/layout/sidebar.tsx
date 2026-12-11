@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   Building2,
   ChevronsLeft,
+  FileBadge,
   GraduationCap,
   LayoutDashboard,
   ScrollText,
@@ -29,6 +30,7 @@ const ICONS: Record<NavIcon, typeof LayoutDashboard> = {
   academics: BookOpen,
   admissions: ClipboardCheck,
   students: GraduationCap,
+  documents: FileBadge,
 };
 
 export function Sidebar({
