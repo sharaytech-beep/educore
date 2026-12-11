@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  Wallet,
   BookOpen,
   ClipboardCheck,
   Building2,
@@ -41,6 +42,7 @@ const ICONS: Record<NavIcon, typeof LayoutDashboard> = {
   attendance: UserCheck,
   grades: NotebookPen,
   deliberations: Gavel,
+  finance: Wallet,
 };
 
 export function Sidebar({

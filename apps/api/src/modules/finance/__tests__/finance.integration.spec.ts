@@ -565,6 +565,16 @@ describe('Fiche étudiant, isolation et permissions', () => {
     expect(mine.body.data.every((i: { studentId: string }) => i.studentId === ids.s1)).toBe(true);
   });
 
+  it('export Excel et PDF de la liste filtrée', async () => {
+    const xlsx = await accA.get('/api/v1/invoices/export?kind=invoice');
+    expect(xlsx.status).toBe(200);
+    expect(xlsx.headers['content-type']).toContain('spreadsheetml');
+    const pdf = await accA.get('/api/v1/invoices/export.pdf?status=overdue');
+    expect(pdf.status).toBe(200);
+    expect(pdf.headers['content-type']).toContain('application/pdf');
+    expect((await studentA.get('/api/v1/invoices/export')).status).toBe(403);
+  });
+
   it('isolation : un autre établissement ne voit rien (404)', async () => {
     expect((await dgB.get(`/api/v1/invoices/${ids.inv1}`)).status).toBe(404);
     expect((await dgB.get(`/api/v1/invoices/${ids.inv1}/pdf`)).status).toBe(404);

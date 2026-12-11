@@ -16,6 +16,8 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
+  INVOICE_KIND_LABELS,
+  INVOICE_STATUS_LABELS,
   cancelInvoiceSchema,
   creditNoteSchema,
   discountDecisionSchema,
@@ -52,6 +54,7 @@ import type { Response } from 'express';
 import { z } from 'zod';
 import { RequirePermission } from '../../core/auth/decorators';
 import { sendPdf } from '../../core/export/pdf';
+import { sendXlsx } from '../../core/export/xlsx';
 import type { UploadedImage } from '../../core/storage/storage.service';
 import { ZodValidationPipe } from '../../core/validation/zod-validation.pipe';
 import { sendFile } from '../institution/file-response';
@@ -61,6 +64,7 @@ import { FinancePermissions as P } from './finance.permissions';
 import { InvoicesService } from './invoices.service';
 
 const idPipe = new ZodValidationPipe(uuidSchema);
+const listPipe = new ZodValidationPipe(invoiceListQuerySchema);
 const feeTypeUpdatePipe = new ZodValidationPipe(
   feeTypeSchema.extend({ archived: z.boolean().optional() }),
 );
@@ -166,8 +170,41 @@ export class InvoicesController {
 
   @RequirePermission(P.read)
   @Get()
-  list(@Query(new ZodValidationPipe(invoiceListQuerySchema)) query: InvoiceListQuery) {
+  list(@Query(listPipe) query: InvoiceListQuery) {
     return this.invoices.list(query);
+  }
+
+  @RequirePermission(P.create)
+  @Get('export')
+  async export(@Query(listPipe) query: InvoiceListQuery, @Res() res: Response): Promise<void> {
+    const rows = await this.invoices.exportRows(query);
+    await sendXlsx(
+      res,
+      'factures',
+      'Factures',
+      [
+        { header: 'Numéro', width: 18, value: (r) => r.number ?? 'Brouillon' },
+        { header: 'Type', width: 10, value: (r) => INVOICE_KIND_LABELS[r.kind] },
+        { header: 'Date', width: 12, value: (r) => r.issueDate ?? '' },
+        { header: 'Étudiant', width: 28, value: (r) => r.studentName },
+        { header: 'Matricule', width: 14, value: (r) => r.matricule },
+        { header: 'Payeur', width: 24, value: (r) => r.thirdPartyName ?? 'Étudiant' },
+        { header: 'Objet', width: 30, value: (r) => r.label ?? '' },
+        { header: 'Total (FCFA)', width: 14, value: (r) => r.total },
+        { header: 'Avoirs (FCFA)', width: 14, value: (r) => r.creditedAmount },
+        { header: 'Payé (FCFA)', width: 14, value: (r) => r.paidAmount },
+        { header: 'Reste dû (FCFA)', width: 15, value: (r) => r.balance },
+        { header: 'Prochaine échéance', width: 16, value: (r) => r.nextDueDate ?? '' },
+        { header: 'Statut', width: 18, value: (r) => INVOICE_STATUS_LABELS[r.status] },
+      ],
+      rows,
+    );
+  }
+
+  @RequirePermission(P.create)
+  @Get('export.pdf')
+  async exportPdf(@Query(listPipe) query: InvoiceListQuery, @Res() res: Response): Promise<void> {
+    sendPdf(res, await this.invoices.exportPdf(query));
   }
 
   @RequirePermission(P.create)

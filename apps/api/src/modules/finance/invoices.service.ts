@@ -1,15 +1,18 @@
 import { HttpStatus, Injectable, type OnModuleInit } from '@nestjs/common';
-import type {
-  CancelInvoiceInput,
-  CreditNoteInput,
-  InvoiceDetail,
-  InvoiceDto,
-  InvoiceFromStructureInput,
-  InvoiceInput,
-  InvoiceListQuery,
-  PaginatedResult,
-  StudentFinanceDto,
-  UpdateInvoiceInput,
+import { formatFcfa } from '@educore/shared';
+import {
+  INVOICE_KIND_LABELS,
+  INVOICE_STATUS_LABELS,
+  type CancelInvoiceInput,
+  type CreditNoteInput,
+  type InvoiceDetail,
+  type InvoiceDto,
+  type InvoiceFromStructureInput,
+  type InvoiceInput,
+  type InvoiceListQuery,
+  type PaginatedResult,
+  type StudentFinanceDto,
+  type UpdateInvoiceInput,
 } from '@educore/validation';
 import type { Prisma, TenantTransactionClient } from '@educore/database';
 import { AuditService } from '../../core/audit/audit.service';
@@ -26,7 +29,8 @@ import {
 import { ApiException } from '../../core/errors/api-exception';
 import { DomainEventsService } from '../../core/events/domain-events.service';
 import type { GeneratedDocument } from '../documents/document-generator';
-import { DocumentsService } from '../documents/documents.service';
+import { DocumentsService, MAX_PDF_ROWS } from '../documents/documents.service';
+import { MAX_EXPORT_ROWS } from '../../core/export/xlsx';
 import { NumberingService } from '../institution/numbering.service';
 import { StudentsService } from '../students/students.service';
 import { StudentsEvents, type EnrollmentCreatedPayload } from '../students/students.events';
@@ -137,9 +141,11 @@ export class InvoicesService implements OnModuleInit {
 
   // ─── Lecture ───
 
-  async list(query: InvoiceListQuery): Promise<PaginatedResult<InvoiceDto>> {
+  private async listWhere(
+    query: InvoiceListQuery,
+    today: string,
+  ): Promise<Prisma.InvoiceWhereInput> {
     const scope = await this.scope();
-    const today = todayIso();
     const and: Prisma.InvoiceWhereInput[] = [];
     if (!scope.staff) and.push({ studentId: { in: scope.studentIds }, status: { not: 'draft' } });
     if (query.studentId) and.push({ studentId: query.studentId });
@@ -171,9 +177,14 @@ export class InvoicesService implements OnModuleInit {
         and.push({ status: query.status });
       }
     }
+    return { AND: and };
+  }
+
+  async list(query: InvoiceListQuery): Promise<PaginatedResult<InvoiceDto>> {
+    const today = todayIso();
     const { skip, take } = skipTake(query);
     const [rows, total] = await this.repository.invoices(
-      { AND: and },
+      await this.listWhere(query, today),
       skip,
       take,
       orderByFrom(query.sort, STAFF_SORT, [{ createdAt: 'desc' }]),
@@ -183,6 +194,57 @@ export class InvoicesService implements OnModuleInit {
       total,
       query,
     );
+  }
+
+  /** Lignes de l'export (Excel ou PDF) de la liste filtrée. */
+  async exportRows(query: InvoiceListQuery, max = MAX_EXPORT_ROWS): Promise<InvoiceDto[]> {
+    const today = todayIso();
+    const [rows, total] = await this.repository.invoices(
+      await this.listWhere(query, today),
+      0,
+      max,
+      orderByFrom(query.sort, STAFF_SORT, [{ createdAt: 'desc' }]),
+    );
+    if (total > max) {
+      throw new ApiException(
+        HttpStatus.BAD_REQUEST,
+        'EXPORT_TOO_LARGE',
+        `L'export est limité à ${max.toLocaleString('fr-SN')} lignes : précisez les filtres.`,
+      );
+    }
+    return rows.map((r) => invoiceDto(r, today));
+  }
+
+  async exportPdf(query: InvoiceListQuery): Promise<GeneratedDocument> {
+    const rows = await this.exportRows(query, MAX_PDF_ROWS);
+    const fr = (d: string | null) => (d ? d.split('-').reverse().join('/') : '');
+    return this.documents.table({
+      title: 'Liste des factures',
+      subtitle: query.status ? `Statut : ${INVOICE_STATUS_LABELS[query.status]}` : null,
+      columns: [
+        'Numéro',
+        'Type',
+        'Date',
+        'Étudiant',
+        'Matricule',
+        'Payeur',
+        'Total',
+        'Reste dû',
+        'Statut',
+      ],
+      rows: rows.map((r) => [
+        r.number ?? 'Brouillon',
+        INVOICE_KIND_LABELS[r.kind],
+        fr(r.issueDate),
+        r.studentName,
+        r.matricule,
+        r.thirdPartyName ?? 'Étudiant',
+        formatFcfa(r.total),
+        formatFcfa(r.balance),
+        INVOICE_STATUS_LABELS[r.status],
+      ]),
+      fileName: 'factures.pdf',
+    });
   }
 
   private async visibleInvoice(id: string): Promise<{ row: InvoiceDetailRow; staff: boolean }> {

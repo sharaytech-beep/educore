@@ -17,7 +17,8 @@ export type NavIcon =
   | 'schedules'
   | 'attendance'
   | 'grades'
-  | 'deliberations';
+  | 'deliberations'
+  | 'finance';
 
 export interface NavItem {
   label: string;
@@ -116,6 +117,18 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
         icon: 'deliberations',
         any: ['deliberations.deliberation.read'],
         module: 'deliberations',
+      },
+    ],
+  },
+  {
+    label: 'Finances',
+    items: [
+      {
+        label: 'Facturation',
+        href: '/finances',
+        icon: 'finance',
+        any: ['finance.invoice.read'],
+        module: 'finance',
       },
     ],
   },

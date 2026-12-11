@@ -35,8 +35,13 @@ test('le directeur parcourt la structure et ouvre la maquette', async ({ page })
 test('le simulateur calcule un résultat avec la règle de l’établissement', async ({ page }) => {
   await page.goto('/academique/regles');
   await expect(
-    page.getByRole('button', { name: /Proposition IUP-Santé|LMD avec compensation/ }),
+    page.getByRole('button', { name: /Proposition IUP-Santé|LMD avec compensation/ }).first(),
   ).toBeVisible();
+  // D'autres maquettes peuvent exister (données de démonstration) : on choisit celle du seed.
+  const curriculum = page.getByRole('combobox', { name: 'Maquette' });
+  const seeded = curriculum.locator('option', { hasText: 'Génie logiciel' }).first();
+  await expect(seeded).toBeAttached({ timeout: 15_000 });
+  await curriculum.selectOption((await seeded.getAttribute('value'))!);
 
   const first = page.getByRole('textbox', { name: 'Algorithmique 1 — Contrôle continu' });
   await expect(first).toBeVisible({ timeout: 15_000 });

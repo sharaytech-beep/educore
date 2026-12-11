@@ -4,12 +4,14 @@ import {
   ENROLLMENT_TYPES,
   ENROLLMENT_TYPE_LABELS,
   type DuplicateCandidate,
+  type FinanceSettingsDto,
   type StudentDetail,
 } from '@educore/validation';
 import { ArrowLeft, ArrowRight, Check, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { useCan } from '@/components/providers/me-provider';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -18,6 +20,7 @@ import { CheckboxField, SelectField } from '@/components/ui/select';
 import { Card } from '@/components/ui/states';
 import { useToast } from '@/components/ui/toast';
 import { apiFetch, fieldError, type ApiError } from '@/lib/api-client';
+import { useApi } from '@/lib/use-api';
 import { PlacementFields, emptyPlacement, frDate, type PlacementValue } from './shared';
 
 /** Champs texte du dossier (formulaire contrôlé : chaînes vides = non renseigné). */
@@ -37,6 +40,7 @@ export const STUDENT_FIELDS = [
   'lastDiploma',
   'diplomaYear',
   'previousSchool',
+  'category',
   'notes',
 ] as const;
 export type StudentFieldKey = (typeof STUDENT_FIELDS)[number];
@@ -57,6 +61,7 @@ export function studentPayload(v: StudentValues) {
     birthDate: v.birthDate || null,
     sex: v.sex || null,
     diplomaYear: v.diplomaYear ? Number(v.diplomaYear) : null,
+    category: v.category || null,
   };
 }
 
@@ -172,6 +177,14 @@ export function BackgroundFields({
   const set = (k: StudentFieldKey) => (e: { target: { value: string } }) =>
     onChange({ ...values, [k]: e.target.value });
   const err = (k: StudentFieldKey) => fieldError(error, `${prefix}${k}`);
+  const canFinance = useCan('finance.invoice.read');
+  const categories =
+    useApi<FinanceSettingsDto>(canFinance ? '/finance/settings' : null).data?.studentCategories ??
+    [];
+  const options =
+    values.category && !categories.includes(values.category)
+      ? [...categories, values.category]
+      : categories;
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <Field
@@ -196,6 +209,22 @@ export function BackgroundFields({
         onChange={set('previousSchool')}
         error={err('previousSchool')}
       />
+      {options.length > 0 && (
+        <SelectField
+          label="Catégorie tarifaire"
+          value={values.category}
+          onChange={set('category')}
+          error={err('category')}
+          hint="Détermine la grille tarifaire appliquée à la facturation."
+        >
+          <option value="">Aucune (tarif général)</option>
+          {options.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </SelectField>
+      )}
       <Field
         label="Observations"
         value={values.notes}
@@ -241,7 +270,7 @@ export function CreateStudent() {
       setError(result.error);
       const paths = result.error.details?.map((d) => d.path) ?? [];
       if (paths.some((p) => p.startsWith('enrollment'))) setStep(2);
-      else if (paths.some((p) => /lastDiploma|diplomaYear|previousSchool|notes/.test(p)))
+      else if (paths.some((p) => /lastDiploma|diplomaYear|previousSchool|category|notes/.test(p)))
         setStep(1);
       else if (paths.length > 0) setStep(0);
       return;
