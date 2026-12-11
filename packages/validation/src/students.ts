@@ -141,6 +141,8 @@ export const studentSchema = z.object({
   lastDiploma: optionalText(150),
   diplomaYear: z.coerce.number().int().min(1950).max(2100).nullish(),
   previousSchool: optionalText(200),
+  /** Catégorie tarifaire (réglages financiers, module 14). */
+  category: optionalText(60),
   notes: optionalText(2000),
 });
 export type StudentInput = z.infer<typeof studentSchema>;
@@ -405,6 +407,7 @@ export interface StudentDetail extends Omit<StudentListItem, 'enrollment'> {
   lastDiploma: string | null;
   diplomaYear: number | null;
   previousSchool: string | null;
+  category: string | null;
   notes: string | null;
   photoUrl: string | null;
   applicationId: string | null;

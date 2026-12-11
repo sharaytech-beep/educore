@@ -171,6 +171,16 @@ model Institution {
   deliberationResults     DeliberationResult[]
   deliberationChanges     DeliberationResultChange[]
   deliberationTransitions DeliberationTransition[]
+  financeSettings         FinanceSettings?
+  feeTypes                FeeType[]
+  feeStructures           FeeStructure[]
+  feeItems                FeeItem[]
+  feeInstallmentPlans     FeeInstallmentPlan[]
+  thirdPartyPayers        ThirdPartyPayer[]
+  invoices                Invoice[]
+  invoiceLines            InvoiceLine[]
+  invoiceInstallments     InvoiceInstallment[]
+  discounts               Discount[]
 
   @@map("institutions")
 }
@@ -536,6 +546,7 @@ model StoredFile {
 
   institution           Institution            @relation(fields: [institutionId], references: [id], onDelete: Restrict)
   absenceJustifications AbsenceJustification[]
+  discounts             Discount[]
 
   @@index([institutionId])
   @@map("files")
@@ -678,6 +689,8 @@ model AcademicYear {
   studentEnrollments  StudentEnrollment[]
   teachingAssignments TeachingAssignment[]
   schedules           Schedule[]
+  feeStructures       FeeStructure[]
+  invoices            Invoice[]
 
   @@index([institutionId])
   @@map("academic_years")
@@ -920,6 +933,7 @@ model Program {
 
   studentEnrollments   StudentEnrollment[]
   attendanceThresholds AttendanceThreshold[]
+  feeStructures        FeeStructure[]
 
   @@index([institutionId])
   @@index([degreeId])
@@ -975,6 +989,7 @@ model Level {
   applications     Application[]
 
   studentEnrollments StudentEnrollment[]
+  feeStructures      FeeStructure[]
 
   @@index([institutionId])
   @@index([programId])
@@ -1533,6 +1548,8 @@ model Student {
   lastDiploma           String?       @map("last_diploma")
   diplomaYear           Int?          @map("diploma_year")
   previousSchool        String?       @map("previous_school")
+  /// Catégorie tarifaire (liste paramétrée dans les réglages financiers, module 14) : grilles par catégorie.
+  category              String?
   status                StudentStatus @default(pending)
   notes                 String?
   createdAt             DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -1557,6 +1574,8 @@ model Student {
   subjectAverages       SubjectAverage[]
   unitMarks             UnitMark[]
   deliberationResults   DeliberationResult[]
+  invoices              Invoice[]
+  discounts             Discount[]
 
   @@unique([institutionId, matricule])
   @@index([institutionId])
@@ -1648,6 +1667,7 @@ model StudentEnrollment {
   academicClass  AcademicClass?  @relation(fields: [classId], references: [id], onDelete: Restrict)
   specialization Specialization? @relation(fields: [specializationId], references: [id], onDelete: Restrict)
   campus         Campus?         @relation(fields: [campusId], references: [id], onDelete: Restrict)
+  invoices       Invoice[]
 
   @@index([institutionId])
   @@index([studentId])
@@ -2921,4 +2941,360 @@ model DeliberationTransition {
   @@index([institutionId])
   @@index([deliberationId])
   @@map("deliberation_transitions")
+}
+
+// ─── Module 14 : finances — grilles, facturation, remises ──────────────────────────────────────────────────
+
+enum FeeCategory {
+  application
+  registration
+  tuition
+  exam
+  internship
+  defense
+  diploma
+  other
+}
+
+enum InvoiceKind {
+  invoice
+  credit_note
+}
+
+/// « En retard » n'est pas stocké : il se déduit des échéances dépassées non réglées (D-58).
+enum InvoiceStatus {
+  draft
+  issued
+  partially_paid
+  paid
+  cancelled
+}
+
+enum InvoiceSource {
+  enrollment
+  manual
+  discount
+}
+
+enum InvoiceLineKind {
+  fee
+  discount
+  credit
+}
+
+enum DiscountKind {
+  scholarship
+  reduction
+  commercial
+  exemption
+  sponsorship
+}
+
+enum DiscountMode {
+  percent
+  amount
+}
+
+enum DiscountStatus {
+  pending
+  approved
+  rejected
+  cancelled
+}
+
+enum ThirdPartyKind {
+  company
+  organization
+  government
+  other
+}
+
+/// Réglages financiers de l'établissement (une ligne au plus).
+model FinanceSettings {
+  id                        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId             String   @unique @map("institution_id") @db.Uuid
+  /// Une remise d'un montant supérieur ou égal au seuil attend la validation d'un second responsable.
+  discountApprovalThreshold BigInt   @default(100000) @map("discount_approval_threshold")
+  autoInvoice               Boolean  @default(true) @map("auto_invoice")
+  autoIssue                 Boolean  @default(true) @map("auto_issue")
+  studentCategories         String[] @default([]) @map("student_categories")
+  paymentTermDays           Int      @default(30) @map("payment_term_days")
+  invoiceFooter             String?  @map("invoice_footer")
+  createdAt                 DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                 DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById               String?  @map("updated_by_id") @db.Uuid
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+
+  @@map("finance_settings")
+}
+
+/// Type de frais : les types usuels sont créés d'office (isSystem), l'établissement en ajoute d'autres.
+model FeeType {
+  id            String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String      @map("institution_id") @db.Uuid
+  code          String
+  name          String
+  category      FeeCategory
+  isSystem      Boolean     @default(false) @map("is_system")
+  archivedAt    DateTime?   @map("archived_at") @db.Timestamptz(3)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?     @map("created_by_id") @db.Uuid
+  updatedById   String?     @map("updated_by_id") @db.Uuid
+
+  institution  Institution   @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  items        FeeItem[]
+  invoiceLines InvoiceLine[]
+  discounts    Discount[]
+
+  @@unique([institutionId, code])
+  @@index([institutionId])
+  @@map("fee_types")
+}
+
+/// Grille tarifaire d'une année : formation, niveau, catégorie d'étudiant et types d'inscription (vide = tous).
+model FeeStructure {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId   String           @map("institution_id") @db.Uuid
+  academicYearId  String           @map("academic_year_id") @db.Uuid
+  name            String
+  programId       String?          @map("program_id") @db.Uuid
+  levelId         String?          @map("level_id") @db.Uuid
+  studentCategory String?          @map("student_category")
+  enrollmentTypes EnrollmentType[] @default([]) @map("enrollment_types")
+  active          Boolean          @default(true)
+  notes           String?
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById     String?          @map("created_by_id") @db.Uuid
+  updatedById     String?          @map("updated_by_id") @db.Uuid
+  deletedAt       DateTime?        @map("deleted_at") @db.Timestamptz(3)
+
+  institution  Institution          @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  academicYear AcademicYear         @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  program      Program?             @relation(fields: [programId], references: [id], onDelete: Restrict)
+  level        Level?               @relation(fields: [levelId], references: [id], onDelete: Restrict)
+  items        FeeItem[]
+  plans        FeeInstallmentPlan[]
+  invoices     Invoice[]
+
+  @@index([institutionId])
+  @@index([academicYearId])
+  @@map("fee_structures")
+}
+
+/// Ligne d'une grille. `inInstallments` faux : frais exigés à la première échéance (dossier, inscription).
+model FeeItem {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String   @map("institution_id") @db.Uuid
+  structureId    String   @map("structure_id") @db.Uuid
+  feeTypeId      String   @map("fee_type_id") @db.Uuid
+  label          String
+  amount         BigInt
+  inInstallments Boolean  @default(true) @map("in_installments")
+  sortOrder      Int      @default(0) @map("sort_order")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  institution Institution  @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  structure   FeeStructure @relation(fields: [structureId], references: [id], onDelete: Restrict)
+  feeType     FeeType      @relation(fields: [feeTypeId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([structureId])
+  @@map("fee_items")
+}
+
+/// Plan d'échéances d'une grille : étapes `[{ label, dueDate, share }]`, parts en points de base (total 10 000).
+model FeeInstallmentPlan {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String   @map("institution_id") @db.Uuid
+  structureId   String   @map("structure_id") @db.Uuid
+  name          String
+  isDefault     Boolean  @default(false) @map("is_default")
+  steps         Json
+  sortOrder     Int      @default(0) @map("sort_order")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  institution Institution  @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  structure   FeeStructure @relation(fields: [structureId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([structureId])
+  @@map("fee_installment_plans")
+}
+
+/// Tiers payeur : entreprise ou organisme qui prend en charge tout ou partie des frais d'un étudiant.
+model ThirdPartyPayer {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String         @map("institution_id") @db.Uuid
+  name          String
+  kind          ThirdPartyKind
+  contactName   String?        @map("contact_name")
+  email         String?
+  phone         String?
+  address       String?
+  archivedAt    DateTime?      @map("archived_at") @db.Timestamptz(3)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?        @map("created_by_id") @db.Uuid
+  updatedById   String?        @map("updated_by_id") @db.Uuid
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  invoices    Invoice[]
+  discounts   Discount[]
+
+  @@index([institutionId])
+  @@map("third_party_payers")
+}
+
+/// Facture ou avoir. Jamais supprimée ; émise, elle n'est plus modifiée (avoir puis nouvelle facture, D-59).
+/// Montants en FCFA entiers, positifs pour les deux types.
+model Invoice {
+  id                String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId     String        @map("institution_id") @db.Uuid
+  kind              InvoiceKind   @default(invoice)
+  /// Numéro attribué à l'émission (séquence invoice ou credit_note, sans trou) ; nul pour un brouillon.
+  number            String?
+  status            InvoiceStatus @default(draft)
+  source            InvoiceSource
+  studentId         String        @map("student_id") @db.Uuid
+  academicYearId    String?       @map("academic_year_id") @db.Uuid
+  enrollmentId      String?       @map("enrollment_id") @db.Uuid
+  structureId       String?       @map("structure_id") @db.Uuid
+  planName          String?       @map("plan_name")
+  /// Facture adressée à un tiers payeur (prise en charge) : l'étudiant reste le bénéficiaire.
+  thirdPartyId      String?       @map("third_party_id") @db.Uuid
+  /// Avoir : facture qu'il réduit.
+  creditedInvoiceId String?       @map("credited_invoice_id") @db.Uuid
+  /// Remise à l'origine de l'avoir ou de la facture au tiers payeur.
+  discountId        String?       @map("discount_id") @db.Uuid
+  label             String?
+  issueDate         DateTime?     @map("issue_date") @db.Date
+  total             BigInt        @default(0)
+  /// Réglé par les paiements affectés (module 15).
+  paidAmount        BigInt        @default(0) @map("paid_amount")
+  /// Réduit par les avoirs émis sur cette facture.
+  creditedAmount    BigInt        @default(0) @map("credited_amount")
+  notes             String?
+  /// Avoir : motif obligatoire.
+  reason            String?
+  cancelReason      String?       @map("cancel_reason")
+  cancelledAt       DateTime?     @map("cancelled_at") @db.Timestamptz(3)
+  cancelledById     String?       @map("cancelled_by_id") @db.Uuid
+  issuedAt          DateTime?     @map("issued_at") @db.Timestamptz(3)
+  issuedById        String?       @map("issued_by_id") @db.Uuid
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById       String?       @map("created_by_id") @db.Uuid
+  updatedById       String?       @map("updated_by_id") @db.Uuid
+
+  institution     Institution          @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  student         Student              @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  academicYear    AcademicYear?        @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  enrollment      StudentEnrollment?   @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  structure       FeeStructure?        @relation(fields: [structureId], references: [id], onDelete: Restrict)
+  thirdParty      ThirdPartyPayer?     @relation(fields: [thirdPartyId], references: [id], onDelete: Restrict)
+  creditedInvoice Invoice?             @relation("CreditNotes", fields: [creditedInvoiceId], references: [id], onDelete: Restrict)
+  creditNotes     Invoice[]            @relation("CreditNotes")
+  discount        Discount?            @relation("DiscountDocuments", fields: [discountId], references: [id], onDelete: Restrict)
+  lines           InvoiceLine[]
+  installments    InvoiceInstallment[]
+  discounts       Discount[]           @relation("DiscountTarget")
+
+  @@unique([institutionId, number])
+  @@index([institutionId])
+  @@index([studentId])
+  @@index([institutionId, status])
+  @@map("invoices")
+}
+
+/// Ligne de facture : frais (positif), remise (négatif) ou ligne d'avoir (positif).
+model InvoiceLine {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String          @map("institution_id") @db.Uuid
+  invoiceId      String          @map("invoice_id") @db.Uuid
+  kind           InvoiceLineKind
+  feeTypeId      String?         @map("fee_type_id") @db.Uuid
+  label          String
+  quantity       Int             @default(1)
+  unitAmount     BigInt          @map("unit_amount")
+  amount         BigInt
+  /// Échelonnée sur toutes les échéances (sinon exigée à la première).
+  inInstallments Boolean         @default(true) @map("in_installments")
+  discountId     String?         @map("discount_id") @db.Uuid
+  sortOrder      Int             @default(0) @map("sort_order")
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  invoice     Invoice     @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  feeType     FeeType?    @relation(fields: [feeTypeId], references: [id], onDelete: Restrict)
+  discount    Discount?   @relation(fields: [discountId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([invoiceId])
+  @@map("invoice_lines")
+}
+
+/// Échéance d'une facture ; la somme des échéances égale le total (vérifié à l'émission).
+model InvoiceInstallment {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String   @map("institution_id") @db.Uuid
+  invoiceId     String   @map("invoice_id") @db.Uuid
+  rank          Int
+  label         String
+  dueDate       DateTime @map("due_date") @db.Date
+  amount        BigInt
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  invoice     Invoice     @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  @@unique([invoiceId, rank])
+  @@index([institutionId])
+  @@map("invoice_installments")
+}
+
+/// Remise, bourse, exonération ou prise en charge par un tiers, sur une facture. Justificatif obligatoire ; au-delà
+/// du seuil des réglages, validation par un second responsable (D-61).
+model Discount {
+  id                  String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId       String         @map("institution_id") @db.Uuid
+  kind                DiscountKind
+  studentId           String         @map("student_id") @db.Uuid
+  invoiceId           String         @map("invoice_id") @db.Uuid
+  /// Frais visés (nul : toute la facture).
+  feeTypeId           String?        @map("fee_type_id") @db.Uuid
+  mode                DiscountMode
+  /// Pourcentage (mode percent), en points de base : 2 500 = 25 %.
+  rate                Int?
+  /// Montant demandé (mode amount) ou calculé (mode percent), en FCFA.
+  amount              BigInt
+  thirdPartyId        String?        @map("third_party_id") @db.Uuid
+  label               String
+  justification       String
+  justificationFileId String?        @map("justification_file_id") @db.Uuid
+  status              DiscountStatus @default(pending)
+  requestedById       String?        @map("requested_by_id") @db.Uuid
+  decidedById         String?        @map("decided_by_id") @db.Uuid
+  decidedAt           DateTime?      @map("decided_at") @db.Timestamptz(3)
+  decisionNote        String?        @map("decision_note")
+  appliedAt           DateTime?      @map("applied_at") @db.Timestamptz(3)
+  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution       Institution      @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  student           Student          @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  invoice           Invoice          @relation("DiscountTarget", fields: [invoiceId], references: [id], onDelete: Restrict)
+  feeType           FeeType?         @relation(fields: [feeTypeId], references: [id], onDelete: Restrict)
+  thirdParty        ThirdPartyPayer? @relation(fields: [thirdPartyId], references: [id], onDelete: Restrict)
+  justificationFile StoredFile?      @relation(fields: [justificationFileId], references: [id], onDelete: Restrict)
+  documents         Invoice[]        @relation("DiscountDocuments")
+  lines             InvoiceLine[]
+
+  @@index([institutionId])
+  @@index([studentId])
+  @@index([invoiceId])
+  @@index([institutionId, status])
+  @@map("discounts")
 }

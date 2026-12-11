@@ -17,7 +17,8 @@ import {
 } from '../../core/common';
 import { ApiException } from '../../core/errors/api-exception';
 import { StructureService, mismatch } from '../academics/structure.service';
-import { StudentsAudit } from './students.events';
+import { DomainEventsService } from '../../core/events/domain-events.service';
+import { StudentsAudit, StudentsEvents, type EnrollmentCreatedPayload } from './students.events';
 import { StudentsRepository } from './students.repository';
 import { todayIso } from './students.util';
 
@@ -62,6 +63,7 @@ export class EnrollmentsService {
     private readonly repository: StudentsRepository,
     private readonly structure: StructureService,
     private readonly audit: AuditService,
+    private readonly events: DomainEventsService,
   ) {}
 
   /** Vérifie la cohérence année / formation / niveau / classe / spécialité, et la capacité de la classe. */
@@ -227,6 +229,15 @@ export class EnrollmentsService {
         },
         tx,
       );
+      await this.events.publish(tx, StudentsEvents.enrollmentCreated, {
+        enrollmentId: enrollment.id,
+        studentId: student.id,
+        academicYearId: placement.academicYearId,
+        programId: placement.programId,
+        levelId: placement.levelId,
+        type: options.type,
+        isSecondary: options.isSecondary,
+      } satisfies EnrollmentCreatedPayload);
       return enrollment.id;
     } catch (error) {
       throw enrollmentConflict(error) ?? error;

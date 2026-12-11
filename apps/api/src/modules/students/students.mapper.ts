@@ -79,6 +79,7 @@ export function toDetail(
     lastDiploma: row.lastDiploma,
     diplomaYear: row.diplomaYear,
     previousSchool: row.previousSchool,
+    category: row.category,
     notes: row.notes,
     status: row.status,
     hasPhoto: !!row.photoFileId,
