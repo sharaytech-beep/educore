@@ -126,6 +126,7 @@ async function main(): Promise<void> {
       console.log(`${demo.name} : directeur général ${demo.director}.`);
       await seedStructure(prisma, institution.id, demo);
       await seedAcademics(prisma, institution.id, demo);
+      await seedAdmissions(prisma, institution.id, demo, demoHash);
     }
   } finally {
     await prisma.$disconnect();
@@ -133,6 +134,96 @@ async function main(): Promise<void> {
 }
 
 const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
+
+/**
+ * Admissions de démonstration (module 06) : une campagne publiée et ouverte, ses pièces exigées et un compte
+ * candidat (sans appartenance à l'établissement, D-25) pour essayer le parcours /candidater/<slug>.
+ */
+async function seedAdmissions(
+  prisma: PrismaClient,
+  institutionId: string,
+  demo: (typeof DEMO_INSTITUTIONS)[number],
+  passwordHash: string,
+): Promise<void> {
+  if ((await prisma.admissionCampaign.count({ where: { institutionId } })) > 0) return;
+  const year = await prisma.academicYear.findFirst({ where: { institutionId, isCurrent: true } });
+  const program = await prisma.program.findFirst({ where: { institutionId, code: 'GL' } });
+  const level = program
+    ? await prisma.level.findFirst({ where: { programId: program.id, rank: 1 } })
+    : null;
+  if (!year || !program) return;
+  const today = new Date();
+  const shift = (days: number) =>
+    new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + days));
+  const campaign = await prisma.admissionCampaign.create({
+    data: {
+      institutionId,
+      academicYearId: year.id,
+      title: `Admissions ${year.name} — Licence 1`,
+      description: 'Candidature en première année de licence, sur dossier puis entretien.',
+      conditions:
+        'Être titulaire du baccalauréat (ou en classe de terminale). Dossier complet exigé : pièce d’identité, relevé du baccalauréat, photo d’identité.',
+      opensOn: shift(-30),
+      closesOn: shift(90),
+      applicationFee: demo.slug === 'institut-a' ? 10000n : 0n,
+      criteria: [
+        { key: 'dossier', label: 'Qualité du dossier', max: 10 },
+        { key: 'entretien', label: 'Entretien de motivation', max: 10 },
+      ],
+      status: 'published',
+    },
+  });
+  await prisma.admissionCampaignProgram.create({
+    data: {
+      institutionId,
+      campaignId: campaign.id,
+      programId: program.id,
+      levelId: level?.id ?? null,
+      capacity: 40,
+    },
+  });
+  await prisma.requiredDocument.createMany({
+    data: [
+      {
+        institutionId,
+        code: 'CNI',
+        label: 'Pièce d’identité (CNI ou passeport)',
+        acceptedFormats: ['pdf', 'jpeg', 'png'],
+        maxSizeMb: 5,
+        sortOrder: 1,
+      },
+      {
+        institutionId,
+        code: 'BAC',
+        label: 'Relevé de notes du baccalauréat',
+        acceptedFormats: ['pdf'],
+        maxSizeMb: 5,
+        sortOrder: 2,
+      },
+      {
+        institutionId,
+        code: 'PHOTO',
+        label: 'Photo d’identité récente',
+        acceptedFormats: ['jpeg', 'png'],
+        maxSizeMb: 2,
+        sortOrder: 3,
+      },
+    ],
+  });
+  const email = demo.director.replace('directeur@', 'candidat@');
+  await prisma.user.upsert({
+    where: { email },
+    update: {},
+    create: {
+      email,
+      firstName: 'Fatou',
+      lastName: 'Sarr',
+      passwordHash,
+      emailVerifiedAt: new Date(),
+    },
+  });
+  console.log(`${demo.name} : campagne d’admission ouverte, compte candidat ${email}.`);
+}
 
 /** Structure de démonstration (module 02), créée seulement si l'établissement n'a encore aucun campus. */
 async function seedStructure(
