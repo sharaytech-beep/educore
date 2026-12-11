@@ -154,6 +154,15 @@ model Institution {
   absenceJustifications   AbsenceJustification[]
   attendanceThresholds    AttendanceThreshold[]
   attendanceAlerts        AttendanceAlert[]
+  gradeScales             GradeScale[]
+  assessments             Assessment[]
+  grades                  Grade[]
+  gradeCorrections        GradeCorrection[]
+  examSessions            ExamSession[]
+  examPapers              ExamPaper[]
+  examSupervisors         ExamSupervisor[]
+  examCandidates          ExamCandidate[]
+  subjectAverages         SubjectAverage[]
 
   @@map("institutions")
 }
@@ -1535,6 +1544,9 @@ model Student {
   attendanceRecords     AttendanceRecord[]
   absenceJustifications AbsenceJustification[]
   attendanceAlerts      AttendanceAlert[]
+  grades                Grade[]
+  examCandidates        ExamCandidate[]
+  subjectAverages       SubjectAverage[]
 
   @@unique([institutionId, matricule])
   @@index([institutionId])
@@ -2368,4 +2380,278 @@ model AttendanceAlert {
   @@unique([studentId, academicYearId, kind])
   @@index([institutionId])
   @@map("attendance_alerts")
+}
+
+// ─── Module 12 : évaluations, examens, notes ────────────────────────────────────
+
+enum GradeScaleKind {
+  numeric
+  levels
+}
+
+enum AssessmentType {
+  homework
+  quiz
+  exam
+  practical
+  presentation
+  project
+  continuous
+  internship
+}
+
+enum AssessmentStatus {
+  draft
+  open
+  closed
+  validated
+}
+
+enum GradeState {
+  graded
+  absent
+  exempt
+}
+
+enum GradeCorrectionStatus {
+  pending
+  approved
+  rejected
+}
+
+enum ExamSessionKind {
+  normal
+  retake
+}
+
+enum ExamSessionStatus {
+  planned
+  closed
+}
+
+/// Barème : numérique (/10, /20, /100, %) ou par niveaux (A/B/C, acquis…). Un niveau porte une valeur sur 1 (ou
+/// null : non compté dans les moyennes).
+model GradeScale {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String         @map("institution_id") @db.Uuid
+  name          String
+  kind          GradeScaleKind
+  /// Note maximale d'un barème numérique (10, 20, 100).
+  max           Decimal?       @db.Decimal(7, 3)
+  isPercent     Boolean        @default(false) @map("is_percent")
+  /// Barème par niveaux : [{ code, label, ratio (0–1) | null }], dans l'ordre.
+  levels        Json?
+  archivedAt    DateTime?      @map("archived_at") @db.Timestamptz(3)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?        @map("created_by_id") @db.Uuid
+
+  institution Institution  @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  assessments Assessment[]
+
+  @@index([institutionId])
+  @@map("grade_scales")
+}
+
+/// Évaluation d'une matière dans une classe. `component` = clé de composante de la règle de calcul (cc, exam…).
+model Assessment {
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId    String           @map("institution_id") @db.Uuid
+  academicYearId   String           @map("academic_year_id") @db.Uuid
+  academicPeriodId String?          @map("academic_period_id") @db.Uuid
+  classId          String           @map("class_id") @db.Uuid
+  subjectId        String           @map("subject_id") @db.Uuid
+  examSessionId    String?          @map("exam_session_id") @db.Uuid
+  title            String
+  type             AssessmentType
+  component        String
+  gradeScaleId     String           @map("grade_scale_id") @db.Uuid
+  coefficient      Decimal          @default(1) @db.Decimal(5, 2)
+  date             DateTime?        @db.Date
+  status           AssessmentStatus @default(draft)
+  notes            String?
+  openedAt         DateTime?        @map("opened_at") @db.Timestamptz(3)
+  closedAt         DateTime?        @map("closed_at") @db.Timestamptz(3)
+  validatedAt      DateTime?        @map("validated_at") @db.Timestamptz(3)
+  validatedById    String?          @map("validated_by_id") @db.Uuid
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById      String?          @map("created_by_id") @db.Uuid
+  updatedById      String?          @map("updated_by_id") @db.Uuid
+  deletedAt        DateTime?        @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution  @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  gradeScale  GradeScale   @relation(fields: [gradeScaleId], references: [id], onDelete: Restrict)
+  examSession ExamSession? @relation(fields: [examSessionId], references: [id], onDelete: Restrict)
+  grades      Grade[]
+  paper       ExamPaper?
+
+  @@index([institutionId])
+  @@index([classId, subjectId, academicYearId])
+  @@index([examSessionId])
+  @@map("assessments")
+}
+
+/// Note d'un étudiant. Valeur en décimal sur le barème de l'évaluation ; absent ou dispensé distinct de 0.
+model Grade {
+  id            String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String     @map("institution_id") @db.Uuid
+  assessmentId  String     @map("assessment_id") @db.Uuid
+  studentId     String     @map("student_id") @db.Uuid
+  state         GradeState @default(graded)
+  value         Decimal?   @db.Decimal(7, 3)
+  /// Niveau (barème par niveaux).
+  levelCode     String?    @map("level_code")
+  comment       String?
+  /// Verrouillée à la validation de l'évaluation : toute modification passe par une correction approuvée.
+  lockedAt      DateTime?  @map("locked_at") @db.Timestamptz(3)
+  enteredById   String?    @map("entered_by_id") @db.Uuid
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution Institution       @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  assessment  Assessment        @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+  student     Student           @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  corrections GradeCorrection[]
+
+  @@unique([assessmentId, studentId])
+  @@index([institutionId])
+  @@index([studentId])
+  @@map("grades")
+}
+
+/// Demande de correction d'une note verrouillée : ancienne et nouvelle valeur, motif, auteur, validateur.
+model GradeCorrection {
+  id            String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String                @map("institution_id") @db.Uuid
+  gradeId       String                @map("grade_id") @db.Uuid
+  oldState      GradeState            @map("old_state")
+  oldValue      Decimal?              @map("old_value") @db.Decimal(7, 3)
+  oldLevelCode  String?               @map("old_level_code")
+  newState      GradeState            @map("new_state")
+  newValue      Decimal?              @map("new_value") @db.Decimal(7, 3)
+  newLevelCode  String?               @map("new_level_code")
+  reason        String
+  status        GradeCorrectionStatus @default(pending)
+  requestedById String                @map("requested_by_id") @db.Uuid
+  requestedAt   DateTime              @default(now()) @map("requested_at") @db.Timestamptz(3)
+  reviewedById  String?               @map("reviewed_by_id") @db.Uuid
+  reviewedAt    DateTime?             @map("reviewed_at") @db.Timestamptz(3)
+  reviewNote    String?               @map("review_note")
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  grade       Grade       @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([gradeId])
+  @@map("grade_corrections")
+}
+
+/// Session d'examens (normale ou rattrapage) d'une année, éventuellement d'une période.
+model ExamSession {
+  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId    String            @map("institution_id") @db.Uuid
+  academicYearId   String            @map("academic_year_id") @db.Uuid
+  academicPeriodId String?           @map("academic_period_id") @db.Uuid
+  name             String
+  kind             ExamSessionKind
+  startDate        DateTime          @map("start_date") @db.Date
+  endDate          DateTime          @map("end_date") @db.Date
+  /// Exclure des listes les étudiants non à jour de paiement (module finances ; désactivé par défaut).
+  excludeUnpaid    Boolean           @default(false) @map("exclude_unpaid")
+  status           ExamSessionStatus @default(planned)
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById      String?           @map("created_by_id") @db.Uuid
+
+  institution Institution     @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  assessments Assessment[]
+  papers      ExamPaper[]
+  candidates  ExamCandidate[]
+
+  @@index([institutionId])
+  @@index([academicYearId])
+  @@map("exam_sessions")
+}
+
+/// Épreuve planifiée d'une session : l'évaluation (type examen), son créneau, sa salle, ses surveillants.
+model ExamPaper {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String   @map("institution_id") @db.Uuid
+  examSessionId String   @map("exam_session_id") @db.Uuid
+  assessmentId  String   @unique @map("assessment_id") @db.Uuid
+  startsAt      DateTime @map("starts_at") @db.Timestamptz(3)
+  endsAt        DateTime @map("ends_at") @db.Timestamptz(3)
+  roomId        String?  @map("room_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution Institution      @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  examSession ExamSession      @relation(fields: [examSessionId], references: [id], onDelete: Restrict)
+  assessment  Assessment       @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+  supervisors ExamSupervisor[]
+
+  @@index([institutionId])
+  @@index([examSessionId])
+  @@map("exam_papers")
+}
+
+model ExamSupervisor {
+  id            String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String @map("institution_id") @db.Uuid
+  examPaperId   String @map("exam_paper_id") @db.Uuid
+  teacherId     String @map("teacher_id") @db.Uuid
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  paper       ExamPaper   @relation(fields: [examPaperId], references: [id], onDelete: Cascade)
+
+  @@unique([examPaperId, teacherId])
+  @@index([institutionId])
+  @@map("exam_supervisors")
+}
+
+/// Candidat d'une session (étudiant inscrit dans une classe concernée). Exclu avec un motif, jamais supprimé.
+model ExamCandidate {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId   String    @map("institution_id") @db.Uuid
+  examSessionId   String    @map("exam_session_id") @db.Uuid
+  studentId       String    @map("student_id") @db.Uuid
+  classId         String    @map("class_id") @db.Uuid
+  excludedAt      DateTime? @map("excluded_at") @db.Timestamptz(3)
+  exclusionReason String?   @map("exclusion_reason")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  examSession ExamSession @relation(fields: [examSessionId], references: [id], onDelete: Restrict)
+  student     Student     @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@unique([examSessionId, studentId])
+  @@index([institutionId])
+  @@map("exam_candidates")
+}
+
+/// Moyenne de matière en cache, calculée par le moteur (`@educore/shared` grading) avec la règle et sa version.
+model SubjectAverage {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String   @map("institution_id") @db.Uuid
+  studentId      String   @map("student_id") @db.Uuid
+  classId        String   @map("class_id") @db.Uuid
+  subjectId      String   @map("subject_id") @db.Uuid
+  academicYearId String   @map("academic_year_id") @db.Uuid
+  /// Notes de composantes (sur le barème de la règle) et notes de rattrapage, telles que données au moteur.
+  components     Json
+  average        Decimal? @db.Decimal(7, 3)
+  /// validated | failed | incomplete (statut de matière du moteur).
+  status         String
+  gradingRuleId  String   @map("grading_rule_id") @db.Uuid
+  ruleVersion    Int      @map("rule_version")
+  computedAt     DateTime @default(now()) @map("computed_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  student     Student     @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, classId, subjectId])
+  @@index([institutionId])
+  @@index([classId, subjectId])
+  @@map("subject_averages")
 }
