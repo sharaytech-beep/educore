@@ -44,6 +44,7 @@ export function testEnv(overrides: Record<string, string> = {}): Env {
     LOGIN_IP_MAX_FAILURES: '100000',
     RATE_LIMIT_FACTOR: '1000',
     EVENTS_POLL_MS: '0',
+    FINANCE_JOBS_MS: '0',
     ...overrides,
   });
 }
@@ -81,7 +82,7 @@ export async function createTestApp(
     .overrideProvider(MailService)
     .useValue(mail)
     .compile();
-  const app = configureApp(moduleRef.createNestApplication({ logger: false }), env);
+  const app = configureApp(moduleRef.createNestApplication({ logger: false, rawBody: true }), env);
   await app.init();
   return app;
 }

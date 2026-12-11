@@ -36,6 +36,9 @@ export const DEFAULT_FINANCE_SETTINGS: FinanceSettingsDto = {
   studentCategories: [],
   paymentTermDays: 30,
   invoiceFooter: null,
+  remindersEnabled: true,
+  reminderDays: [7, 30],
+  receiptFooter: null,
 };
 
 /** Types de frais créés d'office pour chaque établissement (PRD §9.1). */
@@ -77,6 +80,9 @@ export class FinanceSetupService {
       studentCategories: row.studentCategories,
       paymentTermDays: row.paymentTermDays,
       invoiceFooter: row.invoiceFooter,
+      remindersEnabled: row.remindersEnabled,
+      reminderDays: row.reminderDays,
+      receiptFooter: row.receiptFooter,
     };
   }
 
@@ -90,6 +96,9 @@ export class FinanceSetupService {
         studentCategories: input.studentCategories,
         paymentTermDays: input.paymentTermDays,
         invoiceFooter: input.invoiceFooter ?? null,
+        remindersEnabled: input.remindersEnabled,
+        reminderDays: input.reminderDays,
+        receiptFooter: input.receiptFooter ?? null,
         updatedById: currentUserId(),
       });
       await this.audit.log(

@@ -9,6 +9,18 @@ export const FinancePermissions = {
   cancel: 'finance.invoice.cancel',
   discountRequest: 'finance.discount.request',
   discountApprove: 'finance.discount.approve',
+  // Module 15
+  paymentRead: 'finance.payment.read',
+  paymentCreate: 'finance.payment.create',
+  paymentCancel: 'finance.payment.cancel',
+  payOnline: 'finance.payment.pay_online',
+  refundRequest: 'finance.refund.request',
+  refundApprove: 'finance.refund.approve',
+  cashOperate: 'finance.cash.operate',
+  cashSupervise: 'finance.cash.supervise',
+  debtRead: 'finance.debt.read',
+  reminderSend: 'finance.reminder.send',
+  reportRead: 'finance.report.read',
 } as const;
 
 /** Actions du module 14 écrites dans le journal d'audit. */
@@ -30,6 +42,24 @@ export const FinanceAudit = {
   discountApproved: 'finance.discount.approved',
   discountRejected: 'finance.discount.rejected',
   discountCancelled: 'finance.discount.cancelled',
+  // Module 15
+  paymentMethodCreated: 'finance.payment_method.created',
+  paymentMethodUpdated: 'finance.payment_method.updated',
+  paymentRecorded: 'finance.payment.recorded',
+  paymentCancelled: 'finance.payment.cancelled',
+  creditAllocated: 'finance.credit.allocated',
+  refundRequested: 'finance.refund.requested',
+  refundApproved: 'finance.refund.approved',
+  refundRejected: 'finance.refund.rejected',
+  refundPaid: 'finance.refund.paid',
+  refundCancelled: 'finance.refund.cancelled',
+  cashRegisterCreated: 'finance.cash_register.created',
+  cashRegisterUpdated: 'finance.cash_register.updated',
+  cashOpened: 'finance.cash.opened',
+  cashExpense: 'finance.cash.expense',
+  cashClosed: 'finance.cash.closed',
+  reminderSent: 'finance.reminder.sent',
+  onlinePaymentConfirmed: 'finance.online_payment.confirmed',
 } as const;
 
 /** Événements métier émis (relances et notifications, module 16 ; paiements, module 15). */
@@ -37,6 +67,13 @@ export const FinanceEvents = {
   invoiceIssued: 'finance.invoice_issued',
   invoiceCancelled: 'finance.invoice_cancelled',
   creditNoteIssued: 'finance.credit_note_issued',
+  // Module 15
+  paymentReceived: 'finance.payment_received',
+  paymentCancelled: 'finance.payment_cancelled',
+  invoicePaid: 'finance.invoice_paid',
+  /** Échéance constatée en retard (une fois par échéance) : relances et notifications du module 16. */
+  paymentOverdue: 'finance.payment_overdue',
+  refundPaid: 'finance.refund_paid',
 } as const;
 
 /** Consommateur de students.enrollment_created (idempotence des livraisons). */

@@ -16,7 +16,10 @@ async function main(): Promise<void> {
   }
 
   const env = loadEnv(process.env);
-  const app = await NestFactory.create(AppModule.register(env), { bufferLogs: true });
+  const app = await NestFactory.create(AppModule.register(env), {
+    bufferLogs: true,
+    rawBody: true,
+  });
   configureApp(app, env);
   // Plus long que le délai d'inactivité des proxys (Next, ingress) : sinon ils réutilisent une connexion
   // que l'API vient de fermer (« socket hang up »). headersTimeout doit rester au-dessus.

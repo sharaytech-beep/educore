@@ -1,9 +1,30 @@
 import { Module } from '@nestjs/common';
+import { MailModule } from '../../core/mail/mail.module';
+import { PaymentProviders } from '../../integrations/payments/payment-providers';
 import { DocumentsModule } from '../documents/documents.module';
 import { InstitutionModule } from '../institution/institution.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { StudentsModule } from '../students/students.module';
 import { TeachersModule } from '../teachers/teachers.module';
+import { AllocationLedger } from './allocation.ledger';
+import { CashService } from './cash.service';
+import { DebtsService } from './debts.service';
 import { DiscountsService } from './discounts.service';
+import { FinanceReportsService } from './finance-reports.service';
+import { FinanceWorkspace } from './finance.workspace';
+import { OnlinePaymentsService } from './online-payments.service';
+import {
+  CashController,
+  CashSupervisionController,
+  DebtsController,
+  OnlinePaymentsController,
+  PaymentMethodsController,
+  PaymentsController,
+  RefundsController,
+} from './payments.controller';
+import { PaymentsRepository } from './payments.repository';
+import { PaymentsService } from './payments.service';
+import { RefundsService } from './refunds.service';
 import { FinanceSetupService } from './finance-setup.service';
 import {
   DiscountsController,
@@ -15,20 +36,53 @@ import { FinanceRepository } from './finance.repository';
 import { InvoicesService } from './invoices.service';
 
 /**
- * Module 14 : grilles tarifaires et plans d'échéances, facturation automatique à l'inscription (consomme
+ * Modules 14 et 15 (finances). Module 14 : grilles tarifaires et plans d'échéances, facturation automatique à l'inscription (consomme
  * students.enrollment_created) et manuelle, émission numérotée sans trou, avoirs et annulations motivés, remises
  * avec validation au-delà d'un seuil, tiers payeurs. Émet finance.invoice_issued, finance.invoice_cancelled et
- * finance.credit_note_issued. Contrat public : `InvoicesService`.
+ * finance.credit_note_issued.
+ * Module 15 : paiements et affectations (verrous de ligne), trop-perçus, reçus vérifiables, remboursements validés,
+ * caisse, impayés et relances (tâche périodique), paiement en ligne (Wave ; Orange Money désactivé, D-67),
+ * tableaux financiers. Émet finance.payment_received, finance.payment_cancelled, finance.invoice_paid,
+ * finance.payment_overdue et finance.refund_paid. Contrats publics : `InvoicesService`, `PaymentsService`.
  */
 @Module({
-  imports: [InstitutionModule, StudentsModule, TeachersModule, DocumentsModule],
+  imports: [
+    InstitutionModule,
+    StudentsModule,
+    TeachersModule,
+    DocumentsModule,
+    NotificationsModule,
+    MailModule,
+  ],
   controllers: [
     FinanceSetupController,
     InvoicesController,
     DiscountsController,
     StudentFinanceController,
+    PaymentsController,
+    PaymentMethodsController,
+    RefundsController,
+    CashController,
+    CashSupervisionController,
+    DebtsController,
+    OnlinePaymentsController,
   ],
-  providers: [FinanceRepository, FinanceSetupService, InvoicesService, DiscountsService],
-  exports: [InvoicesService, FinanceSetupService],
+  providers: [
+    FinanceRepository,
+    FinanceSetupService,
+    InvoicesService,
+    DiscountsService,
+    PaymentsRepository,
+    PaymentProviders,
+    AllocationLedger,
+    PaymentsService,
+    RefundsService,
+    CashService,
+    DebtsService,
+    OnlinePaymentsService,
+    FinanceReportsService,
+    FinanceWorkspace,
+  ],
+  exports: [InvoicesService, FinanceSetupService, PaymentsService],
 })
 export class FinanceModule {}

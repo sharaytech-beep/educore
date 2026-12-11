@@ -41,7 +41,20 @@ const day = (offset: number) => {
   d.setUTCDate(d.getUTCDate() + offset);
   return d.toISOString().slice(0, 10);
 };
-const drain = () => app.get(DomainEventsService).drain();
+/**
+ * Distribue les événements de l'établissement A. Les fichiers de tests partagent la base et tournent en parallèle :
+ * une autre application de test peut avoir réservé un événement de A, on attend donc qu'il soit traité.
+ */
+async function drain(): Promise<void> {
+  for (let k = 0; k < 200; k += 1) {
+    await app.get(DomainEventsService).drain();
+    const pending = await fx.owner.domainEvent.count({
+      where: { institutionId: A.id, processedAt: null, nextAttemptAt: { lte: new Date() } },
+    });
+    if (pending === 0) return;
+    await new Promise((done) => setTimeout(done, 50));
+  }
+}
 
 async function enroll(last: string, category: string | null = null): Promise<string> {
   const s = await dgA.post('/api/v1/students').send({
@@ -492,23 +505,39 @@ describe('Factures manuelles, avoirs et annulations', () => {
     expect(res.body).toMatchObject({ status: 'cancelled', number: null });
   });
 
-  it('facture payée : ni avoir, ni modification, ni suppression (API et base)', async () => {
+  it('facture payée : avoir qui libère le paiement en trop-perçu, ni modification, ni suppression', async () => {
     const draft = await accA.post('/api/v1/invoices').send({
       studentId: ids.s2,
       lines: [{ label: 'Frais d’examen', unitAmount: 30_000, feeTypeId: types.EXAMEN }],
       issue: true,
     });
     expect(draft.body.status).toBe('issued');
-    // Paiement complet (module 15) simulé en base.
-    await fx.owner.invoice.update({
-      where: { id: draft.body.id },
-      data: { paidAmount: 30_000n, status: 'paid' },
+    // Paiement complet par virement (module 15).
+    const methods = await accA.get('/api/v1/finance/payment-methods');
+    const transfer = methods.body.find((m: { kind: string }) => m.kind === 'bank_transfer');
+    const paid = await accA.post('/api/v1/payments').send({
+      studentId: ids.s2,
+      methodId: transfer.id,
+      amount: 30_000,
+      paidOn: '2026-12-01',
+      externalReference: 'VIR-TEST-1',
+      allocations: [{ invoiceId: draft.body.id, amount: 30_000 }],
     });
+    expect(paid.status).toBe(201);
+    expect((await accA.get(`/api/v1/invoices/${draft.body.id}`)).body.status).toBe('paid');
+    // D-64 : l'avoir sur une facture réglée libère la part payée, qui devient un trop-perçu.
     const credit = await accA
       .post(`/api/v1/invoices/${draft.body.id}/credit-notes`)
       .send({ amount: 1_000, reason: 'Geste' });
-    expect(credit.status).toBe(409);
-    expect(credit.body.error.code).toBe('NOTHING_TO_CREDIT');
+    expect(credit.status).toBe(201);
+    const after = await accA.get(`/api/v1/invoices/${draft.body.id}`);
+    expect(after.body).toMatchObject({
+      status: 'paid',
+      paidAmount: 29_000,
+      creditedAmount: 1_000,
+      balance: 0,
+    });
+    expect((await accA.get(`/api/v1/payments/${paid.body.id}`)).body.credit).toBe(1_000);
     expect(
       (await accA.post(`/api/v1/invoices/${draft.body.id}/cancel`).send({ reason: 'x' })).status,
     ).toBe(409);

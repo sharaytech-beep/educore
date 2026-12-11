@@ -172,7 +172,7 @@ export class DocumentsService implements DocumentGenerator {
   async issue<D>(request: IssueRequest<D>): Promise<IssuedDocument> {
     const template = this.known(request.template);
     const override = await this.override(template);
-    const number = await this.numbering.next('document');
+    const number = request.number ?? (await this.numbering.next('document'));
     const code = verificationCode();
     const url = this.verificationUrl(code);
     const context = await this.context({ number, url, qrDataUri: await qr(url) });

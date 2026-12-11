@@ -26,6 +26,7 @@ import {
   paginated,
   skipTake,
 } from '../../core/common';
+import { currentContext } from '../../core/context/request-context';
 import { ApiException } from '../../core/errors/api-exception';
 import { DomainEventsService } from '../../core/events/domain-events.service';
 import type { GeneratedDocument } from '../documents/document-generator';
@@ -35,6 +36,8 @@ import { NumberingService } from '../institution/numbering.service';
 import { StudentsService } from '../students/students.service';
 import { StudentsEvents, type EnrollmentCreatedPayload } from '../students/students.events';
 import { TeachersAccess } from '../teachers/teachers.access';
+import { PaymentProviders } from '../../integrations/payments/payment-providers';
+import { AllocationLedger } from './allocation.ledger';
 import { FinanceSetupService } from './finance-setup.service';
 import {
   addDays,
@@ -54,6 +57,8 @@ import {
 import { FinanceRepository, type InvoiceDetailRow } from './finance.repository';
 import { buildSchedule, NOT_INVOICED_ENROLLMENTS, settledStatus } from './finance.rules';
 import { FINANCE_TEMPLATES, type InvoicePdfData } from './finance.templates';
+import { paymentDto } from './payments.mapper';
+import { PaymentsRepository } from './payments.repository';
 
 type Tx = TenantTransactionClient;
 
@@ -87,6 +92,9 @@ export interface InvoiceData {
 
 const STAFF_SORT = ['createdAt', 'issueDate', 'number', 'total'] as const;
 
+/** Permission détenue dans l'établissement courant (quelle que soit sa portée). */
+const holds = (permission: string) => !!currentContext().permissions?.has(permission);
+
 const locked = () =>
   conflict(
     'INVOICE_LOCKED',
@@ -109,6 +117,9 @@ export class InvoicesService implements OnModuleInit {
     private readonly access: TeachersAccess,
     private readonly events: DomainEventsService,
     private readonly audit: AuditService,
+    private readonly ledger: AllocationLedger,
+    private readonly payments: PaymentsRepository,
+    private readonly providers: PaymentProviders,
   ) {}
 
   onModuleInit(): void {
@@ -265,7 +276,17 @@ export class InvoicesService implements OnModuleInit {
   private async detail(row: InvoiceDetailRow, staff: boolean): Promise<InvoiceDetail> {
     const today = todayIso();
     const base = invoiceDto(row, today);
-    const [names, settings, canCreate, canCancel, canRequest, canApprove] = await Promise.all([
+    const [
+      names,
+      settings,
+      canCreate,
+      canCancel,
+      canRequest,
+      canApprove,
+      canPay,
+      canPayOnline,
+      paid,
+    ] = await Promise.all([
       this.repository.userNames([
         row.issuedById,
         row.createdById,
@@ -276,6 +297,9 @@ export class InvoicesService implements OnModuleInit {
       staff ? this.access.hasFull(P.cancel) : false,
       staff ? this.access.hasFull(P.discountRequest) : false,
       staff ? this.access.hasFull(P.discountApprove) : false,
+      staff ? this.access.hasFull(P.paymentCreate) : false,
+      staff ? false : holds(P.payOnline),
+      this.payments.invoicePayments(row.id),
     ]);
     const isInvoice = row.kind === 'invoice';
     const open = isInvoice && (row.status === 'issued' || row.status === 'partially_paid');
@@ -321,13 +345,31 @@ export class InvoicesService implements OnModuleInit {
         issueDate: c.issueDate ? isoDate(c.issueDate) : null,
       })),
       discounts: staff ? row.discounts.map((d) => discountDto(d, viewer)) : [],
+      payments: paid.map((p) => ({
+        paymentId: p.payment.id,
+        reference: p.payment.reference,
+        paidOn: isoDate(p.payment.paidOn),
+        methodLabel: p.payment.method.label,
+        amount: Number(p.amount),
+      })),
       can: {
         edit: row.status === 'draft' && canCreate,
         issue: row.status === 'draft' && canCreate,
         cancel:
           isInvoice && canCancel && (row.status === 'draft' || (open && row.paidAmount === 0n)),
-        creditNote: open && balance > 0n && canCancel,
+        // Module 15 : un avoir peut porter sur une facture réglée ; il libère alors la part payée en trop-perçu.
+        creditNote:
+          isInvoice &&
+          (open || row.status === 'paid') &&
+          row.total - row.creditedAmount > 0n &&
+          canCancel,
         discount: isInvoice && (row.status === 'draft' || open) && balance > 0n && canRequest,
+        pay: open && balance > 0n && canPay,
+        payOnline:
+          open &&
+          balance > 0n &&
+          canPayOnline &&
+          this.providers.all().some((p) => p.availability().available),
       },
     };
   }
@@ -714,8 +756,9 @@ export class InvoicesService implements OnModuleInit {
   // ─── Avoirs et annulations ───
 
   /**
-   * Avoir sur une facture émise, dans la limite du reste dû (ce qui est payé se rembourse, module 15). La facture
-   * passe « annulée » si l'avoir solde une facture sans paiement.
+   * Avoir sur une facture émise, dans la limite de son total non encore crédité. Au-delà du reste dû, l'avoir
+   * libère la part payée (paiements les plus récents d'abord), qui devient un trop-perçu remboursable (D-64).
+   * La facture passe « annulée » si l'avoir solde une facture sans paiement.
    */
   async creditIn(
     tx: Tx,
@@ -727,19 +770,21 @@ export class InvoicesService implements OnModuleInit {
     await this.repository.lockInvoice(tx, invoiceId);
     const row = await this.repository.findInvoice(invoiceId, tx);
     if (!row) throw notFound('Facture introuvable.');
-    if (row.kind !== 'invoice' || (row.status !== 'issued' && row.status !== 'partially_paid')) {
+    if (
+      row.kind !== 'invoice' ||
+      (row.status !== 'issued' && row.status !== 'partially_paid' && row.status !== 'paid')
+    ) {
       throw conflict(
         'NOTHING_TO_CREDIT',
-        row.status === 'paid'
-          ? 'Facture payée : elle ne se modifie plus (un remboursement passe par les paiements).'
-          : 'Seule une facture émise et non soldée peut recevoir un avoir.',
+        'Seule une facture émise et non annulée peut recevoir un avoir.',
       );
     }
     const balance = row.total - row.paidAmount - row.creditedAmount;
-    if (amount > balance) {
+    const creditable = row.total - row.creditedAmount;
+    if (amount > creditable) {
       throw conflict(
         'CREDIT_EXCEEDS_BALANCE',
-        `L’avoir (${amount} FCFA) dépasse le reste dû de la facture (${balance} FCFA).`,
+        `L’avoir (${amount} FCFA) dépasse le montant de la facture restant à créditer (${creditable} FCFA).`,
       );
     }
     const creditId = await this.createIn(tx, {
@@ -768,7 +813,16 @@ export class InvoicesService implements OnModuleInit {
     });
     await this.issueIn(tx, creditId);
     const credited = row.creditedAmount + amount;
-    const status = settledStatus(row.total, row.paidAmount, credited);
+    const paid =
+      amount > balance
+        ? await this.ledger.releaseFromInvoice(
+            tx,
+            row.id,
+            amount - balance,
+            `Avoir sur la facture ${row.number}`,
+          )
+        : row.paidAmount;
+    const status = settledStatus(row.total, paid, credited);
     await this.repository.updateInvoice(tx, row.id, {
       creditedAmount: credited,
       status,
@@ -878,13 +932,19 @@ export class InvoicesService implements OnModuleInit {
     const invoiced = sum((r) => r.total);
     const credited = sum((r) => r.creditedAmount);
     const paid = sum((r) => r.paidAmount);
+    const seePayments = staff ? await this.access.hasFull(P.paymentRead) : holds(P.paymentRead);
+    const paymentRows = seePayments ? await this.payments.studentPayments(studentId) : [];
+    const names = await this.payments.userNames(paymentRows.map((p) => p.createdById));
+    const credit = seePayments ? await this.ledger.studentCredit(studentId) : 0n;
     return {
       invoiced: Number(invoiced),
       credited: Number(credited),
       paid: Number(paid),
       balance: Number(invoiced - credited - paid),
       overdue: installments.filter((i) => i.overdue).reduce((s, i) => s + i.remaining, 0),
+      credit: Number(credit),
       invoices,
+      payments: paymentRows.map((p) => paymentDto(p, names)),
       installments,
       discounts,
     };

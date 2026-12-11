@@ -15,3 +15,4 @@ export * from './attendance';
 export * from './grades';
 export * from './deliberations';
 export * from './finance';
+export * from './payments';

@@ -65,6 +65,8 @@ export interface DashboardKpi {
   key: string;
   label: string;
   value: number;
+  /** Unité d'affichage : nombre (défaut), montant FCFA ou pourcentage. */
+  unit?: 'fcfa' | 'percent';
   hint: string | null;
   href: string | null;
 }

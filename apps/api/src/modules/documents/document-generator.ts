@@ -75,6 +75,8 @@ export interface IssueRequest<D = Record<string, unknown>> extends DocumentReque
   /** Date de fin de validité (AAAA-MM-JJ), ex. fin de l'année académique pour une carte. */
   validUntil?: string | null;
   batchId?: string | null;
+  /** Numéro déjà attribué par le module (ex. numéro de reçu) ; sinon séquence « document ». */
+  number?: string;
 }
 
 export interface IssuedDocument {

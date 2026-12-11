@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { isoDateSchema, uuidSchema } from './institution';
 import { listQuerySchema } from './pagination';
+import type { PaymentDto } from './payments';
 import { ENROLLMENT_TYPES, type EnrollmentType } from './students';
 
 /**
@@ -145,10 +146,20 @@ export const financeSettingsSchema = z.object({
     ),
   paymentTermDays: z.coerce.number().int().min(0).max(365),
   invoiceFooter: optionalText(500),
+  /** Module 15 : relances automatiques aux paliers de retard (jours). */
+  remindersEnabled: z.boolean().default(true),
+  reminderDays: z
+    .array(z.coerce.number().int().min(1, 'Au moins 1 jour.').max(365, '365 jours au maximum.'))
+    .max(6, '6 paliers au maximum.')
+    .refine((v) => new Set(v).size === v.length, 'Palier en double.')
+    .transform((v) => [...v].sort((a, b) => a - b))
+    .default([7, 30]),
+  receiptFooter: optionalText(500),
 });
 export type FinanceSettingsInput = z.infer<typeof financeSettingsSchema>;
-export type FinanceSettingsDto = Omit<FinanceSettingsInput, 'invoiceFooter'> & {
+export type FinanceSettingsDto = Omit<FinanceSettingsInput, 'invoiceFooter' | 'receiptFooter'> & {
   invoiceFooter: string | null;
+  receiptFooter: string | null;
 };
 
 // ─── Types de frais ────────────────────────────────────────────────────────────
@@ -418,12 +429,24 @@ export interface InvoiceDetail extends InvoiceDto {
     issueDate: string | null;
   }[];
   discounts: DiscountDto[];
+  /** Module 15 : paiements affectés (part nette de chaque paiement). */
+  payments: {
+    paymentId: string;
+    reference: string;
+    paidOn: string;
+    methodLabel: string;
+    amount: number;
+  }[];
   can: {
     edit: boolean;
     issue: boolean;
     cancel: boolean;
     creditNote: boolean;
     discount: boolean;
+    /** Enregistrer un paiement au guichet. */
+    pay: boolean;
+    /** Payer en ligne (étudiant, tuteur ; adaptateur actif). */
+    payOnline: boolean;
   };
 }
 
@@ -500,7 +523,10 @@ export interface StudentFinanceDto {
   paid: number;
   balance: number;
   overdue: number;
+  /** Module 15 : trop-perçu disponible (paiements non affectés ni remboursés). */
+  credit: number;
   invoices: InvoiceDto[];
+  payments: PaymentDto[];
   installments: (InvoiceInstallmentDto & { invoiceId: string; invoiceNumber: string | null })[];
   discounts: DiscountDto[];
 }

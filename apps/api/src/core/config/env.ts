@@ -66,6 +66,17 @@ export const envSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
   MAIL_FROM: z.string().default('EDUCORE <no-reply@educore.local>'),
+
+  // ─── Paiements mobile money (vides = adaptateur désactivé, aucun paiement simulé) ───
+  WAVE_API_KEY: z.string().trim().optional(),
+  /** Secret de signature des webhooks Wave (wave_sn_WHS_…), distinct de la clé d'API. */
+  WAVE_WEBHOOK_SECRET: z.string().trim().optional(),
+  WAVE_API_URL: z.url().default('https://api.wave.com'),
+  ORANGE_MONEY_CLIENT_ID: z.string().trim().optional(),
+  ORANGE_MONEY_CLIENT_SECRET: z.string().trim().optional(),
+  ORANGE_MONEY_MERCHANT_KEY: z.string().trim().optional(),
+  /** Vérification des retards et relances automatiques (ms) ; 0 = désactivée (tests). */
+  FINANCE_JOBS_MS: z.coerce.number().int().min(0).max(86_400_000).default(3_600_000),
 });
 
 export type Env = z.infer<typeof envSchema>;

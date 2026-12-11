@@ -181,6 +181,17 @@ model Institution {
   invoiceLines            InvoiceLine[]
   invoiceInstallments     InvoiceInstallment[]
   discounts               Discount[]
+  paymentMethods          PaymentMethod[]
+  payments                Payment[]
+  paymentAllocations      PaymentAllocation[]
+  refunds                 Refund[]
+  cashRegisters           CashRegister[]
+  cashSessions            CashSession[]
+  cashTransactions        CashTransaction[]
+  paymentIntents          PaymentIntent[]
+  paymentProviderEvents   PaymentProviderEvent[]
+  paymentReminders        PaymentReminder[]
+  overdueNotices          OverdueNotice[]
 
   @@map("institutions")
 }
@@ -601,6 +612,7 @@ model Campus {
   classes     AcademicClass[]
 
   studentEnrollments StudentEnrollment[]
+  cashRegisters      CashRegister[]
 
   @@index([institutionId])
   @@map("campuses")
@@ -1576,6 +1588,10 @@ model Student {
   deliberationResults   DeliberationResult[]
   invoices              Invoice[]
   discounts             Discount[]
+  payments              Payment[]
+  refunds               Refund[]
+  paymentIntents        PaymentIntent[]
+  paymentReminders      PaymentReminder[]
 
   @@unique([institutionId, matricule])
   @@index([institutionId])
@@ -3020,6 +3036,10 @@ model FinanceSettings {
   studentCategories         String[] @default([]) @map("student_categories")
   paymentTermDays           Int      @default(30) @map("payment_term_days")
   invoiceFooter             String?  @map("invoice_footer")
+  /// Relances automatiques des échéances en retard, aux paliers (jours de retard) indiqués.
+  remindersEnabled          Boolean  @default(true) @map("reminders_enabled")
+  reminderDays              Int[]    @default([7, 30]) @map("reminder_days")
+  receiptFooter             String?  @map("receipt_footer")
   createdAt                 DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt                 DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
   updatedById               String?  @map("updated_by_id") @db.Uuid
@@ -3201,6 +3221,9 @@ model Invoice {
   lines           InvoiceLine[]
   installments    InvoiceInstallment[]
   discounts       Discount[]           @relation("DiscountTarget")
+  allocations     PaymentAllocation[]
+  paymentIntents  PaymentIntent[]
+  reminders       PaymentReminder[]
 
   @@unique([institutionId, number])
   @@index([institutionId])
@@ -3250,6 +3273,9 @@ model InvoiceInstallment {
   institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
   invoice     Invoice     @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
 
+  reminders     PaymentReminder[]
+  overdueNotice OverdueNotice?
+
   @@unique([invoiceId, rank])
   @@index([institutionId])
   @@map("invoice_installments")
@@ -3297,4 +3323,356 @@ model Discount {
   @@index([invoiceId])
   @@index([institutionId, status])
   @@map("discounts")
+}
+
+// ─── Module 15 : paiements, caisse, impayés ─────────────────────────────────────
+
+enum PaymentMethodKind {
+  cash
+  bank_transfer
+  check
+  wave
+  orange_money
+  free_money
+  other
+}
+
+enum PaymentStatus {
+  valid
+  cancelled
+}
+
+enum PaymentChannel {
+  counter
+  online
+}
+
+enum RefundStatus {
+  pending
+  approved
+  paid
+  rejected
+  cancelled
+}
+
+enum CashSessionStatus {
+  open
+  closed
+}
+
+enum CashTransactionKind {
+  receipt
+  expense
+  refund
+  reversal
+}
+
+enum PaymentIntentStatus {
+  pending
+  succeeded
+  failed
+  expired
+}
+
+enum ReminderKind {
+  manual
+  automatic
+}
+
+/// Modes de paiement de l'établissement (les usuels sont créés d'office ; « autre » configurable).
+model PaymentMethod {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId     String            @map("institution_id") @db.Uuid
+  kind              PaymentMethodKind
+  label             String
+  /// Référence externe exigée (n° de chèque, de virement, de transaction).
+  requiresReference Boolean           @default(false) @map("requires_reference")
+  isSystem          Boolean           @default(false) @map("is_system")
+  active            Boolean           @default(true)
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById       String?           @map("updated_by_id") @db.Uuid
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  payments    Payment[]
+  refunds     Refund[]
+
+  @@unique([institutionId, label])
+  @@index([institutionId])
+  @@map("payment_methods")
+}
+
+/// Paiement reçu : jamais supprimé, annulé avec un motif. Sa référence est le numéro du reçu.
+model Payment {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId     String         @map("institution_id") @db.Uuid
+  reference         String
+  studentId         String         @map("student_id") @db.Uuid
+  methodId          String         @map("method_id") @db.Uuid
+  channel           PaymentChannel @default(counter)
+  amount            BigInt
+  /// Part affectée aux factures (somme nette des affectations).
+  allocatedAmount   BigInt         @default(0) @map("allocated_amount")
+  /// Part remboursée ou réservée par une demande de remboursement en cours.
+  refundedAmount    BigInt         @default(0) @map("refunded_amount")
+  paidOn            DateTime       @map("paid_on") @db.Date
+  externalReference String?        @map("external_reference")
+  payerName         String?        @map("payer_name")
+  notes             String?
+  status            PaymentStatus  @default(valid)
+  cancelReason      String?        @map("cancel_reason")
+  cancelledAt       DateTime?      @map("cancelled_at") @db.Timestamptz(3)
+  cancelledById     String?        @map("cancelled_by_id") @db.Uuid
+  cashSessionId     String?        @map("cash_session_id") @db.Uuid
+  intentId          String?        @unique @map("intent_id") @db.Uuid
+  /// Reçu émis (registre des documents, QR de vérification).
+  receiptDocumentId String?        @map("receipt_document_id") @db.Uuid
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById       String?        @map("created_by_id") @db.Uuid
+
+  institution Institution         @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  student     Student             @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  method      PaymentMethod       @relation(fields: [methodId], references: [id], onDelete: Restrict)
+  cashSession CashSession?        @relation(fields: [cashSessionId], references: [id], onDelete: Restrict)
+  intent      PaymentIntent?      @relation(fields: [intentId], references: [id], onDelete: Restrict)
+  allocations PaymentAllocation[]
+  refunds     Refund[]
+  cashLines   CashTransaction[]
+
+  @@unique([institutionId, reference])
+  @@index([institutionId])
+  @@index([studentId])
+  @@index([institutionId, paidOn])
+  @@map("payments")
+}
+
+/// Affectation d'un paiement à une facture, en ajout seul : un montant négatif libère une affectation
+/// (annulation du paiement, avoir sur une facture déjà réglée).
+model PaymentAllocation {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String   @map("institution_id") @db.Uuid
+  paymentId     String   @map("payment_id") @db.Uuid
+  invoiceId     String   @map("invoice_id") @db.Uuid
+  amount        BigInt
+  reason        String?
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdById   String?  @map("created_by_id") @db.Uuid
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  payment     Payment     @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  invoice     Invoice     @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([paymentId])
+  @@index([invoiceId])
+  @@map("payment_allocations")
+}
+
+/// Remboursement d'un trop-perçu : demandé, validé par un second responsable, puis versé.
+model Refund {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId   String       @map("institution_id") @db.Uuid
+  studentId       String       @map("student_id") @db.Uuid
+  paymentId       String       @map("payment_id") @db.Uuid
+  amount          BigInt
+  reason          String
+  status          RefundStatus @default(pending)
+  requestedById   String?      @map("requested_by_id") @db.Uuid
+  decidedById     String?      @map("decided_by_id") @db.Uuid
+  decidedAt       DateTime?    @map("decided_at") @db.Timestamptz(3)
+  decisionNote    String?      @map("decision_note")
+  methodId        String?      @map("method_id") @db.Uuid
+  payoutReference String?      @map("payout_reference")
+  paidAt          DateTime?    @map("paid_at") @db.Timestamptz(3)
+  paidById        String?      @map("paid_by_id") @db.Uuid
+  cashSessionId   String?      @map("cash_session_id") @db.Uuid
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution Institution       @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  student     Student           @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  payment     Payment           @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  method      PaymentMethod?    @relation(fields: [methodId], references: [id], onDelete: Restrict)
+  cashSession CashSession?      @relation(fields: [cashSessionId], references: [id], onDelete: Restrict)
+  cashLines   CashTransaction[]
+
+  @@index([institutionId])
+  @@index([studentId])
+  @@index([paymentId])
+  @@index([institutionId, status])
+  @@map("refunds")
+}
+
+/// Caisse physique (guichet).
+model CashRegister {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  name          String
+  campusId      String?   @map("campus_id") @db.Uuid
+  archivedAt    DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?   @map("created_by_id") @db.Uuid
+
+  institution Institution   @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  campus      Campus?       @relation(fields: [campusId], references: [id], onDelete: Restrict)
+  sessions    CashSession[]
+
+  @@unique([institutionId, name])
+  @@index([institutionId])
+  @@map("cash_registers")
+}
+
+/// Session de caisse : ouverture avec fond, clôture avec comptage et écart.
+model CashSession {
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String            @map("institution_id") @db.Uuid
+  registerId     String            @map("register_id") @db.Uuid
+  status         CashSessionStatus @default(open)
+  openingFloat   BigInt            @map("opening_float")
+  openedAt       DateTime          @default(now()) @map("opened_at") @db.Timestamptz(3)
+  openedById     String            @map("opened_by_id") @db.Uuid
+  expectedAmount BigInt?           @map("expected_amount")
+  countedAmount  BigInt?           @map("counted_amount")
+  difference     BigInt?
+  closingNote    String?           @map("closing_note")
+  closedAt       DateTime?         @map("closed_at") @db.Timestamptz(3)
+  closedById     String?           @map("closed_by_id") @db.Uuid
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution  Institution       @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  register     CashRegister      @relation(fields: [registerId], references: [id], onDelete: Restrict)
+  transactions CashTransaction[]
+  payments     Payment[]
+  refunds      Refund[]
+
+  @@index([institutionId])
+  @@index([registerId])
+  @@map("cash_sessions")
+}
+
+/// Mouvement de caisse, en ajout seul : recette (paiement en espèces), dépense autorisée, remboursement, contrepassation.
+/// Montant signé : positif pour une entrée, négatif pour une sortie.
+model CashTransaction {
+  id            String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String              @map("institution_id") @db.Uuid
+  sessionId     String              @map("session_id") @db.Uuid
+  kind          CashTransactionKind
+  reference     String
+  amount        BigInt
+  label         String
+  category      String?
+  paymentId     String?             @map("payment_id") @db.Uuid
+  refundId      String?             @map("refund_id") @db.Uuid
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdById   String?             @map("created_by_id") @db.Uuid
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  session     CashSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  payment     Payment?    @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  refund      Refund?     @relation(fields: [refundId], references: [id], onDelete: Restrict)
+
+  @@unique([institutionId, reference])
+  @@index([institutionId])
+  @@index([sessionId])
+  @@map("cash_transactions")
+}
+
+/// Paiement en ligne (mobile money) : créé à l'initiation, confirmé uniquement par le serveur.
+model PaymentIntent {
+  id                String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId     String              @map("institution_id") @db.Uuid
+  provider          String
+  invoiceId         String              @map("invoice_id") @db.Uuid
+  studentId         String              @map("student_id") @db.Uuid
+  amount            BigInt
+  status            PaymentIntentStatus @default(pending)
+  providerSessionId String?             @map("provider_session_id")
+  checkoutUrl       String?             @map("checkout_url")
+  failureReason     String?             @map("failure_reason")
+  expiresAt         DateTime?           @map("expires_at") @db.Timestamptz(3)
+  completedAt       DateTime?           @map("completed_at") @db.Timestamptz(3)
+  createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById       String?             @map("created_by_id") @db.Uuid
+
+  institution Institution            @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  invoice     Invoice                @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  student     Student                @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  payment     Payment?
+  events      PaymentProviderEvent[]
+
+  @@unique([provider, providerSessionId])
+  @@index([institutionId])
+  @@index([invoiceId])
+  @@map("payment_intents")
+}
+
+/// Journal des notifications des opérateurs (webhooks à signature valide et vérifications), en ajout seul.
+model PaymentProviderEvent {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId         String   @map("institution_id") @db.Uuid
+  provider              String
+  /// Identifiant de l'événement chez l'opérateur : une notification rejouée est reconnue et ignorée.
+  providerEventId       String   @map("provider_event_id")
+  providerTransactionId String?  @map("provider_transaction_id")
+  eventType             String   @map("event_type")
+  intentId              String?  @map("intent_id") @db.Uuid
+  payload               Json
+  outcome               String
+  receivedAt            DateTime @default(now()) @map("received_at") @db.Timestamptz(3)
+
+  institution Institution    @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  intent      PaymentIntent? @relation(fields: [intentId], references: [id], onDelete: Restrict)
+
+  @@unique([provider, providerEventId])
+  @@index([institutionId])
+  @@map("payment_provider_events")
+}
+
+/// Relances d'impayés (manuelles et automatiques), en ajout seul.
+model PaymentReminder {
+  id            String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String       @map("institution_id") @db.Uuid
+  studentId     String       @map("student_id") @db.Uuid
+  invoiceId     String?      @map("invoice_id") @db.Uuid
+  installmentId String?      @map("installment_id") @db.Uuid
+  kind          ReminderKind
+  /// Relance automatique : palier en jours de retard qui l'a déclenchée.
+  stage         Int?
+  amountDue     BigInt       @map("amount_due")
+  channels      String[]     @default([])
+  recipients    Int          @default(0)
+  message       String
+  sentAt        DateTime     @default(now()) @map("sent_at") @db.Timestamptz(3)
+  sentById      String?      @map("sent_by_id") @db.Uuid
+
+  institution Institution         @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  student     Student             @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  invoice     Invoice?            @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  installment InvoiceInstallment? @relation(fields: [installmentId], references: [id], onDelete: Restrict)
+
+  @@unique([installmentId, stage])
+  @@index([institutionId])
+  @@index([studentId])
+  @@map("payment_reminders")
+}
+
+/// Échéance constatée en retard : l'événement finance.payment_overdue n'est publié qu'une fois par échéance.
+model OverdueNotice {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String   @map("institution_id") @db.Uuid
+  installmentId String   @unique @map("installment_id") @db.Uuid
+  invoiceId     String   @map("invoice_id") @db.Uuid
+  studentId     String   @map("student_id") @db.Uuid
+  remaining     BigInt
+  detectedAt    DateTime @default(now()) @map("detected_at") @db.Timestamptz(3)
+
+  institution Institution        @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  installment InvoiceInstallment @relation(fields: [installmentId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@map("overdue_notices")
 }
