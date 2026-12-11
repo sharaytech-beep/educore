@@ -225,7 +225,8 @@ export class DiscountsService {
     if (!discount) throw notFound('Remise introuvable.');
     const invoice = await this.repository.findInvoice(discount.invoiceId, tx);
     if (!invoice) throw notFound('Facture introuvable.');
-    const reason = `${DISCOUNT_KIND_LABELS[discount.kind]} : ${discount.label}`;
+    const kindLabel = DISCOUNT_KIND_LABELS[discount.kind];
+    const reason = discount.label === kindLabel ? kindLabel : `${kindLabel} : ${discount.label}`;
     if (invoice.status === 'draft') {
       await this.repository.lockInvoice(tx, invoice.id);
       if (discount.amount > invoice.total) {

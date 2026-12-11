@@ -36,7 +36,6 @@ const money = (v: bigint) => esc(formatFcfa(v));
 
 function invoiceBody(d: InvoicePdfData): string {
   const credit = d.kind === 'credit_note';
-  const title = credit ? 'AVOIR' : 'FACTURE';
   const to = d.payer
     ? `<b>${esc(d.payer.name)}</b><br>${d.payer.address ? `${esc(d.payer.address)}<br>` : ''}${esc(d.payer.contact)}<br>
        <span class="muted">Prise en charge des frais de ${esc(d.student.name)} (matricule ${esc(d.student.matricule)})</span>`
@@ -66,7 +65,6 @@ function invoiceBody(d: InvoicePdfData): string {
        ${d.draft ? '' : `<tr><th>Reste dû</th><td class="num"><b>${money(d.balance)}</b></td></tr>`}`;
   return `<style>
     .inv-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6mm}
-    .inv-title{font-size:20pt;font-weight:700;color:#142B4A;letter-spacing:1px}
     .muted{color:#64748B;font-size:9pt}
     .box{border:1px solid #CBD5E1;border-radius:2mm;padding:3mm 4mm;min-width:70mm}
     .num{text-align:right;white-space:nowrap}
@@ -77,13 +75,11 @@ function invoiceBody(d: InvoicePdfData): string {
   </style>
   <div class="inv-head">
     <div>
-      <div class="inv-title">${title}</div>
-      <div>N° <b>${esc(d.number)}</b></div>
       <div class="muted">Date : ${date(d.issueDate)}${d.academicYear ? ` · Année académique ${esc(d.academicYear)}` : ''}</div>
       ${credit && d.creditedNumber ? `<div class="muted">Sur la facture n° ${esc(d.creditedNumber)}</div>` : ''}
       ${d.draft ? '<div class="draft">BROUILLON — sans valeur comptable</div>' : ''}
     </div>
-    <div class="box"><div class="muted">Facturé à</div>${to}</div>
+    <div class="box"><div class="muted">${credit ? 'Au bénéfice de' : 'Facturé à'}</div>${to}</div>
   </div>
   ${d.label ? `<p><b>Objet :</b> ${esc(d.label)}</p>` : ''}
   ${credit && d.reason ? `<p><b>Motif :</b> ${esc(d.reason)}</p>` : ''}

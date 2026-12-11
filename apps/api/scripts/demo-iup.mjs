@@ -4,7 +4,8 @@
  * métier, une formation « Licence en sciences infirmières et obstétricales », sa maquette de 3e année (S5, S6),
  * la règle « examen d'UE » (EF 40 % par élément constitutif, ES 60 % par UE), une classe de 8 étudiants, les notes
  * saisies par l'enseignant et validées par la direction, puis les délibérations S5, S6 et annuelle jusqu'à la
- * publication. Les relevés et attestations se téléchargent ensuite depuis Délibérations.
+ * publication. Les relevés et attestations se téléchargent ensuite depuis Délibérations. Enfin, une grille
+ * tarifaire de démonstration (montants fictifs), les factures de la classe et deux remises (module 14).
  *
  * Prérequis : seed de développement (`pnpm db:seed`), API et site lancés.
  * Usage : node apps/api/scripts/demo-iup.mjs [http://localhost:3000]
@@ -166,7 +167,10 @@ async function main() {
 
   const existing = await dg.get('/programs?q=LSIO&pageSize=50');
   if ((existing.data ?? []).some((p) => p.code === 'LSIO')) {
-    console.log('La démonstration IUP existe déjà (formation LSIO). Rien à faire.');
+    console.log(
+      'La démonstration IUP existe déjà (formation LSIO) : seule la partie finances est complétée.',
+    );
+    await finances(dg);
     return;
   }
 
@@ -407,6 +411,114 @@ async function main() {
     `\nTerminé. Ouvrez ${BASE}/deliberations/${year.id} (relevés, attestations des admis, PV).`,
   );
   console.log(`Réglages du modèle de relevé : ${BASE}/deliberations/reglages`);
+  await finances(dg);
+}
+
+const day = (offset) => {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() + offset);
+  return d.toISOString().slice(0, 10);
+};
+
+/**
+ * Finances (module 14) avec des montants FICTIFS, en attendant les tarifs d'IUP-Santé : une grille pour la LSIO 3
+ * (dossier et inscription à la 1re échéance, scolarité en 3 tranches dont la première déjà échue), la facture de
+ * chaque étudiant de la classe selon la grille, une réduction appliquée (sous le seuil) et une bourse en attente de
+ * validation (au-delà du seuil). Ne refait rien si la grille de démonstration existe déjà.
+ */
+async function finances(dg) {
+  const years = await dg.get('/academic-years/options');
+  const yearId = years.selected?.id;
+  const programs = await dg.get('/programs?q=LSIO&pageSize=50');
+  const program = (programs.data ?? []).find((p) => p.code === 'LSIO');
+  if (!yearId || !program) return;
+  const name = 'LSIO 3 — tarif de démonstration (montants fictifs)';
+  const grids = await dg.get(`/finance/fee-structures?academicYearId=${yearId}&pageSize=100`);
+  if ((grids.data ?? []).some((g) => g.name === name)) {
+    console.log('Finances : la grille de démonstration existe déjà. Rien à faire.');
+    return;
+  }
+  const detail = await dg.get(`/programs/${program.id}`);
+  const level = detail.levels.find((l) => l.code === 'L3');
+  const types = Object.fromEntries((await dg.get('/finance/fee-types')).map((t) => [t.code, t.id]));
+  const grid = await dg.post('/finance/fee-structures', {
+    academicYearId: yearId,
+    name,
+    programId: program.id,
+    levelId: level.id,
+    items: [
+      { feeTypeId: types.DOSSIER, label: 'Frais de dossier', amount: 25000, inInstallments: false },
+      {
+        feeTypeId: types.INSCRIPTION,
+        label: 'Frais d’inscription',
+        amount: 150000,
+        inInstallments: false,
+      },
+      { feeTypeId: types.SCOLARITE, label: 'Frais de scolarité', amount: 1200000 },
+    ],
+    plans: [
+      {
+        name: '3 tranches',
+        isDefault: true,
+        steps: [
+          { label: '1re tranche', dueDate: day(-10), share: 3334 },
+          { label: '2e tranche', dueDate: day(75), share: 3333 },
+          { label: '3e tranche', dueDate: day(165), share: 3333 },
+        ],
+      },
+      {
+        name: 'Paiement intégral',
+        steps: [{ label: 'Paiement intégral', dueDate: day(20), share: 10000 }],
+      },
+    ],
+  });
+  log(`Grille « ${grid.name} » : ${grid.total.toLocaleString('fr-FR')} FCFA`);
+
+  const list = await dg.get(`/students?programId=${program.id}&pageSize=100&sort=lastName`);
+  const invoices = [];
+  for (const s of list.data ?? []) {
+    const student = await dg.get(`/students/${s.id}`);
+    const enrollment = student.enrollments.find(
+      (e) => e.status === 'active' && e.academicYearId === yearId && e.levelId === level.id,
+    );
+    if (!enrollment) continue;
+    try {
+      invoices.push(
+        await dg.post('/invoices/from-structure', {
+          enrollmentId: enrollment.id,
+          structureId: grid.id,
+        }),
+      );
+    } catch (error) {
+      if (error.body?.error?.code !== 'ALREADY_INVOICED') throw error;
+    }
+  }
+  log(`${invoices.length} facture(s) émise(s) selon la grille`);
+
+  const [first, second] = invoices;
+  if (first) {
+    await dg.post('/discounts', {
+      invoiceId: first.id,
+      kind: 'reduction',
+      mode: 'amount',
+      amount: 50000,
+      justification: 'Démonstration : fratrie inscrite dans l’établissement',
+    });
+    log(`Réduction de 50 000 FCFA appliquée (avoir) sur ${first.number}`);
+  }
+  if (second) {
+    await dg.post('/discounts', {
+      invoiceId: second.id,
+      kind: 'scholarship',
+      mode: 'percent',
+      rate: 25,
+      feeTypeId: types.SCOLARITE,
+      label: 'Bourse d’excellence',
+      justification: 'Démonstration : major de promotion en L2',
+    });
+    log(`Bourse de 25 % sur la scolarité en attente de validation (${second.number})`);
+  }
+  console.log(`Factures : ${BASE}/finances · remises à valider : ${BASE}/finances/remises`);
 }
 
 main().catch((error) => {

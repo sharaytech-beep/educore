@@ -99,7 +99,14 @@ Consommé : `students.enrollment_created` (émis par le module 07 à chaque insc
 - e2e (`finances.spec.ts`) : facture manuelle en brouillon, onglet Finances de la fiche, annulation motivée ; écrans
   des grilles, remises, tiers payeurs et réglages.
 
-## 6. Reste à faire
+## 6. Démonstration
+
+`pnpm demo:iup` crée en plus, une seule fois, la grille « LSIO 3 — tarif de démonstration (montants fictifs) »
+(dossier 25 000, inscription 150 000, scolarité 1 200 000 FCFA en 3 tranches), facture chaque étudiant de L3 inscrit,
+applique une réduction de 50 000 FCFA (avoir) et laisse une bourse de 25 % en attente de validation. Ces montants
+sont fictifs : la vraie grille d'IUP-Santé et son modèle de facture restent à recevoir (question 15).
+
+## 7. Reste à faire
 
 - Paiements, échéanciers réglés, caisse, reçus, remboursements et trop-perçus : module 15 (`paid_amount` et le statut
   « partiellement payée / payée » y seront tenus).
