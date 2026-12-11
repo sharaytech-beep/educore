@@ -7,7 +7,7 @@ import {
   type StudentDetail,
   type StudentFinanceDto,
 } from '@educore/validation';
-import { AlarmClock, FilePlus2, FileText, Receipt, Wallet } from 'lucide-react';
+import { AlarmClock, FilePlus2, FileText, HandCoins, Receipt, Wallet } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useCan } from '@/components/providers/me-provider';
@@ -23,6 +23,7 @@ import { apiFetch, type ApiError } from '@/lib/api-client';
 import { useApi } from '@/lib/use-api';
 import { DiscountsTable } from './discounts';
 import { InvoiceEditor } from './invoices';
+import { PaymentDialog, PaymentStatusBadge } from './payments';
 import { InvoiceStatusBadge, frDay } from './shared';
 
 /** Facturation d'une inscription selon une grille (la plus précise par défaut) et un plan d'échéances. */
@@ -141,7 +142,9 @@ export function StudentFinances({ student }: { student: StudentDetail }) {
   const { data, error, loading, reload } = useApi<StudentFinanceDto>(
     `/students/${student.id}/finances`,
   );
-  const [dialog, setDialog] = useState<'structure' | 'manual' | null>(null);
+  const canPay = useCan('finance.payment.create');
+  const canReadPayments = useCan('finance.payment.read');
+  const [dialog, setDialog] = useState<'structure' | 'manual' | 'pay' | null>(null);
   if (loading && !data) return <Loading />;
   if (error && !data) return <LoadError message={error.message} onRetry={reload} />;
   if (!data) return null;
@@ -271,6 +274,64 @@ export function StudentFinances({ student }: { student: StudentDetail }) {
         </Card>
       )}
 
+      {canReadPayments && (
+        <Card
+          title="Paiements"
+          description={
+            data.credit > 0
+              ? `Trop-perçu disponible : ${data.credit.toLocaleString('fr-SN')} FCFA (à affecter ou à rembourser depuis le paiement).`
+              : undefined
+          }
+          actions={
+            canPay && (
+              <Button onClick={() => setDialog('pay')}>
+                <HandCoins className="size-4" />
+                Enregistrer un paiement
+              </Button>
+            )
+          }
+        >
+          {data.payments.length === 0 ? (
+            <EmptyState icon={<Wallet className="size-5" />} title="Aucun paiement">
+              Les paiements reçus au guichet ou en ligne apparaissent ici avec leur reçu.
+            </EmptyState>
+          ) : (
+            <Table>
+              <THead>
+                <Tr>
+                  <Th>Reçu</Th>
+                  <Th>Date</Th>
+                  <Th>Mode</Th>
+                  <Th align="right">Montant</Th>
+                  <Th align="right">Trop-perçu</Th>
+                  <Th>Statut</Th>
+                </Tr>
+              </THead>
+              <tbody>
+                {data.payments.map((p) => (
+                  <Tr
+                    key={p.id}
+                    className="cursor-pointer"
+                    onClick={() => router.push(`/finances/paiements/${p.id}`)}
+                  >
+                    <Td className="font-medium text-primary">{p.reference}</Td>
+                    <Td>{frDay(p.paidOn)}</Td>
+                    <Td>{p.methodLabel}</Td>
+                    <Td align="right">
+                      <MoneyDisplay amount={p.amount} />
+                    </Td>
+                    <Td align="right">{p.credit > 0 ? <MoneyDisplay amount={p.credit} /> : '—'}</Td>
+                    <Td>
+                      <PaymentStatusBadge status={p.status} />
+                    </Td>
+                  </Tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
+        </Card>
+      )}
+
       {data.discounts.length > 0 && (
         <Card title="Remises et bourses">
           <DiscountsTable rows={data.discounts} onChanged={reload} />
@@ -282,6 +343,16 @@ export function StudentFinances({ student }: { student: StudentDetail }) {
           student={student}
           onClose={() => setDialog(null)}
           onSaved={(inv) => open(inv.id)}
+        />
+      )}
+      {dialog === 'pay' && (
+        <PaymentDialog
+          student={{
+            id: student.id,
+            label: `${student.lastName.toUpperCase()} ${student.firstName} — ${student.matricule}`,
+          }}
+          onClose={() => setDialog(null)}
+          onSaved={(p) => router.push(`/finances/paiements/${p.id}`)}
         />
       )}
       {dialog === 'manual' && (

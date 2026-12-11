@@ -342,6 +342,8 @@ export const debtorListQuerySchema = listQuerySchema.extend({
 export type DebtorListQuery = z.infer<typeof debtorListQuerySchema>;
 
 export interface DebtorDto {
+  /** Identifiant de ligne : celui de l'étudiant. */
+  id: string;
   studentId: string;
   studentName: string;
   matricule: string;

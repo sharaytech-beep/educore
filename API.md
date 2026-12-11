@@ -561,4 +561,44 @@ Erreurs : `400 INSTALLMENTS_MISMATCH`, `LEVEL_MISMATCH`, `UNKNOWN_CATEGORY`, `FE
 Événements consommés : `students.enrollment_created` (facturation automatique). Émis : `finance.invoice_issued`,
 `finance.invoice_cancelled`, `finance.credit_note_issued`.
 
+### Module 15 : finances — paiements, caisse, impayés, remboursements, paiement en ligne
+
+Permissions : `finance.payment.read` / `create` / `cancel` / `pay_online`, `finance.refund.request` / `approve`,
+`finance.cash.operate` / `supervise`, `finance.debt.read`, `finance.reminder.send`, `finance.report.read`. Montants en
+FCFA entiers.
+
+Erreurs : `400 VALIDATION_FAILED`, `EXPORT_TOO_LARGE` ; `401 INVALID_SIGNATURE` (webhook) ; `403 SELF_APPROVAL`,
+`NOT_YOUR_CASH` ; `409 ALLOCATION_EXCEEDS_BALANCE`, `ALLOCATION_EXCEEDS_PAYMENT`, `INVOICE_NOT_PAYABLE`,
+`NOTHING_TO_PAY`, `PAYMENT_CANCELLED`, `ALREADY_CANCELLED`, `PAYMENT_HAS_REFUNDS`, `CASH_SESSION_REQUIRED`,
+`CASH_SESSION_OPEN`, `CASH_SESSION_CLOSED`, `CASH_INSUFFICIENT`, `REFUND_EXCEEDS_CREDIT`, `REFUND_STATE`,
+`METHOD_DISABLED`, `DUPLICATE_LABEL`, `DUPLICATE_NAME`, `RECEIPT_UNAVAILABLE` ; `502 PROVIDER_ERROR` ;
+`503 PROVIDER_UNAVAILABLE`.
+
+| Méthode      | Chemin                                                                                                      | Accès                 | Corps / réponse                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------- |
+| GET          | `/finance/payment-methods` · `/finance/payment-methods/providers`                                           | lecture               | modes (système créés d'office) · état des opérateurs en ligne                                   |
+| POST / PATCH | `/finance/payment-methods` · `/finance/payment-methods/:id`                                                 | grilles               | `{ label, requiresReference, active }`                                                          |
+| GET / POST   | `/payments` (`?status&channel&methodId&studentId&invoiceId&from&to&withCredit&q`)                           | lecture · création    | `{ studentId, methodId, amount, paidOn, externalReference?, payerName?, notes?, allocations? }` |
+| GET          | `/payments/export` · `/payments/export.pdf`                                                                 | lecture               | liste filtrée en Excel · PDF                                                                    |
+| GET          | `/payments/:id` · `/payments/:id/receipt`                                                                   | lecture               | `PaymentDetail` · reçu PDF (régénéré s'il manque)                                               |
+| POST         | `/payments/:id/cancel` · `/payments/:id/allocations`                                                        | annulation · création | `{ reason }` · `{ invoiceId, amount }` (affecter le trop-perçu)                                 |
+| GET / POST   | `/refunds` (`?status&studentId&q`) · GET `/refunds/:id`                                                     | demande               | `{ paymentId, amount, reason }`                                                                 |
+| POST         | `/refunds/:id/approve` · `/reject`                                                                          | validation            | `{ note? }` · `{ note }`                                                                        |
+| POST         | `/refunds/:id/pay` · `/cancel`                                                                              | demande               | `{ methodId, payoutReference? }` · `{ note }`                                                   |
+| GET          | `/cash/registers` · `/cash/registers/all`                                                                   | caisse · supervision  | caisses et session ouverte                                                                      |
+| POST / PATCH | `/cash/registers` · `/cash/registers/:id`                                                                   | supervision           | `{ name, campusId?, archived? }`                                                                |
+| GET          | `/cash/sessions/current` · `/cash/sessions/mine` · `/cash/sessions`                                         | caisse · supervision  | session ouverte du caissier (vide sinon) · ses sessions · toutes                                |
+| POST         | `/cash/sessions` · `/cash/sessions/:id/expenses` · `/cash/sessions/:id/close`                               | caisse                | `{ registerId, openingFloat }` · `{ amount, label, category? }` · `{ countedAmount, note? }`    |
+| GET          | `/cash/sessions/:id` · `/cash/sessions/:id/journal.pdf`                                                     | caisse                | détail et mouvements · journal PDF                                                              |
+| GET          | `/cash/supervision/sessions/:id` · `.../journal.pdf`                                                        | supervision           | idem, toutes les sessions                                                                       |
+| GET          | `/finance/debtors` (`?overdueOnly&minDaysLate&programId&academicYearId&q&sort`) · `/finance/debtors/export` | impayés               | `DebtorDto` (tri `-daysLate`, `balance`, `overdueAmount`, `studentName`)                        |
+| GET / POST   | `/finance/reminders` (`?studentId&kind`)                                                                    | impayés · relance     | `{ studentIds, message? }` → `{ sent, skipped }`                                                |
+| GET          | `/finance/reports/summary` (`?from&to&academicYearId&granularity`) · `/export` · `.pdf`                     | tableaux              | `FinanceReportDto`                                                                              |
+| POST         | `/invoices/:id/pay-online`                                                                                  | paiement en ligne     | `{ provider, amount? }` → `PaymentIntentDto` avec `checkoutUrl`                                 |
+| GET          | `/payment-intents/:id`                                                                                      | lecture               | état (interroge l'opérateur tant qu'il est en attente)                                          |
+| POST         | `/public/payments/webhooks/:provider`                                                                       | public (signé)        | webhook de l'opérateur ; 120 appels/min                                                         |
+
+Émis : `finance.payment_received`, `finance.payment_cancelled`, `finance.invoice_paid`, `finance.payment_overdue`,
+`finance.refund_paid`.
+
 <!-- Les modules suivants ajoutent ici leurs routes : méthode, chemin, permission requise, corps, réponses. -->

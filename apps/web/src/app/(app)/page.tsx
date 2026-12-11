@@ -2,14 +2,18 @@ import type { DashboardSummary } from '@educore/validation';
 import { ACADEMIC_PERIOD_TYPE_LABELS } from '@educore/validation';
 import {
   Activity,
+  AlarmClock,
   BookOpen,
   Building2,
   CalendarDays,
   DoorOpen,
   GraduationCap,
   Layers,
+  Percent,
   Users,
+  Wallet,
 } from 'lucide-react';
+import { formatFcfa } from '@educore/shared';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { KpiCard } from '@/components/ui/kpi-card';
@@ -49,6 +53,9 @@ const KPI_ICONS: Record<string, ReactNode> = {
   programs: <GraduationCap className="size-5" />,
   classes: <Layers className="size-5" />,
   subjects: <BookOpen className="size-5" />,
+  'finance-collected-month': <Wallet className="size-5" />,
+  'finance-outstanding': <AlarmClock className="size-5" />,
+  'finance-recovery': <Percent className="size-5" />,
 };
 const KPI_TONES = ['navy', 'success', 'warning', 'primary'] as const;
 
@@ -109,7 +116,13 @@ export default async function DashboardPage() {
             <KpiCard
               key={kpi.key}
               label={kpi.label}
-              value={kpi.value.toLocaleString('fr-SN')}
+              value={
+                kpi.unit === 'fcfa'
+                  ? formatFcfa(kpi.value)
+                  : kpi.unit === 'percent'
+                    ? `${kpi.value.toLocaleString('fr-SN')} %`
+                    : kpi.value.toLocaleString('fr-SN')
+              }
               hint={kpi.hint ?? undefined}
               tone={KPI_TONES[i % KPI_TONES.length]}
               icon={KPI_ICONS[kpi.key] ?? <Activity className="size-5" />}

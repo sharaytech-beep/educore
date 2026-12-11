@@ -25,6 +25,7 @@ import { Table, Td, Th, THead, Tr } from '@/components/ui/table';
 import { useToast } from '@/components/ui/toast';
 import { apiFetch, fieldError, type ApiError } from '@/lib/api-client';
 import { useApi } from '@/lib/use-api';
+import { PaymentMethods } from './payment-methods';
 import { parseFcfa } from './shared';
 
 // ─── Tiers payeurs ─────────────────────────────────────────────────────────────
@@ -228,6 +229,9 @@ export function FinanceSettingsForm() {
     newCategory: string;
     paymentTermDays: string;
     invoiceFooter: string;
+    remindersEnabled: boolean;
+    reminderDays: string;
+    receiptFooter: string;
   } | null>(null);
   const [saveError, setSaveError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
@@ -241,6 +245,9 @@ export function FinanceSettingsForm() {
         newCategory: '',
         paymentTermDays: String(data.paymentTermDays),
         invoiceFooter: data.invoiceFooter ?? '',
+        remindersEnabled: data.remindersEnabled,
+        reminderDays: data.reminderDays.join(', '),
+        receiptFooter: data.receiptFooter ?? '',
       });
     }
   }, [data, form]);
@@ -262,6 +269,12 @@ export function FinanceSettingsForm() {
         studentCategories: form.categories,
         paymentTermDays: Number(form.paymentTermDays),
         invoiceFooter: form.invoiceFooter || null,
+        remindersEnabled: form.remindersEnabled,
+        reminderDays: form.reminderDays
+          .split(/[\s,;]+/)
+          .filter(Boolean)
+          .map(Number),
+        receiptFooter: form.receiptFooter || null,
       },
     });
     setBusy(false);
@@ -380,6 +393,33 @@ export function FinanceSettingsForm() {
             error={fieldError(saveError, 'invoiceFooter')}
             disabled={!canManage}
           />
+          <div className="space-y-3 border-t border-line pt-4">
+            <p className="text-sm font-semibold text-navy">Paiements et relances</p>
+            <Switch
+              checked={form.remindersEnabled}
+              onChange={(v) => set({ remindersEnabled: v })}
+              label="Relancer automatiquement les échéances impayées (notification et e-mail)"
+              disabled={!canManage}
+            />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                label="Paliers de relance (jours de retard)"
+                value={form.reminderDays}
+                onChange={(e) => set({ reminderDays: e.target.value })}
+                error={fieldError(saveError, 'reminderDays')}
+                hint="Ex. 7, 30 : une relance à J+7 puis à J+30 après la date limite."
+                disabled={!canManage || !form.remindersEnabled}
+              />
+              <Field
+                label="Mention en pied de reçu"
+                value={form.receiptFooter}
+                onChange={(e) => set({ receiptFooter: e.target.value })}
+                error={fieldError(saveError, 'receiptFooter')}
+                placeholder="Ex. Aucun remboursement après le début des cours."
+                disabled={!canManage}
+              />
+            </div>
+          </div>
           {saveError && <Alert tone="error">{saveError.message}</Alert>}
           {canManage && (
             <div className="flex justify-end">
@@ -391,6 +431,7 @@ export function FinanceSettingsForm() {
         </form>
       </Card>
       <FeeTypes />
+      <PaymentMethods />
     </div>
   );
 }

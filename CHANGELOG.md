@@ -15,6 +15,24 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Module 15, finances — paiements, caisse, impayés, reçus, remboursements :
+  - paiements au guichet (modes configurables, référence obligatoire selon le mode), affectation automatique aux
+    échéances les plus anciennes ou choisie par facture, trop-perçu = part non affectée, jamais au-delà du reste dû
+    même en saisies simultanées (D-63) ; annulation motivée, jamais de suppression ;
+  - reçu numéroté (= référence du paiement), montant en lettres, QR de vérification, régénérable (D-62) ;
+  - avoir possible sur une facture payée, l'excédent devenant un trop-perçu (D-64) ; remboursements réservés à la
+    demande, validés par un second responsable, versés (D-65) ;
+  - caisses et sessions : fond, espèces seulement dans une caisse ouverte, dépenses, clôture avec écart motivé,
+    journal PDF, supervision sans encaissement (D-66) ;
+  - impayés : débiteurs, retards, relances manuelles groupées et automatiques par paliers, événement
+    `finance.payment_overdue` une fois par échéance (D-68) ;
+  - paiement en ligne Wave (Checkout, webhook signé, idempotence, confirmation serveur) ; Orange Money indisponible
+    jusqu'à sa spécification (D-67) ; page de retour ;
+  - tableaux financiers (encaissé, recouvrement, reste dû, échu, séries, modes, filières, exports) et 3 indicateurs
+    au tableau de bord ; onglets Paiements, Caisse, Impayés, Remboursements, Tableaux ; paiements sur la fiche
+    facture et la fiche étudiant ; réglages des relances, du pied de reçu et des modes de paiement ;
+  - 11 tables avec RLS et déclencheurs ; 14 tests de règles, 19 du montant en lettres, 17 d'intégration (scénario 3,
+    concurrence, webhook rejoué ou mal signé, clôture avec écart, isolation, permissions) ; e2e `paiements.spec.ts`.
 - Module 14, finances — frais, facturation, remises :
   - grilles tarifaires par année, formation, niveau, catégorie d'étudiant et type d'inscription ; types de frais
     (usuels créés d'office, personnalisables) ; frais échelonnés ou exigés à la 1re échéance ; plans d'échéances

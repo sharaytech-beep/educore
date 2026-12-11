@@ -172,6 +172,7 @@ export class DebtsService implements OnApplicationBootstrap, OnModuleDestroy {
       );
       const stat = stats.get(f.studentId);
       return {
+        id: f.studentId,
         studentId: f.studentId,
         studentName: f.studentName,
         matricule: f.matricule,
@@ -185,8 +186,9 @@ export class DebtsService implements OnApplicationBootstrap, OnModuleDestroy {
         reminders: stat?._count._all ?? 0,
       };
     });
-    const [field, dir] = (query.sort ?? 'daysLate:desc').split(':');
-    const sign = dir === 'asc' ? 1 : -1;
+    const sortKey = query.sort ?? '-daysLate';
+    const sign = sortKey.startsWith('-') ? -1 : 1;
+    const field = sortKey.replace(/^-/, '');
     const key = (r: DebtorDto): number | string =>
       field === 'balance'
         ? r.balance

@@ -143,7 +143,7 @@ export function InvoicesList() {
 }
 
 /** Recherche d'un étudiant par nom ou matricule. */
-function StudentPicker({
+export function StudentPicker({
   value,
   onChange,
   error,

@@ -763,3 +763,71 @@ EC2LT, ESMT ont été fournis).
   (l'étudiant reste le bénéficiaire). Les tiers payeurs (entreprises, organismes, État) sont gérés par la comptabilité.
 - Question ouverte : faut-il réserver la validation au DG au-delà d'un second seuil ? (aujourd'hui : tout détenteur
   de la permission, sauf le demandeur).
+
+## D-62 — Référence du paiement = numéro de reçu (Proposée le 11/12/2026, module 15 — à valider)
+
+**Décision.**
+
+- Chaque paiement reçoit à l'enregistrement une référence unique tirée de la séquence « Reçus » de l'établissement
+  (`REC-{YYYY}-{SEQ:6}` par défaut, configurable) : c'est aussi le numéro du reçu.
+- Le reçu est un document officiel du registre (module 08) : montant en chiffres et en lettres, QR de vérification
+  publique. Il est émis après la validation de la transaction ; s'il manque (échec du rendu), il est régénéré à la
+  demande avec le même numéro. L'annulation d'un paiement révoque son reçu.
+
+## D-63 — Affectation au niveau de la facture ; trop-perçu = part non affectée (Proposée le 11/12/2026, module 15 — à valider)
+
+**Décision.**
+
+- Un paiement s'affecte à des **factures** ; les échéances sont réglées implicitement, de la plus ancienne à la plus
+  récente. Sans choix explicite, le paiement règle d'abord les échéances les plus anciennes des factures ouvertes de
+  l'étudiant, **hors factures adressées à un tiers payeur**.
+- Pas de table `student_credits` : le **trop-perçu** est la part d'un paiement ni affectée ni remboursée
+  (`amount − allocated − refunded`, contrainte `CHECK` en base). Il peut être affecté plus tard ou remboursé.
+- Les affectations sont en **ajout seul** : une libération (avoir, annulation) s'écrit en montant négatif. Verrous
+  dans l'ordre factures puis paiement, ce qui exclut tout dépassement du reste dû même avec des saisies simultanées.
+
+## D-64 — Avoir sur une facture déjà réglée (Proposée le 11/12/2026, module 15 — à valider)
+
+**Décision.** Un avoir est possible sur une facture ouverte ou payée, dans la limite du total non encore crédité. Si le
+payé dépasse alors le nouveau reste dû, l'excédent est libéré des paiements les plus récents et devient un trop-perçu,
+remboursable. (D-59 limitait l'avoir au reste dû tant que les paiements n'existaient pas.)
+
+## D-65 — Remboursements (Proposée le 11/12/2026, module 15 — à valider)
+
+**Décision.** Un remboursement porte sur le trop-perçu d'un paiement. Le montant est **réservé** dès la demande, validé
+par un détenteur de `finance.refund.approve` **autre que le demandeur** (DG par défaut), puis versé (en espèces : depuis
+la caisse ouverte du caissier, avec contrôle du solde). Refus et annulation motivés libèrent la réservation.
+
+## D-66 — Caisses et sessions (Proposée le 11/12/2026, module 15 — à valider)
+
+**Décision.**
+
+- Une caisse (éventuellement rattachée à un campus) n'a qu'une session ouverte à la fois, et un caissier qu'une session
+  ouverte (index uniques partiels). Ouverture avec un fond de caisse.
+- Un paiement en **espèces** exige la session ouverte du caissier qui le saisit ; il s'inscrit comme recette. Les
+  dépenses autorisées sont des sorties numérotées (pièces de caisse `PC-…`), refusées au-delà du solde.
+- Un paiement en espèces ne s'annule que tant que sa session est ouverte (contre-passation dans la caisse).
+- Clôture : montant compté, écart = compté − théorique, observation obligatoire en cas d'écart ; une session close est
+  figée (déclencheur). Journal de caisse en PDF.
+- Le DG supervise (caisses, sessions, journaux) sans encaisser : `finance.cash.operate` est réservé au comptable/caissier.
+
+## D-67 — Paiement en ligne : Wave d'abord, Orange Money en attente (Proposée le 11/12/2026, module 15 — à valider)
+
+**Décision.**
+
+- Interface `PaymentProvider` commune. **Wave** : API Checkout officielle (session de paiement, redirection, webhook
+  signé HMAC-SHA256 avec horodatage, fenêtre de 5 minutes, comparaison à temps constant). Idempotence par identifiant
+  d'événement (`payment_provider_events`) ; le paiement n'est enregistré qu'à la confirmation serveur, après contrôle du
+  montant et de la devise. La page de retour interroge le serveur, jamais le paramètre de l'adresse.
+- **Orange Money** reste indisponible (message clair) tant que la spécification marchande de Sonatel et les clés ne sont
+  pas fournies. Aucun succès simulé sans clés.
+- Clés dans `.env` (un compte marchand par déploiement). Les webhooks à signature invalide sont refusés (401) et
+  journalisés par l'application, pas stockés.
+
+## D-68 — Relances et retards sans file d'attente (Proposée le 11/12/2026, module 15 — à valider)
+
+**Décision.** Tant que Redis/BullMQ n'est pas déployé (D-24, D-32), un minuteur de l'API (`FINANCE_JOBS_MS`, 1 h par
+défaut, 0 = désactivé) détecte les échéances dépassées et envoie les relances automatiques. L'idempotence vient des
+contraintes uniques : `finance.payment_overdue` est publié une fois par échéance (`overdue_notices`), une relance par
+palier et par échéance (`payment_reminders`). Paliers réglables (J+7 et J+30 par défaut). Canaux : notification et
+e-mail (SMS au module 16) ; lien de la notification vide jusqu'au portail étudiant (module 17).

@@ -6,7 +6,18 @@ import {
   type DiscountStatus,
   type InvoiceStatus,
 } from '@educore/validation';
-import { BadgePercent, Building, FileText, Settings2, Table2 } from 'lucide-react';
+import {
+  AlarmClock,
+  BadgePercent,
+  BarChart3,
+  Building,
+  FileText,
+  Landmark,
+  Settings2,
+  Table2,
+  Undo2,
+  Wallet,
+} from 'lucide-react';
 import { useCan } from '@/components/providers/me-provider';
 import { Badge } from '@/components/ui/badge';
 import { SectionTabs } from '@/components/ui/section-tabs';
@@ -50,11 +61,26 @@ export function FinanceTabs() {
   const canCreate = useCan('finance.invoice.create');
   const canDiscounts = useCan('finance.discount.request');
   const canStructures = useCan('finance.fee_structure.manage');
+  const canPayments = useCan('finance.payment.read');
+  const canCash = useCan('finance.cash.operate');
+  const canSupervise = useCan('finance.cash.supervise');
+  const canDebts = useCan('finance.debt.read');
+  const canRefunds = useCan('finance.refund.request');
+  const canReports = useCan('finance.report.read');
   return (
     <SectionTabs
       label="Sections des finances"
       tabs={[
         { href: '/finances', label: 'Factures', icon: FileText },
+        ...(canPayments ? [{ href: '/finances/paiements', label: 'Paiements', icon: Wallet }] : []),
+        ...(canCash || canSupervise
+          ? [{ href: '/finances/caisse', label: 'Caisse', icon: Landmark }]
+          : []),
+        ...(canDebts ? [{ href: '/finances/impayes', label: 'Impayés', icon: AlarmClock }] : []),
+        ...(canRefunds
+          ? [{ href: '/finances/remboursements', label: 'Remboursements', icon: Undo2 }]
+          : []),
+        ...(canReports ? [{ href: '/finances/tableaux', label: 'Tableaux', icon: BarChart3 }] : []),
         ...(canDiscounts
           ? [{ href: '/finances/remises', label: 'Remises et bourses', icon: BadgePercent }]
           : []),

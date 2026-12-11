@@ -3,8 +3,8 @@
 > À mettre à jour par Claude Code à chaque étape importante. C'est le point de reprise de chaque nouvelle session.
 
 **Dernière mise à jour :** 11 décembre 2026
-**Module en cours :** 15 — Finances : paiements, échéanciers, impayés, caisse, reçus (module 14 développé et testé sur PostgreSQL local ; décisions D-30 à D-61 à valider ; règlement d'IUP-Santé attendu, question 4)
-**Prochain prompt à lancer :** `docs/prompts/15-finances-paiements-caisse.md`
+**Module en cours :** 16 — Communication et notifications (modules 14 et 15 développés et testés sur PostgreSQL local ; décisions D-30 à D-68 à valider ; règlement d'IUP-Santé attendu, question 4)
+**Prochain prompt à lancer :** `docs/prompts/16-communication-notifications.md`
 **Dépôt :** https://github.com/sharaytech-beep/educore (branche `main`)
 
 ## Avancement des modules
@@ -26,7 +26,7 @@
 | 12  | Évaluations et notes                                                  | 🟡 développé    | 11 + 7 moteur ✅ + e2e      | Fait : barèmes numériques et par niveaux (D-48), évaluations rattachées aux composantes de la règle, grille de saisie au clavier avec sauvegarde automatique, ABS / DISP, import et export Excel, validation et verrouillage en base, corrections demandées et approuvées (D-47), moyennes de matière en cache avec la version de la règle (D-50), sessions d'examen avec épreuves, salles, surveillants, candidats, émargement et convocations (D-49), onglet Notes de la fiche. Reste : exclusion des impayés (finances), contrôle des salles d'examen contre l'emploi du temps            |
 | 13  | Délibérations, bulletins, relevés                                     | 🟡 développé    | 5 + 4 moteur + 14 ✅ + e2e  | Fait : examen et rattrapage d'UE saisis par le responsable d'UE (D-52), délibérations en 9 étapes avec contrôle des notes, calcul par le moteur, propositions, cas limites, rangs, jury, décisions motivées et points de jury, validation qui verrouille en base, publication, réouverture motivée (D-54, D-55), relevés page entière au modèle de l'établissement (3 au choix, D-53), attestation de réussite, PV, listes, relevé dans « Mes notes » (D-56, D-57). Reste : format de numéro de l'attestation (question 13), écart de moyenne de bloc ESMT (question 14), notifications (16) |
 | 14  | Finances : frais, facturation, remises                                | 🟡 développé    | 14 + 16 ✅ + e2e            | Fait : grilles tarifaires et plans d’échéances, types de frais, facturation automatique à l’inscription (grille la plus précise, D-60), manuelle et depuis la fiche, émission sans trou, « en retard » calculé (D-58), facture émise immuable et avoirs (D-59), remises/bourses/prises en charge avec seuil et second validateur, tiers payeurs (D-61), catégorie tarifaire, onglet Finances, PDF et exports. Reste : paiements (module 15), relances (16), portail (17).                                                                                                                    |
-| 15  | Finances : paiements, échéanciers, impayés, caisse, reçus             | ⬜              | —                           |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 15  | Finances : paiements, échéanciers, impayés, caisse, reçus             | 🟡 développé    | 14 + 17 ✅ + e2e            | Fait : paiements au guichet avec affectation automatique ou choisie et trop-perçu (D-63), reçus numérotés avec QR (D-62), annulation motivée, avoir sur facture payée (D-64), remboursements à deux personnes (D-65), caisses et sessions avec clôture et écart (D-66), impayés et relances manuelles et automatiques (D-68), Wave Checkout avec webhook signé (D-67), tableaux financiers et indicateurs du tableau de bord. Reste : clés Wave et Orange Money (question 6), SMS (16), portail (17).                                                                                        |
 | 16  | Communication et notifications                                        | ⬜              | —                           |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | 17  | Portails étudiant, enseignant, parent                                 | ⬜              | —                           |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | 18  | Reporting et statistiques                                             | ⬜              | —                           |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -44,7 +44,7 @@ Légende : ⬜ non commencé · 🟡 en cours · ✅ terminé (selon la « Défi
 | --- | ------------------------------------------------------ | ------------------------------ |
 | 1   | Admission → conversion en étudiant sans ressaisie      | ⬜                             |
 | 2   | Inscription → matricule + dossier                      | ⬜                             |
-| 3   | Facture 500 000 / payé 200 000 / solde 300 000 + reçu  | 🟡 (facturation, module 14)    |
+| 3   | Facture 500 000 / payé 200 000 / solde 300 000 + reçu  | ✅ (API + e2e, module 15)      |
 | 4   | Appel → absences dans le dossier                       | ⬜                             |
 | 5   | Notes → moyennes configurées → publication             | 🟡 (API testée, module 13)     |
 | 6   | Bulletin PDF depuis le portail étudiant                | 🟡 (« Mes notes », portail 17) |
@@ -64,7 +64,7 @@ D-09 (outbox + BullMQ), D-11 (worker PDF séparé) et D-13 (déploiement k8s com
 - Version de pnpm fixée à 10.34.9 (celle installée sur les postes), au lieu de 9.15.0 prévue dans le kit.
 - Domaine provisoire : `educore.sharay.tech` (à confirmer, question 3).
 
-**À valider au retour (prises en autonomie, modules 05 et 08 à 14)** :
+**À valider au retour (prises en autonomie, modules 05 et 08 à 15)** :
 
 - D-30 : modèles de documents personnalisables (défaut dans le code, personnalisation versionnée, langage `{{ }}` minimal).
 - D-31 : vérification publique (code de 20 caractères, nom masqué, motif de révocation jamais public, 30 vérifications/min/IP).
@@ -98,6 +98,13 @@ D-09 (outbox + BullMQ), D-11 (worker PDF séparé) et D-13 (déploiement k8s com
 - D-59 : facture émise immuable et jamais supprimée ; correction par avoir dans la limite du reste dû ; annulation = avoir du reste dû, refusée s'il y a des paiements.
 - D-60 : grille la plus précise (niveau > formation > catégorie > type d'inscription) ; facturation et émission automatiques à l'inscription (réglables) ; frais non échelonnés à la 1re échéance ; catégorie tarifaire dans le dossier.
 - D-61 : une table pour toutes les remises, chacune sur une facture ; seuil (100 000 FCFA par défaut) puis second validateur autre que le demandeur ; prise en charge = avoir + facture au tiers payeur. Question : second seuil réservé au DG ?
+- D-62 : référence du paiement = numéro de reçu (séquence « Reçus ») ; reçu officiel avec QR, émis après validation, régénérable, révoqué à l'annulation.
+- D-63 : affectation par facture (échéances implicites, les plus anciennes d'abord, hors tiers payeurs) ; pas de table de trop-perçus : part non affectée du paiement ; affectations en ajout seul.
+- D-64 : avoir possible sur une facture payée ; l'excédent payé devient un trop-perçu remboursable.
+- D-65 : remboursement sur trop-perçu, réservé à la demande, validé par un autre que le demandeur (DG), puis versé.
+- D-66 : une session ouverte par caisse et par caissier ; espèces seulement dans sa caisse ouverte ; écart motivé ; DG superviseur sans encaissement.
+- D-67 : Wave Checkout (webhook signé, idempotent, confirmation serveur) ; Orange Money désactivé jusqu'à sa spécification ; clés dans `.env`.
+- D-68 : retards et relances par un minuteur de l'API (pas de Redis) ; paliers J+7 et J+30 ; notification + e-mail.
 
 ### Questions ouvertes (à poser au client ou à trancher)
 
@@ -106,7 +113,7 @@ D-09 (outbox + BullMQ), D-11 (worker PDF séparé) et D-13 (déploiement k8s com
 3. **Hébergement** : serveur de l'équipe (`*.sharay.tech`) ou serveur du client ? Quel domaine ? Pays d'hébergement (exigence éventuelle de la CDP sur la localisation des données) ?
 4. **Règlement des études d'IUP-Santé** : système LMD ? notes sur 20 ? compensation (entre matières, entre UE) ? seuils de validation et de rattrapage ? Indispensable pour le module 04.
 5. **Formats de numérotation** : matricule, facture, reçu (ex. `IUPS-2027-00001`).
-6. **Paiements mobiles** : comptes marchands Wave et Orange Money disponibles ? Lequel en premier ?
+6. **Paiements mobiles** : comptes marchands Wave et Orange Money disponibles ? Wave est prêt (API Checkout) : il faut la clé d'API et le secret du webhook, et déclarer l'adresse du webhook chez Wave. Orange Money : fournir la spécification de l'API marchande Sonatel et les clés.
 7. **SMS / WhatsApp** : fournisseur choisi ? Expéditeur des e-mails (domaine, boîte SMTP) ?
 8. **Parents d'étudiants majeurs** : accès par défaut ouvert ou fermé ?
 9. **Multi-campus** : IUP-Santé a-t-il plusieurs campus ?
@@ -189,7 +196,7 @@ D-09 (outbox + BullMQ), D-11 (worker PDF séparé) et D-13 (déploiement k8s com
 
 ## Prochaines tâches
 
-1. Module 08 : documents, cartes et vérification (modèles en base, numéro, empreinte et QR, cartes CR80), puis fin du module 05 (sélecteur de campus).
+1. Module 16 : communication et notifications (modèles par événement, SMS/WhatsApp, préférences), qui servira aux relances du module 15 ; puis module 17 (portails). En parallèle : modèle de facture et tarifs d'IUP-Santé (question 15), clés Wave (question 6).
 2. Activer le déploiement : secrets Docker Hub / SSH, `DEPLOY_ENABLED=true`, `creer-base.sh`, `creer-secrets.sh` (clés MFA et fichiers), `create-super-admin` (voir `DEPLOYMENT.md`).
 3. Installer Redis et Mailpit sur un poste pour les vérifications restantes des modules 00 à 02 (Chromium pour Playwright est installé ; e2e : 6 tests verts, avec une relance contre les gels réseau locaux de Windows).
 4. Obtenir les réponses aux questions ouvertes 1 à 4 : le règlement des études d'IUP-Santé (question 4) servira à régler les règles de notes en base, le moteur du module 04 accepte LMD et classique ; la règle se règle dans « Règles de calcul » et se vérifie avec le simulateur.

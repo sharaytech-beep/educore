@@ -251,6 +251,12 @@ ni les remises). Une remise d'un montant au moins égal au seuil des réglages e
 `finance.discount.approve` **autre que le demandeur** (D-61). Lecture des grilles : `finance.invoice.create` ; leur
 modification : `finance.fee_structure.manage`.
 
+Portée et règles (module 15) : un remboursement est validé par un détenteur de `finance.refund.approve` **autre que
+le demandeur** (D-65). Les espèces exigent la session de caisse ouverte de celui qui encaisse ; le DG supervise les
+caisses sans encaisser (D-66). Modes de paiement : lecture `finance.payment.read`, modification
+`finance.fee_structure.manage`. Étudiant et parent (🎯) : leurs paiements et le paiement en ligne de leurs factures
+(portail, module 17).
+
 ### 3.12 Communication (module 16)
 
 | Permission                           | DG  | DE  | SCO | CPT | ENS            | ETU | PAR |

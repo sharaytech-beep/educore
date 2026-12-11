@@ -124,7 +124,7 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
     label: 'Finances',
     items: [
       {
-        label: 'Facturation',
+        label: 'Facturation et paiements',
         href: '/finances',
         icon: 'finance',
         any: ['finance.invoice.read'],

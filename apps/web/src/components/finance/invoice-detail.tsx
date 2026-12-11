@@ -4,8 +4,20 @@ import {
   INVOICE_SOURCE_LABELS,
   type FinanceSettingsDto,
   type InvoiceDetail,
+  type PaymentIntentDto,
+  type PaymentProviderStatusDto,
 } from '@educore/validation';
-import { ArrowLeft, BadgePercent, Ban, FileDown, FileMinus, Pencil, Send } from 'lucide-react';
+import {
+  ArrowLeft,
+  BadgePercent,
+  Ban,
+  FileDown,
+  FileMinus,
+  Pencil,
+  Send,
+  Smartphone,
+  Wallet,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
@@ -23,6 +35,7 @@ import { openPdf } from '@/lib/download';
 import { useApi } from '@/lib/use-api';
 import { DiscountRequestDialog, DiscountsTable } from './discounts';
 import { InvoiceEditor } from './invoices';
+import { PaymentDialog } from './payments';
 import { InvoiceStatusBadge, frDay, parseFcfa } from './shared';
 
 /** Avoir (montant libre dans la limite du reste dû) ou annulation : motif obligatoire. */
@@ -37,7 +50,9 @@ function ReasonDialog({
   onClose: () => void;
   onDone: (result: InvoiceDetail) => void;
 }) {
-  const [amount, setAmount] = useState(String(invoice.balance));
+  // Avoir sur une facture réglée : jusqu'au total non encore crédité ; l'excédent payé devient un trop-perçu.
+  const creditable = invoice.total - invoice.creditedAmount;
+  const [amount, setAmount] = useState(String(mode === 'credit' ? creditable : invoice.balance));
   const [reason, setReason] = useState('');
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
@@ -79,7 +94,11 @@ function ReasonDialog({
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             error={fieldError(error, 'amount')}
-            hint={`Au plus le reste dû : ${invoice.balance.toLocaleString('fr-SN')} FCFA.`}
+            hint={
+              invoice.paidAmount > 0
+                ? `Au plus ${creditable.toLocaleString('fr-SN')} FCFA. La part déjà payée au-delà du nouveau reste dû deviendra un trop-perçu, remboursable.`
+                : `Au plus le reste dû : ${invoice.balance.toLocaleString('fr-SN')} FCFA.`
+            }
           />
         ) : (
           <Alert tone="warning">
@@ -115,9 +134,9 @@ export function InvoiceView({ id }: { id: string }) {
   const { data, error, loading, reload, mutate } = useApi<InvoiceDetail>(`/invoices/${id}`);
   const canDiscount = useCan('finance.discount.request');
   const settings = useApi<FinanceSettingsDto>(canDiscount ? '/finance/settings' : null).data;
-  const [dialog, setDialog] = useState<'edit' | 'issue' | 'credit' | 'cancel' | 'discount' | null>(
-    null,
-  );
+  const [dialog, setDialog] = useState<
+    'edit' | 'issue' | 'credit' | 'cancel' | 'discount' | 'pay' | 'online' | null
+  >(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<ApiError | null>(null);
   if (loading && !data) return <Loading />;
@@ -177,6 +196,18 @@ export function InvoiceView({ id }: { id: string }) {
             <FileDown className="size-4" />
             PDF
           </Button>
+          {inv.can.pay && (
+            <Button onClick={() => setDialog('pay')}>
+              <Wallet className="size-4" />
+              Enregistrer un paiement
+            </Button>
+          )}
+          {inv.can.payOnline && (
+            <Button onClick={() => setDialog('online')}>
+              <Smartphone className="size-4" />
+              Payer en ligne
+            </Button>
+          )}
           {inv.can.edit && (
             <Button variant="secondary" onClick={() => setDialog('edit')}>
               <Pencil className="size-4" />
@@ -354,6 +385,37 @@ export function InvoiceView({ id }: { id: string }) {
         </Card>
       )}
 
+      {!credit && inv.payments.length > 0 && (
+        <Card title="Paiements">
+          <Table>
+            <THead>
+              <Tr>
+                <Th>Reçu</Th>
+                <Th>Date</Th>
+                <Th>Mode</Th>
+                <Th align="right">Affecté à la facture</Th>
+              </Tr>
+            </THead>
+            <tbody>
+              {inv.payments.map((p) => (
+                <Tr
+                  key={p.paymentId}
+                  className="cursor-pointer"
+                  onClick={() => router.push(`/finances/paiements/${p.paymentId}`)}
+                >
+                  <Td className="font-medium text-primary">{p.reference}</Td>
+                  <Td>{frDay(p.paidOn)}</Td>
+                  <Td>{p.methodLabel}</Td>
+                  <Td align="right">
+                    <MoneyDisplay amount={p.amount} />
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+        </Card>
+      )}
+
       {inv.discounts.length > 0 && (
         <Card title="Remises">
           <DiscountsTable rows={inv.discounts} onChanged={reload} />
@@ -402,6 +464,18 @@ export function InvoiceView({ id }: { id: string }) {
           }}
         />
       )}
+      {dialog === 'pay' && (
+        <PaymentDialog
+          student={{ id: inv.studentId, label: `${inv.studentName} — ${inv.matricule}` }}
+          invoiceId={inv.id}
+          onClose={() => setDialog(null)}
+          onSaved={() => {
+            setDialog(null);
+            reload();
+          }}
+        />
+      )}
+      {dialog === 'online' && <PayOnlineDialog invoice={inv} onClose={() => setDialog(null)} />}
       {dialog === 'discount' && (
         <DiscountRequestDialog
           invoice={inv}
@@ -419,6 +493,86 @@ export function InvoiceView({ id }: { id: string }) {
         />
       )}
     </div>
+  );
+}
+
+/** Paiement en ligne : redirection vers la page de paiement de l'opérateur ; la confirmation vient du serveur. */
+function PayOnlineDialog({ invoice, onClose }: { invoice: InvoiceDetail; onClose: () => void }) {
+  const providers = (
+    useApi<PaymentProviderStatusDto[]>('/finance/payment-methods/providers').data ?? []
+  ).filter((p) => p.available);
+  const [provider, setProvider] = useState('');
+  const [amount, setAmount] = useState(String(invoice.balance));
+  const [error, setError] = useState<ApiError | null>(null);
+  const [busy, setBusy] = useState(false);
+  const chosen = provider || providers[0]?.provider || '';
+  async function submit() {
+    setBusy(true);
+    setError(null);
+    const result = await apiFetch<PaymentIntentDto>(`/invoices/${invoice.id}/pay-online`, {
+      method: 'POST',
+      body: { provider: chosen, amount: parseFcfa(amount) },
+    });
+    if (!result.ok) {
+      setBusy(false);
+      setError(result.error);
+      return;
+    }
+    if (result.data.checkoutUrl) window.location.assign(result.data.checkoutUrl);
+    else {
+      setBusy(false);
+      setError({
+        status: 502,
+        code: 'PROVIDER_ERROR',
+        message: 'L’opérateur n’a pas renvoyé de page de paiement. Réessayez plus tard.',
+      });
+    }
+  }
+  return (
+    <Dialog open onClose={onClose} title={`Payer ${invoice.number ?? 'la facture'} en ligne`}>
+      <form
+        className="space-y-4"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <div className="flex flex-wrap gap-3 text-sm">
+          {providers.map((p) => (
+            <label key={p.provider} className="flex items-center gap-2">
+              <input
+                type="radio"
+                checked={chosen === p.provider}
+                onChange={() => setProvider(p.provider)}
+              />
+              {p.label}
+            </label>
+          ))}
+        </div>
+        <Field
+          label="Montant (FCFA) *"
+          inputMode="numeric"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          error={fieldError(error, 'amount')}
+          hint={`Reste dû : ${invoice.balance.toLocaleString('fr-SN')} FCFA.`}
+        />
+        <p className="text-xs text-muted">
+          Vous serez redirigé vers la page sécurisée de l’opérateur. Le paiement n’est enregistré
+          qu’après sa confirmation par l’opérateur ; le reçu est alors établi automatiquement.
+        </p>
+        {error && !error.details && <Alert tone="error">{error.message}</Alert>}
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>
+            Fermer
+          </Button>
+          <Button type="submit" loading={busy} disabled={!chosen}>
+            Continuer vers le paiement
+          </Button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
 
