@@ -13,18 +13,39 @@ test('le directeur se connecte et voit son tableau de bord réel', async ({ page
   await page.getByLabel('Mot de passe').fill(password);
   await page.getByRole('button', { name: 'Se connecter' }).click();
 
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
   await expect(page.getByRole('heading', { level: 1 })).toContainText(/Bonjour|Bonsoir/);
   await expect(page.getByText('Année académique', { exact: true })).toBeVisible();
   await expect(page.getByText('Campus', { exact: true }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Calendrier de l’année' })).toBeVisible();
 
   // Menu généré selon les permissions, recherche globale et cloche branchées.
-  const nav = page.getByRole('navigation', { name: 'Navigation principale' });
+  const nav = page.getByRole('complementary', { name: 'Navigation principale' });
   await expect(nav.getByRole('link', { name: 'Établissement' })).toBeVisible();
   await page.keyboard.press('Control+k');
-  await page.getByRole('textbox', { name: 'Rechercher' }).fill('salles');
-  await expect(page.getByRole('option', { name: /Salles/ }).first()).toBeVisible();
+  await page.getByRole('textbox', { name: 'Rechercher' }).fill('salle');
+  await expect(page.getByRole('option', { name: /Salle 101/ }).first()).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: /^Notifications/ })).toBeVisible();
+});
+
+test('le directeur ouvre la liste des utilisateurs et la fiche d’un rôle', async ({ page }) => {
+  await page.goto('/connexion');
+  await page.getByLabel('Adresse e-mail').fill(email);
+  await page.getByLabel('Mot de passe').fill(password);
+  await page.getByRole('button', { name: 'Se connecter' }).click();
+  await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
+
+  await page
+    .getByRole('complementary', { name: 'Navigation principale' })
+    .getByRole('link', { name: 'Utilisateurs' })
+    .click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Utilisateurs' })).toBeVisible();
+  await expect(page.getByRole('table').getByText(email)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Exporter (Excel)' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Rôles et permissions' }).first().click();
+  await page.getByRole('link', { name: 'Enseignant' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Enseignant' })).toBeVisible();
+  await expect(page.getByText('Saisir : notes')).toBeVisible();
 });

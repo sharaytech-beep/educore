@@ -15,6 +15,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Module 03, utilisateurs et rôles : liste des utilisateurs (recherche, filtres, tri, export Excel), fiche (rôles et portée, sessions actives, activité), activation / désactivation avec fermeture des sessions, invitations en attente (renvoi, annulation), rôles personnalisés depuis 9 modèles ou par copie, matrice des permissions en français, journal d'audit filtrable ; garde-fous : pas d'escalade, toujours un directeur général actif (testé en parallèle), compte partagé protégé ; 19 nouveaux tests et un e2e.
+- API : écoute en IPv4 et IPv6 (sous Windows, `localhost` désigne d'abord `::1`) et connexions gardées 65 s pour les proxys (Next, ingress).
 - Module 05 : registre des 21 modules (activation par établissement, dépendances, `403 MODULE_DISABLED`, onglet « Modules »), recherche globale Ctrl+K, cloche de notifications branchée, `DataTable` (tri, filtres, sélection, export Excel), `FormStepper`, `StatusBadge`, `MoneyDisplay`, `DateDisplay`, tableau de bord sur `GET /dashboard/summary` alimenté par les modules, dernières opérations du journal en français ; 13 nouveaux tests et un test e2e connexion → tableau de bord.
 - Emblème de l'établissement (version carrée du logo, `POST/GET/DELETE /institution/emblem`) affiché en haut de la barre latérale à la place de l'icône EDUCORE ; emblème IUP-Santé découpé du logo pour l'Institut A de démonstration.
 - Couleurs propres à chaque établissement (D-18) : couleur principale et d'accent réglables à l'étape « Charte graphique » des paramètres, appliquées à toute l'interface après connexion ; Institut A de démonstration réglé aux couleurs du logo IUP-Santé (violet `#670CD7`, vert `#0ABA00`).

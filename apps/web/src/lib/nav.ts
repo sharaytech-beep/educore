@@ -2,7 +2,7 @@ import type { PermissionCode } from '@educore/permissions';
 import type { ModuleCode } from '@educore/shared';
 import { visibleTabs } from './institution-tabs';
 
-export type NavIcon = 'dashboard' | 'institution' | 'audit' | 'account';
+export type NavIcon = 'dashboard' | 'institution' | 'users' | 'roles' | 'audit' | 'account';
 
 export interface NavItem {
   label: string;
@@ -34,6 +34,18 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
         href: '/etablissement',
         icon: 'institution',
         visible: (p) => visibleTabs(p).length > 0,
+      },
+      {
+        label: 'Utilisateurs',
+        href: '/utilisateurs',
+        icon: 'users',
+        any: ['users.user.read', 'users.user.invite'],
+      },
+      {
+        label: 'Rôles et permissions',
+        href: '/utilisateurs/roles',
+        icon: 'roles',
+        any: ['roles.role.read'],
       },
       { label: 'Journal d’audit', href: '/journal-audit', icon: 'audit', any: ['audit.log.read'] },
     ],

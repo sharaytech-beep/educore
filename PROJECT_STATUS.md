@@ -2,9 +2,9 @@
 
 > À mettre à jour par Claude Code à chaque étape importante. C'est le point de reprise de chaque nouvelle session.
 
-**Dernière mise à jour :** 10 décembre 2026
-**Module en cours :** 02 — Établissement et années : développé et testé sur PostgreSQL local ; modules 01 et 02 restent à vérifier sur le serveur
-**Prochain prompt à lancer :** `docs/prompts/03-utilisateurs-roles.md`
+**Dernière mise à jour :** 11 décembre 2026
+**Module en cours :** 04 — Structure académique (modules 03 et 05 développés et testés sur PostgreSQL local)
+**Prochain prompt à lancer :** `docs/prompts/04-structure-academique.md`
 **Dépôt :** https://github.com/sharaytech-beep/educore (branche `main`)
 
 ## Avancement des modules
@@ -14,7 +14,7 @@
 | 00  | Initialisation du monorepo + infrastructure                           | 🟡 A + B faites | 25 unitaires/intégration ✅ | Monorepo, API `/api/v1/health`, web, CI, Docker, k8s. Non vérifié : `/health` 200 avec vraie base + Redis, e2e Playwright                                                     |
 | 01  | Socle : authentification, tenants, permissions, audit                 | 🟡 développé    | 78 ✅                       | Reste : e2e, Redis et SMTP réels, vérification sur le serveur                                                                                                                 |
 | 02  | Établissement, campus, départements, années académiques               | 🟡 développé    | 42 ✅                       | Reste : export Excel/PDF (module 05), e2e                                                                                                                                     |
-| 03  | Utilisateurs et rôles (UI d'administration)                           | ⬜              | —                           |                                                                                                                                                                               |
+| 03  | Utilisateurs et rôles (UI d'administration)                           | 🟡 développé    | 19 ✅ + e2e                 | Fait : utilisateurs (liste, export, fiche, sessions), invitations, rôles et matrice, journal filtré. Reste : portée « classe » (module 04), sessions dans « Mon compte »      |
 | 04  | Structure académique : diplômes, filières, niveaux, classes, matières | ⬜              | —                           |                                                                                                                                                                               |
 | 05  | Layout, navigation dynamique, tableau de bord v1                      | 🟡 développé    | 13 ✅                       | Fait : registre des modules, recherche Ctrl+K, notifications, DataTable + export Excel, `/dashboard/summary`. Reste : sélecteur de campus (module 07), export PDF (module 08) |
 | 06  | Admissions et candidatures                                            | ⬜              | —                           |                                                                                                                                                                               |
@@ -140,7 +140,7 @@ D-09 (outbox + BullMQ), D-11 (worker PDF séparé) et D-13 (déploiement k8s com
 
 ## Prochaines tâches
 
-1. Module 03 : utilisateurs et rôles (écrans d'administration).
+1. Module 04 : structure académique et moteur de règles de notes paramétrable (LMD et classique).
 2. Activer le déploiement : secrets Docker Hub / SSH, `DEPLOY_ENABLED=true`, `creer-base.sh`, `creer-secrets.sh` (clés MFA et fichiers), `create-super-admin` (voir `DEPLOYMENT.md`).
-3. Installer Redis, Mailpit et les navigateurs Playwright sur un poste pour les vérifications restantes des modules 00 à 02.
-4. Obtenir les réponses aux questions ouvertes 1 à 4 avant le module 04.
+3. Installer Redis et Mailpit sur un poste pour les vérifications restantes des modules 00 à 02 (Chromium pour Playwright est installé ; e2e : 4 tests verts, avec une relance contre les gels réseau locaux de Windows).
+4. Obtenir les réponses aux questions ouvertes 1 à 4 : le règlement des études d'IUP-Santé (question 4) servira à régler les règles de notes en base, le moteur du module 04 acceptant LMD et classique.

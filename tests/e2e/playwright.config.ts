@@ -8,7 +8,9 @@ export default defineConfig({
   testDir: './specs',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
+  // Une relance : sous Windows, les connexions locales subissent parfois un gel d'environ 10 s sous charge parallèle
+  // (constaté hors de l'application). Un échec qui se répète deux fois reste un échec.
+  retries: 1,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:3000',

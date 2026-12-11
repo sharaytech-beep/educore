@@ -134,6 +134,45 @@ Codes métier :
 | 413  | `FILE_TOO_LARGE` (ou `PAYLOAD_TOO_LARGE`)                  | Fichier de plus de 2 Mo                                                 |
 | 415  | `FILE_TYPE_NOT_ALLOWED`                                    | Le contenu n'est pas une image PNG, JPEG ou WebP                        |
 
+### Module 03 : utilisateurs, rôles, invitations, journal
+
+| Méthode | Chemin                                               | Accès                     | Corps / réponse                                                                             |
+| ------- | ---------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------- |
+| GET     | `/users`                                             | `users.user.read`         | `?page&pageSize&sort&q&status&roleId` → liste paginée de `UserListItem`                     |
+| GET     | `/users/export`                                      | `users.user.read`         | mêmes filtres → fichier Excel                                                               |
+| GET     | `/users/:id`                                         | `users.user.read`         | → `UserDetail` (rôles avec portée, sessions actives)                                        |
+| PATCH   | `/users/:id`                                         | `users.user.update`       | `{ firstName?, lastName?, phone? }` ; refusé pour un compte membre d'un autre établissement |
+| POST    | `/users/:id/deactivate`, `/users/:id/activate`       | `users.user.deactivate`   | → `204` ; désactiver révoque ses sessions dans l'établissement                              |
+| GET     | `/users/:id/activity`                                | `users.user.read`         | → journal des actions de la personne (paginé)                                               |
+| DELETE  | `/users/:id/sessions/:sessionId`                     | `users.session.revoke`    | → `204`                                                                                     |
+| POST    | `/users/:id/sessions/revoke-all`                     | `users.session.revoke`    | → `204`                                                                                     |
+| POST    | `/users/:id/roles`                                   | `roles.assignment.manage` | `{ roleId, scopeType?, scopeId? }` → `201 UserRoleDto`                                      |
+| DELETE  | `/users/:id/roles/:assignmentId`                     | `roles.assignment.manage` | → `204`                                                                                     |
+| GET     | `/roles`, `/roles/:id`                               | `roles.role.read`         | → `RoleDto[]` ; `RoleDetail` (permissions, nombre de titulaires)                            |
+| GET     | `/roles/catalog`                                     | `roles.role.read`         | → `PermissionGroup[]` : catalogue en français, par module                                   |
+| GET     | `/roles/templates`                                   | `roles.role.manage`       | → `RoleTemplateDto[]` (modèles de départ)                                                   |
+| POST    | `/roles`                                             | `roles.role.manage`       | `{ name, description?, templateKey? \| copyFromRoleId? }` → `201 RoleDto`                   |
+| PATCH   | `/roles/:id`                                         | `roles.role.manage`       | `{ name?, description? }`                                                                   |
+| PUT     | `/roles/:id/permissions`                             | `roles.role.manage`       | `{ permissions: string[] }` → `RoleDetail`                                                  |
+| DELETE  | `/roles/:id`                                         | `roles.role.manage`       | → `204` (archivage ; refusé si des personnes l'ont encore)                                  |
+| GET     | `/invitations`                                       | `users.user.invite`       | → invitations en attente                                                                    |
+| POST    | `/invitations/:id/resend`, `/invitations/:id/revoke` | `users.user.invite`       | → `204` (nouveau lien ; l'ancien ne fonctionne plus)                                        |
+| GET     | `/audit-logs`                                        | `audit.log.read`          | `?actorUserId&action&entityType&from&to` en plus → `AuditLogDto` avec libellés français     |
+
+| HTTP | Code                          | Cas                                                                                  |
+| ---- | ----------------------------- | ------------------------------------------------------------------------------------ |
+| 403  | `ROLE_ESCALATION`             | Donner une permission ou un rôle qu'on ne détient pas, ou modifier ses propres rôles |
+| 409  | `LAST_ADMIN`                  | Retirer ou désactiver le dernier directeur général actif                             |
+| 409  | `SELF_ACTION`                 | Se désactiver soi-même                                                               |
+| 409  | `SHARED_ACCOUNT`              | Modifier l'identité d'un compte aussi membre d'un autre établissement                |
+| 409  | `ROLE_ALREADY_ASSIGNED`       | Même rôle, même portée                                                               |
+| 409  | `ROLE_LOCKED` / `SYSTEM_ROLE` | Rôle de directeur général verrouillé ; rôle système non modifiable                   |
+| 409  | `ROLE_IN_USE`                 | Suppression d'un rôle encore attribué                                                |
+| 409  | `NAME_TAKEN`                  | Nom de rôle déjà utilisé (sans tenir compte des majuscules)                          |
+| 409  | `USER_DISABLED`               | Attribuer un rôle à un compte désactivé                                              |
+| 400  | `UNKNOWN_PERMISSION`          | Permission absente du catalogue                                                      |
+| 400  | `SCOPE_NOT_AVAILABLE`         | Portée « classe » : disponible avec le module 04                                     |
+
 ### Module 05 : modules, recherche, notifications, tableau de bord
 
 | Méthode | Chemin                                               | Accès                       | Corps / réponse                                                                     |

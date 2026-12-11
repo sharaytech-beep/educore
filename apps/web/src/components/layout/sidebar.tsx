@@ -6,7 +6,9 @@ import {
   GraduationCap,
   LayoutDashboard,
   ScrollText,
+  ShieldCheck,
   UserCircle,
+  Users,
   X,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -18,6 +20,8 @@ import { cn } from '@/lib/utils';
 const ICONS: Record<NavIcon, typeof LayoutDashboard> = {
   dashboard: LayoutDashboard,
   institution: Building2,
+  users: Users,
+  roles: ShieldCheck,
   audit: ScrollText,
   account: UserCircle,
 };
@@ -37,7 +41,14 @@ export function Sidebar({
   const pathname = usePathname();
   const groups = visibleNav(me.permissions, me.disabledModules);
   const institution = me.activeInstitution;
-  const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
+  // Entrée active : celle dont le chemin correspond le plus précisément (/utilisateurs/roles plutôt que /utilisateurs).
+  const activeHref = groups
+    .flatMap((g) => g.items.map((i) => i.href))
+    .filter((href) =>
+      href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`),
+    )
+    .sort((a, b) => b.length - a.length)[0];
+  const isActive = (href: string) => href === activeHref;
 
   return (
     <>
