@@ -123,6 +123,13 @@ model Institution {
   applicationReviews   ApplicationReview[]
   admissionDecisions   AdmissionDecision[]
 
+  students             Student[]
+  guardians            Guardian[]
+  studentGuardians     StudentGuardian[]
+  studentEnrollments   StudentEnrollment[]
+  studentStatusHistory StudentStatusHistory[]
+  studentDocuments     StudentDocument[]
+
   @@map("institutions")
 }
 
@@ -159,6 +166,9 @@ model User {
   exceptionalAccess  ExceptionalAccessGrant[]
 
   applications Application[]
+
+  students         Student[]
+  guardianProfiles Guardian[] @relation("GuardianUser")
 
   @@map("users")
 }
@@ -533,6 +543,8 @@ model Campus {
   rooms       Room[]
   classes     AcademicClass[]
 
+  studentEnrollments StudentEnrollment[]
+
   @@index([institutionId])
   @@map("campuses")
 }
@@ -612,6 +624,8 @@ model AcademicYear {
   gradingRules GradingRule[]
 
   campaigns AdmissionCampaign[]
+
+  studentEnrollments StudentEnrollment[]
 
   @@index([institutionId])
   @@map("academic_years")
@@ -851,6 +865,8 @@ model Program {
   requiredDocuments RequiredDocument[]
   applications      Application[]
 
+  studentEnrollments StudentEnrollment[]
+
   @@index([institutionId])
   @@index([degreeId])
   @@map("programs")
@@ -874,6 +890,8 @@ model Specialization {
   program     Program         @relation(fields: [programId], references: [id], onDelete: Restrict)
   curricula   Curriculum[]
   classes     AcademicClass[]
+
+  studentEnrollments StudentEnrollment[]
 
   @@index([institutionId])
   @@index([programId])
@@ -901,6 +919,8 @@ model Level {
 
   campaignPrograms AdmissionCampaignProgram[]
   applications     Application[]
+
+  studentEnrollments StudentEnrollment[]
 
   @@index([institutionId])
   @@index([programId])
@@ -1057,6 +1077,8 @@ model AcademicClass {
   level          Level           @relation(fields: [levelId], references: [id], onDelete: Restrict)
   specialization Specialization? @relation(fields: [specializationId], references: [id], onDelete: Restrict)
   campus         Campus?         @relation(fields: [campusId], references: [id], onDelete: Restrict)
+
+  studentEnrollments StudentEnrollment[]
 
   @@index([institutionId])
   @@index([academicYearId])
@@ -1391,4 +1413,219 @@ model AdmissionDecision {
   @@index([institutionId])
   @@index([applicationId])
   @@map("admission_decisions")
+}
+
+// ─── Étudiants et inscriptions (module 07) ─────────────────────────────────────
+
+enum StudentStatus {
+  pending
+  active
+  suspended
+  dropped_out
+  graduated
+  excluded
+  transferred
+}
+
+enum EnrollmentType {
+  first
+  re_enrollment
+  exceptional
+  transfer
+  program_change
+  suspension
+  reinstatement
+}
+
+enum EnrollmentStatus {
+  active
+  completed
+  cancelled
+}
+
+enum StudentDocumentStatus {
+  pending
+  validated
+  rejected
+}
+
+/// Dossier étudiant : un seul dossier principal par personne et par établissement (PRD §8 règle 1).
+model Student {
+  id                    String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId         String        @map("institution_id") @db.Uuid
+  /// Matricule attribué par la numérotation de l'établissement (student_matricule), jamais réutilisé.
+  matricule             String
+  /// Compte EDUCORE de l'étudiant (portail, module 17) ; le compte candidat après une admission.
+  userId                String?       @map("user_id") @db.Uuid
+  /// Candidature d'origine (module 06), pour l'idempotence de la conversion.
+  applicationId         String?       @map("application_id") @db.Uuid
+  firstName             String        @map("first_name")
+  lastName              String        @map("last_name")
+  birthDate             DateTime?     @map("birth_date") @db.Date
+  birthPlace            String?       @map("birth_place")
+  sex                   String?
+  nationality           String?
+  nationalId            String?       @map("national_id")
+  address               String?
+  phone                 String?
+  email                 String?
+  photoFileId           String?       @map("photo_file_id") @db.Uuid
+  emergencyContactName  String?       @map("emergency_contact_name")
+  emergencyContactPhone String?       @map("emergency_contact_phone")
+  lastDiploma           String?       @map("last_diploma")
+  diplomaYear           Int?          @map("diploma_year")
+  previousSchool        String?       @map("previous_school")
+  status                StudentStatus @default(pending)
+  notes                 String?
+  createdAt             DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById           String?       @map("created_by_id") @db.Uuid
+  updatedById           String?       @map("updated_by_id") @db.Uuid
+  deletedAt             DateTime?     @map("deleted_at") @db.Timestamptz(3)
+
+  institution   Institution            @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  user          User?                  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  enrollments   StudentEnrollment[]
+  guardians     StudentGuardian[]
+  statusHistory StudentStatusHistory[]
+  documents     StudentDocument[]
+
+  @@unique([institutionId, matricule])
+  @@index([institutionId])
+  @@index([institutionId, lastName, firstName])
+  @@map("students")
+}
+
+/// Parent ou tuteur ; peut suivre plusieurs étudiants.
+model Guardian {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  /// Compte du portail parent (module 17).
+  userId        String?   @map("user_id") @db.Uuid
+  firstName     String    @map("first_name")
+  lastName      String    @map("last_name")
+  phone         String?
+  email         String?
+  address       String?
+  profession    String?
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?   @map("created_by_id") @db.Uuid
+  updatedById   String?   @map("updated_by_id") @db.Uuid
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution       @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  user        User?             @relation("GuardianUser", fields: [userId], references: [id], onDelete: Restrict)
+  students    StudentGuardian[]
+
+  @@index([institutionId])
+  @@map("guardians")
+}
+
+/// Lien étudiant ↔ tuteur, avec la parenté et les droits de consultation propres à ce lien.
+model StudentGuardian {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId     String   @map("institution_id") @db.Uuid
+  studentId         String   @map("student_id") @db.Uuid
+  guardianId        String   @map("guardian_id") @db.Uuid
+  /// père, mère, tuteur légal, autre…
+  relationship      String
+  isPrimary         Boolean  @default(false) @map("is_primary")
+  canViewResults    Boolean  @default(true) @map("can_view_results")
+  canViewAttendance Boolean  @default(true) @map("can_view_attendance")
+  canViewFinance    Boolean  @default(true) @map("can_view_finance")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  student     Student     @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  guardian    Guardian    @relation(fields: [guardianId], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, guardianId])
+  @@index([institutionId])
+  @@map("student_guardians")
+}
+
+/// Inscription d'un étudiant pour une année : formation, niveau, classe, type et statut administratif.
+model StudentEnrollment {
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId    String           @map("institution_id") @db.Uuid
+  studentId        String           @map("student_id") @db.Uuid
+  academicYearId   String           @map("academic_year_id") @db.Uuid
+  programId        String           @map("program_id") @db.Uuid
+  levelId          String           @map("level_id") @db.Uuid
+  /// Classe : obligatoire pour une inscription active, sauf « à affecter » après une admission (D-28).
+  classId          String?          @map("class_id") @db.Uuid
+  specializationId String?          @map("specialization_id") @db.Uuid
+  campusId         String?          @map("campus_id") @db.Uuid
+  type             EnrollmentType
+  status           EnrollmentStatus @default(active)
+  /// Double cursus : inscription secondaire autorisée explicitement (D-28).
+  isSecondary      Boolean          @default(false) @map("is_secondary")
+  enrolledOn       DateTime         @map("enrolled_on") @db.Date
+  /// Inscription d'origine (réinscription, transfert, changement de filière).
+  previousId       String?          @map("previous_id") @db.Uuid
+  notes            String?
+  cancelReason     String?          @map("cancel_reason")
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById      String?          @map("created_by_id") @db.Uuid
+  updatedById      String?          @map("updated_by_id") @db.Uuid
+
+  institution    Institution     @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  student        Student         @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  academicYear   AcademicYear    @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  program        Program         @relation(fields: [programId], references: [id], onDelete: Restrict)
+  level          Level           @relation(fields: [levelId], references: [id], onDelete: Restrict)
+  academicClass  AcademicClass?  @relation(fields: [classId], references: [id], onDelete: Restrict)
+  specialization Specialization? @relation(fields: [specializationId], references: [id], onDelete: Restrict)
+  campus         Campus?         @relation(fields: [campusId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([studentId])
+  @@index([academicYearId, classId])
+  @@map("student_enrollments")
+}
+
+model StudentStatusHistory {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String         @map("institution_id") @db.Uuid
+  studentId     String         @map("student_id") @db.Uuid
+  fromStatus    StudentStatus? @map("from_status")
+  toStatus      StudentStatus  @map("to_status")
+  reason        String?
+  actorUserId   String?        @map("actor_user_id") @db.Uuid
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  student     Student     @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([studentId])
+  @@map("student_status_history")
+}
+
+model StudentDocument {
+  id            String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String                @map("institution_id") @db.Uuid
+  studentId     String                @map("student_id") @db.Uuid
+  code          String?
+  label         String
+  fileId        String                @map("file_id") @db.Uuid
+  status        StudentDocumentStatus @default(pending)
+  comment       String?
+  /// admission (repris du dossier de candidature) ou upload.
+  source        String                @default("upload")
+  reviewedById  String?               @map("reviewed_by_id") @db.Uuid
+  reviewedAt    DateTime?             @map("reviewed_at") @db.Timestamptz(3)
+  createdAt     DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdById   String?               @map("created_by_id") @db.Uuid
+  deletedAt     DateTime?             @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  student     Student     @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([studentId])
+  @@map("student_documents")
 }
