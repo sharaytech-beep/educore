@@ -33,5 +33,7 @@ export function useApi<T>(path: string | null) {
   }, [path, version]);
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);
-  return { data, error, loading, reload };
+  /** Remplace la donnée affichée par la réponse d'une action (évite un rechargement). */
+  const mutate = useCallback((next: T) => setData(next), []);
+  return { data, error, loading, reload, mutate };
 }

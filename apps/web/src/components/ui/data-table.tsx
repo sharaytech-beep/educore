@@ -1,7 +1,7 @@
 'use client';
 
 import type { PaginatedResult } from '@educore/validation';
-import { ArrowDown, ArrowUp, ArrowUpDown, FileSpreadsheet, Search } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, FileSpreadsheet, FileText, Search } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { downloadFile } from '@/lib/download';
 import { useApi } from '@/lib/use-api';
@@ -24,7 +24,7 @@ export interface DataColumn<T> {
 
 /**
  * Tableau de données branché sur une liste de l'API (CLAUDE.md §6) : pagination, tri, recherche et filtres
- * côté serveur (?page=&pageSize=&sort=&q=…), sélection de lignes, export Excel de la liste filtrée.
+ * côté serveur (?page=&pageSize=&sort=&q=…), sélection de lignes, export Excel et PDF de la liste filtrée.
  */
 export function DataTable<T extends { id: string }>({
   endpoint,
@@ -32,6 +32,8 @@ export function DataTable<T extends { id: string }>({
   params = {},
   filters,
   exportPath,
+  pdfExportPath,
+  actions,
   searchPlaceholder = 'Rechercher…',
   unit,
   defaultSort,
@@ -48,6 +50,10 @@ export function DataTable<T extends { id: string }>({
   params?: Record<string, string | undefined>;
   filters?: ReactNode;
   exportPath?: string;
+  /** Export PDF sur papier à en-tête (mêmes filtres que la liste). */
+  pdfExportPath?: string;
+  /** Boutons propres à l'écran, à droite de la barre d'outils. */
+  actions?: ReactNode;
   searchPlaceholder?: string;
   /** Ex. « utilisateur(s) », pour le pied de pagination. */
   unit: string;
@@ -66,7 +72,7 @@ export function DataTable<T extends { id: string }>({
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<string | undefined>(defaultSort);
   const [selected, setSelected] = useState<Map<string, T>>(new Map());
-  const [exporting, setExporting] = useState(false);
+  const [exporting, setExporting] = useState<'xlsx' | 'pdf' | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -104,12 +110,13 @@ export function DataTable<T extends { id: string }>({
     setPage(1);
   }
 
-  async function exportXlsx() {
-    if (!exportPath) return;
-    setExporting(true);
+  async function exportList(kind: 'xlsx' | 'pdf') {
+    const path = kind === 'xlsx' ? exportPath : pdfExportPath;
+    if (!path) return;
+    setExporting(kind);
     const query = filterQuery.toString();
-    const result = await downloadFile(query ? `${exportPath}?${query}` : exportPath);
-    setExporting(false);
+    const result = await downloadFile(query ? `${path}?${query}` : path);
+    setExporting(null);
     if (!result.ok) toast.error(result.error.message);
   }
 
@@ -131,18 +138,34 @@ export function DataTable<T extends { id: string }>({
           />
         </label>
         {filters}
-        {exportPath && (
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            className="ml-auto"
-            loading={exporting}
-            icon={<FileSpreadsheet className="size-4" />}
-            onClick={() => void exportXlsx()}
-          >
-            Exporter (Excel)
-          </Button>
+        {(exportPath || pdfExportPath || actions) && (
+          <div className="ml-auto flex flex-wrap gap-2">
+            {exportPath && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={exporting === 'xlsx'}
+                icon={<FileSpreadsheet className="size-4" />}
+                onClick={() => void exportList('xlsx')}
+              >
+                Exporter (Excel)
+              </Button>
+            )}
+            {pdfExportPath && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={exporting === 'pdf'}
+                icon={<FileText className="size-4" />}
+                onClick={() => void exportList('pdf')}
+              >
+                Exporter (PDF)
+              </Button>
+            )}
+            {actions}
+          </div>
         )}
       </div>
 

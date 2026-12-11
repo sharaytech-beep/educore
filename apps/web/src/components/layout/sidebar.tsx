@@ -28,6 +28,7 @@ const ICONS: Record<NavIcon, typeof LayoutDashboard> = {
   account: UserCircle,
   academics: BookOpen,
   admissions: ClipboardCheck,
+  students: GraduationCap,
 };
 
 export function Sidebar({

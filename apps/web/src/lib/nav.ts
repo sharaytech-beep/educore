@@ -10,7 +10,8 @@ export type NavIcon =
   | 'audit'
   | 'account'
   | 'academics'
-  | 'admissions';
+  | 'admissions'
+  | 'students';
 
 export interface NavItem {
   label: string;
@@ -43,6 +44,13 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
         icon: 'admissions',
         any: ['admissions.application.read', 'admissions.campaign.read'],
         module: 'admissions',
+      },
+      {
+        label: 'Étudiants',
+        href: '/etudiants',
+        icon: 'students',
+        any: ['students.student.read'],
+        module: 'students',
       },
     ],
   },

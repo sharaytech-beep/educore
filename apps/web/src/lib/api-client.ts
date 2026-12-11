@@ -82,6 +82,43 @@ export async function apiUpload<T = unknown>(path: string, file: File): Promise<
   }
 }
 
+/** Formulaire multipart (fichier et champs) : POST ou PUT. Les erreurs gardent leurs détails (aperçu d'import…). */
+export async function apiForm<T = unknown>(
+  path: string,
+  form: FormData,
+  method: 'POST' | 'PUT' = 'POST',
+): Promise<ApiResult<T>> {
+  try {
+    const res = await fetch(`/api/v1${path}`, {
+      method,
+      body: form,
+      credentials: 'same-origin',
+      cache: 'no-store',
+    });
+    const json = (await res.json().catch(() => undefined)) as unknown;
+    if (res.ok) return { ok: true, data: json as T };
+    const error = (json as { error?: Omit<ApiError, 'status'> } | undefined)?.error;
+    return {
+      ok: false,
+      error: {
+        status: res.status,
+        code: error?.code ?? 'ERROR',
+        message: error?.message ?? 'L’envoi a échoué. Réessayez.',
+        details: error?.details as ApiError['details'],
+      },
+    };
+  } catch {
+    return {
+      ok: false,
+      error: {
+        status: 0,
+        code: 'NETWORK_ERROR',
+        message: 'Le serveur est injoignable. Vérifiez votre connexion et réessayez.',
+      },
+    };
+  }
+}
+
 /** Message d'erreur d'un champ renvoyé par l'API (details: [{ path, message }]). */
 export function fieldError(error: ApiError | null, field: string): string | undefined {
   return error?.details?.find((d) => d.path === field)?.message;

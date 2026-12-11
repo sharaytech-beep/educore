@@ -11,14 +11,16 @@ const TONES = {
 export function Alert({
   tone = 'info',
   children,
+  className,
 }: {
   tone?: keyof typeof TONES;
   children: ReactNode;
+  className?: string;
 }) {
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
-      className={cn('rounded-lg px-3.5 py-2.5 text-sm ring-1', TONES[tone])}
+      className={cn('rounded-lg px-3.5 py-2.5 text-sm ring-1', TONES[tone], className)}
     >
       {children}
     </div>
