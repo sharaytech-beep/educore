@@ -1,0 +1,642 @@
+import type { DocumentTemplateVariable } from '@educore/validation';
+import type { DocumentTemplate } from '../documents/document-generator';
+
+/**
+ * Modèles de documents du module 13 (D-53). Les relevés et l'attestation sont des modèles « page entière » :
+ * l'établissement reproduit son propre document (en-tête, bandeau, cadre, colonnes) en modifiant le texte du
+ * modèle ; les données viennent toujours des résultats validés de la délibération (notes réellement enregistrées).
+ * Trois relevés sont proposés au départ, chacun sur un modèle existant :
+ *  - `transcript_components` : relevé détaillé par UE (note formative par matière, examen d'UE, 1re et 2e session) ;
+ *  - `transcript_ranks` : relevé par UE avec moyenne, coefficient et rang par matière, moyenne et rang de classe ;
+ *  - `transcript_summary` : bulletin par bloc, résultats de la classe, absences et récapitulatif annuel.
+ */
+
+export interface BulletinSubject {
+  code: string;
+  name: string;
+  coefficient: string;
+  credits: number;
+  average: string;
+  /** Note de la première composante de matière (EF…). */
+  mark: string;
+  rank: string;
+  classAverage: string;
+}
+
+export interface BulletinUnit {
+  index: number;
+  code: string;
+  name: string;
+  credits: number;
+  creditsEarned: number;
+  average: string;
+  status: string;
+  statusLabel: string;
+  firstSession: string;
+  retake: string;
+  /** Moyenne des matières sur la composante de matière (Moy EF), et sa part (EF 40 %). */
+  subjectMark: string;
+  subjectWeighted: string;
+  /** Composante d'UE (ES) et sa part (ES 60 %). */
+  unitMark: string;
+  unitWeighted: string;
+  rank: string;
+  classAverage: string;
+  subjectCount: number;
+  subjects: BulletinSubject[];
+}
+
+export interface BulletinPeriod {
+  label: string;
+  average: string;
+  credits: number;
+  creditsEarned: number;
+  statusLabel: string;
+  units: BulletinUnit[];
+}
+
+export interface BulletinData {
+  title: string;
+  student: {
+    lastName: string;
+    firstName: string;
+    fullName: string;
+    matricule: string;
+    sex: string;
+    birthDate: string;
+    birthDateLong: string;
+    birthPlace: string;
+    nationality: string;
+    civility: string;
+    born: string;
+    /** « inscrite » / « inscrit » ; « l’intéressée » / « l’intéressé » ; « admise » / « admis ». */
+    enrolled: string;
+    concerned: string;
+    admitted: string;
+  };
+  enrollment: {
+    academicYear: string;
+    degree: string;
+    program: string;
+    level: string;
+    levelOrdinal: string;
+    className: string;
+    classCode: string;
+    specialization: string;
+    campus: string;
+  };
+  period: { label: string; index: number; session: string; isYear: boolean };
+  columns: {
+    subjectLabel: string;
+    subjectShort: string;
+    subjectShare: string;
+    unitLabel: string;
+    unitShort: string;
+    unitShare: string;
+    hasUnitComponent: boolean;
+  };
+  units: BulletinUnit[];
+  periods: BulletinPeriod[];
+  result: {
+    average: string;
+    finalAverage: string;
+    credits: number;
+    creditsEarned: number;
+    decision: string;
+    decisionLabel: string;
+    mention: string;
+    rank: string;
+    juryPoints: string;
+    appreciation: string;
+    observation: string;
+    absences: string;
+    statusLabel: string;
+    juryDate: string;
+  };
+  class: { headcount: number; average: string; min: string; max: string };
+  year: {
+    periods: { label: string; average: string; credits: number; creditsEarned: number }[];
+    average: string;
+    credits: number;
+    creditsEarned: number;
+  };
+  appreciations: { label: string; checked: boolean }[];
+}
+
+const SUBJECT: BulletinSubject = {
+  code: 'SIO1111',
+  name: 'Déontologie et éthique professionnelle',
+  coefficient: '1',
+  credits: 1,
+  average: '14,00',
+  mark: '14,00',
+  rank: '2',
+  classAverage: '12,40',
+};
+
+const UNIT: BulletinUnit = {
+  index: 1,
+  code: 'SIO111',
+  name: 'Connaissances de base liées aux fonctions infirmières et sages-femmes',
+  credits: 4,
+  creditsEarned: 4,
+  average: '13,15',
+  status: 'validated',
+  statusLabel: 'Validée',
+  firstSession: '13,15',
+  retake: '',
+  subjectMark: '13,38',
+  subjectWeighted: '5,35',
+  unitMark: '13,00',
+  unitWeighted: '7,80',
+  rank: '3',
+  classAverage: '12,10',
+  subjectCount: 2,
+  subjects: [SUBJECT, { ...SUBJECT, code: 'SIO1112', name: 'Système national de santé' }],
+};
+
+export const BULLETIN_SAMPLE: BulletinData = {
+  title: 'Relevé de notes',
+  student: {
+    lastName: 'DIALLO',
+    firstName: 'Khadidiatou',
+    fullName: 'DIALLO Khadidiatou',
+    matricule: '2223LSIO-I037',
+    sex: 'F',
+    birthDate: '04/12/2003',
+    birthDateLong: '4 décembre 2003',
+    birthPlace: 'Nioro du Rip (Sénégal)',
+    nationality: 'Sénégalaise',
+    civility: 'Madame',
+    born: 'née',
+    enrolled: 'inscrite',
+    concerned: 'l’intéressée',
+    admitted: 'admise',
+  },
+  enrollment: {
+    academicYear: '2026-2027',
+    degree: 'Licence',
+    program: 'Licence en sciences infirmières et obstétricales',
+    level: 'Licence 1',
+    levelOrdinal: '1re année',
+    className: 'LSIO 1 — Infirmier',
+    classCode: 'LSIO1-I',
+    specialization: 'Infirmier',
+    campus: 'Dakar',
+  },
+  period: { label: 'Semestre 1', index: 1, session: 'Session normale', isYear: false },
+  columns: {
+    subjectLabel: 'Évaluation formative',
+    subjectShort: 'EF',
+    subjectShare: '40 %',
+    unitLabel: 'Évaluation sommative',
+    unitShort: 'ES',
+    unitShare: '60 %',
+    hasUnitComponent: true,
+  },
+  units: [UNIT],
+  periods: [
+    {
+      label: 'Semestre 1',
+      average: '13,15',
+      credits: 30,
+      creditsEarned: 30,
+      statusLabel: 'Validé',
+      units: [UNIT],
+    },
+  ],
+  result: {
+    average: '13,15',
+    finalAverage: '13,15',
+    credits: 30,
+    creditsEarned: 30,
+    decision: 'admitted',
+    decisionLabel: 'Admise',
+    mention: 'Assez bien',
+    rank: '2',
+    juryPoints: '',
+    appreciation: 'Encouragements',
+    observation: '',
+    absences: '0',
+    statusLabel: 'Validé',
+    juryDate: '18 septembre 2027',
+  },
+  class: { headcount: 39, average: '12,47', min: '5,13', max: '17,79' },
+  year: {
+    periods: [
+      { label: 'Semestre 1', average: '13,15', credits: 30, creditsEarned: 30 },
+      { label: 'Semestre 2', average: '13,48', credits: 30, creditsEarned: 30 },
+    ],
+    average: '13,31',
+    credits: 60,
+    creditsEarned: 60,
+  },
+  appreciations: [
+    { label: 'Félicitations', checked: false },
+    { label: 'Encouragements', checked: true },
+    { label: 'Tableau d’honneur', checked: false },
+    { label: 'Avertissement', checked: false },
+    { label: 'Blâme', checked: false },
+  ],
+};
+
+/** Variables déclarées d'après l'exemple : « student.fullName », « units[].subjects[].name »… */
+export function variablesOf(sample: unknown, prefix = ''): DocumentTemplateVariable[] {
+  if (!sample || typeof sample !== 'object') return [];
+  const out: DocumentTemplateVariable[] = [];
+  for (const [key, value] of Object.entries(sample as Record<string, unknown>)) {
+    const name = prefix + key;
+    out.push({ name, label: LABELS[name] ?? name });
+    if (Array.isArray(value)) out.push(...variablesOf(value[0], `${name}[].`));
+    else if (value && typeof value === 'object') out.push(...variablesOf(value, `${name}.`));
+  }
+  return out;
+}
+
+const LABELS: Record<string, string> = {
+  title: 'Titre du document',
+  'student.fullName': 'Nom complet',
+  'student.matricule': 'Matricule',
+  'student.birthDate': 'Date de naissance (jj/mm/aaaa)',
+  'student.birthPlace': 'Lieu de naissance',
+  'student.civility': 'Civilité',
+  'student.born': '« né » ou « née »',
+  'enrollment.academicYear': 'Année académique',
+  'enrollment.program': 'Formation',
+  'enrollment.levelOrdinal': 'Année d’études (1re année…)',
+  'enrollment.specialization': 'Spécialité / option',
+  'period.label': 'Période (Semestre 1…)',
+  units: 'Liste des UE (bloc {{#each units}})',
+  'units[].subjects': 'Matières de l’UE (bloc {{#each subjects}})',
+  'result.average': 'Moyenne de la période',
+  'result.mention': 'Mention',
+  'result.decisionLabel': 'Décision du jury',
+  'result.rank': 'Rang',
+  'class.headcount': 'Effectif de la classe',
+  'class.average': 'Moyenne de la classe',
+  appreciations: 'Appréciations (bloc {{#each appreciations}})',
+};
+
+export const BULLETIN_VARIABLES = variablesOf(BULLETIN_SAMPLE);
+
+// ─── Relevé détaillé par UE (modèle IUP-Santé) ─────────────────────────────────
+
+const COMPONENTS_BODY = `<style>
+  .rv { --c: {{institution.color}}; --a: {{institution.accentColor}}; }
+  .rv .head { display: grid; grid-template-columns: 52mm 1fr 44mm; align-items: center; }
+  .rv .head img { max-height: 22mm; max-width: 50mm; object-fit: contain; }
+  .rv .ttl { text-align: center; color: var(--c); }
+  .rv .ttl h1 { margin: 0; font-size: 22pt; letter-spacing: .02em; }
+  .rv .ttl .y { font-size: 13pt; font-weight: 700; border-bottom: 2px solid var(--a); display: inline-block; padding: 0 6mm 1mm; }
+  .rv .side { text-align: right; color: var(--c); font-weight: 700; font-size: 11pt; line-height: 1.6; }
+  .rv .side span { color: #1f2937; font-weight: 400; }
+  .rv .who { text-align: center; font-weight: 700; font-size: 12pt; margin: 4mm 0 1mm; }
+  .rv .ins { text-align: center; margin-bottom: 3mm; } .rv .ins b { color: var(--c); }
+  .rv table { width: 100%; border-collapse: separate; border-spacing: 1.2mm; font-size: 9pt; }
+  .rv th { color: var(--c); font-weight: 700; border: .3mm solid #cbd5e1; padding: 1.5mm; text-align: center; }
+  .rv td { border: .3mm solid #cbd5e1; padding: 1.2mm 1.8mm; text-align: center; }
+  .rv td.ec { text-align: left; }
+  .rv .ue td { border: 0; text-align: left; padding: .5mm 0; }
+  .rv .ue .n { color: var(--c); font-weight: 700; font-size: 10pt; }
+  .rv .ue .m { color: #475569; }
+  .rv .res { border: .5mm solid var(--c); border-radius: 3mm; padding: 3mm 5mm; margin-top: 4mm; display: flex; justify-content: space-between; color: var(--c); font-weight: 700; }
+  .rv .res span { color: #1f2937; font-weight: 400; }
+  .rv .foot { display: flex; justify-content: space-between; margin-top: 5mm; }
+  .rv .sig { text-align: center; width: 85mm; }
+  .rv .sig .t { font-weight: 700; color: var(--c); border-bottom: .5mm solid var(--a); }
+  .rv .sig img { max-height: 26mm; }
+  .rv .qr { display: flex; gap: 2mm; align-items: center; font-size: 7pt; color: #64748b; margin-top: 3mm; }
+  .rv .qr img { width: 16mm; height: 16mm; }
+</style>
+<div class="page rv">
+  <div class="head">
+    <div>{{#if images.logo}}<img src="{{images.logo}}" alt="">{{/if}}</div>
+    <div class="ttl"><h1>RELEVÉ DE NOTES</h1><div class="y">Année Académique : {{enrollment.academicYear}}</div></div>
+    <div class="side">{{period.label}}<br>NIE : <span>{{student.matricule}}</span></div>
+  </div>
+  <div class="who">{{student.civility}} {{student.firstName}} {{student.lastName}}, {{student.born}} le {{student.birthDate}}{{#if student.birthPlace}} à {{student.birthPlace}}{{/if}}</div>
+  <div class="ins"><b>{{student.enrolled}} en :</b> {{enrollment.levelOrdinal}} de {{enrollment.program}}{{#if enrollment.specialization}}, Option {{enrollment.specialization}}{{/if}} ({{enrollment.classCode}})</div>
+  <table>
+    <thead><tr>
+      <th style="width:38%">Élément constitutif</th>
+      <th>{{columns.subjectShort}}<br>/20</th>
+      <th>Moy {{columns.subjectShort}}<br>/20</th>
+      <th>{{columns.subjectShort}}<br>{{columns.subjectShare}}</th>
+      {{#if columns.hasUnitComponent}}<th>{{columns.unitShort}}<br>/20</th><th>{{columns.unitShort}}<br>{{columns.unitShare}}</th>{{/if}}
+      <th>1re<br>session /20</th>
+      <th>2e<br>session /20</th>
+    </tr></thead>
+    <tbody>
+    {{#each units}}
+      {{#each subjects}}<tr>
+        <td class="ec">{{name}} ({{code}})</td>
+        <td>{{mark}}</td>
+        {{#if first}}<td rowspan="{{subjectCount}}">{{subjectMark}}</td>
+        <td rowspan="{{subjectCount}}">{{subjectWeighted}}</td>
+        {{#if columns.hasUnitComponent}}<td rowspan="{{subjectCount}}">{{unitMark}}</td><td rowspan="{{subjectCount}}">{{unitWeighted}}</td>{{/if}}
+        <td rowspan="{{subjectCount}}"><b>{{firstSession}}</b></td>
+        <td rowspan="{{subjectCount}}"><b>{{retake}}</b></td>{{/if}}
+      </tr>{{/each}}
+      <tr class="ue"><td colspan="8"><span class="n">UE {{index}} : {{name}} ({{code}})</span><br>
+        <span class="m">Moyenne : <b>{{average}}</b> /20 &nbsp;&nbsp;&nbsp; Crédits : <b>{{creditsEarned}}</b> /{{credits}} &nbsp;&nbsp;&nbsp; Décision : <b>{{statusLabel}}</b></span></td></tr>
+    {{/each}}
+    </tbody>
+  </table>
+  <div class="res">
+    <div>Moyenne : <span>{{result.finalAverage}} /20</span></div>
+    <div>Mention : <span>{{result.mention}}</span></div>
+    <div>Crédits : <span>{{result.creditsEarned}} /{{result.credits}}</span></div>
+    <div>Décision du jury : <span>{{result.decisionLabel}}</span></div>
+  </div>
+  <div class="foot">
+    <div>Fait à {{institution.city}}, le {{document.date}}
+      <div class="qr">{{#if images.qr}}<img src="{{images.qr}}" alt="">{{/if}}<div>N° {{document.number}}<br>Vérification : {{document.verificationUrl}}</div></div>
+    </div>
+    <div class="sig">{{#if signatory}}<div class="t">{{signatory.title}}</div>{{#if images.signature}}<img src="{{images.signature}}" alt="">{{/if}}<div>{{signatory.fullName}}</div>{{/if}}</div>
+  </div>
+</div>`;
+
+// ─── Relevé par UE avec rangs (modèle EC2LT) ───────────────────────────────────
+
+const RANKS_BODY = `<style>
+  .rk { font-family: 'Times New Roman', serif; font-size: 10pt; }
+  .rk .head { display: flex; justify-content: space-between; }
+  .rk .head img { max-height: 24mm; max-width: 60mm; object-fit: contain; }
+  .rk .acc { font-size: 7.5pt; color: #b91c1c; font-weight: 700; }
+  .rk .dept { text-align: center; font-weight: 700; font-size: 13pt; letter-spacing: .04em; margin-top: 3mm; }
+  .rk .lvl { text-align: center; } .rk .lvl u { font-weight: 700; }
+  .rk h1 { text-align: center; font-size: 13pt; margin: 2mm 0; }
+  .rk .id { margin: 0 0 2mm 10mm; font-weight: 700; } .rk .id td { padding: .3mm 2mm; border: 0; }
+  .rk table.u { width: 92%; margin: 0 auto; border-collapse: collapse; }
+  .rk table.u td, .rk table.u th { border: .3mm solid #111; padding: .6mm 1.5mm; }
+  .rk .uh td { font-weight: 700; text-decoration: underline; }
+  .rk .c { text-align: center; width: 15mm; }
+  .rk .r { text-align: center; font-weight: 700; }
+  .rk .bot { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 4mm 4%; }
+  .rk .bot table { width: 100%; border-collapse: collapse; } .rk .bot td { border: .3mm solid #111; padding: .8mm 2mm; }
+  .rk .foot { text-align: center; font-size: 8.5pt; font-weight: 700; margin-top: 6mm; border-top: .3mm solid #94a3b8; padding-top: 2mm; }
+  .rk .sig { text-align: center; } .rk .sig img { max-height: 30mm; }
+</style>
+<div class="page rk">
+  <div class="head">
+    <div>{{#if images.logo}}<img src="{{images.logo}}" alt="">{{/if}}<div class="acc">{{institution.approvalRef}}</div></div>
+    <div>Année académique : {{enrollment.academicYear}}</div>
+  </div>
+  <div class="dept">{{enrollment.degree}} — {{enrollment.program}}</div>
+  <div class="lvl"><u>{{enrollment.levelOrdinal}}</u><br>{{enrollment.specialization}}</div>
+  <h1>RELEVÉ DE NOTES du {{period.label}}</h1>
+  <table class="id">
+    <tr><td>PRÉNOM(S) &amp; NOM</td><td>: {{student.firstName}} {{student.lastName}}</td></tr>
+    <tr><td>DATE ET LIEU DE NAISSANCE</td><td>: {{student.birthDate}}{{#if student.birthPlace}} à {{student.birthPlace}}{{/if}}</td></tr>
+    <tr><td>Matricule</td><td>: {{student.matricule}}</td></tr>
+  </table>
+  <table class="u">
+  {{#each units}}
+    <tr class="uh"><td colspan="4">UE{{index}} - {{name}}</td></tr>
+    <tr><td>Matières</td><td class="c"><b>MOY</b></td><td class="c"><b>COEF</b></td><td class="c"><b>RANG</b></td></tr>
+    {{#each subjects}}<tr><td>{{code}} : {{name}}</td><td class="c">{{average}}</td><td class="c">{{coefficient}}</td><td class="c">{{rank}}</td></tr>{{/each}}
+    <tr><td class="r">Moyenne UE{{index}}</td><td></td><td class="c"><b>{{average}}</b></td><td></td></tr>
+    <tr><td class="r">Crédit UE{{index}}</td><td></td><td class="c"><b>{{creditsEarned}}</b></td><td></td></tr>
+    <tr><td><b>Résultats UE{{index}}</b></td><td colspan="3" class="r">{{statusLabel}}</td></tr>
+  {{/each}}
+  </table>
+  <div class="bot">
+    <table>
+      <tr><td>Crédits obtenus : {{result.creditsEarned}} /{{result.credits}}</td><td>Moyenne élève : {{result.finalAverage}} /20</td></tr>
+      <tr><td>Semestre : {{result.statusLabel}}</td><td>Moyenne classe : {{class.average}} /20<br>Rang général : {{result.rank}}</td></tr>
+      <tr><td>Effectif : {{class.headcount}}</td><td></td></tr>
+    </table>
+    <table><tr><td style="text-align:center"><b>Observations</b></td></tr><tr><td style="height:18mm">{{result.observation}}</td></tr></table>
+    <table><tr><td colspan="2" style="text-align:center">APPRÉCIATIONS</td></tr>
+      {{#each appreciations}}<tr><td>{{label}}</td><td style="width:15mm;text-align:center">{{#if checked}}✕{{/if}}</td></tr>{{/each}}
+    </table>
+    <div class="sig">{{#if signatory}}<b>{{signatory.title}}</b><br>{{#if images.signature}}<img src="{{images.signature}}" alt="">{{/if}}<br>{{signatory.fullName}}{{/if}}</div>
+  </div>
+  <div class="foot">{{institution.address}}{{#if institution.city}}, {{institution.city}}{{/if}}<br>{{institution.phone}} {{#if institution.website}}· {{institution.website}}{{/if}} {{#if institution.email}}· {{institution.email}}{{/if}}<br><span style="font-weight:400">N° {{document.number}} · Vérification : {{document.verificationUrl}}</span></div>
+</div>`;
+
+// ─── Bulletin par bloc avec résultats de la classe (modèle ESMT) ───────────────
+
+const SUMMARY_BODY = `<style>
+  .bs { font-family: Arial, sans-serif; font-size: 8.5pt; }
+  .bs .logo { text-align: center; } .bs .logo img { max-height: 20mm; }
+  .bs .addr { text-align: center; font-size: 7.5pt; margin-top: 2mm; }
+  .bs h1 { text-align: center; font-size: 10pt; margin: 1mm 0 0; font-weight: 400; }
+  .bs h2 { text-align: center; font-size: 10pt; color: #15803d; margin: 0 0 2mm; }
+  .bs table { width: 100%; border-collapse: collapse; margin-bottom: 1.5mm; }
+  .bs td { padding: .6mm 1.5mm; }
+  .bs .box { border: .4mm solid #111; }
+  .bs .grid td { border: .2mm solid #64748b; }
+  .bs .band { text-align: center; color: #1d4ed8; border: .3mm solid #111; }
+  .bs .k { width: 22mm; } .bs .v { font-weight: 700; }
+  .bs .num { text-align: right; width: 22mm; }
+  .bs .center { text-align: center; }
+  .bs .appr { width: 75mm; border: .4mm solid #111; margin-top: 6mm; }
+  .bs .appr .t { border-bottom: .3mm solid #111; text-align: center; padding: .8mm; }
+  .bs .appr .b { padding: 2mm; font-size: 11pt; min-height: 24mm; }
+  .bs .sig { margin-top: 8mm; font-weight: 700; font-size: 9pt; } .bs .sig img { max-height: 30mm; display: block; }
+  .bs .qr { position: absolute; right: 14mm; bottom: 12mm; display: flex; gap: 2mm; align-items: center; font-size: 7pt; color: #64748b; }
+  .bs .qr img { width: 16mm; height: 16mm; }
+</style>
+<div class="page bs">
+  <div class="logo">{{#if images.logo}}<img src="{{images.logo}}" alt="">{{/if}}</div>
+  <div class="addr">{{institution.address}} {{institution.city}} {{#if institution.phone}}Tél {{institution.phone}}{{/if}}</div>
+  <h1>BULLETIN DE NOTES</h1>
+  <h2>{{enrollment.program}}</h2>
+  <table class="box"><tr><td class="k">Classe :</td><td class="v">{{enrollment.classCode}}</td><td>Année académique :</td><td class="v">{{enrollment.academicYear}}</td><td>Effectif :</td><td class="v">{{class.headcount}}</td></tr>
+    <tr><td class="k">Spécialité :</td><td class="v" colspan="5">{{enrollment.specialization}}</td></tr></table>
+  <table class="box">
+    <tr><td class="k">Matricule :</td><td class="v">{{student.matricule}}</td><td></td><td></td></tr>
+    <tr><td class="k">Sexe :</td><td class="v">{{student.sex}}</td><td></td><td></td></tr>
+    <tr><td class="k">Nom :</td><td class="v">{{student.lastName}}</td><td>Prénom(s) :</td><td class="v">{{student.firstName}}</td></tr>
+    <tr><td class="k">Né(e) le</td><td>{{student.birthDate}} &nbsp; à {{student.birthPlace}}</td><td>Nationalité :</td><td class="v">{{student.nationality}}</td></tr>
+  </table>
+  <table class="band"><tr><td>{{period.label}}</td></tr></table>
+  {{#each units}}
+  <table class="grid">
+    <tr><td colspan="3">{{name}}</td></tr>
+    <tr><td class="center">MODULE</td><td class="num center">Coef.</td><td class="num center">Note/20</td></tr>
+    {{#each subjects}}<tr><td>{{name}}</td><td class="num">{{coefficient}}</td><td class="num">{{average}}</td></tr>{{/each}}
+    <tr><td class="center">Moyenne du bloc</td><td colspan="2" class="center">{{average}}</td></tr>
+  </table>
+  {{/each}}
+  <table class="grid">
+    <tr><td colspan="2" class="center">Résultats</td><td colspan="2"></td></tr>
+    <tr><td>Moyenne Session :</td><td>{{result.finalAverage}} /20</td><td>Rang : {{result.rank}}</td><td>Absences : {{result.absences}}</td></tr>
+    <tr><td>Moyenne Classe :</td><td>{{class.average}} /20</td><td>Max : {{class.max}}</td><td>Min : {{class.min}}</td></tr>
+  </table>
+  <table class="box"><tr><td style="width:40mm">Décision du jury :</td><td class="v" style="color:#1d4ed8">{{result.statusLabel}}</td></tr></table>
+  {{#if year.periods}}<table class="grid" style="width:85%">
+    <tr><td>Moyenne générale</td><td class="center">Moy./20</td><td>Crédits</td></tr>
+    {{#each year.periods}}<tr><td>Moyenne {{label}}</td><td class="center">{{average}}</td><td>{{creditsEarned}}</td></tr>{{/each}}
+    {{#if year.average}}<tr><td>Moyenne annuelle</td><td class="center">{{year.average}}</td><td>{{year.creditsEarned}}/{{year.credits}}</td></tr>{{/if}}
+  </table>{{/if}}
+  <div class="appr"><div class="t">Appréciation du conseil de classe</div><div class="b">{{#if result.observation}}{{result.observation}}{{else}}{{result.decisionLabel}}{{#if result.mention}}. Mention : {{result.mention}}{{/if}}{{/if}}</div></div>
+  <div class="sig">{{#if signatory}}{{signatory.title}}{{#if images.signature}}<img src="{{images.signature}}" alt="">{{/if}}<span style="font-weight:400">{{signatory.fullName}}</span>{{/if}}</div>
+  <div class="qr">{{#if images.qr}}<img src="{{images.qr}}" alt="">{{/if}}<div>N° {{document.number}}<br>{{document.verificationUrl}}</div></div>
+</div>`;
+
+// ─── Attestation de réussite ───────────────────────────────────────────────────
+
+export interface AttestationData {
+  student: BulletinData['student'];
+  enrollment: BulletinData['enrollment'];
+  result: {
+    mention: string;
+    credits: number;
+    creditsEarned: number;
+    juryDate: string;
+    average: string;
+  };
+}
+
+export const ATTESTATION_SAMPLE: AttestationData = {
+  student: BULLETIN_SAMPLE.student,
+  enrollment: { ...BULLETIN_SAMPLE.enrollment, level: 'Licence 3', levelOrdinal: '3e année' },
+  result: {
+    mention: 'Assez bien',
+    credits: 180,
+    creditsEarned: 180,
+    juryDate: '18 septembre 2027',
+    average: '13,15',
+  },
+};
+
+const ATTESTATION_BODY = `<style>
+  .at { --c: {{institution.color}}; --a: {{institution.accentColor}}; }
+  .at .frame { border: 1mm solid var(--c); border-radius: 10mm; min-height: 270mm; padding: 12mm 14mm; position: relative; }
+  .at .head { display: flex; justify-content: space-between; align-items: flex-start; }
+  .at .head img { max-height: 28mm; max-width: 80mm; object-fit: contain; }
+  .at .num { text-align: right; font-weight: 700; margin-top: 2mm; }
+  .at h1 { text-align: center; font-size: 26pt; color: #142b4a; margin: 6mm 0 6mm; letter-spacing: .02em; }
+  .at p { font-size: 12pt; line-height: 1.7; text-align: justify; margin: 0 0 4mm; }
+  .at .b { font-weight: 700; }
+  .at .foot { display: flex; justify-content: space-between; margin-top: 8mm; font-size: 12pt; }
+  .at .sig { text-align: center; } .at .sig .t { font-weight: 700; color: var(--c); border-bottom: .5mm solid var(--a); }
+  .at .sig img { max-height: 28mm; }
+  .at .nb { position: absolute; bottom: 8mm; left: 14mm; right: 14mm; text-align: center; font-size: 8.5pt; color: #475569; }
+  .at .qr { position: absolute; bottom: 14mm; left: 14mm; display: flex; gap: 2mm; align-items: center; font-size: 7pt; color: #64748b; }
+  .at .qr img { width: 16mm; height: 16mm; }
+</style>
+<div class="page at"><div class="frame">
+  <div class="head"><div>{{#if images.logo}}<img src="{{images.logo}}" alt="">{{/if}}</div><div class="num">{{document.number}}</div></div>
+  <h1>ATTESTATION DE RÉUSSITE</h1>
+  <p>{{#if signatory}}Le {{signatory.title}} de {{institution.name}}{{else}}La direction de {{institution.name}}{{/if}}, soussigné(e),</p>
+  <p class="b">Atteste que :</p>
+  <p class="b">{{student.civility}} {{student.firstName}} {{student.lastName}}, {{student.born}} le {{student.birthDate}}{{#if student.birthPlace}} à {{student.birthPlace}}{{/if}}</p>
+  <p>Matricule : <span class="b">{{student.matricule}}</span></p>
+  <p>a satisfait à l’ensemble des exigences académiques et pédagogiques du cursus de <span class="b">{{enrollment.program}}{{#if enrollment.specialization}}, option {{enrollment.specialization}}{{/if}}</span>.</p>
+  {{#if institution.approvalRef}}<p>Cette formation est dispensée dans le cadre de l’habilitation de l’établissement : {{institution.approvalRef}}.</p>{{/if}}
+  <p>À l’issue des délibérations du jury{{#if result.juryDate}}, tenues le {{result.juryDate}}{{/if}}, et après validation de l’intégralité des <span class="b">{{result.creditsEarned}} crédits</span> requis,</p>
+  <p><span class="b">{{student.concerned}} a été déclaré(e) {{student.admitted}}</span> au diplôme de :<br><span class="b">{{enrollment.program}}</span>{{#if enrollment.specialization}}<br><span class="b">Option : {{enrollment.specialization}}</span>{{/if}}{{#if result.mention}}<br>avec la mention <span class="b">{{result.mention}}</span>{{/if}}</p>
+  <p>La présente attestation certifie la réussite de {{student.concerned}} au cursus susmentionné et lui est délivrée dans l’attente de la délivrance du diplôme définitif.</p>
+  <p>Elle est établie pour servir et valoir ce que de droit.</p>
+  <div class="foot"><div class="b">Fait à {{institution.city}}, le {{document.date}}</div>
+    <div class="sig">{{#if signatory}}<div class="t">{{signatory.title}}</div>{{#if images.signature}}<img src="{{images.signature}}" alt="">{{/if}}<div>{{signatory.fullName}}</div>{{/if}}</div></div>
+  <div class="qr">{{#if images.qr}}<img src="{{images.qr}}" alt="">{{/if}}<div>Vérification : {{document.verificationUrl}}</div></div>
+  <div class="nb">N.B. : la présente attestation est délivrée en un seul exemplaire. Toute copie destinée à être produite doit être légalisée.</div>
+</div></div>`;
+
+// ─── Procès-verbal (modèle EDUCORE, en-tête de l'établissement) ────────────────
+
+export interface MinutesData {
+  title: string;
+  className: string;
+  academicYear: string;
+  period: string;
+  session: string;
+  meeting: string;
+  location: string;
+  ruleName: string;
+  jury: { name: string; role: string }[];
+  stats: { headcount: number; average: string; min: string; max: string };
+  decisions: { label: string; count: number }[];
+  rows: {
+    rank: string;
+    matricule: string;
+    name: string;
+    average: string;
+    finalAverage: string;
+    credits: string;
+    decision: string;
+    mention: string;
+    note: string;
+  }[];
+}
+
+const esc = (v: unknown) =>
+  String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+function minutesBody(d: MinutesData): string {
+  const jury = d.jury.length
+    ? `<table><thead><tr><th>Membre du jury</th><th>Qualité</th><th>Signature</th></tr></thead><tbody>${d.jury
+        .map(
+          (m) =>
+            `<tr><td>${esc(m.name)}</td><td>${esc(m.role)}</td><td style="width:45mm"></td></tr>`,
+        )
+        .join('')}</tbody></table>`
+    : '';
+  return `<p>Classe <b>${esc(d.className)}</b> — année académique ${esc(d.academicYear)} — ${esc(d.period)}, ${esc(d.session)}.</p>
+  <p>Réunion du jury${d.meeting ? ` le ${esc(d.meeting)}` : ''}${d.location ? `, ${esc(d.location)}` : ''}. Règle de calcul appliquée : ${esc(d.ruleName)}.</p>
+  ${jury}
+  <p>Effectif : <b>${d.stats.headcount}</b> · moyenne de la classe : <b>${esc(d.stats.average)}</b> · minimum ${esc(d.stats.min)} · maximum ${esc(d.stats.max)}.<br>
+  ${d.decisions.map((x) => `${esc(x.label)} : <b>${x.count}</b>`).join(' · ')}</p>
+  <table style="font-size:8.5pt"><thead><tr><th>Rang</th><th>Matricule</th><th>Nom et prénom(s)</th><th>Moyenne</th><th>Après jury</th><th>Crédits</th><th>Décision</th><th>Mention</th><th>Observation du jury</th></tr></thead>
+  <tbody>${d.rows
+    .map(
+      (r) =>
+        `<tr><td>${esc(r.rank)}</td><td>${esc(r.matricule)}</td><td>${esc(r.name)}</td><td>${esc(r.average)}</td><td>${esc(r.finalAverage)}</td><td>${esc(r.credits)}</td><td>${esc(r.decision)}</td><td>${esc(r.mention)}</td><td>${esc(r.note)}</td></tr>`,
+    )
+    .join('')}</tbody></table>`;
+}
+
+export const DELIBERATION_TEMPLATES: DocumentTemplate<never>[] = [
+  {
+    key: 'deliberations.transcript_components',
+    label: 'Relevé de notes — détail par UE (EF, ES, sessions)',
+    title: () => 'Relevé de notes',
+    fullPage: true,
+    variables: BULLETIN_VARIABLES,
+    sample: () => BULLETIN_SAMPLE as never,
+    source: { title: 'Relevé de notes — {{period.label}}', body: COMPONENTS_BODY },
+  },
+  {
+    key: 'deliberations.transcript_ranks',
+    label: 'Relevé de notes — moyennes, coefficients et rangs',
+    title: () => 'Relevé de notes',
+    fullPage: true,
+    variables: BULLETIN_VARIABLES,
+    sample: () => BULLETIN_SAMPLE as never,
+    source: { title: 'Relevé de notes — {{period.label}}', body: RANKS_BODY },
+  },
+  {
+    key: 'deliberations.transcript_summary',
+    label: 'Bulletin de notes — blocs, résultats de la classe, récapitulatif annuel',
+    title: () => 'Bulletin de notes',
+    fullPage: true,
+    variables: BULLETIN_VARIABLES,
+    sample: () => BULLETIN_SAMPLE as never,
+    source: { title: 'Bulletin de notes — {{period.label}}', body: SUMMARY_BODY },
+  },
+  {
+    key: 'deliberations.attestation',
+    label: 'Attestation de réussite',
+    title: () => 'Attestation de réussite',
+    fullPage: true,
+    signed: true,
+    variables: variablesOf(ATTESTATION_SAMPLE),
+    sample: () => ATTESTATION_SAMPLE as never,
+    source: { title: 'Attestation de réussite', body: ATTESTATION_BODY },
+  },
+  {
+    key: 'deliberations.minutes',
+    label: 'Procès-verbal de délibération',
+    title: (d: never) => (d as MinutesData).title,
+    signed: true,
+    body: (d: never) => minutesBody(d as MinutesData),
+  },
+] as DocumentTemplate<never>[];

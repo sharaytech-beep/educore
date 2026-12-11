@@ -1,0 +1,549 @@
+import { Injectable, type OnModuleInit } from '@nestjs/common';
+import {
+  DELIBERATION_DECISION_LABELS,
+  DELIBERATION_SESSION_LABELS,
+  JURY_ROLE_LABELS,
+  PERIOD_STATUS_LABELS,
+  UNIT_STATUS_LABELS,
+  type GeneratedDocumentDto,
+  type JuryRole,
+  type StudentDetail,
+} from '@educore/validation';
+import type { PeriodResult, UnitResult } from '@educore/shared';
+import { AuditService } from '../../core/audit/audit.service';
+import { conflict, notFound } from '../../core/common';
+import { longDate, type GeneratedDocument } from '../documents/document-generator';
+import { DocumentsService } from '../documents/documents.service';
+import { DocumentRegistryService } from '../documents/registry.service';
+import { StructureService } from '../academics/structure.service';
+import { StudentsService } from '../students/students.service';
+import {
+  DeliberationsService,
+  type DeliberationSnapshot,
+  type ResultDetails,
+} from './deliberations.service';
+import { DeliberationsAudit as A } from './deliberations.permissions';
+import { DeliberationsRepository, type DeliberationRow } from './deliberations.repository';
+import {
+  DELIBERATION_TEMPLATES,
+  type AttestationData,
+  type BulletinData,
+  type BulletinPeriod,
+  type BulletinUnit,
+  type MinutesData,
+} from './deliberations.templates';
+
+/** Au-delà, l'impression des bulletins d'une classe est refusée (à faire par groupe). */
+export const MAX_BULLETIN_BATCH = 200;
+
+/** Nombre au format français à deux décimales : « 13,15 » ; vide si absent. */
+export const fr = (n: number | null | undefined): string =>
+  n === null || n === undefined ? '' : n.toFixed(2).replace('.', ',');
+const frNum = (v: { toString(): string } | null): number | null =>
+  v === null ? null : Number(v.toString());
+/** Coefficient sans zéros inutiles : 1, 1,5. */
+const coef = (n: number) => String(Number(n.toFixed(2))).replace('.', ',');
+const ordinal = (rank: number) => (rank === 1 ? '1re année' : `${rank}e année`);
+
+type FoundResult = Awaited<ReturnType<DeliberationsService['resultFor']>>;
+
+/**
+ * Documents du module 13 : relevé ou bulletin (modèle choisi dans les réglages, page entière reproduisant le
+ * document de l'établissement), attestation de réussite, procès-verbal, listes d'admis et d'ajournés. Les données
+ * viennent uniquement des résultats validés (figés à la délibération) : rien n'est recalculé à l'impression.
+ */
+@Injectable()
+export class DeliberationDocumentsService implements OnModuleInit {
+  constructor(
+    private readonly service: DeliberationsService,
+    private readonly repository: DeliberationsRepository,
+    private readonly documents: DocumentsService,
+    private readonly registry: DocumentRegistryService,
+    private readonly structure: StructureService,
+    private readonly students: StudentsService,
+    private readonly audit: AuditService,
+  ) {}
+
+  onModuleInit(): void {
+    for (const template of DELIBERATION_TEMPLATES) this.documents.register(template);
+  }
+
+  // ─── Données du relevé ───
+
+  private studentPart(s: StudentDetail): BulletinData['student'] {
+    const f = s.sex === 'F';
+    const m = s.sex === 'M';
+    const birth = s.birthDate ? new Date(`${s.birthDate.slice(0, 10)}T12:00:00Z`) : null;
+    return {
+      lastName: s.lastName.toUpperCase(),
+      firstName: s.firstName,
+      fullName: `${s.lastName.toUpperCase()} ${s.firstName}`,
+      matricule: s.matricule,
+      sex: s.sex ?? '',
+      birthDate: birth ? birth.toLocaleDateString('fr-FR', { timeZone: 'UTC' }) : '',
+      birthDateLong: s.birthDate ? longDate(s.birthDate) : '',
+      birthPlace: s.birthPlace ?? '',
+      nationality: s.nationality ?? '',
+      civility: f ? 'Madame' : m ? 'Monsieur' : 'Madame, Monsieur',
+      born: f ? 'née' : m ? 'né' : 'né(e)',
+      enrolled: f ? 'inscrite' : m ? 'inscrit' : 'inscrit(e)',
+      concerned: f ? 'l’intéressée' : m ? 'l’intéressé' : 'l’intéressé(e)',
+      admitted: f ? 'admise' : m ? 'admis' : 'admis(e)',
+    };
+  }
+
+  private async enrollmentPart(
+    deliberation: DeliberationRow,
+    snapshot: DeliberationSnapshot,
+    student: StudentDetail,
+  ): Promise<BulletinData['enrollment']> {
+    const klass = await this.structure.getClass(deliberation.classId);
+    const enrollment = student.enrollments.find(
+      (e) => e.academicYearId === deliberation.academicYearId && e.classId === deliberation.classId,
+    );
+    return {
+      academicYear: klass.academicYearName,
+      degree: snapshot.degreeName,
+      program: klass.programName,
+      level: klass.levelName,
+      levelOrdinal: ordinal(snapshot.levelRank),
+      className: klass.name,
+      classCode: klass.code,
+      specialization: klass.specializationName ?? '',
+      campus: enrollment?.campusName ?? klass.campusName ?? '',
+    };
+  }
+
+  private unitPart(
+    u: UnitResult,
+    index: number,
+    snapshot: DeliberationSnapshot,
+    details: ResultDetails,
+  ): BulletinUnit {
+    const structureUnit = snapshot.structure.flatMap((p) => p.units).find((x) => x.id === u.id);
+    const subjectComponent = u.components?.find((c) => c.level === 'subject') ?? null;
+    const unitComponent = u.components?.find((c) => c.level === 'unit') ?? null;
+    const firstSubjectKey = snapshot.components.find(
+      (c) => (c.level ?? 'subject') === 'subject',
+    )?.key;
+    return {
+      index,
+      code: structureUnit?.code ?? '',
+      name: structureUnit?.name ?? u.label,
+      credits: u.credits,
+      creditsEarned: u.creditsEarned,
+      average: fr(u.average),
+      status: u.status,
+      statusLabel: UNIT_STATUS_LABELS[u.status],
+      firstSession: fr(u.firstSessionAverage),
+      retake: u.retakeApplied ? fr(u.retakeMark) : '',
+      subjectMark: fr(subjectComponent?.mark),
+      subjectWeighted: fr(subjectComponent?.weighted),
+      unitMark: fr(unitComponent?.mark),
+      unitWeighted: fr(unitComponent?.weighted),
+      rank: details.unitRanks[u.id] ? String(details.unitRanks[u.id]) : '',
+      classAverage: fr(snapshot.units[u.id]?.average),
+      subjectCount: u.subjects.length,
+      subjects: u.subjects.map((s) => {
+        const line = structureUnit?.subjects.find((x) => x.lineId === s.id);
+        return {
+          code: line?.code ?? '',
+          name: line?.name ?? s.label,
+          coefficient: line ? coef(line.coefficient) : '',
+          credits: line?.credits ?? 0,
+          average: fr(s.average),
+          mark: firstSubjectKey ? fr(s.marks[firstSubjectKey]) : fr(s.average),
+          rank: details.subjectRanks[s.id] ? String(details.subjectRanks[s.id]) : '',
+          classAverage: fr(snapshot.subjects[s.id]?.average),
+        };
+      }),
+    };
+  }
+
+  private periodPart(
+    p: PeriodResult,
+    snapshot: DeliberationSnapshot,
+    details: ResultDetails,
+  ): BulletinPeriod {
+    const label = snapshot.structure.find((x) => `p${x.index}` === p.id)?.label ?? p.label;
+    let index = 0;
+    return {
+      label,
+      average: fr(p.average),
+      credits: p.credits,
+      creditsEarned: p.creditsEarned,
+      statusLabel: PERIOD_STATUS_LABELS[p.status],
+      units: p.units.map((u) => this.unitPart(u, ++index, snapshot, details)),
+    };
+  }
+
+  /** Récapitulatif annuel : résultats validés du même étudiant aux autres périodes de la classe. */
+  private async yearPart(
+    deliberation: DeliberationRow,
+    studentId: string,
+    current: BulletinData['result'],
+    snapshot: DeliberationSnapshot,
+  ): Promise<BulletinData['year']> {
+    const byPeriod = new Map<
+      number,
+      { label: string; average: number | null; credits: number; earned: number }
+    >();
+    for (const d of await this.repository.validatedOfClass(deliberation.classId)) {
+      if (d.kind !== 'period' || d.periodIndex === null) continue;
+      const r = (await this.repository.results(d.id)).find((x) => x.studentId === studentId);
+      if (!r) continue;
+      const s = d.stats as unknown as DeliberationSnapshot | null;
+      byPeriod.set(d.periodIndex, {
+        label:
+          s?.structure.find((p) => p.index === d.periodIndex)?.label ?? `Période ${d.periodIndex}`,
+        average: frNum(r.finalAverage),
+        credits: r.credits,
+        earned: r.creditsEarned,
+      });
+    }
+    if (deliberation.kind === 'period' && deliberation.periodIndex !== null) {
+      byPeriod.set(deliberation.periodIndex, {
+        label: snapshot.structure[0]?.label ?? '',
+        average:
+          current.finalAverage === '' ? null : Number(current.finalAverage.replace(',', '.')),
+        credits: current.credits,
+        earned: current.creditsEarned,
+      });
+    }
+    const periods = [...byPeriod.entries()].sort(([a], [b]) => a - b).map(([, p]) => p);
+    const credits = periods.reduce((t, p) => t + p.credits, 0);
+    const weighted = periods.filter((p) => p.average !== null);
+    const average =
+      weighted.length === periods.length && credits > 0
+        ? weighted.reduce((t, p) => t + p.average! * p.credits, 0) / credits
+        : null;
+    return {
+      periods: periods.map((p) => ({
+        label: p.label,
+        average: fr(p.average),
+        credits: p.credits,
+        creditsEarned: p.earned,
+      })),
+      average: fr(average === null ? null : Math.round(average * 100) / 100),
+      credits,
+      creditsEarned: periods.reduce((t, p) => t + p.earned, 0),
+    };
+  }
+
+  async bulletinData(found: FoundResult): Promise<BulletinData> {
+    const deliberation = found.deliberation;
+    const snapshot = deliberation.stats as unknown as DeliberationSnapshot;
+    const details = found.details as unknown as ResultDetails;
+    const student = await this.students.get(found.studentId);
+    const settings = await this.service.settings();
+    const total = snapshot.components.reduce((t, c) => t + c.weight, 0) || 1;
+    const subjectComponent = snapshot.components.find((c) => (c.level ?? 'subject') === 'subject');
+    const unitComponent = snapshot.components.find((c) => c.level === 'unit');
+    const share = (c?: { weight: number }) =>
+      c ? `${Math.round((c.weight / total) * 100)} %` : '';
+    const periods = (details.result?.periods ?? []).map((p) =>
+      this.periodPart(p, snapshot, details),
+    );
+    const period = snapshot.structure.find((p) => p.index === deliberation.periodIndex);
+    const result: BulletinData['result'] = {
+      average: fr(frNum(found.average)),
+      finalAverage: fr(frNum(found.finalAverage)),
+      credits: found.credits,
+      creditsEarned: found.creditsEarned,
+      decision: found.decision,
+      decisionLabel: this.service.decisionLabel(found.decision, student.sex),
+      mention: found.mention ?? '',
+      rank: found.rank ? String(found.rank) : '',
+      juryPoints: fr(frNum(found.juryPoints)),
+      appreciation: found.appreciation ?? '',
+      observation: found.observation ?? '',
+      absences: found.absences === null ? '' : String(found.absences),
+      statusLabel:
+        deliberation.kind === 'period' && details.result?.periods[0]
+          ? PERIOD_STATUS_LABELS[details.result.periods[0].status]
+          : DELIBERATION_DECISION_LABELS[found.decision],
+      juryDate: deliberation.meetingAt ? longDate(deliberation.meetingAt) : '',
+    };
+    const template = settings.bulletinTemplate;
+    return {
+      title:
+        template === 'deliberations.transcript_summary' ? 'Bulletin de notes' : 'Relevé de notes',
+      student: this.studentPart(student),
+      enrollment: await this.enrollmentPart(deliberation, snapshot, student),
+      period: {
+        label: period?.label ?? 'Année',
+        index: deliberation.periodIndex ?? 0,
+        session: DELIBERATION_SESSION_LABELS[deliberation.session],
+        isYear: deliberation.kind === 'year',
+      },
+      columns: {
+        subjectLabel: subjectComponent?.label ?? 'Note',
+        subjectShort: subjectComponent?.key.toUpperCase() ?? 'NOTE',
+        subjectShare: share(subjectComponent),
+        unitLabel: unitComponent?.label ?? '',
+        unitShort: unitComponent?.key.toUpperCase() ?? '',
+        unitShare: share(unitComponent),
+        hasUnitComponent: !!unitComponent,
+      },
+      units: periods.flatMap((p) => p.units),
+      periods,
+      result,
+      class: {
+        headcount: snapshot.headcount,
+        average: fr(snapshot.average),
+        min: fr(snapshot.min),
+        max: fr(snapshot.max),
+      },
+      year: await this.yearPart(deliberation, found.studentId, result, snapshot),
+      appreciations: settings.appreciations.map((label) => ({
+        label,
+        checked: found.appreciation === label,
+      })),
+    };
+  }
+
+  // ─── Émission ───
+
+  private fileName(prefix: string, matricule: string) {
+    return `${prefix}-${matricule.replace(/[^A-Za-z0-9_-]+/g, '_')}.pdf`;
+  }
+
+  /** Relevé d'un étudiant : émis une fois (numéro, QR), réutilisé ensuite tant qu'il n'est pas révoqué. */
+  async bulletin(resultId: string, staffOnly: boolean): Promise<string> {
+    const found = await this.service.resultFor(resultId, staffOnly);
+    if (found.bulletinDocumentId) {
+      const existing = await this.registry.row(found.bulletinDocumentId, null).catch(() => null);
+      if (existing && !existing.revokedAt) return existing.id;
+    }
+    const settings = await this.service.settings();
+    const data = await this.bulletinData(found);
+    const issued = await this.documents.issue({
+      template: settings.bulletinTemplate,
+      data,
+      fileName: this.fileName('releve', found.student.matricule),
+      studentId: found.studentId,
+      holderName: data.student.fullName,
+    });
+    await this.repository.setResultDocument(found.id, { bulletinDocumentId: issued.id });
+    await this.audit.log({
+      action: A.documentsIssued,
+      entity: 'deliberation_result',
+      entityId: found.id,
+      after: { template: settings.bulletinTemplate, number: issued.number },
+    });
+    return issued.id;
+  }
+
+  /** Attestation de réussite : délibération annuelle validée, étudiant admis. */
+  async attestation(resultId: string, staffOnly: boolean): Promise<string> {
+    const found = await this.service.resultFor(resultId, staffOnly);
+    if (found.decision !== 'admitted' || found.deliberation.kind !== 'year') {
+      throw conflict(
+        'NOT_ADMITTED',
+        'L’attestation de réussite est délivrée aux étudiants admis à l’issue de la délibération annuelle.',
+      );
+    }
+    if (found.attestationDocumentId) {
+      const existing = await this.registry.row(found.attestationDocumentId, null).catch(() => null);
+      if (existing && !existing.revokedAt) return existing.id;
+    }
+    const bulletin = await this.bulletinData(found);
+    const data: AttestationData = {
+      student: bulletin.student,
+      enrollment: bulletin.enrollment,
+      result: {
+        mention: found.mention ?? '',
+        credits: found.credits,
+        creditsEarned: found.creditsEarned,
+        juryDate: bulletin.result.juryDate,
+        average: bulletin.result.finalAverage,
+      },
+    };
+    const issued = await this.documents.issue({
+      template: 'deliberations.attestation',
+      data,
+      fileName: this.fileName('attestation-reussite', found.student.matricule),
+      studentId: found.studentId,
+      holderName: bulletin.student.fullName,
+    });
+    await this.repository.setResultDocument(found.id, { attestationDocumentId: issued.id });
+    await this.audit.log({
+      action: A.documentsIssued,
+      entity: 'deliberation_result',
+      entityId: found.id,
+      after: { template: 'deliberations.attestation', number: issued.number },
+    });
+    return issued.id;
+  }
+
+  /** Fichier d'un document du résultat, émis au besoin. */
+  async resultFile(resultId: string, kind: 'bulletin' | 'attestation', staffOnly: boolean) {
+    const id =
+      kind === 'bulletin'
+        ? await this.bulletin(resultId, staffOnly)
+        : await this.attestation(resultId, staffOnly);
+    return this.registry.file(id, null);
+  }
+
+  async issueResultDocument(
+    resultId: string,
+    kind: 'bulletin' | 'attestation',
+  ): Promise<GeneratedDocumentDto> {
+    const id =
+      kind === 'bulletin'
+        ? await this.bulletin(resultId, true)
+        : await this.attestation(resultId, true);
+    return this.registry.get(id, null);
+  }
+
+  /** Relevés de toute la classe en un PDF (chaque relevé est émis et vérifiable). */
+  async classBulletins(deliberationId: string): Promise<GeneratedDocument & { count: number }> {
+    const detail = await this.service.get(deliberationId);
+    if (!detail.can.documents) {
+      throw conflict(
+        'NOT_VALIDATED',
+        'Les relevés s’impriment après la validation officielle de la délibération.',
+      );
+    }
+    const results = await this.repository.results(deliberationId);
+    if (results.length === 0) throw notFound('Aucun résultat dans cette délibération.');
+    if (results.length > MAX_BULLETIN_BATCH) {
+      throw conflict('TOO_MANY', `Au plus ${MAX_BULLETIN_BATCH} relevés par impression.`);
+    }
+    const settings = await this.service.settings();
+    const items: { data: Record<string, unknown>; number: string; url: string }[] = [];
+    for (const r of results) {
+      const id = await this.bulletin(r.id, true);
+      const row = await this.registry.row(id, null);
+      items.push({
+        data: row.data as Record<string, unknown>,
+        number: row.number,
+        url: this.documents.verificationUrl(row.verificationCode),
+      });
+    }
+    const file = await this.documents.printSheet(
+      settings.bulletinTemplate,
+      items,
+      `releves-${detail.className.replace(/[^A-Za-z0-9_-]+/g, '_')}.pdf`,
+    );
+    return { ...file, count: items.length };
+  }
+
+  /** Procès-verbal de délibération (document officiel, numéroté). */
+  async minutes(deliberationId: string): Promise<GeneratedDocumentDto> {
+    const detail = await this.service.get(deliberationId);
+    if (!detail.can.documents) {
+      throw conflict('NOT_VALIDATED', 'Le procès-verbal s’établit après la validation officielle.');
+    }
+    if (detail.minutesDocumentId) {
+      const existing = await this.registry.row(detail.minutesDocumentId, null).catch(() => null);
+      if (existing && !existing.revokedAt) return this.registry.get(existing.id, null);
+    }
+    const results = [...(await this.repository.results(deliberationId))].sort(
+      (a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9),
+    );
+    const counts = new Map<string, number>();
+    for (const r of results) counts.set(r.decision, (counts.get(r.decision) ?? 0) + 1);
+    const data: MinutesData = {
+      title: `Procès-verbal de délibération — ${detail.className}`,
+      className: detail.className,
+      academicYear: detail.academicYearName,
+      period: detail.periodLabel,
+      session: DELIBERATION_SESSION_LABELS[detail.session].toLowerCase(),
+      meeting: detail.meetingAt ? longDate(new Date(detail.meetingAt)) : '',
+      location: detail.location ?? '',
+      ruleName: detail.ruleVersion ? `règle de la formation, version ${detail.ruleVersion}` : '',
+      jury: detail.jury.map((m) => ({ name: m.name, role: JURY_ROLE_LABELS[m.role as JuryRole] })),
+      stats: {
+        headcount: detail.stats?.headcount ?? results.length,
+        average: fr(detail.stats?.average),
+        min: fr(detail.stats?.min),
+        max: fr(detail.stats?.max),
+      },
+      decisions: [...counts].map(([d, count]) => ({
+        label: DELIBERATION_DECISION_LABELS[d as keyof typeof DELIBERATION_DECISION_LABELS],
+        count,
+      })),
+      rows: results.map((r) => ({
+        rank: r.rank ? String(r.rank) : '',
+        matricule: r.student.matricule,
+        name: `${r.student.lastName.toUpperCase()} ${r.student.firstName}`,
+        average: fr(frNum(r.average)),
+        finalAverage: fr(frNum(r.finalAverage)),
+        credits: `${r.creditsEarned}/${r.credits}`,
+        decision: DELIBERATION_DECISION_LABELS[r.decision],
+        mention: r.mention ?? '',
+        note: r.juryNote ?? '',
+      })),
+    };
+    const issued = await this.documents.issue({
+      template: 'deliberations.minutes',
+      data,
+      fileName: `pv-${detail.className.replace(/[^A-Za-z0-9_-]+/g, '_')}.pdf`,
+      holderName: detail.className,
+    });
+    await this.repository.setMinutesDocument(deliberationId, issued.id);
+    await this.audit.log({
+      action: A.documentsIssued,
+      entity: 'deliberation',
+      entityId: deliberationId,
+      after: { template: 'deliberations.minutes', number: issued.number },
+    });
+    return this.registry.get(issued.id, null);
+  }
+
+  async minutesFile(deliberationId: string) {
+    const dto = await this.minutes(deliberationId);
+    return this.registry.file(dto.id, null);
+  }
+
+  /** Liste des admis ou des non-admis (affichage, PDF non enregistré). */
+  async list(deliberationId: string, which: 'admitted' | 'others'): Promise<GeneratedDocument> {
+    const detail = await this.service.get(deliberationId);
+    if (detail.status !== 'validated' && detail.status !== 'published') {
+      throw conflict('NOT_VALIDATED', 'Les listes s’établissent après la validation officielle.');
+    }
+    const results = (await this.repository.results(deliberationId)).filter((r) =>
+      which === 'admitted'
+        ? r.decision === 'admitted' || r.decision === 'conditional'
+        : r.decision !== 'admitted' && r.decision !== 'conditional',
+    );
+    return this.documents.table({
+      title: which === 'admitted' ? 'Liste des admis' : 'Liste des étudiants non admis',
+      subtitle: `${detail.className} — ${detail.periodLabel}, ${DELIBERATION_SESSION_LABELS[detail.session].toLowerCase()} — ${detail.academicYearName}`,
+      columns:
+        which === 'admitted'
+          ? ['Matricule', 'Nom et prénom(s)', 'Moyenne', 'Crédits', 'Décision', 'Mention']
+          : ['Matricule', 'Nom et prénom(s)', 'Moyenne', 'Crédits', 'Décision'],
+      rows: results.map((r) => {
+        const row: (string | number)[] = [
+          r.student.matricule,
+          `${r.student.lastName.toUpperCase()} ${r.student.firstName}`,
+          fr(frNum(r.finalAverage)),
+          `${r.creditsEarned}/${r.credits}`,
+          DELIBERATION_DECISION_LABELS[r.decision],
+        ];
+        if (which === 'admitted') row.push(r.mention ?? '');
+        return row;
+      }),
+      fileName: `${which === 'admitted' ? 'admis' : 'non-admis'}-${detail.className.replace(/[^A-Za-z0-9_-]+/g, '_')}.pdf`,
+    });
+  }
+
+  /** Réouverture : les documents déjà émis sont révoqués (motif), puis réémis après la nouvelle validation. */
+  async reopen(deliberationId: string, reason: string) {
+    const detail = await this.service.reopen(deliberationId, reason);
+    const ids = new Set<string>();
+    for (const r of await this.repository.issuedDocumentIds(deliberationId)) {
+      for (const id of [r.bulletinDocumentId, r.transcriptDocumentId, r.attestationDocumentId]) {
+        if (id) ids.add(id);
+      }
+    }
+    if (detail.minutesDocumentId) ids.add(detail.minutesDocumentId);
+    for (const id of ids) {
+      await this.registry.revoke(id, `Délibération rouverte : ${reason}`).catch(() => undefined);
+    }
+    await this.repository.clearDocuments(deliberationId);
+    return this.service.get(deliberationId);
+  }
+}

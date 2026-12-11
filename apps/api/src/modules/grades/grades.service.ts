@@ -1213,6 +1213,53 @@ export class GradesService {
     });
   }
 
+  // ─── Contrats publics (délibérations, module 13) ───
+
+  /** Évaluations d'une classe pour une année : cible (matière ou UE), titre, statut, rattrapage. */
+  async classAssessments(classId: string, academicYearId: string) {
+    const rows = await this.repository.assessmentsOf({ classId, academicYearId });
+    return rows.map((r) => ({
+      id: r.id,
+      subjectId: r.subjectId,
+      teachingUnitId: r.teachingUnitId,
+      title: r.title,
+      status: r.status,
+      retake: r.examSession?.kind === 'retake',
+    }));
+  }
+
+  /**
+   * Notes données au moteur pour une classe : notes de composantes de matière (moyennes de matière) et
+   * notes de composantes d'UE, au barème de la règle, avec les notes de rattrapage.
+   */
+  async classMarks(classId: string) {
+    const read = (c: unknown) => {
+      const comp = (c ?? {}) as {
+        marks?: Record<string, string | number | null>;
+        retake?: string | number | null;
+      };
+      return { marks: comp.marks ?? {}, retake: comp.retake ?? null };
+    };
+    const [subjects, units] = await Promise.all([
+      this.repository.averages({ classId }),
+      this.repository.unitMarks({ classId }),
+    ]);
+    return {
+      subjects: subjects.map((r) => ({
+        studentId: r.studentId,
+        subjectId: r.subjectId,
+        ruleVersion: r.ruleVersion,
+        ...read(r.components),
+      })),
+      units: units.map((r) => ({
+        studentId: r.studentId,
+        teachingUnitId: r.teachingUnitId,
+        ruleVersion: r.ruleVersion,
+        ...read(r.components),
+      })),
+    };
+  }
+
   // ─── Fiche étudiant ───
 
   async studentGrades(studentId: string, query: StudentGradesQuery): Promise<StudentGradesDto> {

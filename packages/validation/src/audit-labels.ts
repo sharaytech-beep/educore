@@ -63,6 +63,12 @@ const RESOURCES: Record<string, string> = {
   exam_session: 'Session d’examen',
   exam_paper: 'Épreuve',
   exam_candidate: 'Candidat',
+  deliberation: 'Délibération',
+  deliberation_settings: 'Réglages des délibérations',
+  deliberation_jury: 'Jury de délibération',
+  deliberation_result: 'Résultat de délibération',
+  results: 'Résultats',
+  promotion: 'Passages',
 };
 
 const ACTIONS: Record<string, string> = {
@@ -118,6 +124,12 @@ const ACTIONS: Record<string, string> = {
   generated: 'génération',
   excluded: 'exclusion',
   included: 'réintégration',
+  advanced: 'étape suivante',
+  stepped_back: 'retour à l’étape précédente',
+  computed: 'calcul',
+  decided: 'décision du jury',
+  reopened: 'réouverture exceptionnelle',
+  published: 'publication',
 };
 
 /** Actions dont la traduction mot à mot serait maladroite. */

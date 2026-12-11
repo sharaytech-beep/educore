@@ -47,6 +47,12 @@ export interface DocumentTemplate<D = Record<string, unknown>> {
   sample?: () => D;
   /** Signature du signataire principal en bas de page. */
   signed?: boolean;
+  /**
+   * Page entière (relevés, attestations reproduisant le modèle de l'établissement) : aucun en-tête ni pied
+   * EDUCORE ; le texte du modèle construit toute la page avec `images.logo`, `images.signature`, `images.qr`,
+   * `document.number`… (D-53).
+   */
+  fullPage?: boolean;
   format?: PageFormat;
 }
 

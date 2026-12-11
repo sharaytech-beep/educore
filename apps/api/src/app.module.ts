@@ -19,6 +19,7 @@ import { InstitutionModule } from './modules/institution/institution.module';
 import { StudentDocumentsModule } from './modules/student-documents/student-documents.module';
 import { StudentsModule } from './modules/students/students.module';
 import { AttendanceModule } from './modules/attendance/attendance.module';
+import { DeliberationsModule } from './modules/deliberations/deliberations.module';
 import { GradesModule } from './modules/grades/grades.module';
 import { SchedulesModule } from './modules/schedules/schedules.module';
 import { TeachersModule } from './modules/teachers/teachers.module';
@@ -58,6 +59,7 @@ export class AppModule {
         SchedulesModule,
         AttendanceModule,
         GradesModule,
+        DeliberationsModule,
       ],
     };
   }

@@ -30,4 +30,35 @@ describe('langage des modèles', () => {
       'Les scripts ne sont pas permis dans un modèle.',
     );
   });
+
+  it('répète les listes, imbriquées, avec index et variables générales', () => {
+    const relevé = {
+      year: '2026-2027',
+      units: [
+        { code: 'UE1', subjects: [{ name: 'Anatomie' }, { name: '<i>Bio</i>' }] },
+        { code: 'UE2', subjects: [] },
+      ],
+    };
+    const src =
+      '{{#each units}}[{{index}}:{{code}} {{year}}{{#each subjects}}({{name}}{{#if last}}.{{/if}}){{/each}}{{#if subjects}}{{else}} vide{{/if}}]{{/each}}';
+    expect(renderSource(src, relevé)).toBe(
+      '[1:UE1 2026-2027(Anatomie)(&lt;i&gt;Bio&lt;/i&gt;.)][2:UE2 2026-2027 vide]',
+    );
+    // Une donnée contenant « {{…}} » n'est jamais interprétée comme une variable.
+    expect(
+      renderSource('{{#each units}}{{code}}{{/each}}', {
+        units: [{ code: '{{year}}' }],
+        year: 'X',
+      }),
+    ).toBe('&#123;&#123;year}}');
+  });
+
+  it('contrôle les champs des listes déclarés « liste[].champ »', () => {
+    const known = ['year', 'units', 'units[].code', 'units[].subjects', 'units[].subjects[].name'];
+    const ok =
+      '{{#each units}}{{code}}{{index}}{{year}}{{#each subjects}}{{name}}{{code}}{{/each}}{{/each}}';
+    expect(sourceErrors(ok, known)).toEqual([]);
+    expect(sourceErrors('{{#each units}}{{nom}}{{/each}}', known)[0]).toContain('nom');
+    expect(sourceErrors('{{#each units}}x', known)[0]).toContain('{{/each}}');
+  });
 });

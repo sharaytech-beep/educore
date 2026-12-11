@@ -277,6 +277,41 @@ export class DocumentsService implements DocumentGenerator {
   }
 
   /** Export PDF d'un tableau (listes du back-office, CLAUDE.md §8), sur papier à en-tête. */
+  /**
+   * Fichier d'impression d'un lot de documents « page entière » déjà émis (relevés d'une classe) : chaque page
+   * garde son numéro et son QR de vérification. Rien n'est enregistré.
+   */
+  async printSheet(
+    key: string,
+    items: { data: Record<string, unknown>; number: string; url: string }[],
+    fileName: string,
+  ): Promise<GeneratedDocument> {
+    const template = this.known(key);
+    if (!template.fullPage)
+      throw new Error(`Le modèle ${key} n'est pas un modèle « page entière ».`);
+    const override = await this.override(template);
+    const base = await this.context();
+    const bodies: string[] = [];
+    for (const item of items) {
+      const ctx = {
+        ...base,
+        verification: { number: item.number, url: item.url, qrDataUri: await qr(item.url) },
+      };
+      bodies.push(this.body(template, override, item.data, ctx));
+    }
+    const html = fullPage(
+      this.title(template, override, items[0]?.data ?? {}, base),
+      bodies.join('\n'),
+      override?.css ?? template.source?.css ?? '',
+      false,
+    );
+    return {
+      buffer: await this.renderer.render(html, 'A4'),
+      fileName,
+      mimeType: 'application/pdf',
+    };
+  }
+
   table(doc: TableDocument & { fileName: string }): Promise<GeneratedDocument> {
     return this.generate({ template: TABLE_TEMPLATE, data: doc, fileName: doc.fileName });
   }
@@ -307,6 +342,15 @@ export class DocumentsService implements DocumentGenerator {
         phone: i.phone,
         email: i.email,
         website: i.website,
+        legalStatus: i.legalStatus,
+        approvalRef: i.approvalRef,
+        color: i.brandPrimaryColor ?? '#142B4A',
+        accentColor: i.brandAccentColor ?? '#2563EB',
+      },
+      images: {
+        logo: ctx.logoDataUri ?? '',
+        signature: ctx.signatory?.signatureDataUri ?? '',
+        qr: ctx.verification?.qrDataUri ?? '',
       },
       document: {
         number: ctx.verification?.number ?? '',
@@ -357,6 +401,14 @@ export class DocumentsService implements DocumentGenerator {
         specimen,
       );
     }
+    if (template.fullPage) {
+      return fullPage(
+        this.title(template, override, data, ctx),
+        this.body(template, override, data, ctx),
+        css,
+        specimen,
+      );
+    }
     return layout(
       this.title(template, override, data, ctx),
       this.body(template, override, data, ctx),
@@ -396,6 +448,24 @@ async function qr(url: string): Promise<string> {
 
 const SPECIMEN_CSS = `.specimen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
   font-size: 64pt; font-weight: 700; color: rgba(220, 38, 38, .12); transform: rotate(-30deg); pointer-events: none; }`;
+
+/** Page A4 sans en-tête : le modèle de l'établissement construit toute la page (D-53). */
+function fullPage(title: string, body: string, css: string, specimen: boolean): string {
+  return `<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>${esc(title)}</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Calibri, Carlito, 'Segoe UI', Arial, sans-serif; font-size: 10.5pt; color: #1f2937; }
+  .page { width: 210mm; min-height: 297mm; padding: 12mm 14mm; position: relative; page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+  table { border-collapse: collapse; }
+  p { margin: 0 0 8px; line-height: 1.45; }
+  ${specimen ? SPECIMEN_CSS : ''}
+  ${css}
+</style></head>
+<body>${specimen ? '<div class="specimen">SPÉCIMEN</div>' : ''}${body}</body></html>`;
+}
 
 function layout(
   title: string,
