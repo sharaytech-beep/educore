@@ -11,6 +11,7 @@ const PUBLIC_PATHS = [
   '/reinitialiser-mot-de-passe',
   '/invitation',
   '/verifier-email',
+  '/candidater',
 ];
 const SESSION_COOKIES = ['educore_session', '__Host-educore_session'];
 

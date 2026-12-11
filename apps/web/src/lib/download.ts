@@ -3,9 +3,17 @@ import type { ApiError } from './api-client';
 /** Télécharge un fichier produit par l'API (export Excel…) sans quitter la page. */
 export async function downloadFile(
   path: string,
+  init: { method?: 'GET' | 'POST'; body?: unknown } = {},
 ): Promise<{ ok: true } | { ok: false; error: ApiError }> {
   try {
-    const res = await fetch(`/api/v1${path}`, { credentials: 'same-origin', cache: 'no-store' });
+    const res = await fetch(`/api/v1${path}`, {
+      method: init.method ?? 'GET',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      ...(init.body !== undefined
+        ? { body: JSON.stringify(init.body), headers: { 'Content-Type': 'application/json' } }
+        : {}),
+    });
     if (!res.ok) {
       const json = (await res.json().catch(() => undefined)) as
         { error?: { code: string; message: string } } | undefined;

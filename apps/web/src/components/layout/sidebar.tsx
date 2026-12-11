@@ -2,6 +2,7 @@
 
 import {
   BookOpen,
+  ClipboardCheck,
   Building2,
   ChevronsLeft,
   GraduationCap,
@@ -26,6 +27,7 @@ const ICONS: Record<NavIcon, typeof LayoutDashboard> = {
   audit: ScrollText,
   account: UserCircle,
   academics: BookOpen,
+  admissions: ClipboardCheck,
 };
 
 export function Sidebar({

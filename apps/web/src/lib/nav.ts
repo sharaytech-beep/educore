@@ -3,7 +3,14 @@ import type { ModuleCode } from '@educore/shared';
 import { visibleTabs } from './institution-tabs';
 
 export type NavIcon =
-  'dashboard' | 'institution' | 'users' | 'roles' | 'audit' | 'account' | 'academics';
+  | 'dashboard'
+  | 'institution'
+  | 'users'
+  | 'roles'
+  | 'audit'
+  | 'account'
+  | 'academics'
+  | 'admissions';
 
 export interface NavItem {
   label: string;
@@ -26,6 +33,18 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
   {
     label: 'Pilotage',
     items: [{ label: 'Tableau de bord', href: '/', icon: 'dashboard' }],
+  },
+  {
+    label: 'Scolarité',
+    items: [
+      {
+        label: 'Admissions',
+        href: '/admissions',
+        icon: 'admissions',
+        any: ['admissions.application.read', 'admissions.campaign.read'],
+        module: 'admissions',
+      },
+    ],
   },
   {
     label: 'Pédagogie',
