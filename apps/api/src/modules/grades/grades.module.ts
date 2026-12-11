@@ -1,0 +1,43 @@
+import { Module } from '@nestjs/common';
+import { AcademicsModule } from '../academics/academics.module';
+import { DocumentsModule } from '../documents/documents.module';
+import { InstitutionModule } from '../institution/institution.module';
+import { StudentsModule } from '../students/students.module';
+import { TeachersModule } from '../teachers/teachers.module';
+import { ExamsService } from './exams.service';
+import {
+  AssessmentsController,
+  ExamCandidatesController,
+  ExamPapersController,
+  ExamSessionsController,
+  GradeCorrectionsController,
+  GradeScalesController,
+  StudentGradesController,
+  SubjectAveragesController,
+} from './grades.controller';
+import { GradesImport } from './grades.import';
+import { GradesRepository } from './grades.repository';
+import { GradesService } from './grades.service';
+
+/**
+ * Module 12 : barèmes, évaluations, saisie des notes par l'enseignant affecté, validation et verrouillage,
+ * corrections tracées, moyennes de matière calculées par le moteur `@educore/shared` avec la règle du module 04,
+ * sessions d'examen (épreuves, candidats, émargement, convocations). Émet grades.assessment_validated,
+ * grades.correction_approved et grades.averages_computed (consommés par les délibérations, module 13).
+ */
+@Module({
+  imports: [AcademicsModule, InstitutionModule, StudentsModule, TeachersModule, DocumentsModule],
+  controllers: [
+    GradeScalesController,
+    AssessmentsController,
+    SubjectAveragesController,
+    GradeCorrectionsController,
+    ExamSessionsController,
+    ExamPapersController,
+    ExamCandidatesController,
+    StudentGradesController,
+  ],
+  providers: [GradesRepository, GradesService, GradesImport, ExamsService],
+  exports: [GradesService],
+})
+export class GradesModule {}

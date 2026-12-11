@@ -55,6 +55,13 @@ const RESOURCES: Record<string, string> = {
   record: 'Ligne d’appel',
   justification: 'Justificatif d’absence',
   threshold: 'Seuil d’absence',
+  scale: 'Barème',
+  assessment: 'Évaluation',
+  grade: 'Notes',
+  correction: 'Correction de note',
+  exam_session: 'Session d’examen',
+  exam_paper: 'Épreuve',
+  exam_candidate: 'Candidat',
 };
 
 const ACTIONS: Record<string, string> = {
@@ -103,6 +110,13 @@ const ACTIONS: Record<string, string> = {
   taken: 'saisie',
   corrected: 'correction',
   submitted: 'dépôt',
+  status_changed: 'changement de statut',
+  saved: 'saisie',
+  imported: 'import',
+  requested: 'demande',
+  generated: 'génération',
+  excluded: 'exclusion',
+  included: 'réintégration',
 };
 
 /** Actions dont la traduction mot à mot serait maladroite. */
