@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { AccountSecurity } from '@/components/auth/account-security';
+import { EditProfileButton } from '@/components/auth/edit-profile';
+import { MySessions } from '@/components/auth/my-sessions';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card } from '@/components/ui/states';
 import { requireMe } from '@/lib/session';
@@ -21,7 +23,7 @@ export default async function AccountPage() {
         description="Vos informations et la sécurité de votre accès."
       />
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Profil">
+        <Card title="Profil" actions={<EditProfileButton />}>
           <dl className="divide-y divide-line text-sm">
             {rows.map(([label, value]) => (
               <div key={label} className="flex justify-between gap-4 py-3">
@@ -33,6 +35,7 @@ export default async function AccountPage() {
         </Card>
         <AccountSecurity />
       </div>
+      <MySessions />
     </div>
   );
 }

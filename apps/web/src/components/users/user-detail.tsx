@@ -32,34 +32,10 @@ import { Pagination } from '@/components/ui/pagination';
 import { Card, EmptyState, LoadError, Loading } from '@/components/ui/states';
 import { useToast } from '@/components/ui/toast';
 import { apiFetch, fieldError, type ApiError } from '@/lib/api-client';
+import { device } from '@/lib/device';
 import { useApi } from '@/lib/use-api';
 import { EMPTY_ROLE_CHOICE, roleBody, RoleFields, type RoleChoice } from './role-form';
 import { initials } from './users-list';
-
-function device(userAgent: string | null): string {
-  if (!userAgent) return 'Appareil inconnu';
-  const browser = /Edg\//.test(userAgent)
-    ? 'Edge'
-    : /Chrome\//.test(userAgent)
-      ? 'Chrome'
-      : /Firefox\//.test(userAgent)
-        ? 'Firefox'
-        : /Safari\//.test(userAgent)
-          ? 'Safari'
-          : 'Navigateur';
-  const os = /Windows/.test(userAgent)
-    ? 'Windows'
-    : /Android/.test(userAgent)
-      ? 'Android'
-      : /iPhone|iPad/.test(userAgent)
-        ? 'iOS'
-        : /Mac OS/.test(userAgent)
-          ? 'macOS'
-          : /Linux/.test(userAgent)
-            ? 'Linux'
-            : '';
-  return os ? `${browser} sur ${os}` : browser;
-}
 
 /** Fiche d'un utilisateur : identité, rôles et portées, sessions actives, activité, activation. */
 export function UserDetail({ id }: { id: string }) {

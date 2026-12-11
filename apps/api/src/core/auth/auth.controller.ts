@@ -1,4 +1,16 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  ParseUUIDPipe,
+  Post,
+  Res,
+} from '@nestjs/common';
 import {
   changePasswordSchema,
   forgotPasswordSchema,
@@ -7,8 +19,11 @@ import {
   mfaVerifySchema,
   resetPasswordSchema,
   selectInstitutionSchema,
+  updateUserSchema,
   verifyEmailSchema,
   type MeResponse,
+  type MySessionDto,
+  type UpdateUserInput,
 } from '@educore/validation';
 import type { Response } from 'express';
 import { z } from 'zod';
@@ -69,6 +84,39 @@ export class AuthController {
   @Get('me')
   me(@CurrentAuth() auth: AuthInfo): Promise<MeResponse> {
     return this.auth.buildMe(auth);
+  }
+
+  @Authenticated()
+  @Patch('profile')
+  async updateProfile(
+    @CurrentAuth() auth: AuthInfo,
+    @Body(new ZodValidationPipe(updateUserSchema)) body: UpdateUserInput,
+  ): Promise<MeResponse> {
+    await this.auth.updateProfile(auth, body);
+    return this.auth.buildMe({ ...auth, user: { ...auth.user, ...body } });
+  }
+
+  @Authenticated()
+  @Get('sessions')
+  mySessions(@CurrentAuth() auth: AuthInfo): Promise<MySessionDto[]> {
+    return this.auth.mySessions(auth);
+  }
+
+  @Authenticated()
+  @Delete('sessions/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  revokeMySession(
+    @CurrentAuth() auth: AuthInfo,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ): Promise<void> {
+    return this.auth.revokeMySession(auth, id);
+  }
+
+  @Authenticated()
+  @Post('sessions/revoke-others')
+  @HttpCode(HttpStatus.OK)
+  async revokeMyOtherSessions(@CurrentAuth() auth: AuthInfo): Promise<{ revoked: number }> {
+    return { revoked: await this.auth.revokeMyOtherSessions(auth) };
   }
 
   @Authenticated()

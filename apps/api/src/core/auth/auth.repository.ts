@@ -44,6 +44,27 @@ export class AuthRepository {
     });
   }
 
+  /** Sessions encore valides d'un utilisateur, la plus récemment utilisée d'abord. */
+  openSessions(userId: string) {
+    const now = new Date();
+    return this.db.userSession.findMany({
+      where: {
+        userId,
+        revokedAt: null,
+        idleExpiresAt: { gt: now },
+        absoluteExpiresAt: { gt: now },
+      },
+      orderBy: { lastSeenAt: 'desc' },
+    });
+  }
+
+  institutionNames(ids: string[]) {
+    return this.db.institution.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, name: true },
+    });
+  }
+
   revokeUserSessions(userId: string, reason: string, exceptSessionId?: string) {
     return this.db.userSession.updateMany({
       where: {

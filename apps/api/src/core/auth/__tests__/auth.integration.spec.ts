@@ -152,6 +152,46 @@ describe('sessions', () => {
     expect((await http().get('/api/v1/auth/me').set('Cookie', cookie)).status).toBe(401);
   });
 
+  it('liste mes sessions et ferme les autres appareils, jamais celles d’un autre', async () => {
+    const here = await signIn(app, fx, regA);
+    const elsewhere = sessionCookie(
+      await http().post('/api/v1/auth/login').send({ email: regA.email, password: PASSWORD }),
+    );
+    const list = await here.get('/api/v1/auth/sessions');
+    expect(list.status).toBe(200);
+    const current = list.body.filter((s: { current: boolean }) => s.current);
+    expect(current).toHaveLength(1);
+    expect(list.body.length).toBeGreaterThanOrEqual(2);
+
+    // La session courante se ferme par la déconnexion.
+    const self = await here.delete(`/api/v1/auth/sessions/${current[0].id}`);
+    expect(self.status).toBe(409);
+    expect(self.body.error.code).toBe('CURRENT_SESSION');
+
+    // La session d'une autre personne est introuvable.
+    const other = await signIn(app, fx, dgA);
+    const otherId = (await other.get('/api/v1/auth/sessions')).body[0].id as string;
+    expect((await here.delete(`/api/v1/auth/sessions/${otherId}`)).status).toBe(404);
+    expect((await other.get('/api/v1/auth/me')).status).toBe(200);
+
+    const revoked = await here.post('/api/v1/auth/sessions/revoke-others');
+    expect(revoked.status).toBe(200);
+    expect(revoked.body.revoked).toBeGreaterThanOrEqual(1);
+    expect((await http().get('/api/v1/auth/me').set('Cookie', elsewhere)).status).toBe(401);
+    expect((await here.get('/api/v1/auth/me')).status).toBe(200);
+  });
+
+  it('chacun corrige son propre nom depuis « Mon compte »', async () => {
+    const agent = await signIn(app, fx, multi);
+    const res = await agent
+      .patch('/api/v1/auth/profile')
+      .send({ firstName: 'Mariama', lastName: 'Sow' });
+    expect(res.status).toBe(200);
+    expect(res.body.user.firstName).toBe('Mariama');
+    expect((await agent.get('/api/v1/auth/me')).body.user.lastName).toBe('Sow');
+    expect((await agent.patch('/api/v1/auth/profile').send({ firstName: '' })).status).toBe(400);
+  });
+
   it('laisse choisir l’établissement quand il y en a plusieurs', async () => {
     const agent = await signIn(app, fx, multi);
     const me = await agent.get('/api/v1/auth/me');

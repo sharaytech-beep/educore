@@ -146,3 +146,14 @@ export interface InstitutionAccess {
   brand: { primary: string | null; accent: string | null };
   expiresAt?: string;
 }
+
+/** Une session ouverte de l'utilisateur connecté (« Mon compte »), tous établissements confondus. */
+export interface MySessionDto {
+  id: string;
+  createdAt: string;
+  lastSeenAt: string;
+  ip: string | null;
+  userAgent: string | null;
+  institutionName: string | null;
+  current: boolean;
+}

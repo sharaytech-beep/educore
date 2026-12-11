@@ -1,6 +1,12 @@
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { hashPassword, verifyPassword, type User } from '@educore/database';
-import type { InstitutionAccess, LoginInput, MeResponse } from '@educore/validation';
+import type {
+  InstitutionAccess,
+  LoginInput,
+  MeResponse,
+  MySessionDto,
+  UpdateUserInput,
+} from '@educore/validation';
 import { AuditService } from '../audit/audit.service';
 import { ENV } from '../config/config.module';
 import type { Env } from '../config/env';
@@ -126,6 +132,64 @@ export class AuthService {
   async logout(auth: AuthInfo): Promise<void> {
     await this.sessions.revoke(auth.session.id, 'logout');
     await this.audit.activity('auth.logout', { sessionId: auth.session.id });
+  }
+
+  // ─── Mon compte ───
+
+  /** Chacun corrige son propre nom (y compris un compte partagé entre établissements). */
+  async updateProfile(auth: AuthInfo, input: UpdateUserInput): Promise<void> {
+    const before = { firstName: auth.user.firstName, lastName: auth.user.lastName };
+    await this.repository.updateUser(auth.user.id, input);
+    await this.audit.activity('auth.profile_updated', { before, after: input });
+  }
+
+  // ─── Mes sessions (« Mon compte ») ───
+
+  async mySessions(auth: AuthInfo): Promise<MySessionDto[]> {
+    const rows = await this.repository.openSessions(auth.user.id);
+    const ids = [
+      ...new Set(rows.flatMap((s) => (s.activeInstitutionId ? [s.activeInstitutionId] : []))),
+    ];
+    const names = new Map(
+      (await this.repository.institutionNames(ids)).map((i) => [i.id, i.name] as const),
+    );
+    return rows.map((s) => ({
+      id: s.id,
+      createdAt: s.createdAt.toISOString(),
+      lastSeenAt: s.lastSeenAt.toISOString(),
+      ip: s.ip,
+      userAgent: s.userAgent,
+      institutionName: s.activeInstitutionId ? (names.get(s.activeInstitutionId) ?? null) : null,
+      current: s.id === auth.session.id,
+    }));
+  }
+
+  /** Ferme une de ses sessions (un autre appareil) ; la session courante se ferme par la déconnexion. */
+  async revokeMySession(auth: AuthInfo, sessionId: string): Promise<void> {
+    if (sessionId === auth.session.id) {
+      throw new ApiException(
+        HttpStatus.CONFLICT,
+        'CURRENT_SESSION',
+        'Pour fermer la session de cet appareil, utilisez « Se déconnecter ».',
+      );
+    }
+    const own = (await this.repository.openSessions(auth.user.id)).some((s) => s.id === sessionId);
+    if (!own) throw new ApiException(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'Session introuvable.');
+    await this.sessions.revoke(sessionId, 'revoked_by_user');
+    await this.audit.activity('auth.session_revoked', { sessionId });
+  }
+
+  /** Ferme toutes ses autres sessions (appareil perdu, poste partagé oublié). */
+  async revokeMyOtherSessions(auth: AuthInfo): Promise<number> {
+    const result = await this.repository.revokeUserSessions(
+      auth.user.id,
+      'revoked_by_user',
+      auth.session.id,
+    );
+    if (result.count > 0) {
+      await this.audit.activity('auth.sessions_revoked', { count: result.count });
+    }
+    return result.count;
   }
 
   // ─── Profil de session ───
