@@ -47,6 +47,7 @@ import { apiFetch, apiForm, fieldError, type ApiError } from '@/lib/api-client';
 import { useApi } from '@/lib/use-api';
 import { cn } from '@/lib/utils';
 import { StudentAttendance } from '@/components/attendance/student-attendance';
+import { StudentGrades } from '@/components/grades/student-grades';
 import {
   PlacementFields,
   StudentStatusBadge,
@@ -72,6 +73,7 @@ const TABS = [
   { key: 'documents', label: 'Pièces' },
   { key: 'guardians', label: 'Tuteurs' },
   { key: 'attendance', label: 'Absences' },
+  { key: 'grades', label: 'Notes' },
   { key: 'issued', label: 'Documents émis' },
   { key: 'history', label: 'Historique' },
 ] as const;
@@ -82,6 +84,7 @@ export function StudentDetailView({ id }: { id: string }) {
   const { data, error, loading, reload, mutate } = useApi<StudentDetail>(`/students/${id}`);
   const [tab, setTab] = useState<TabKey>('identity');
   const canAttendance = useCan('attendance.record.read');
+  const canGrades = useCan('grades.grade.read');
   if (loading && !data) return <Loading />;
   if (error && !data) return <LoadError message={error.message} onRetry={reload} />;
   if (!data) return null;
@@ -94,7 +97,9 @@ export function StudentDetailView({ id }: { id: string }) {
         aria-label="Sections de la fiche"
         className="flex flex-wrap gap-1 border-b border-line"
       >
-        {TABS.filter((t) => t.key !== 'attendance' || canAttendance).map((t) => (
+        {TABS.filter(
+          (t) => (t.key !== 'attendance' || canAttendance) && (t.key !== 'grades' || canGrades),
+        ).map((t) => (
           <button
             key={t.key}
             role="tab"
@@ -123,6 +128,7 @@ export function StudentDetailView({ id }: { id: string }) {
       {tab === 'documents' && <Documents student={data} update={update} />}
       {tab === 'guardians' && <Guardians student={data} update={update} />}
       {tab === 'attendance' && <StudentAttendance studentId={data.id} />}
+      {tab === 'grades' && <StudentGrades studentId={data.id} />}
       {tab === 'issued' && <StudentIssuedDocuments student={data} />}
       {tab === 'history' && <History student={data} />}
     </div>

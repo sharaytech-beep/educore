@@ -8,6 +8,7 @@ import {
   FileBadge,
   CalendarDays,
   UserCheck,
+  NotebookPen,
   Presentation,
   GraduationCap,
   LayoutDashboard,
@@ -37,6 +38,7 @@ const ICONS: Record<NavIcon, typeof LayoutDashboard> = {
   teachers: Presentation,
   schedules: CalendarDays,
   attendance: UserCheck,
+  grades: NotebookPen,
 };
 
 export function Sidebar({
