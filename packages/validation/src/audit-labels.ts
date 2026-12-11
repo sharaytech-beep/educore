@@ -35,6 +35,10 @@ const RESOURCES: Record<string, string> = {
   curriculum: 'Maquette pédagogique',
   grading_rule: 'Règles de calcul',
   curriculum_subject: 'Matière de maquette',
+  template: 'Modèle de document',
+  document: 'Document officiel',
+  request: 'Demande de document',
+  card: 'Cartes d’étudiant',
 };
 
 const ACTIONS: Record<string, string> = {
@@ -69,6 +73,10 @@ const ACTIONS: Record<string, string> = {
   new_version: 'nouvelle version',
   versioned: 'nouvelle version',
   retired: 'retrait',
+  issued: 'émission',
+  approved: 'validation',
+  rejected: 'refus',
+  cancelled: 'annulation',
 };
 
 /** Actions dont la traduction mot à mot serait maladroite. */
@@ -79,6 +87,7 @@ const OVERRIDES: Record<string, string> = {
   'auth.login.succeeded': 'Connexion réussie',
   'auth.login.failed': 'Échec de connexion',
   'users.invitation.created': 'Invitation envoyée',
+  'documents.card.issued': 'Cartes d’étudiant émises',
 };
 
 export function auditActionLabel(action: string): string {
