@@ -221,6 +221,10 @@ Portée (module 12, D-51) : 🎯 = l'enseignant gère les évaluations et saisit
 lisent sur la fiche les évaluations validées. Les barèmes relèvent de `grades.assessment.manage` en droit complet
 (D-48). Une correction n'est jamais approuvée par son auteur (D-47).
 
+Portée (module 13, D-57) : l'enseignant (🎯) lit les délibérations des classes où il intervient, sans rien modifier ;
+le responsable d'UE (D-52) crée et saisit l'examen de son UE avec `grades.assessment.manage` et `grades.grade.enter`.
+L'étudiant et le parent lisent leurs résultats **publiés** et téléchargent leur relevé avec `grades.grade.read`.
+
 ### 3.11 Finances (modules 14, 15)
 
 | Permission                                                    | DG  | DE  | SCO | CPT | ENS | ETU | PAR                      |

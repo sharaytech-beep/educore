@@ -15,6 +15,17 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Module 13, délibérations, bulletins, relevés :
+  - examen et rattrapage notés par UE, saisis par le responsable d'UE désigné par classe ; préréglage « LMD —
+    examen d'UE » (EF 40 % par matière, ES 60 % par UE) (D-52) ;
+  - délibérations en 9 étapes avec contrôle des notes, calcul par le moteur et la règle de la formation, décisions
+    et mentions proposées, cas limites, rangs, jury, décisions motivées et historisées, points de jury (D-54, D-55) ;
+  - validation officielle qui verrouille les résultats en base, publication, réouverture motivée qui révoque les
+    documents émis ;
+  - relevés « page entière » au modèle de l'établissement : trois modèles (IUP-Santé, EC2LT, ESMT) au choix et
+    personnalisables, boucles `{{#each}}` dans les modèles (D-53) ; attestation de réussite, procès-verbal, listes,
+    impression des relevés d'une classe (D-56) ; résultats et relevé dans « Mes notes » (D-57) ;
+  - 23 tests (règles, moteur, intégration) et deux e2e.
 - Module 12, évaluations et notes :
   - barèmes /10, /20, /100, % et par niveaux (D-48) ; évaluations par classe et matière, rattachées aux composantes
     de la règle de calcul (module 04) ;

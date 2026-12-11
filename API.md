@@ -492,4 +492,38 @@ Erreurs : `409 NO_GRADING_RULE`, `UNKNOWN_COMPONENT`, `SCALE_IN_USE`, `SCALE_ARC
 
 Événements émis : `grades.assessment_validated`, `grades.correction_approved`, `grades.averages_computed`.
 
+### Module 13 : délibérations, relevés, attestations
+
+Permissions : lecture `deliberations.deliberation.read` (enseignant : ses classes, sinon `404`) ; étapes, jury,
+décisions et documents `deliberations.deliberation.manage` ; validation `deliberations.decision.validate` ;
+publication `deliberations.results.publish` ; réouverture `deliberations.deliberation.reopen` ; résultats de
+l'étudiant `grades.grade.read` (publiés seulement pour l'étudiant et le parent).
+
+Erreurs : `409 DELIBERATION_EXISTS`, `NO_CURRICULUM`, `YEAR_CLOSED`, `INVALID_STATUS`, `GRADES_NOT_READY` (détails :
+contrôle des notes), `JURY_INCOMPLETE`, `ONE_PRESIDENT`, `DECISIONS_PENDING`, `DELIBERATION_STARTED`,
+`NOT_VALIDATED`, `NOT_ADMITTED`, `TOO_MANY` ; `400 REASON_REQUIRED`, `UNKNOWN_APPRECIATION`, `UNKNOWN_MENTION`.
+
+| Méthode      | Chemin                                                         | Accès                                                  | Corps / réponse                                                                                             |
+| ------------ | -------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| GET / PUT    | `/deliberation-settings`                                       | lecture · gestion                                      | `{ mentions: [{ label, minAverage }], borderlineMargin, retakeEnabled, appreciations, bulletinTemplate }`   |
+| GET / POST   | `/deliberations` (`?classId&academicYearId&status&q`)          | lecture · gestion                                      | `{ classId, kind: period \| year, periodIndex?, session: normal \| retake, title? }` → `DeliberationDetail` |
+| GET / DELETE | `/deliberations/:id`                                           | lecture · gestion                                      | détail (contrôle, jury, droits, étapes) ; suppression avant la clôture de la saisie                         |
+| POST         | `/deliberations/:id/advance` · `/back` · `/recompute`          | gestion                                                | étape suivante (avec ses contrôles) · précédente · recalcul (étape « moyennes calculées »)                  |
+| PUT          | `/deliberations/:id/jury`                                      | gestion                                                | `{ meetingAt?, location?, members: [{ name, role, teacherId? }] }`                                          |
+| GET          | `/deliberations/:id/sheet`                                     | lecture                                                | → `DeliberationSheetDto` (colonnes d'UE, résultats, mentions, appréciations)                                |
+| POST         | `/deliberations/:id/validate` · `/publish`                     | validation · publication                               | verrouille · publie                                                                                         |
+| POST         | `/deliberations/:id/reopen`                                    | réouverture                                            | `{ reason }` ; révoque les documents émis                                                                   |
+| GET          | `/deliberations/:id/promotions?academicYearId`                 | gestion                                                | → `PromotionProposalDto[]`                                                                                  |
+| POST · GET   | `/deliberations/:id/minutes` · `/minutes/file`                 | gestion                                                | PV émis (registre) · PDF                                                                                    |
+| POST         | `/deliberations/:id/bulletins`                                 | gestion                                                | PDF des relevés de la classe (en-tête `X-Documents-Count`)                                                  |
+| GET          | `/deliberations/:id/lists/admitted` · `/lists/others`          | lecture                                                | PDF                                                                                                         |
+| PATCH        | `/deliberation-results/:id`                                    | gestion                                                | `{ decision, mention?, juryPoints?, reason?, appreciation?, observation? }`                                 |
+| GET          | `/deliberation-results/:id/changes`                            | lecture                                                | historique des décisions                                                                                    |
+| POST · GET   | `/deliberation-results/:id/documents/:kind` · `/file`          | gestion · résultats                                    | `kind` = `bulletin` \| `attestation` : émission · PDF (étudiant : résultat publié)                          |
+| GET          | `/students/:id/results`                                        | résultats                                              | → `StudentResultDto[]`                                                                                      |
+| GET · PUT    | `/unit-responsibles?classId` · `/unit-responsibles`            | `teachers.teacher.read` · `teachers.assignment.manage` | `{ classId, teachingUnitId, teacherId \| null }`                                                            |
+| GET · POST   | `/unit-marks?classId&teachingUnitId` · `/unit-marks/recompute` | lecture notes · validation                             | notes d'UE calculées                                                                                        |
+
+Événements émis : `deliberations.validated`, `results.published`, `deliberations.reopened`.
+
 <!-- Les modules suivants ajoutent ici leurs routes : méthode, chemin, permission requise, corps, réponses. -->

@@ -617,3 +617,89 @@ l'établissement travaille réellement sur plusieurs sites.
   l'étudiant et le parent ne voient, sur la fiche, que les évaluations **validées** (pas les notes en cours de
   saisie).
 - Pas de publication séparée des notes : la publication des résultats (moyennes, décisions) est l'affaire du module 13.
+
+## D-52 — Examen et rattrapage notés par UE, responsable d'UE (Proposée le 11/12/2026, module 13 — à valider)
+
+**Contexte.** Le relevé d'IUP-Santé note l'évaluation formative (EF) par élément constitutif, mais l'évaluation
+sommative (ES) et la 2e session **une fois par UE** (EF 40 %, ES 60 %). EC2LT et ESMT notent par matière. Demande de
+la direction : « ajoute l'examen au niveau de l'UE, saisi par le responsable ».
+
+**Décision.**
+
+- Une composante de la règle de calcul a un **niveau** : matière (défaut) ou UE ; le rattrapage aussi. Préréglage
+  `lmd_unit_exam` : EF par matière 40 %, ES par UE 60 %, rattrapage d'UE (meilleure note, sans plafond).
+- Une évaluation porte sur une matière **ou** sur une UE (contrainte en base). Les notes d'UE sont calculées dans
+  `unit_marks` (règle et version), comme les moyennes de matière.
+- Un **responsable d'UE** par classe (`unit_responsibles`), désigné par la direction parmi les enseignants de l'UE ;
+  lui seul crée et saisit l'examen d'UE. La direction valide comme pour les autres évaluations.
+- Moyenne de l'UE = Σ part × note, la part « matières » étant la moyenne des matières de l'UE.
+
+## D-53 — Relevés « page entière » au modèle de l'établissement (Proposée le 11/12/2026, module 13 — à valider)
+
+**Contexte.** « Le client veut exactement ce qui est sur les notes » : chaque école a son propre relevé (IUP-Santé,
+EC2LT, ESMT ont été fournis).
+
+**Décision.**
+
+- Les relevés et l'attestation sont des modèles **page entière** : aucun en-tête EDUCORE, le texte du modèle
+  construit toute la page (logo, bandeaux, cadre, colonnes) avec les variables `images.logo`, `images.signature`,
+  `images.qr`, `document.number`… Le langage des modèles gagne les boucles `{{#each}}` (UE, matières, périodes).
+- Trois relevés par défaut, chacun calqué sur un modèle reçu : détail par UE avec EF/ES et sessions (IUP-Santé),
+  moyennes, coefficients et rangs (EC2LT), bulletin par bloc avec résultats de la classe et récapitulatif annuel
+  (ESMT). L'établissement choisit le sien dans les réglages des délibérations, puis le personnalise (Documents →
+  Modèles) pour le reproduire à l'identique.
+- Le code-barres du bulletin ESMT est remplacé par le QR de vérification (même usage, D-31).
+
+## D-54 — Étapes d'une délibération (Proposée le 11/12/2026, module 13 — à valider)
+
+**Décision.**
+
+- Neuf étapes (PRD §8.5) : saisie → vérification → saisie close → moyennes calculées → résultats préparés → réunion du
+  jury → décisions → validation officielle → publication. Une délibération par classe, période (ou année) et session.
+- Contrôles : saisie close seulement si toutes les évaluations de la période sont validées ; préparation seulement
+  avec une date de réunion et un président ; décisions arrêtées seulement sans étudiant « en attente ».
+- Retour à l'étape précédente possible jusqu'aux décisions. La **validation officielle** (`deliberations.decision.validate`)
+  verrouille les résultats, en base (déclencheur) comme dans l'API ; la publication les rend visibles aux étudiants.
+- **Réouverture** exceptionnelle (DG seul, `deliberations.deliberation.reopen`) : motif obligatoire, retour à la
+  réunion du jury, dépublication, révocation des relevés, attestations et PV déjà émis ; compteur de réouvertures.
+- Suppression (logique) seulement avant la clôture de la saisie. Historique des étapes et des décisions en ajout seul.
+
+## D-55 — Calcul et propositions au jury (Proposée le 11/12/2026, module 13 — à valider)
+
+**Décision.**
+
+- Les résultats sont calculés par le moteur `@educore/shared` avec la règle de la formation (aucune formule dans le
+  module) ; règle, version et structure de la maquette sont figées dans la délibération.
+- Session de rattrapage : les notes de rattrapage ne sont prises en compte que dans une délibération « rattrapage ».
+  UE acquises une année précédente (redoublants) : capitalisées si la règle le prévoit, retrouvées par leur code.
+- Proposition : période validée ou compensée → admis ; échec → rattrapage si l'établissement en organise, sinon
+  ajourné. Année : admis, validation conditionnelle (passage avec dettes), rattrapage ou redoublement.
+- Mentions paramétrées (Passable 10, Assez bien 12, Bien 14, Très bien 16 par défaut) ; cas limite signalé à moins de
+  0,5 point du seuil (réglable) ; rangs à égalité partagée.
+- Le jury peut s'écarter de la proposition ou accorder des **points de jury** (5 au plus, moyenne plafonnée au barème) :
+  motif obligatoire, historique (avant, après, auteur, motif). Appréciations au choix dans une liste réglable.
+
+## D-56 — Relevés, attestations et PV émis (Proposée le 11/12/2026, module 13 — à valider)
+
+**Décision.**
+
+- Les documents ne se délivrent qu'après la validation officielle, à partir des résultats figés : rien n'est recalculé
+  à l'impression. Un relevé est émis une fois (numéro, empreinte, QR) puis réutilisé tant qu'il n'est pas révoqué.
+- Impression d'une classe : chaque relevé est émis puis réuni dans un seul PDF (200 au plus, sans file d'attente tant
+  que Redis n'est pas déployé, comme D-32).
+- Attestation de réussite : délibération **annuelle**, étudiant admis. Procès-verbal numéroté avec le jury et toutes
+  les décisions ; listes des admis et des non-admis (PDF non enregistrés).
+- Numérotation : celle des documents de l'établissement (module 02). Le format propre à l'attestation d'IUP-Santé
+  (`AA2425LSIO-I_A081` : année, code de la formation, numéro) reste à confirmer (question 13).
+- Absences du bulletin : absences et absences excusées de l'étudiant sur la période (module 11).
+
+## D-57 — Qui voit les résultats (Proposée le 11/12/2026, module 13 — à valider)
+
+**Décision.**
+
+- Direction des études et DG : tout ; scolarité : lecture ; enseignant : délibérations des classes où il intervient,
+  sans rien modifier.
+- Étudiant et parent : résultats **publiés** seulement (fiche « Mes notes »), avec le téléchargement du relevé et, le
+  cas échéant, de l'attestation. Un résultat dépublié par une réouverture disparaît de leur espace.
+- Passage proposé après validation (niveau suivant pour les admis, même niveau pour les redoublants) : une liste
+  pour la réinscription en masse du module 07, jamais une inscription automatique.

@@ -169,19 +169,25 @@ matricule enseignant uniques par établissement.
 
 ### Évaluations, notes, délibérations (modules 12, 13)
 
-| Table                  | Type | Rôle                                           | Relations et contraintes clés                                                                                                    |
-| ---------------------- | ---- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `grade_scales`         | T    | Barèmes (/10, /20, /100, %, niveaux)           | numérique (`max`) ou niveaux (`levels` JSON : code, libellé, valeur sur 1 ou non compté) ; archivé, jamais supprimé              |
-| `exam_sessions`        | T    | Sessions normale et rattrapage                 | → academic_year, academic_period ; dates dans l'année ; `exclude_unpaid` ; statut                                                |
-| `assessments`          | T    | Évaluations                                    | → class, subject, grade_scale, exam_session ; composante de la règle ; coefficient `numeric` ; statut ; validée ⇔ `validated_at` |
-| `exam_papers`          | T    | Épreuves d'une session                         | → assessment (unique) ; créneau `timestamptz`, salle                                                                             |
-| `exam_supervisors`     | T    | Surveillants d'une épreuve                     | `UNIQUE (exam_paper_id, teacher_id)`                                                                                             |
-| `exam_candidates`      | T    | Candidats d'une session                        | → student ; `UNIQUE (exam_session_id, student_id)` ; exclusion avec motif ; jamais supprimé                                      |
-| `grades`               | T    | Notes                                          | `numeric(7,3)` ou niveau ; `UNIQUE (assessment_id, student_id)` ; absent ou dispensé distinct de 0 ; verrou en base              |
-| `grade_corrections`    | T·H  | Corrections de notes validées (PRD §8 règle 8) | ancienne et nouvelle note, motif, auteur, validateur ; figée une fois examinée ; jamais supprimée                                |
-| `subject_averages`     | T    | Moyennes de matière calculées (cache)          | `UNIQUE (student_id, class_id, subject_id)` ; règle et version utilisées ; notes de composantes                                  |
-| `deliberations`        | T    | Délibérations (machine à états)                | → class ou level, academic_period                                                                                                |
-| `deliberation_results` | T·H  | Décisions du jury                              | décision, mention, points de jury tracés ; verrouillées après validation                                                         |
+| Table                         | Type | Rôle                                           | Relations et contraintes clés                                                                                                    |
+| ----------------------------- | ---- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `grade_scales`                | T    | Barèmes (/10, /20, /100, %, niveaux)           | numérique (`max`) ou niveaux (`levels` JSON : code, libellé, valeur sur 1 ou non compté) ; archivé, jamais supprimé              |
+| `exam_sessions`               | T    | Sessions normale et rattrapage                 | → academic_year, academic_period ; dates dans l'année ; `exclude_unpaid` ; statut                                                |
+| `assessments`                 | T    | Évaluations                                    | → class, subject, grade_scale, exam_session ; composante de la règle ; coefficient `numeric` ; statut ; validée ⇔ `validated_at` |
+| `exam_papers`                 | T    | Épreuves d'une session                         | → assessment (unique) ; créneau `timestamptz`, salle                                                                             |
+| `exam_supervisors`            | T    | Surveillants d'une épreuve                     | `UNIQUE (exam_paper_id, teacher_id)`                                                                                             |
+| `exam_candidates`             | T    | Candidats d'une session                        | → student ; `UNIQUE (exam_session_id, student_id)` ; exclusion avec motif ; jamais supprimé                                      |
+| `grades`                      | T    | Notes                                          | `numeric(7,3)` ou niveau ; `UNIQUE (assessment_id, student_id)` ; absent ou dispensé distinct de 0 ; verrou en base              |
+| `grade_corrections`           | T·H  | Corrections de notes validées (PRD §8 règle 8) | ancienne et nouvelle note, motif, auteur, validateur ; figée une fois examinée ; jamais supprimée                                |
+| `subject_averages`            | T    | Moyennes de matière calculées (cache)          | `UNIQUE (student_id, class_id, subject_id)` ; règle et version utilisées ; notes de composantes                                  |
+| `unit_responsibles`           | T    | Responsable d'UE par classe (D-52)             | `UNIQUE (class_id, teaching_unit_id)`                                                                                            |
+| `unit_marks`                  | T    | Notes d'UE calculées (examen, rattrapage)      | `UNIQUE (student_id, class_id, teaching_unit_id)` ; règle et version ; jamais supprimées                                         |
+| `deliberation_settings`       | T    | Réglages des délibérations                     | mentions, marge des cas limites, rattrapage, appréciations, modèle de relevé                                                     |
+| `deliberations`               | T·S  | Délibérations (9 étapes, D-54)                 | → class ; période ou année ; session ; une seule vivante par classe, période et session ; règle et structure figées              |
+| `deliberation_jury_members`   | T    | Jury                                           | président unique, membres, secrétaire                                                                                            |
+| `deliberation_results`        | T    | Résultats par étudiant                         | `UNIQUE (deliberation_id, student_id)` ; proposition et décision, mention, points de jury ; verrou en base après validation      |
+| `deliberation_result_changes` | T·H  | Décisions du jury modifiées                    | avant, après, motif, auteur ; ajout seul                                                                                         |
+| `deliberation_transitions`    | T·H  | Étapes franchies                               | de, vers, motif, auteur ; ajout seul                                                                                             |
 
 ### Finances (modules 14, 15)
 
