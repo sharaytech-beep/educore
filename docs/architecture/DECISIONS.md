@@ -386,3 +386,82 @@ verrouillée et jamais supprimée (déclencheur PostgreSQL). Les séances faites
 Dakar, remplacés en bloc, sans chevauchement le même jour) et `teacher_unavailabilities` (périodes ponctuelles en
 horodatage, motif facultatif). Le module 10 lira les deux pour ses contrôles de conflit.
 **Conséquence.** Requêtes de conflit simples ; une indisponibilité retirée est conservée (suppression logique).
+
+## D-38 — Récurrence matérialisée en séances (Proposée le 11/12/2026, module 10 — à valider)
+
+**Contexte.** Le PRD demande une récurrence hebdomadaire avec des exceptions, et le contrôle des conflits côté serveur.
+**Décision.** Une série (`schedule_series`) décrit la règle : jour 1–7, heures murales dans le fuseau de
+l'établissement, une semaine sur 1 à 4, dates de début et de fin dans la période de l'emploi du temps. À
+l'enregistrement, toutes ses séances (`schedule_sessions`) sont créées d'avance, 60 au plus par série. Modifier une
+occurrence la marque comme exception (`is_exception`) sans toucher aux autres. Arrêter une série annule les séances
+prévues à partir d'une date (motif obligatoire) ; les séances faites restent. On ne supprime jamais une séance : on
+l'annule avec un motif, et une séance faite ou annulée est figée (déclencheur PostgreSQL).
+**Conséquence.** Chaque séance est une vraie ligne. Les présences (11), les heures (09) et les contraintes
+d'exclusion s'appuient dessus sans recalculer une règle.
+
+## D-39 — Conflits bloquants et avertissements forçables (Proposée le 11/12/2026, module 10 — à valider)
+
+**Contexte.** Le prompt demande de détecter les conflits et de permettre de « forcer avec motif ».
+**Décision.**
+
+- **Bloquants**, jamais forçables :
+  - même salle, même enseignant ou même classe sur un créneau qui se chevauche ;
+  - salle réservée sur ce créneau ;
+  - séance hors des dates de l'emploi du temps ;
+  - salle archivée.
+- **Avertissements**, forçables avec un motif par `schedules.conflict.override`. Le motif et les avertissements sont
+  enregistrés sur la séance et dans l'audit :
+  - capacité de la salle inférieure à l'effectif inscrit ;
+  - enseignant indisponible ;
+  - hors des disponibilités qu'il a déclarées ;
+  - volume prévu de l'affectation dépassé.
+- **Trois niveaux de contrôle** :
+  - un contrôle préalable sans écriture (`…/check`), utilisé par l'écran ;
+  - un nouveau contrôle dans la transaction, sous verrous consultatifs PostgreSQL (enseignant, classe, salle) ;
+  - des contraintes d'exclusion GiST qui refusent tout chevauchement de séances non annulées, même hors API.
+
+**Conséquence.** Deux enregistrements simultanés ne peuvent pas créer un double cours. Le client peut demander de
+reclasser un avertissement en bloquant, ou l'inverse : la liste est dans `schedule-conflicts.ts`.
+
+## D-40 — Pas de brouillon ni de publication (Proposée le 11/12/2026, module 10 — à valider)
+
+**Contexte.** Rien dans le PRD ne parle d'un circuit brouillon → publication des emplois du temps.
+**Décision.**
+
+- Une séance enregistrée est visible tout de suite par les personnes de sa portée :
+  - l'enseignant : ses séances et ses classes ;
+  - l'étudiant et le parent : la classe.
+- Chaque création, déplacement ou annulation émet `schedule.changed`. Le module 16 l'utilisera pour prévenir les
+  personnes concernées.
+- Un emploi du temps est créé par classe et par année académique (ou par période). Il est archivé, jamais supprimé.
+
+**Conséquence.** Préparer l'emploi du temps du semestre suivant revient à créer l'emploi du temps de la période
+suivante. Si l'établissement veut préparer sans montrer, il faudra ajouter un statut.
+
+## D-41 — Remplacement et séance faite (Proposée le 11/12/2026, module 10 — à valider)
+
+**Contexte.** Le prompt cite le remplacement d'un enseignant et le lien avec les heures (module 09).
+**Décision.**
+
+- **Remplacement** : un enseignant est remplacé sur une séance par une autre affectation en cours de la même classe et
+  de la même matière. Le remplaçant doit donc d'abord être affecté.
+- **Séance faite** : une fois la séance commencée, son enseignant (ou la direction) la marque « faite ». Sa durée
+  devient alors des heures « à valider » du module 09 (`source = schedule`, une seule fois par séance). La validation
+  par la direction des études reste obligatoire (D-36).
+
+**Conséquence.** Les vacations comptent les séances faites sans double saisie. Les déclarations manuelles restent
+possibles pour ce qui n'est pas dans l'emploi du temps.
+
+## D-42 — Exports et réservations de salles (Proposée le 11/12/2026, module 10 — à valider)
+
+**Décision.**
+
+- **Export PDF** : il reprend la sélection affichée sous forme de liste chronologique (jour, horaire, matière, classe,
+  enseignant, salle), avec le moteur de tableaux du module 08. Ce n'est pas une grille hebdomadaire.
+- **Export iCal** : horaires en UTC, pour les agendas des téléphones.
+- **Réservations de salles** (examen, réunion) :
+  - elles sont gérées avec `schedules.schedule.manage` et ne sont jamais supprimées : on les annule avec un motif ;
+  - une réservation est refusée sur un créneau où la salle a cours (`ROOM_BUSY`), et un cours est refusé sur une salle
+    réservée.
+
+**Conséquence.** Une grille PDF imprimable pourra s'ajouter si IUP-Santé en a besoin pour l'affichage.

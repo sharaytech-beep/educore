@@ -178,6 +178,11 @@ ouvrent à l'enseignant la lecture des dossiers de leurs étudiants (§3.5).
 | `schedules.conflict.override` (forcer un avertissement, avec motif) | ✅  | ✅  | —   | —   | —   | —   | —   |
 | `schedules.session.complete`                                        | ✅  | ✅  | —   | —   | 🎯  | —   | —   |
 
+Portée (module 10, D-40) : 🎯 = l'enseignant lit ses séances et celles des classes de ses affectations en cours ;
+l'étudiant et le parent lisent la classe (le reste répond `404`). Marquer une séance faite : l'enseignant de la séance,
+une fois commencée. Forcer un avertissement exige `schedules.conflict.override` et un motif ; un conflit bloquant n'est
+jamais forçable (D-39). Les réservations de salles relèvent de `schedules.schedule.manage`.
+
 ### 3.9 Présences (module 11)
 
 | Permission                                              | DG  | DE  | SCO | CPT | ENS | ETU | PAR |

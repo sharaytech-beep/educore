@@ -15,6 +15,17 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Module 10, emplois du temps :
+  - emplois du temps par classe et par période ; séries hebdomadaires matérialisées en séances (D-38) et séances
+    ponctuelles ;
+  - conflits contrôlés par le serveur : bloquants (salle, enseignant, classe, réservation, hors période) et
+    avertissements forçables avec motif tracé (capacité, indisponibilité, disponibilités, volume prévu) ; nouveau
+    contrôle sous verrou et contraintes d'exclusion PostgreSQL (D-39) ;
+  - déplacement (exception de série), remplacement, annulation motivée, fin de série ; séance faite → heures
+    « à valider » du module 09 (D-41) ;
+  - calendrier semaine / jour / liste avec filtres et glisser-déposer, exports PDF et iCal, réservations de salles
+    (D-42) ; écrans Pédagogie → Emplois du temps ; seed de démonstration (GL-L1-A) ;
+  - 34 tests (unitaires et intégration) et un e2e.
 - Module 09, enseignants et affectations :
   - profils enseignants (permanents, vacataires) avec ou sans compte, pièces, archivage (D-34) ;
   - contrats sans chevauchement (taux horaire en FCFA, service annuel dû) ; disponibilités hebdomadaires et

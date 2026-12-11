@@ -373,4 +373,44 @@ vacation `teachers.hours.validate` ; vacations en lecture `teachers.payroll.read
 Événements émis : `teachers.assignment.changed`, `teachers.vacation.validated`, `teachers.vacation.paid`,
 `teachers.vacation.cancelled`.
 
+### Module 10 : emplois du temps, séances, réservations de salles
+
+Permissions :
+
+- lecture : `schedules.schedule.read`, filtrée par portée (enseignant : ses séances et ses classes ; étudiant et
+  parent : la classe ; sinon `404`) ;
+- écriture : `schedules.schedule.manage` ;
+- forcer un avertissement : `schedules.conflict.override` ;
+- marquer une séance faite : `schedules.session.complete` (enseignant : ses séances).
+
+Les dates sont au format `AAAA-MM-JJ` et les heures `HH:MM`, dans le fuseau de l'établissement. Les réponses
+contiennent aussi `startsAt` et `endsAt` en ISO UTC.
+
+Erreurs de conflit (D-39) :
+
+- `409 SCHEDULE_CONFLICT` : conflit bloquant, détail dans `details.conflicts` ;
+- `409 SCHEDULE_WARNINGS` : avertissements, détail dans `details.conflicts` et `details.canOverride`. On renvoie la
+  demande avec `overrideReason` ;
+- `403` : forçage demandé sans le droit.
+
+| Méthode      | Chemin                                                                                                     | Accès             | Corps / réponse                                                                                                                                                                                                 |
+| ------------ | ---------------------------------------------------------------------------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET / POST   | `/schedules` (`?classId&academicYearId&includeArchived&q&sort`)                                            | lecture · gestion | → `ScheduleDto[]` paginés · `{ classId, academicPeriodId?, name?, notes? }` ; `409 SCHEDULE_EXISTS`, `409 CLASS_ARCHIVED`                                                                                       |
+| GET / PATCH  | `/schedules/:id`                                                                                           | lecture · gestion | → `ScheduleDto` · `{ name?, notes? }`                                                                                                                                                                           |
+| POST         | `/schedules/:id/archive`                                                                                   | gestion           | → `ScheduleDto` (n'accepte plus de séances)                                                                                                                                                                     |
+| POST         | `/schedules/:id/series/check` · `/schedules/:id/series`                                                    | gestion           | `{ assignmentId, roomId?, weekday 1–7, startTime, endTime, fromDate?, untilDate?, interval 1–4, overrideReason? }` → `ScheduleCheckDto` · `ScheduleWriteResultDto` ; `409 EMPTY_SERIES`, `SERIES_TOO_LONG` (60) |
+| POST         | `/schedules/:id/sessions/check` · `/schedules/:id/sessions`                                                | gestion           | `{ assignmentId, roomId?, date, startTime, endTime, topic?, overrideReason? }` (séance ponctuelle)                                                                                                              |
+| POST         | `/schedule-series/:id/end`                                                                                 | gestion           | `{ fromDate, reason }` : annule les séances prévues à partir de la date                                                                                                                                         |
+| GET          | `/schedule-sessions` (`?from&to&scheduleId&classId&teacherId&roomId&programId&studentId&includeCancelled`) | lecture           | → `ScheduleSessionDto[]` (92 jours au plus)                                                                                                                                                                     |
+| GET          | `/schedule-sessions/export.ics` · `/schedule-sessions/export.pdf` (mêmes filtres)                          | lecture           | iCal (UTC) · PDF en liste                                                                                                                                                                                       |
+| GET          | `/schedule-sessions/:id`                                                                                   | lecture           | → `ScheduleSessionDto` (avertissements forcés et motif compris)                                                                                                                                                 |
+| POST / PATCH | `/schedule-sessions/:id/check` · `/schedule-sessions/:id`                                                  | gestion           | `{ date?, startTime?, endTime?, roomId?, assignmentId? (remplaçant : même classe et matière), topic?, overrideReason? }` ; devient une exception de sa série ; `409 SESSION_CLOSED`                             |
+| POST         | `/schedule-sessions/:id/cancel`                                                                            | gestion           | `{ reason }` ; `409 SESSION_CLOSED`                                                                                                                                                                             |
+| POST         | `/schedule-sessions/:id/complete`                                                                          | séance faite      | `{ topic? }` ; crée les heures « à valider » (module 09) ; `409 SESSION_NOT_STARTED`, `409 SESSION_CLOSED`                                                                                                      |
+| GET / POST   | `/room-bookings` (`?roomId&from&includeCancelled&q`)                                                       | lecture · gestion | → `RoomBookingDto[]` paginés · `{ roomId, title, date, startTime, endTime, notes? }` ; `409 ROOM_BUSY`, `409 ROOM_ARCHIVED`                                                                                     |
+| POST         | `/room-bookings/:id/cancel`                                                                                | gestion           | `{ reason }` ; `409 BOOKING_CANCELLED`                                                                                                                                                                          |
+
+Événements émis : `schedule.changed` (création, déplacement, annulation, fin de série) et
+`schedule.session_completed`.
+
 <!-- Les modules suivants ajoutent ici leurs routes : méthode, chemin, permission requise, corps, réponses. -->

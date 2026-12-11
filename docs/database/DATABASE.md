@@ -147,11 +147,12 @@ matricule enseignant uniques par établissement.
 
 ### Emplois du temps (module 10)
 
-| Table               | Type | Rôle                                          | Relations et contraintes clés                                                                          |
-| ------------------- | ---- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `schedules`         | T    | Emploi du temps d'une classe pour une période | → class, academic_period                                                                               |
-| `schedule_sessions` | T    | Séances                                       | → teaching_assignment, room ; `tstzrange` ; récurrence et exceptions ; statut (prévue, faite, annulée) |
-| `room_bookings`     | T    | Réservations de salles                        | contrainte d'exclusion GiST : pas deux réservations qui se chevauchent sur une même salle              |
+| Table               | Type | Rôle                                          | Relations et contraintes clés                                                                                                                                                              |
+| ------------------- | ---- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `schedules`         | T    | Emploi du temps d'une classe pour une période | → class, academic_year, academic_period ; un par classe et par période ; archivé, jamais supprimé                                                                                          |
+| `schedule_series`   | T    | Série hebdomadaire (D-38)                     | → schedule, teaching_assignment, room ; jour 1–7, heures murales, intervalle 1–4 semaines, fin facultative (`ended_at`)                                                                    |
+| `schedule_sessions` | T    | Séances                                       | → schedule, series, teaching_assignment, teacher, class, room ; `starts_at`/`ends_at` ; exclusion GiST salle, enseignant, classe (hors annulées) ; statut ; jamais supprimée (déclencheur) |
+| `room_bookings`     | T    | Réservations de salles                        | contrainte d'exclusion GiST : pas deux réservations qui se chevauchent sur une même salle ; annulée avec motif                                                                             |
 
 ### Présences (module 11)
 
