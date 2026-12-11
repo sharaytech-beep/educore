@@ -1219,7 +1219,9 @@ export class DeliberationsService {
         mention: r.mention,
         publishedAt: r.deliberation.publishedAt?.toISOString() ?? null,
         validatedAt: r.deliberation.validatedAt?.toISOString() ?? null,
-        canDownloadBulletin: r.deliberation.status === 'published' || scope === 'staff',
+        canDownloadBulletin:
+          r.deliberation.kind === 'period' &&
+          (r.deliberation.status === 'published' || scope === 'staff'),
         canDownloadAttestation:
           r.decision === 'admitted' &&
           r.deliberation.kind === 'year' &&

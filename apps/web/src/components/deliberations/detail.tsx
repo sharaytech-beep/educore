@@ -307,21 +307,25 @@ export function DeliberationView({ id }: { id: string }) {
                 Moyennes calculées par la règle de la formation. Vert : UE acquise ; bleu :
                 compensée ; rouge : non acquise ; souligné : cas limite.
                 {editable && ' Cliquez sur un étudiant pour saisir la décision du jury.'}
+                {d.kind === 'year' &&
+                  ' Les relevés de notes se délivrent depuis les délibérations de chaque semestre.'}
               </p>
             </div>
             {d.can.documents && (
               <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  loading={busy === 'bulletins'}
-                  onClick={() =>
-                    void pdf('bulletins', `/deliberations/${id}/bulletins`, 'POST', true)
-                  }
-                >
-                  <FileDown className="size-4" />
-                  Relevés de la classe
-                </Button>
+                {d.kind === 'period' && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    loading={busy === 'bulletins'}
+                    onClick={() =>
+                      void pdf('bulletins', `/deliberations/${id}/bulletins`, 'POST', true)
+                    }
+                  >
+                    <FileDown className="size-4" />
+                    Relevés de la classe
+                  </Button>
+                )}
                 <Button
                   size="sm"
                   variant="secondary"
@@ -435,19 +439,21 @@ export function DeliberationView({ id }: { id: string }) {
                     {d.can.documents && (
                       <td className="py-2 pl-2 text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="flex justify-end gap-1">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            loading={busy === `b-${r.id}`}
-                            onClick={() =>
-                              void pdf(
-                                `b-${r.id}`,
-                                `/deliberation-results/${r.id}/documents/bulletin/file`,
-                              )
-                            }
-                          >
-                            Relevé
-                          </Button>
+                          {d.kind === 'period' && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              loading={busy === `b-${r.id}`}
+                              onClick={() =>
+                                void pdf(
+                                  `b-${r.id}`,
+                                  `/deliberation-results/${r.id}/documents/bulletin/file`,
+                                )
+                              }
+                            >
+                              Relevé
+                            </Button>
+                          )}
                           {d.kind === 'year' && r.decision === 'admitted' && (
                             <Button
                               size="sm"

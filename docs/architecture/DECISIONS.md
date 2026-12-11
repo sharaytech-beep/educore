@@ -692,6 +692,9 @@ EC2LT, ESMT ont été fournis).
 - Numérotation : celle des documents de l'établissement (module 02). Le format propre à l'attestation d'IUP-Santé
   (`AA2425LSIO-I_A081` : année, code de la formation, numéro) reste à confirmer (question 13).
 - Absences du bulletin : absences et absences excusées de l'étudiant sur la période (module 11).
+- **Un relevé par semestre, sur une seule page** : la délibération annuelle ne délivre pas de relevé (elle délivre
+  l'attestation, le PV et les listes) ; une année = deux relevés (S1, S2). Quand un semestre compte beaucoup d'UE, la
+  page est réduite uniformément pour tenir sur une page, sans changer la mise en page du modèle.
 
 ## D-57 — Qui voit les résultats (Proposée le 11/12/2026, module 13 — à valider)
 

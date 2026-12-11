@@ -31,6 +31,7 @@ import {
   type BulletinPeriod,
   type BulletinUnit,
   type MinutesData,
+  fitZoom,
 } from './deliberations.templates';
 
 /** Au-delà, l'impression des bulletins d'une classe est refusée (à faire par groupe). */
@@ -301,6 +302,12 @@ export class DeliberationDocumentsService implements OnModuleInit {
         label,
         checked: found.appreciation === label,
       })),
+      layout: {
+        zoom: fitZoom(
+          template,
+          periods.flatMap((p) => p.units),
+        ),
+      },
     };
   }
 
@@ -313,6 +320,12 @@ export class DeliberationDocumentsService implements OnModuleInit {
   /** Relevé d'un étudiant : émis une fois (numéro, QR), réutilisé ensuite tant qu'il n'est pas révoqué. */
   async bulletin(resultId: string, staffOnly: boolean): Promise<string> {
     const found = await this.service.resultFor(resultId, staffOnly);
+    if (found.deliberation.kind === 'year') {
+      throw conflict(
+        'BULLETIN_BY_PERIOD',
+        'Le relevé de notes se délivre par semestre (délibération de période) ; la délibération annuelle délivre l’attestation et le procès-verbal.',
+      );
+    }
     const settings = await this.service.settings();
     // Réutilisé tant qu'il est valide et du modèle choisi ; un changement de modèle émet un nouveau relevé.
     if (found.bulletinDocumentId) {
@@ -421,6 +434,12 @@ export class DeliberationDocumentsService implements OnModuleInit {
       throw conflict(
         'NOT_VALIDATED',
         'Les relevés s’impriment après la validation officielle de la délibération.',
+      );
+    }
+    if (detail.kind === 'year') {
+      throw conflict(
+        'BULLETIN_BY_PERIOD',
+        'Les relevés s’impriment depuis les délibérations de semestre.',
       );
     }
     const results = await this.repository.results(deliberationId);

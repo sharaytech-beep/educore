@@ -125,6 +125,28 @@ export interface BulletinData {
     creditsEarned: number;
   };
   appreciations: { label: string; checked: boolean }[];
+  /** Mise en page : réduction uniforme (1 = taille normale) pour que le relevé tienne sur une page. */
+  layout: { zoom: string };
+}
+
+/**
+ * Hauteur estimée (mm) de chaque modèle : en-tête, ligne de matière, bloc d'UE, bas de page. Au-delà de la hauteur
+ * utile d'une page A4, la page est réduite d'autant (zoom) : le relevé reste sur une seule page.
+ */
+const FIT: Record<string, { head: number; subject: number; unit: number; tail: number }> = {
+  'deliberations.transcript_components': { head: 58, subject: 8.5, unit: 11.5, tail: 50 },
+  'deliberations.transcript_ranks': { head: 66, subject: 6.2, unit: 25, tail: 115 },
+  'deliberations.transcript_summary': { head: 75, subject: 4.8, unit: 14, tail: 120 },
+};
+const USABLE_HEIGHT = 297 - 30;
+
+export function fitZoom(template: string, units: { subjects: unknown[] }[]): string {
+  const f = FIT[template] ?? FIT['deliberations.transcript_components']!;
+  const subjects = units.reduce((t, u) => t + u.subjects.length, 0);
+  const height = f.head + f.tail + units.length * f.unit + subjects * f.subject;
+  return height <= USABLE_HEIGHT
+    ? '1'
+    : (Math.floor((USABLE_HEIGHT / height) * 100) / 100).toFixed(2);
 }
 
 const SUBJECT: BulletinSubject = {
@@ -244,6 +266,7 @@ export const BULLETIN_SAMPLE: BulletinData = {
     { label: 'Avertissement', checked: false },
     { label: 'Blâme', checked: false },
   ],
+  layout: { zoom: '1' },
 };
 
 /** Variables déclarées d'après l'exemple : « student.fullName », « units[].subjects[].name »… */
@@ -314,7 +337,7 @@ const COMPONENTS_BODY = `<style>
   .rv .qr { display: flex; gap: 2mm; align-items: center; font-size: 7pt; color: #64748b; margin-top: 3mm; }
   .rv .qr img { width: 16mm; height: 16mm; }
 </style>
-<div class="page rv">
+<div class="page rv"><div class="fit" style="zoom:{{layout.zoom}}">
   <div class="head">
     <div>{{#if images.logo}}<img src="{{images.logo}}" alt="">{{/if}}</div>
     <div class="ttl"><h1>RELEVÉ DE NOTES</h1><div class="y">Année Académique : {{enrollment.academicYear}}</div></div>
@@ -360,7 +383,7 @@ const COMPONENTS_BODY = `<style>
     </div>
     <div class="sig">{{#if signatory}}<div class="t">{{signatory.title}}</div>{{#if images.signature}}<img src="{{images.signature}}" alt="">{{/if}}<div>{{signatory.fullName}}</div>{{/if}}</div>
   </div>
-</div>`;
+</div></div>`;
 
 // ─── Relevé par UE avec rangs (modèle EC2LT) ───────────────────────────────────
 
@@ -383,7 +406,7 @@ const RANKS_BODY = `<style>
   .rk .foot { text-align: center; font-size: 8.5pt; font-weight: 700; margin-top: 6mm; border-top: .3mm solid #94a3b8; padding-top: 2mm; }
   .rk .sig { text-align: center; } .rk .sig img { max-height: 30mm; }
 </style>
-<div class="page rk">
+<div class="page rk"><div class="fit" style="zoom:{{layout.zoom}}">
   <div class="head">
     <div>{{#if images.logo}}<img src="{{images.logo}}" alt="">{{/if}}<div class="acc">{{institution.approvalRef}}</div></div>
     <div>Année académique : {{enrollment.academicYear}}</div>
@@ -419,7 +442,7 @@ const RANKS_BODY = `<style>
     <div class="sig">{{#if signatory}}<b>{{signatory.title}}</b><br>{{#if images.signature}}<img src="{{images.signature}}" alt="">{{/if}}<br>{{signatory.fullName}}{{/if}}</div>
   </div>
   <div class="foot">{{institution.address}}{{#if institution.city}}, {{institution.city}}{{/if}}<br>{{institution.phone}} {{#if institution.website}}· {{institution.website}}{{/if}} {{#if institution.email}}· {{institution.email}}{{/if}}<br><span style="font-weight:400">N° {{document.number}} · Vérification : {{document.verificationUrl}}</span></div>
-</div>`;
+</div></div>`;
 
 // ─── Bulletin par bloc avec résultats de la classe (modèle ESMT) ───────────────
 
@@ -444,7 +467,7 @@ const SUMMARY_BODY = `<style>
   .bs .qr { position: absolute; right: 14mm; bottom: 12mm; display: flex; gap: 2mm; align-items: center; font-size: 7pt; color: #64748b; }
   .bs .qr img { width: 16mm; height: 16mm; }
 </style>
-<div class="page bs">
+<div class="page bs"><div class="fit" style="zoom:{{layout.zoom}}">
   <div class="logo">{{#if images.logo}}<img src="{{images.logo}}" alt="">{{/if}}</div>
   <div class="addr">{{institution.address}} {{institution.city}} {{#if institution.phone}}Tél {{institution.phone}}{{/if}}</div>
   <h1>BULLETIN DE NOTES</h1>
@@ -480,7 +503,7 @@ const SUMMARY_BODY = `<style>
   <div class="appr"><div class="t">Appréciation du conseil de classe</div><div class="b">{{#if result.observation}}{{result.observation}}{{else}}{{result.decisionLabel}}{{#if result.mention}}. Mention : {{result.mention}}{{/if}}{{/if}}</div></div>
   <div class="sig">{{#if signatory}}{{signatory.title}}{{#if images.signature}}<img src="{{images.signature}}" alt="">{{/if}}<span style="font-weight:400">{{signatory.fullName}}</span>{{/if}}</div>
   <div class="qr">{{#if images.qr}}<img src="{{images.qr}}" alt="">{{/if}}<div>N° {{document.number}}<br>{{document.verificationUrl}}</div></div>
-</div>`;
+</div></div>`;
 
 // ─── Attestation de réussite ───────────────────────────────────────────────────
 
