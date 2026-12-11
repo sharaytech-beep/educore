@@ -310,6 +310,7 @@ export const classListQuerySchema = archivableListQuerySchema.extend({
   academicYearId: uuidSchema.optional(),
   programId: uuidSchema.optional(),
   levelId: uuidSchema.optional(),
+  campusId: uuidSchema.optional(),
 });
 export type ClassListQuery = z.infer<typeof classListQuerySchema>;
 

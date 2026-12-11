@@ -17,6 +17,7 @@ import {
   departmentSchema,
   roomListQuerySchema,
   roomSchema,
+  selectCampusSchema,
   updateCampusSchema,
   updateDepartmentSchema,
   updateRoomSchema,
@@ -27,11 +28,12 @@ import {
   type DepartmentListQuery,
   type RoomInput,
   type RoomListQuery,
+  type SelectCampusInput,
   type UpdateCampusInput,
   type UpdateDepartmentInput,
   type UpdateRoomInput,
 } from '@educore/validation';
-import { RequirePermission } from '../../core/auth/decorators';
+import { Authenticated, RequirePermission } from '../../core/auth/decorators';
 import { ZodValidationPipe } from '../../core/validation/zod-validation.pipe';
 import { SitesService } from './sites.service';
 
@@ -50,6 +52,21 @@ export class CampusesController {
   @Get()
   list(@Query(new ZodValidationPipe(archivableListQuerySchema)) query: ArchivableListQuery) {
     return this.sites.listCampuses(query);
+  }
+
+  /** Sélecteur du header : ouvert à tout membre de l'établissement (nom et code des campus actifs). */
+  @Authenticated()
+  @Get('options')
+  options() {
+    return this.sites.campusOptions();
+  }
+
+  /** Mémorise le campus choisi (ou « tous », `null`) dans la session : filtre par défaut des listes. */
+  @Authenticated()
+  @Post('select')
+  @HttpCode(HttpStatus.OK)
+  select(@Body(new ZodValidationPipe(selectCampusSchema)) body: SelectCampusInput) {
+    return this.sites.selectCampus(body.campusId);
   }
 
   @RequirePermission('institution.settings.read')

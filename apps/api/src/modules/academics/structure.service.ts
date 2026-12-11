@@ -41,6 +41,7 @@ import {
 import { ApiException } from '../../core/errors/api-exception';
 import { AcademicYearsService } from '../institution/academic-years.service';
 import { SitesService } from '../institution/sites.service';
+import { activeCampusId } from '../../core/context/request-context';
 import { AcademicsEvents } from './academics.events';
 import { CurriculaRepository } from './curricula.repository';
 import { classInclude, programInclude, StructureRepository } from './structure.repository';
@@ -573,6 +574,7 @@ export class StructureService {
       academicYearId: query.academicYearId,
       programId: query.programId,
       levelId: query.levelId,
+      campusId: query.campusId ?? activeCampusId(),
       orderBy: orderByFrom(query.sort, ['name', 'code', 'createdAt'], [{ name: 'asc' }]),
       ...skipTake(query),
     });

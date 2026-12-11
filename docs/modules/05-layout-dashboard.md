@@ -5,8 +5,13 @@ Référence : PRD §5, §6.4 et §9 ; prompt `docs/prompts/05-layout-dashboard.m
 ## 1. Ce que fait le module
 
 - **Interface** : barre latérale repliable (tiroir sur mobile) générée depuis le registre `apps/web/src/lib/nav.ts`
-  (entrée → permission requise → module), header avec établissement, recherche globale, année académique,
+  (entrée → permission requise → module), header avec établissement, recherche globale, campus, année académique,
   notifications et profil. Couleurs et emblème de l'établissement (D-18).
+- **Sélecteur de campus** (D-46) : affiché seulement si l'établissement a au moins deux campus actifs. Le choix
+  (ou « Tous les campus ») est mémorisé dans la session et sert de **filtre par défaut** aux listes de classes,
+  d'étudiants, de départements et de salles. Un filtre choisi sur la page reste prioritaire. Ce n'est pas une
+  restriction d'accès. Le seed n'a qu'un campus par établissement : pour voir le sélecteur, créer un second campus
+  (Établissement → Campus).
 - **Registre des modules** : 21 modules (20 du PRD + extension santé), activés par défaut, désactivables par le
   directeur général (onglet Établissement → Modules), avec contrôle des dépendances. Un module désactivé disparaît du
   menu et son API répond `403 MODULE_DISABLED` ; ses données sont conservées (D-19).
@@ -45,6 +50,6 @@ Référence : PRD §5, §6.4 et §9 ; prompt `docs/prompts/05-layout-dashboard.m
 
 ## 5. Reste à faire
 
-- Sélecteur de campus dans le header : il n'aura d'effet qu'avec des données rattachées à un campus (étudiants,
-  emplois du temps) ; il arrivera avec le module 07.
+- Sélecteur de campus : étendre le filtre par défaut au tableau de bord et aux emplois du temps si IUP-Santé a
+  plusieurs campus (question 9).
 - Export PDF des tableaux : avec le moteur de documents (module 08, Playwright/Chromium côté serveur).

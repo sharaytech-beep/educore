@@ -208,6 +208,8 @@ model UserSession {
   /// Année académique choisie dans le header (module 02). Vérifiée à chaque requête : elle doit appartenir à
   /// l'établissement actif, sinon l'année courante est utilisée.
   activeAcademicYearId String?   @map("active_academic_year_id") @db.Uuid
+  /// Campus choisi dans le header (module 05) ; null = tous les campus. Remis à null au changement d'établissement.
+  activeCampusId       String?   @map("active_campus_id") @db.Uuid
   mfaVerifiedAt        DateTime? @map("mfa_verified_at") @db.Timestamptz(3)
   createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   lastSeenAt           DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)

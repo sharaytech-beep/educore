@@ -3,6 +3,7 @@ import type { Campus, Department, Room } from '@educore/database';
 import type {
   ArchivableListQuery,
   CampusDto,
+  CampusOption,
   CampusInput,
   DepartmentDto,
   DepartmentInput,
@@ -16,6 +17,8 @@ import type {
   UpdateRoomInput,
 } from '@educore/validation';
 import { AuditService } from '../../core/audit/audit.service';
+import { SessionService } from '../../core/auth/session.service';
+import { activeCampusId, requireContext } from '../../core/context/request-context';
 import {
   conflict,
   currentInstitutionId,
@@ -87,7 +90,34 @@ export class SitesService {
   constructor(
     private readonly repository: SitesRepository,
     private readonly audit: AuditService,
+    private readonly sessions: SessionService,
   ) {}
+
+  // ─── Sélecteur de campus du header (module 05) ───
+
+  /**
+   * Campus actifs et campus choisi. Un campus archivé depuis son choix n'est plus proposé : la sélection retombe
+   * alors sur « tous les campus ».
+   */
+  async campusOptions(): Promise<{ selected: CampusOption | null; campuses: CampusOption[] }> {
+    if (!requireContext().institutionId) return { selected: null, campuses: [] };
+    const campuses = await this.repository.campusOptions();
+    const chosen = activeCampusId();
+    return { selected: campuses.find((c) => c.id === chosen) ?? null, campuses };
+  }
+
+  async selectCampus(campusId: string | null): Promise<CampusOption | null> {
+    currentInstitutionId();
+    let option: CampusOption | null = null;
+    if (campusId) {
+      const row = await this.repository.findCampus(campusId);
+      if (!row || row.archivedAt) throw notFound('Campus introuvable.');
+      option = { id: row.id, name: row.name, code: row.code };
+    }
+    const sessionId = requireContext().sessionId;
+    if (sessionId) await this.sessions.setActiveCampus(sessionId, option?.id ?? null);
+    return option;
+  }
 
   // ─── Campus ───
 
@@ -231,7 +261,7 @@ export class SitesService {
   async listDepartments(query: DepartmentListQuery): Promise<PaginatedResult<DepartmentDto>> {
     const { total, rows } = await this.repository.listDepartments({
       q: query.q,
-      campusId: query.campusId,
+      campusId: query.campusId ?? activeCampusId(),
       includeArchived: query.includeArchived,
       orderBy: orderByFrom(query.sort, ['name', 'code', 'createdAt'], [{ name: 'asc' }]),
       ...skipTake(query),
@@ -327,7 +357,7 @@ export class SitesService {
   async listRooms(query: RoomListQuery): Promise<PaginatedResult<RoomDto>> {
     const { total, rows } = await this.repository.listRooms({
       q: query.q,
-      campusId: query.campusId,
+      campusId: query.campusId ?? activeCampusId(),
       type: query.type,
       includeArchived: query.includeArchived,
       orderBy: orderByFrom(

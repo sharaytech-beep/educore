@@ -526,3 +526,20 @@ proche. C'est une limite connue, acceptable selon nous pour un premier usage.
   règlement d'IUP-Santé.
 
 **Conséquence.** Aucune sanction automatique : l'alerte informe, la décision reste humaine (CLAUDE.md §5.10).
+
+## D-46 — Sélecteur de campus du header (Proposée le 11/12/2026, module 05 — à valider)
+
+**Contexte.** Le prompt 05 demande un sélecteur de campus « si l'utilisateur en a plusieurs ». IUP-Santé n'a peut-être
+qu'un campus (question 9).
+**Décision.**
+
+- Le sélecteur n'apparaît que si l'établissement a **au moins deux campus actifs**. Il est proposé à tout membre.
+- Le campus choisi (ou « Tous les campus ») est mémorisé dans la session, comme l'année académique, et remis à zéro
+  au changement d'établissement.
+- Il sert de **filtre par défaut** aux listes de classes, d'étudiants (inscription de l'année), de départements et
+  de salles. Un filtre `campusId` explicite reste prioritaire.
+- Ce n'est **pas** une restriction d'accès : la portée par campus d'un rôle (`scopeType = campus`) reste l'affaire
+  du contrôle des permissions.
+
+**Conséquence.** Le tableau de bord et les emplois du temps ne sont pas encore filtrés par campus. On les ajoutera si
+l'établissement travaille réellement sur plusieurs sites.

@@ -171,6 +171,7 @@ export class AuthGuard implements CanActivate {
     ctx.institutionId = access.id;
     ctx.access = access.access;
     ctx.academicYearId = session.activeAcademicYearId ?? undefined;
+    ctx.campusId = session.activeCampusId ?? undefined;
   }
 
   private checkPermission(

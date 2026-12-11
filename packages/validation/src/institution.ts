@@ -301,6 +301,16 @@ export type UpdateAcademicPeriodInput = z.infer<typeof updateAcademicPeriodSchem
 export const selectAcademicYearSchema = z.object({ academicYearId: uuidSchema });
 export type SelectAcademicYearInput = z.infer<typeof selectAcademicYearSchema>;
 
+/** Campus du header (module 05) : null = tous les campus. */
+export const selectCampusSchema = z.object({ campusId: uuidSchema.nullable() });
+export type SelectCampusInput = z.infer<typeof selectCampusSchema>;
+
+export interface CampusOption {
+  id: string;
+  name: string;
+  code: string;
+}
+
 // ─── Numérotation ──────────────────────────────────────────────────────────────
 
 export const NUMBERING_RESETS = ['never', 'yearly', 'academic_year'] as const;

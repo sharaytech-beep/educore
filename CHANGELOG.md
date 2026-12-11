@@ -15,6 +15,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Module 05 : sélecteur de campus dans le header (à partir de deux campus), mémorisé dans la session et appliqué
+  par défaut aux listes de classes, d'étudiants, de départements et de salles (D-46).
 - Module 11, présences et absences :
   - appel depuis « Mes cours du jour » (liste avec photos, présent / absent / retard), ouvert 30 min avant la séance
     et verrouillé 48 h après la fin (réglable) ; surveillance par la direction et la scolarité ; corrections

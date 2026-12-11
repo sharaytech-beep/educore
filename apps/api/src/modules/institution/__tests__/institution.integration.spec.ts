@@ -283,6 +283,37 @@ describe('campus, départements et salles', () => {
     const search = await dgA.get('/api/v1/campuses?q=dak');
     expect(search.body.data.map((c: { code: string }) => c.code)).toEqual(['DKR']);
   });
+
+  it('sélecteur de campus du header : filtre par défaut des listes, jamais un campus d’un autre établissement', async () => {
+    // Ouvert à tout membre (l'enseignant ne lit pas les campus, mais voit le sélecteur).
+    const opts = await teacherA.get('/api/v1/campuses/options');
+    expect(opts.status).toBe(200);
+    expect(opts.body.selected).toBeNull();
+    const thies = opts.body.campuses.find((c: { name: string }) => c.name === 'Thiès');
+    expect(opts.body.campuses.map((c: { code: string }) => c.code)).toContain('DKR');
+
+    const roomNames = async (query = '') =>
+      ((await deA.get(`/api/v1/rooms${query}`)).body.data as { name: string }[]).map((r) => r.name);
+    expect(await roomNames()).toContain('A1');
+
+    const chosen = await deA.post('/api/v1/campuses/select').send({ campusId: thies.id });
+    expect(chosen.status).toBe(200);
+    expect(chosen.body.name).toBe('Thiès');
+    expect((await deA.get('/api/v1/campuses/options')).body.selected.id).toBe(thies.id);
+    expect(await roomNames()).not.toContain('A1');
+    // Un filtre explicite reste prioritaire.
+    expect(await roomNames(`?campusId=${campusId}`)).toContain('A1');
+    // Le choix est propre à la session : le DG n'est pas filtré.
+    expect(
+      ((await dgA.get('/api/v1/rooms')).body.data as { name: string }[]).map((r) => r.name),
+    ).toContain('A1');
+
+    expect((await deA.post('/api/v1/campuses/select').send({ campusId: null })).status).toBe(200);
+    expect(await roomNames()).toContain('A1');
+
+    expect((await dgB.post('/api/v1/campuses/select').send({ campusId })).status).toBe(404);
+    expect((await deA.post('/api/v1/campuses/select').send({ campusId: 'x' })).status).toBe(400);
+  });
 });
 
 describe('années et périodes académiques', () => {

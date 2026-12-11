@@ -152,7 +152,13 @@ export class SessionService {
     await this.auth.updateSession(sessionId, {
       activeInstitutionId: institutionId,
       activeAcademicYearId: null,
+      activeCampusId: null,
     });
+  }
+
+  /** Campus choisi dans le header (null = tous les campus). */
+  async setActiveCampus(sessionId: string, campusId: string | null): Promise<void> {
+    await this.auth.updateSession(sessionId, { activeCampusId: campusId });
   }
 
   /** Année académique choisie dans le header (l'appelant a vérifié qu'elle appartient à l'établissement actif). */

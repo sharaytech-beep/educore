@@ -226,7 +226,12 @@ export class StructureRepository {
   // ─── Classes ───
 
   async listClasses(
-    params: ListParams & { academicYearId?: string; programId?: string; levelId?: string },
+    params: ListParams & {
+      academicYearId?: string;
+      programId?: string;
+      levelId?: string;
+      campusId?: string;
+    },
   ) {
     const where: Prisma.AcademicClassWhereInput = {
       ...alive,
@@ -234,6 +239,7 @@ export class StructureRepository {
       ...(params.academicYearId ? { academicYearId: params.academicYearId } : {}),
       ...(params.programId ? { programId: params.programId } : {}),
       ...(params.levelId ? { levelId: params.levelId } : {}),
+      ...(params.campusId ? { campusId: params.campusId } : {}),
       ...text(params.q, ['name', 'code']),
     };
     const [total, rows] = await Promise.all([

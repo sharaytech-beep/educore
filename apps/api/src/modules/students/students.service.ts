@@ -34,7 +34,7 @@ import {
   toIsoDate,
 } from '../../core/common';
 import { ApiException } from '../../core/errors/api-exception';
-import { outsideTransaction } from '../../core/context/request-context';
+import { activeCampusId, outsideTransaction } from '../../core/context/request-context';
 import { DomainEventsService } from '../../core/events/domain-events.service';
 import { MAX_EXPORT_ROWS } from '../../core/export/xlsx';
 import {
@@ -109,11 +109,12 @@ export class StudentsService implements OnModuleInit {
       status: { not: 'cancelled' },
       ...(academicYearId ? { academicYearId } : {}),
     };
+    const campusId = query.campusId ?? activeCampusId();
     const placementFilter: Prisma.StudentEnrollmentWhereInput = {
       ...(query.programId ? { programId: query.programId } : {}),
       ...(query.levelId ? { levelId: query.levelId } : {}),
       ...(query.classId ? { classId: query.classId } : {}),
-      ...(query.campusId ? { campusId: query.campusId } : {}),
+      ...(campusId ? { campusId } : {}),
     };
     const and: Prisma.StudentWhereInput[] = [];
     if (scope) and.push(scope);

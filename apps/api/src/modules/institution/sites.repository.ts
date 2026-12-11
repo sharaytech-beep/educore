@@ -89,6 +89,15 @@ export class SitesRepository {
     return { total, rows };
   }
 
+  /** Campus actifs, pour le sélecteur du header. */
+  campusOptions() {
+    return this.prisma.db.campus.findMany({
+      where: { ...notDeleted, archivedAt: null },
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true, code: true },
+    });
+  }
+
   findCampus(id: string) {
     return this.prisma.db.campus.findFirst({
       where: { id, ...notDeleted },
