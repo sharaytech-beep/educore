@@ -148,6 +148,8 @@ export interface AttendanceSheetDto {
 
 export interface QrTokenDto {
   token: string;
+  /** QR (PNG en data URL) de l'adresse de pointage `/pointer?t=…`. */
+  image: string;
   /** Le jeton change toutes les 30 secondes. */
   expiresAt: string;
   openUntil: string;

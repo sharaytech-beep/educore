@@ -46,6 +46,7 @@ import { useToast } from '@/components/ui/toast';
 import { apiFetch, apiForm, fieldError, type ApiError } from '@/lib/api-client';
 import { useApi } from '@/lib/use-api';
 import { cn } from '@/lib/utils';
+import { StudentAttendance } from '@/components/attendance/student-attendance';
 import {
   PlacementFields,
   StudentStatusBadge,
@@ -70,6 +71,7 @@ const TABS = [
   { key: 'enrollments', label: 'Inscriptions' },
   { key: 'documents', label: 'Pièces' },
   { key: 'guardians', label: 'Tuteurs' },
+  { key: 'attendance', label: 'Absences' },
   { key: 'issued', label: 'Documents émis' },
   { key: 'history', label: 'Historique' },
 ] as const;
@@ -79,6 +81,7 @@ type TabKey = (typeof TABS)[number]['key'];
 export function StudentDetailView({ id }: { id: string }) {
   const { data, error, loading, reload, mutate } = useApi<StudentDetail>(`/students/${id}`);
   const [tab, setTab] = useState<TabKey>('identity');
+  const canAttendance = useCan('attendance.record.read');
   if (loading && !data) return <Loading />;
   if (error && !data) return <LoadError message={error.message} onRetry={reload} />;
   if (!data) return null;
@@ -91,7 +94,7 @@ export function StudentDetailView({ id }: { id: string }) {
         aria-label="Sections de la fiche"
         className="flex flex-wrap gap-1 border-b border-line"
       >
-        {TABS.map((t) => (
+        {TABS.filter((t) => t.key !== 'attendance' || canAttendance).map((t) => (
           <button
             key={t.key}
             role="tab"
@@ -119,6 +122,7 @@ export function StudentDetailView({ id }: { id: string }) {
       {tab === 'enrollments' && <Enrollments student={data} update={update} />}
       {tab === 'documents' && <Documents student={data} update={update} />}
       {tab === 'guardians' && <Guardians student={data} update={update} />}
+      {tab === 'attendance' && <StudentAttendance studentId={data.id} />}
       {tab === 'issued' && <StudentIssuedDocuments student={data} />}
       {tab === 'history' && <History student={data} />}
     </div>

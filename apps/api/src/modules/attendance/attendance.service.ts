@@ -1,4 +1,5 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { toDataURL } from 'qrcode';
 import { addDays, fromZoned, toZoned } from '@educore/shared';
 import type {
   AttendanceCorrectionDto,
@@ -30,6 +31,8 @@ import {
   isUniqueViolation,
   notFound,
 } from '../../core/common';
+import { ENV } from '../../core/config/config.module';
+import type { Env } from '../../core/config/env';
 import { currentContext } from '../../core/context/request-context';
 import { ApiException } from '../../core/errors/api-exception';
 import { DomainEventsService } from '../../core/events/domain-events.service';
@@ -104,6 +107,7 @@ export class AttendanceService {
     private readonly access: TeachersAccess,
     private readonly events: DomainEventsService,
     private readonly audit: AuditService,
+    @Inject(ENV) private readonly env: Env,
   ) {}
 
   timeZone(): Promise<string> {
@@ -559,10 +563,14 @@ export class AttendanceService {
     if (row?.qrOpenUntil) await this.repository.updateSession(row.id, { qrOpenUntil: null });
   }
 
-  private token(row: AttendanceRow, now: Date): QrTokenDto {
+  /** Le QR contient l'adresse de la page de pointage : l'appareil photo du téléphone l'ouvre directement. */
+  private async token(row: AttendanceRow, now: Date): Promise<QrTokenDto> {
     const window = qrWindow(now);
+    const token = signQrToken(row.id, row.qrSecret, window);
+    const url = `${this.env.APP_URL.replace(/\/$/, '')}/pointer?t=${encodeURIComponent(token)}`;
     return {
-      token: signQrToken(row.id, row.qrSecret, window),
+      token,
+      image: await toDataURL(url, { margin: 1, width: 360, errorCorrectionLevel: 'M' }),
       expiresAt: new Date((window + 1) * QR_WINDOW_MS).toISOString(),
       openUntil: row.qrOpenUntil!.toISOString(),
     };
