@@ -15,6 +15,17 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Module 09, enseignants et affectations :
+  - profils enseignants (permanents, vacataires) avec ou sans compte, pièces, archivage (D-34) ;
+  - contrats sans chevauchement (taux horaire en FCFA, service annuel dû) ; disponibilités hebdomadaires et
+    indisponibilités (D-37) ;
+  - affectations enseignant × matière × classe × type avec volume prévu ; policy `teacherCanAccess` réutilisable,
+    branchée sur la lecture des dossiers étudiants ; fin d'affectation sans perte d'historique ;
+  - heures déclarées puis validées ou rejetées en lot, verrouillées par la base (D-36) ; bilan prévu / fait / restant
+    et heures complémentaires ;
+  - états de vacation numérotés (`VAC-…`), calculés au taux du contrat, payés ou annulés avec motif (D-35) ;
+  - écrans Pédagogie → Enseignants ; seed de démonstration (`prof@institut-a.test`) ;
+  - 26 tests (unitaires et intégration) et un e2e.
 - Module 08, documents, cartes et vérification :
   - moteur de documents : modèles personnalisables par l'établissement (texte HTML à variables, aperçu « spécimen », versions, retour au défaut, D-30) ;
   - registre des documents officiels : numéro unique, données figées, empreinte SHA-256 recontrôlée à chaque lecture, révocation motivée ; suppression et modification interdites par la base ;

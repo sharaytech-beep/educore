@@ -131,14 +131,19 @@ sans rien d'autre (D-31).
 
 ### Enseignants (module 09)
 
-| Table                  | Type | Rôle                                         | Relations et contraintes clés                       |
-| ---------------------- | ---- | -------------------------------------------- | --------------------------------------------------- |
-| `teachers`             | T·S  | Profils enseignants                          | → user ; statut (permanent, vacataire)              |
-| `teacher_documents`    | T·S  | Diplômes, pièces                             | → files                                             |
-| `teacher_contracts`    | T    | Contrats                                     | taux horaire `bigint` ; dates                       |
-| `teacher_availability` | T    | Disponibilités et indisponibilités           | créneaux                                            |
-| `teaching_assignments` | T    | Enseignant × matière × classe × année × type | volume prévu ; base de la policy `teacherCanAccess` |
-| `teaching_hours`       | T    | Heures réalisées et validées                 | → schedule_session ; validation                     |
+| Table                      | Type | Rôle                                         | Relations et contraintes clés                                                                                                |
+| -------------------------- | ---- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `teachers`                 | T·S  | Profils enseignants                          | → user ; statut (permanent, vacataire)                                                                                       |
+| `teacher_documents`        | T·S  | Diplômes, pièces                             | → files                                                                                                                      |
+| `teacher_contracts`        | T    | Contrats                                     | taux horaire `bigint` ; dates                                                                                                |
+| `teacher_availability`     | T    | Créneaux hebdomadaires de disponibilité      | jour 1–7, minutes depuis minuit (D-37)                                                                                       |
+| `teacher_unavailabilities` | T·S  | Indisponibilités ponctuelles                 | horodatages ; fin > début                                                                                                    |
+| `teaching_assignments`     | T    | Enseignant × matière × classe × année × type | volume prévu ; base de la policy `teacherCanAccess` ; terminée par `ended_at`, une seule en cours par combinaison            |
+| `teaching_hours`           | T    | Heures réalisées et validées                 | → assignment, schedule_session (module 10) ; minutes 1–720 ; validée = verrouillée, jamais supprimée (déclencheur)           |
+| `teacher_vacations`        | T    | États de vacation                            | référence unique, montant `bigint` figé, détail JSON ; payé ou annulé (motif) une seule fois ; jamais supprimé (déclencheur) |
+
+Contrats : contrainte d'exclusion GiST contre le chevauchement des périodes d'un même enseignant ; compte utilisateur et
+matricule enseignant uniques par établissement.
 
 ### Emplois du temps (module 10)
 

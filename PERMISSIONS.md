@@ -163,6 +163,12 @@ Annuler une demande : son auteur, ou un titulaire de `documents.request.approve`
 | `teachers.hours.validate`           | ✅  | ✅  | —   | —   | —   | —   | —   |
 | `teachers.payroll.read` (vacations) | ✅  | ✅  | —   | ✅  | 🎯  | —   | —   |
 
+Portée (module 09, D-34) : 🎯 = l'enseignant ne voit que son propre profil, ses affectations, ses heures et ses états de
+vacation (le reste répond `404`) et ne modifie que ses disponibilités. Déclarer des heures : l'enseignant sur ses
+affectations en cours, ou un titulaire de `teachers.hours.validate` pour tout enseignant. Constater le paiement d'un état
+de vacation : `teachers.contract.manage` (D-35, en attendant le module 14). Les classes des affectations en cours
+ouvrent à l'enseignant la lecture des dossiers de leurs étudiants (§3.5).
+
 ### 3.8 Emplois du temps (module 10)
 
 | Permission                                                          | DG  | DE  | SCO | CPT | ENS | ETU | PAR |

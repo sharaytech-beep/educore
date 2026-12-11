@@ -333,3 +333,56 @@ Les lettres d'admission et de refus du module 06 deviennent des documents offici
 de réception, la convocation et la liste des admis restent de simples PDF non enregistrés.
 **Conséquence.** Aucun cycle entre modules ; chaque nouveau module qui délivre un document officiel (relevés,
 attestations de réussite, reçus) appelle `DocumentsService.issue`.
+
+## D-34 — Profils enseignants, policy et fin d'affectation (Proposée le 11/12/2026, module 09 — à valider)
+
+**Contexte.** Le prompt 09 lie l'enseignant à un utilisateur ; certains vacataires n'ont pas (encore) de compte. La
+règle 11 du PRD limite l'enseignant à ses classes et matières.
+**Décision.**
+
+- Un profil enseignant peut exister sans compte ; le lien vers un compte (membre actif de l'établissement) est
+  facultatif et unique. Le rôle « Enseignant » reste attribué explicitement dans Utilisateurs : lier un profil ne donne
+  aucun droit à lui seul.
+- Droit « policy » d'un enseignant : son propre profil, ses affectations, ses heures et ses vacations ; le reste répond
+  `404`. `TeachersAccess.teacherCanAccess(classId, subjectId?)` et `assignedClassIds()` sont le contrat public réutilisé
+  par les présences, les notes et le portail ; la portée de lecture des dossiers étudiants (module 07) l'utilise déjà.
+- Une affectation n'est jamais supprimée : on la termine (`ended_at`), ce qui retire l'accès à la classe et conserve
+  les heures et l'historique. Une seule affectation en cours par enseignant × classe × matière × type.
+  **Conséquence.** Les modules 11, 12 et 17 n'ont qu'un appel à faire pour respecter la règle 11.
+
+## D-35 — Calcul et paiement des vacations (Proposée le 11/12/2026, module 09 — à valider)
+
+**Contexte.** Le prompt demande « taux × heures validées », une validation par la direction des études et un état de
+paiement relié plus tard à la finance. Les permanents ont un service dû ; seules leurs heures au-delà sont payées.
+**Décision.**
+
+- Contrat : type (CDI, CDD, vacation), dates (sans chevauchement, garanti par PostgreSQL), taux horaire en FCFA entiers,
+  service annuel dû (heures) pour CDI/CDD.
+- État de vacation (`VAC-2026-00001`, numérotation paramétrable) : heures validées, non encore payées, de la période ;
+  contrat en vigueur à la date de chaque heure ; pour CDI/CDD, les premières heures validées de l'année académique
+  couvrent le service et ne sont pas payées ; montant par contrat = arrondi(taux × minutes / 60), au franc près.
+  Heures sans contrat ou sans taux : signalées, non payées.
+- L'état est créé « validé » par la direction des études (`teachers.hours.validate`) ; le paiement est constaté par la
+  comptabilité ou la direction (`teachers.contract.manage`, en attendant le module 14) avec une référence obligatoire ;
+  l'annulation exige un motif et libère les heures. Ni suppression ni modification du montant (garanti par la base).
+- Événements `teachers.vacation.validated`, `.paid`, `.cancelled` pour la finance (module 14).
+  **Conséquence.** Si IUP-Santé paie différemment (forfait, taux par type CM/TD/TP), il faudra un taux par type
+  d'enseignement dans le contrat ; le calcul est isolé dans `vacation-calculator.ts`.
+
+## D-36 — Heures déclarées avant les emplois du temps (Proposée le 11/12/2026, module 09 — à valider)
+
+**Contexte.** Les heures faites viendront des séances de l'emploi du temps (module 10), pas encore développé.
+**Décision.** L'enseignant déclare ses heures sur ses affectations (la direction des études peut déclarer pour tout
+enseignant) : date passée ou du jour, durée de 15 min à 12 h, en minutes entières. Elles restent « à valider » jusqu'à
+la décision de la direction des études (validation ou rejet motivé, en lot). Une heure validée ou rejetée est
+verrouillée et jamais supprimée (déclencheur PostgreSQL). Les séances faites du module 10 créeront les mêmes lignes
+(`source = schedule`, une fois par séance) via `AssignmentsService.recordSessionHours`.
+**Conséquence.** Le bilan (prévu, fait, restant, complémentaire) fonctionne dès maintenant.
+
+## D-37 — Disponibilités en deux tables (Proposée le 11/12/2026, module 09 — à valider)
+
+**Contexte.** DATABASE.md prévoyait une table `teacher_availability` pour les disponibilités et indisponibilités.
+**Décision.** Deux tables : `teacher_availability` (créneaux hebdomadaires, jour 1–7, minutes depuis minuit en heure de
+Dakar, remplacés en bloc, sans chevauchement le même jour) et `teacher_unavailabilities` (périodes ponctuelles en
+horodatage, motif facultatif). Le module 10 lira les deux pour ses contrôles de conflit.
+**Conséquence.** Requêtes de conflit simples ; une indisponibilité retirée est conservée (suppression logique).

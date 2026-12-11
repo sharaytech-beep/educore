@@ -341,4 +341,36 @@ hors portée → `404`) ; révocation `documents.document.revoke` ; demandes `do
 Les lettres d'admission et de refus (`/applications/:id/letters/admission|refusal`, module 06) sont émises comme
 documents officiels (D-33).
 
+### Module 09 : enseignants, affectations, heures, vacations
+
+Permissions : lecture `teachers.teacher.read` (enseignant : ses propres données, sinon `404`) ; profils et pièces
+`teachers.teacher.manage` ; contrats `teachers.contract.manage` (lecture : `teachers.payroll.read`) ; affectations
+`teachers.assignment.manage` ; disponibilités `teachers.availability.update` ; validation des heures et états de
+vacation `teachers.hours.validate` ; vacations en lecture `teachers.payroll.read`.
+
+| Méthode             | Chemin                                                                                 | Accès                  | Corps / réponse                                                                                                                                    |
+| ------------------- | -------------------------------------------------------------------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET / POST          | `/teachers` (`?status&departmentId&includeArchived&q&sort`)                            | lecture · profils      | → `TeacherSummaryDto[]` paginés · `TeacherInput` ; `400` compte non membre, `409 USER_ALREADY_TEACHER`, `409 EMPLOYEE_NUMBER_TAKEN`                |
+| GET                 | `/teachers/me`                                                                         | lecture                | profil lié au compte connecté ; `404` sans profil                                                                                                  |
+| GET / PATCH         | `/teachers/:id`                                                                        | lecture · profils      | → `TeacherDetailDto` (pièces comprises)                                                                                                            |
+| POST                | `/teachers/:id/archive` · `/teachers/:id/restore`                                      | profils                | → `TeacherDetailDto`                                                                                                                               |
+| POST / GET / DELETE | `/teachers/:id/documents` · `/:documentId/file` · `/:documentId`                       | profils · lecture      | multipart `file`, `kind`, `label` (PDF ou image, 10 Mo)                                                                                            |
+| GET / POST          | `/teachers/:id/contracts`                                                              | vacations · contrats   | → `TeacherContractDto[]` · `{ type, startDate, endDate?, hourlyRate?, annualHours?, reference?, notes? }` ; `409 CONTRACT_OVERLAP`                 |
+| PUT / DELETE        | `/teachers/:id/contracts/:contractId`                                                  | contrats               | suppression refusée si des heures validées en relèvent (`409 CONTRACT_IN_USE`)                                                                     |
+| GET / PUT           | `/teachers/:id/availability`                                                           | lecture · dispo.       | → `TeacherAvailabilityDto` · `{ slots: [{ weekday 1–7, start "HH:MM", end }] }` (remplace tout ; chevauchement → `400`)                            |
+| POST / DELETE       | `/teachers/:id/unavailabilities` · `/:unavailabilityId`                                | dispo.                 | `{ startsAt, endsAt, reason? }` (ISO avec fuseau)                                                                                                  |
+| GET                 | `/teachers/:id/workload` (`?academicYearId`)                                           | lecture                | → `TeacherWorkloadDto` : par affectation et au total prévu / fait / à valider / restant, service dû, heures complémentaires                        |
+| GET / POST          | `/teaching-assignments` (`?teacherId&classId&subjectId&academicYearId&includeEnded&q`) | lecture · affectations | → `AssignmentDto[]` (volumes) · `{ teacherId, subjectId, classId, courseType, plannedHours, notes? }` ; `409 ASSIGNMENT_EXISTS`, `409 YEAR_CLOSED` |
+| GET / PATCH         | `/teaching-assignments/:id`                                                            | lecture · affectations | `{ plannedHours?, notes? }`                                                                                                                        |
+| POST                | `/teaching-assignments/:id/end`                                                        | affectations           | termine l'affectation (accès retiré, historique conservé) ; émet `teachers.assignment.changed`                                                     |
+| GET / POST          | `/teaching-hours` (`?teacherId&assignmentId&status&from&to`)                           | lecture                | → `TeachingHoursDto[]` · `{ assignmentId, sessionDate, minutes 15–720, note? }` (enseignant : ses affectations ; date future → `400`)              |
+| POST                | `/teaching-hours/review`                                                               | validation             | `{ ids[], decision: validated\|rejected, note? }` (motif obligatoire pour un rejet) ; `409 HOURS_ALREADY_REVIEWED`                                 |
+| GET                 | `/teacher-vacations` (`?teacherId&status&q`) · `/:id`                                  | vacations              | → `VacationDto` (référence, période, minutes, montant FCFA, détail par contrat, état)                                                              |
+| POST                | `/teacher-vacations/preview` · `/teacher-vacations`                                    | validation             | `{ teacherId, periodStart, periodEnd }` → `VacationPreviewDto` · `VacationDto` validé ; `409 NOTHING_TO_PAY`, `409 HOURS_ALREADY_BILLED`           |
+| POST                | `/teacher-vacations/:id/pay`                                                           | contrats               | `{ paymentReference, paidOn? }` ; `409 VACATION_CLOSED`                                                                                            |
+| POST                | `/teacher-vacations/:id/cancel`                                                        | validation             | `{ reason }` ; libère les heures ; `409 VACATION_CLOSED`                                                                                           |
+
+Événements émis : `teachers.assignment.changed`, `teachers.vacation.validated`, `teachers.vacation.paid`,
+`teachers.vacation.cancelled`.
+
 <!-- Les modules suivants ajoutent ici leurs routes : méthode, chemin, permission requise, corps, réponses. -->
