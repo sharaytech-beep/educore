@@ -51,6 +51,10 @@ Accès : **Public** (sans session), **Connecté** (session complète, sans permi
 | POST    | `/auth/login`                    | Public                                 | `{ email, password }` → `200 MeResponse` + cookie                                                 |
 | POST    | `/auth/logout`                   | Connecté (tout état)                   | → `204`, cookie effacé                                                                            |
 | GET     | `/auth/me`                       | Connecté (tout état)                   | → `MeResponse` : utilisateur, état, établissement actif, établissements accessibles, permissions  |
+| PATCH   | `/auth/profile`                  | Connecté                               | `{ firstName?, lastName? }` → `MeResponse` ; chacun corrige son propre nom (action tracée)        |
+| GET     | `/auth/sessions`                 | Connecté                               | → `MySessionDto[]` : mes sessions ouvertes, tous établissements, `current` pour cet appareil      |
+| DELETE  | `/auth/sessions/:id`             | Connecté                               | → `204` ; session d'un autre → `404` ; session courante → `409 CURRENT_SESSION`                   |
+| POST    | `/auth/sessions/revoke-others`   | Connecté                               | → `{ revoked }` : ferme toutes mes autres sessions                                                |
 | POST    | `/auth/institution`              | Connecté                               | `{ institutionId }` → `MeResponse` (404 si aucun accès)                                           |
 | POST    | `/auth/mfa/setup`                | `mfa_setup_required` ou `active`       | → `{ secret, otpauthUri, qrCodeDataUrl }`                                                         |
 | POST    | `/auth/mfa/activate`             | `mfa_setup_required` ou `active`       | `{ code }` → `{ recoveryCodes: string[10] }` + nouveau cookie                                     |

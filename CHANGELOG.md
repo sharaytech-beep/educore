@@ -15,6 +15,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- « Mon compte » (module 03) : correction de son nom et liste de ses sessions sur tous les appareils, avec fermeture d'un appareil ou de tous les autres (`/auth/profile`, `/auth/sessions`) ; 2 tests d'intégration.
 - Module 04, structure académique :
   - diplômes (système LMD / classique / modulaire, découpage en semestres ou trimestres), formations, niveaux et spécialités, avec archivage ;
   - catalogue des matières avec export Excel ;
