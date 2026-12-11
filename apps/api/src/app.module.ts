@@ -18,6 +18,7 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { InstitutionModule } from './modules/institution/institution.module';
 import { StudentDocumentsModule } from './modules/student-documents/student-documents.module';
 import { StudentsModule } from './modules/students/students.module';
+import { AttendanceModule } from './modules/attendance/attendance.module';
 import { SchedulesModule } from './modules/schedules/schedules.module';
 import { TeachersModule } from './modules/teachers/teachers.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
@@ -54,6 +55,7 @@ export class AppModule {
         StudentsModule,
         StudentDocumentsModule,
         SchedulesModule,
+        AttendanceModule,
       ],
     };
   }

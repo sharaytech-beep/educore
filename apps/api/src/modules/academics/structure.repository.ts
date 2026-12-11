@@ -271,6 +271,13 @@ export class StructureRepository {
     });
   }
 
+  subjectNames(ids: string[]) {
+    return this.prisma.db.subject.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, name: true },
+    });
+  }
+
   // ─── Tableau de bord ───
 
   async counts(academicYearId: string | null) {

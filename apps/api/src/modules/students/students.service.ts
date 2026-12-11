@@ -231,6 +231,52 @@ export class StudentsService implements OnModuleInit {
     });
   }
 
+  /**
+   * Liste d'appel d'une classe (contrat public, module 11) : l'appelant a déjà vérifié l'accès à la classe
+   * (enseignant affecté ou droit complet).
+   */
+  async classRoster(classId: string): Promise<
+    Array<{
+      id: string;
+      matricule: string;
+      firstName: string;
+      lastName: string;
+      hasPhoto: boolean;
+      programId: string;
+    }>
+  > {
+    return (await this.repository.classRoster(classId)).map((r) => ({
+      id: r.student.id,
+      matricule: r.student.matricule,
+      firstName: r.student.firstName,
+      lastName: r.student.lastName,
+      hasPhoto: r.student.photoFileId !== null,
+      programId: r.programId,
+    }));
+  }
+
+  /** Étudiants liés à un compte : le sien (étudiant) et ceux dont il est tuteur (contrat public, module 11). */
+  async ownStudentIds(userId: string): Promise<string[]> {
+    const [own, children] = await Promise.all([
+      this.repository.findByUser(userId),
+      this.repository.guardianStudentIds(userId),
+    ]);
+    return [...new Set([...(own ? [own.id] : []), ...children])];
+  }
+
+  /** Formation, année et classe de l'inscription active (seuils d'absence, module 11). */
+  activeEnrollment(
+    studentId: string,
+  ): Promise<{ programId: string; academicYearId: string; classId: string | null } | null> {
+    return this.repository.currentEnrollment(studentId);
+  }
+
+  /** Vérifie qu'un dossier est dans la portée de l'utilisateur (sinon 404) : contrat public. */
+  async assertVisible(id: string): Promise<{ id: string; firstName: string; lastName: string }> {
+    const row = await this.visible(id);
+    return { id: row.id, firstName: row.firstName, lastName: row.lastName };
+  }
+
   /** Effectif d'une classe (contrôle de capacité des salles, module 10). */
   classHeadcount(classId: string): Promise<number> {
     return this.repository.classHeadcount(classId);

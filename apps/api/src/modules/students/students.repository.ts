@@ -108,6 +108,29 @@ export class StudentsRepository {
       .then((rows) => rows.map((r) => r.classId).filter((id): id is string => id !== null));
   }
 
+  /** Liste d'appel : étudiants actifs à inscription active dans la classe, par nom. */
+  classRoster(classId: string) {
+    return this.prisma.db.studentEnrollment.findMany({
+      where: { classId, status: 'active', student: { deletedAt: null, status: 'active' } },
+      select: {
+        programId: true,
+        student: {
+          select: { id: true, matricule: true, firstName: true, lastName: true, photoFileId: true },
+        },
+      },
+      orderBy: [{ student: { lastName: 'asc' } }, { student: { firstName: 'asc' } }],
+    });
+  }
+
+  /** Inscription active principale la plus récente d'un étudiant (toutes années). */
+  currentEnrollment(studentId: string) {
+    return this.prisma.db.studentEnrollment.findFirst({
+      where: { studentId, status: 'active', isSecondary: false },
+      select: { programId: true, academicYearId: true, classId: true },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
   /** Effectif d'une classe : étudiants actifs inscrits (inscription active) dans la classe. */
   classHeadcount(classId: string) {
     return this.prisma.db.studentEnrollment.count({

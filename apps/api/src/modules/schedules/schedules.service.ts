@@ -667,6 +667,20 @@ export class SchedulesService {
     return row;
   }
 
+  /**
+   * Séance sans contrôle de portée, avec l'année de son emploi du temps (contrat public, présences du module 11 :
+   * l'appelant applique sa propre règle d'accès).
+   */
+  async sessionForAttendance(
+    id: string,
+  ): Promise<(ScheduleSessionDto & { academicYearId: string }) | null> {
+    const row = await this.repository.findSession(id);
+    if (!row) return null;
+    const schedule = await this.repository.findSchedule(row.scheduleId);
+    if (!schedule) return null;
+    return { ...sessionDto(row, await this.timeZone()), academicYearId: schedule.academicYearId };
+  }
+
   async getSession(id: string): Promise<ScheduleSessionDto> {
     return sessionDto(await this.session(id), await this.timeZone());
   }

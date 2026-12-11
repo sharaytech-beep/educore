@@ -51,6 +51,10 @@ const RESOURCES: Record<string, string> = {
   series: 'Série de séances',
   schedule_session: 'Séance',
   room_booking: 'Réservation de salle',
+  attendance: 'Appel',
+  record: 'Ligne d’appel',
+  justification: 'Justificatif d’absence',
+  threshold: 'Seuil d’absence',
 };
 
 const ACTIONS: Record<string, string> = {
@@ -96,6 +100,9 @@ const ACTIONS: Record<string, string> = {
   moved: 'déplacement',
   completed: 'réalisation',
   overridden: 'avertissement forcé',
+  taken: 'saisie',
+  corrected: 'correction',
+  submitted: 'dépôt',
 };
 
 /** Actions dont la traduction mot à mot serait maladroite. */

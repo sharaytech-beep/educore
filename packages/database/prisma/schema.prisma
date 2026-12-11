@@ -146,6 +146,14 @@ model Institution {
   scheduleSeries          ScheduleSeries[]
   scheduleSessions        ScheduleSession[]
   roomBookings            RoomBooking[]
+  attendanceSettings      AttendanceSettings?
+  attendanceSessions      AttendanceSession[]
+  attendanceRecords       AttendanceRecord[]
+  attendanceCorrections   AttendanceCorrection[]
+  attendanceQrScans       AttendanceQrScan[]
+  absenceJustifications   AbsenceJustification[]
+  attendanceThresholds    AttendanceThreshold[]
+  attendanceAlerts        AttendanceAlert[]
 
   @@map("institutions")
 }
@@ -507,7 +515,8 @@ model StoredFile {
   createdById   String?   @map("created_by_id") @db.Uuid
   deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
 
-  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  institution           Institution            @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  absenceJustifications AbsenceJustification[]
 
   @@index([institutionId])
   @@map("files")
@@ -890,7 +899,8 @@ model Program {
   requiredDocuments RequiredDocument[]
   applications      Application[]
 
-  studentEnrollments StudentEnrollment[]
+  studentEnrollments   StudentEnrollment[]
+  attendanceThresholds AttendanceThreshold[]
 
   @@index([institutionId])
   @@index([degreeId])
@@ -1512,14 +1522,17 @@ model Student {
   updatedById           String?       @map("updated_by_id") @db.Uuid
   deletedAt             DateTime?     @map("deleted_at") @db.Timestamptz(3)
 
-  institution      Institution            @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  user             User?                  @relation(fields: [userId], references: [id], onDelete: Restrict)
-  enrollments      StudentEnrollment[]
-  guardians        StudentGuardian[]
-  statusHistory    StudentStatusHistory[]
-  documents        StudentDocument[]
-  issuedDocuments  GeneratedDocument[]
-  documentRequests DocumentRequest[]
+  institution           Institution            @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  user                  User?                  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  enrollments           StudentEnrollment[]
+  guardians             StudentGuardian[]
+  statusHistory         StudentStatusHistory[]
+  documents             StudentDocument[]
+  issuedDocuments       GeneratedDocument[]
+  documentRequests      DocumentRequest[]
+  attendanceRecords     AttendanceRecord[]
+  absenceJustifications AbsenceJustification[]
+  attendanceAlerts      AttendanceAlert[]
 
   @@unique([institutionId, matricule])
   @@index([institutionId])
@@ -2106,13 +2119,14 @@ model ScheduleSession {
   createdById    String?               @map("created_by_id") @db.Uuid
   updatedById    String?               @map("updated_by_id") @db.Uuid
 
-  institution   Institution        @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  schedule      Schedule           @relation(fields: [scheduleId], references: [id], onDelete: Restrict)
-  series        ScheduleSeries?    @relation(fields: [seriesId], references: [id], onDelete: Restrict)
-  assignment    TeachingAssignment @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
-  teacher       Teacher            @relation(fields: [teacherId], references: [id], onDelete: Restrict)
-  academicClass AcademicClass      @relation(fields: [classId], references: [id], onDelete: Restrict)
-  room          Room?              @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  institution       Institution        @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  schedule          Schedule           @relation(fields: [scheduleId], references: [id], onDelete: Restrict)
+  series            ScheduleSeries?    @relation(fields: [seriesId], references: [id], onDelete: Restrict)
+  assignment        TeachingAssignment @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  teacher           Teacher            @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  academicClass     AcademicClass      @relation(fields: [classId], references: [id], onDelete: Restrict)
+  room              Room?              @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  attendanceSession AttendanceSession?
 
   @@index([institutionId, startsAt])
   @@index([scheduleId, startsAt])
@@ -2143,4 +2157,213 @@ model RoomBooking {
   @@index([institutionId])
   @@index([roomId, startsAt])
   @@map("room_bookings")
+}
+
+// ─── Module 11 : présences et absences ─────────────────────────────────────────
+
+enum AttendanceStatus {
+  present
+  absent
+  late
+  excused
+}
+
+/// Mode de pointage d'une ligne : appel de l'enseignant, QR scanné par l'étudiant, saisie du surveillant.
+enum AttendanceMethod {
+  manual
+  qr
+  supervisor
+}
+
+enum JustificationStatus {
+  pending
+  approved
+  rejected
+}
+
+/// Règles de présence de l'établissement (une ligne au plus) : délai de verrouillage de l'appel.
+model AttendanceSettings {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId      String   @unique @map("institution_id") @db.Uuid
+  /// Heures après la fin de la séance pendant lesquelles l'appel reste modifiable sans correction tracée.
+  lockDelayHours     Int      @default(48) @map("lock_delay_hours")
+  /// Minutes après le début de la séance au-delà desquelles un pointage QR compte comme retard.
+  qrLateAfterMinutes Int      @default(15) @map("qr_late_after_minutes")
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById        String?  @map("updated_by_id") @db.Uuid
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+
+  @@map("attendance_settings")
+}
+
+/// Appel d'une séance de l'emploi du temps (une seule fois par séance). Classe, matière et enseignant sont recopiés
+/// de la séance pour les statistiques.
+model AttendanceSession {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId     String    @map("institution_id") @db.Uuid
+  scheduleSessionId String    @map("schedule_session_id") @db.Uuid
+  academicYearId    String    @map("academic_year_id") @db.Uuid
+  classId           String    @map("class_id") @db.Uuid
+  subjectId         String    @map("subject_id") @db.Uuid
+  teacherId         String    @map("teacher_id") @db.Uuid
+  startsAt          DateTime  @map("starts_at") @db.Timestamptz(3)
+  endsAt            DateTime  @map("ends_at") @db.Timestamptz(3)
+  /// Au-delà, toute modification est une correction tracée (attendance.record.correct).
+  locksAt           DateTime  @map("locks_at") @db.Timestamptz(3)
+  /// Secret du QR dynamique (HMAC) ; jamais exposé.
+  qrSecret          String    @map("qr_secret")
+  /// Fin de la fenêtre de pointage QR ouverte par l'enseignant (null : fermé).
+  qrOpenUntil       DateTime? @map("qr_open_until") @db.Timestamptz(3)
+  takenAt           DateTime? @map("taken_at") @db.Timestamptz(3)
+  takenById         String?   @map("taken_by_id") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById       String?   @map("created_by_id") @db.Uuid
+
+  institution     Institution        @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  scheduleSession ScheduleSession    @relation(fields: [scheduleSessionId], references: [id], onDelete: Restrict)
+  records         AttendanceRecord[]
+  qrScans         AttendanceQrScan[]
+
+  @@unique([scheduleSessionId])
+  @@index([institutionId])
+  @@index([classId, startsAt])
+  @@index([academicYearId])
+  @@map("attendance_sessions")
+}
+
+model AttendanceRecord {
+  id                  String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId       String           @map("institution_id") @db.Uuid
+  attendanceSessionId String           @map("attendance_session_id") @db.Uuid
+  studentId           String           @map("student_id") @db.Uuid
+  status              AttendanceStatus
+  /// Minutes de retard (statut « retard » uniquement).
+  lateMinutes         Int?             @map("late_minutes")
+  method              AttendanceMethod @default(manual)
+  note                String?
+  /// Justificatif approuvé qui a excusé l'absence ou le retard.
+  justificationId     String?          @map("justification_id") @db.Uuid
+  recordedAt          DateTime         @default(now()) @map("recorded_at") @db.Timestamptz(3)
+  recordedById        String?          @map("recorded_by_id") @db.Uuid
+  updatedAt           DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution       Institution            @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  attendanceSession AttendanceSession      @relation(fields: [attendanceSessionId], references: [id], onDelete: Restrict)
+  student           Student                @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  justification     AbsenceJustification?  @relation(fields: [justificationId], references: [id], onDelete: Restrict)
+  corrections       AttendanceCorrection[]
+
+  @@unique([attendanceSessionId, studentId])
+  @@index([institutionId])
+  @@index([studentId])
+  @@map("attendance_records")
+}
+
+/// Historique des corrections d'une ligne d'appel après verrouillage (ajout seul).
+model AttendanceCorrection {
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String            @map("institution_id") @db.Uuid
+  recordId       String            @map("record_id") @db.Uuid
+  oldStatus      AttendanceStatus? @map("old_status")
+  newStatus      AttendanceStatus  @map("new_status")
+  oldLateMinutes Int?              @map("old_late_minutes")
+  newLateMinutes Int?              @map("new_late_minutes")
+  reason         String
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdById    String?           @map("created_by_id") @db.Uuid
+
+  institution Institution      @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  record      AttendanceRecord @relation(fields: [recordId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([recordId])
+  @@map("attendance_corrections")
+}
+
+/// Pointage QR : un par étudiant et par fenêtre de 30 s (rejeu refusé).
+model AttendanceQrScan {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId       String   @map("institution_id") @db.Uuid
+  attendanceSessionId String   @map("attendance_session_id") @db.Uuid
+  studentId           String   @map("student_id") @db.Uuid
+  window              BigInt
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  institution       Institution       @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  attendanceSession AttendanceSession @relation(fields: [attendanceSessionId], references: [id], onDelete: Restrict)
+
+  @@unique([attendanceSessionId, studentId])
+  @@index([institutionId])
+  @@map("attendance_qr_scans")
+}
+
+/// Justificatif d'absence déposé par l'étudiant ou son tuteur, validé ou refusé par la scolarité.
+model AbsenceJustification {
+  id            String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String              @map("institution_id") @db.Uuid
+  studentId     String              @map("student_id") @db.Uuid
+  fromDate      DateTime            @map("from_date") @db.Date
+  toDate        DateTime            @map("to_date") @db.Date
+  reason        String
+  fileId        String?             @map("file_id") @db.Uuid
+  status        JustificationStatus @default(pending)
+  reviewNote    String?             @map("review_note")
+  reviewedAt    DateTime?           @map("reviewed_at") @db.Timestamptz(3)
+  reviewedById  String?             @map("reviewed_by_id") @db.Uuid
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdById   String?             @map("created_by_id") @db.Uuid
+  updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution Institution        @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  student     Student            @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  file        StoredFile?        @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  records     AttendanceRecord[]
+
+  @@index([institutionId])
+  @@index([studentId, status])
+  @@map("absence_justifications")
+}
+
+/// Seuils d'alerte par formation (formation nulle : règle par défaut de l'établissement).
+model AttendanceThreshold {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String   @map("institution_id") @db.Uuid
+  programId      String?  @map("program_id") @db.Uuid
+  /// Absences non justifiées sur l'année.
+  maxAbsences    Int?     @map("max_absences")
+  /// Taux d'absence non justifiée (en %, sur les séances appelées).
+  maxAbsenceRate Int?     @map("max_absence_rate")
+  /// Retards sur l'année.
+  maxLates       Int?     @map("max_lates")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById    String?  @map("updated_by_id") @db.Uuid
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  program     Program?    @relation(fields: [programId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@map("attendance_thresholds")
+}
+
+/// Seuil franchi (une alerte par étudiant, année et type) : l'événement attendance.threshold_reached n'est émis qu'une fois.
+model AttendanceAlert {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String   @map("institution_id") @db.Uuid
+  studentId      String   @map("student_id") @db.Uuid
+  academicYearId String   @map("academic_year_id") @db.Uuid
+  /// absences | absence_rate | lates
+  kind           String
+  value          Int
+  threshold      Int
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  student     Student     @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, academicYearId, kind])
+  @@index([institutionId])
+  @@map("attendance_alerts")
 }
