@@ -8,9 +8,12 @@
  *  - le Super Admin (SUPER_ADMIN_EMAIL / SUPER_ADMIN_INITIAL_PASSWORD), mot de passe à changer à la 1re connexion ;
  *  - « Institut A » et « Institut B », leurs rôles par défaut et un directeur général chacun (SEED_DEMO_PASSWORD) ;
  *  - pour chacun (une seule fois) : un campus, deux départements, trois salles, l'année 2026-2027 courante et ses
- *    périodes, un signataire.
+ *    périodes, un signataire ;
+ *  - pour chacun (une seule fois) : une licence LMD, une formation et ses niveaux, des matières, la maquette de L1
+ *    pour l'année courante, une classe et la règle de calcul de l'établissement (module 04).
  */
-import { PrismaClient } from '@prisma/client';
+import { GRADING_PRESETS } from '@educore/shared';
+import { PrismaClient, type Prisma } from '@prisma/client';
 import { hashPassword } from './passwords';
 import { provisionDefaultRoles, syncModuleCatalog, syncPermissionCatalog } from './provisioning';
 
@@ -122,6 +125,7 @@ async function main(): Promise<void> {
       }
       console.log(`${demo.name} : directeur général ${demo.director}.`);
       await seedStructure(prisma, institution.id, demo);
+      await seedAcademics(prisma, institution.id, demo);
     }
   } finally {
     await prisma.$disconnect();
@@ -238,6 +242,234 @@ async function seedStructure(
     },
   });
   console.log(`${demo.name} : campus, départements, salles, année 2026-2027 et signataire créés.`);
+}
+
+/** Structure académique de démonstration (module 04), créée seulement si l'établissement n'a aucun diplôme. */
+async function seedAcademics(
+  prisma: PrismaClient,
+  institutionId: string,
+  demo: (typeof DEMO_INSTITUTIONS)[number],
+): Promise<void> {
+  if ((await prisma.degree.count({ where: { institutionId } })) > 0) return;
+  const year = await prisma.academicYear.findFirst({ where: { institutionId, isCurrent: true } });
+  const department = await prisma.department.findFirst({ where: { institutionId, code: 'INFO' } });
+  const campus = await prisma.campus.findFirst({ where: { institutionId, isMain: true } });
+  if (!year) return;
+
+  const degree = await prisma.degree.create({
+    data: {
+      institutionId,
+      code: 'LIC',
+      name: 'Licence',
+      cycle: 'Premier cycle',
+      system: 'lmd',
+      periodKind: 'semester',
+      periodsPerLevel: 2,
+    },
+  });
+  const program = await prisma.program.create({
+    data: {
+      institutionId,
+      degreeId: degree.id,
+      departmentId: department?.id ?? null,
+      code: 'GL',
+      name: 'Licence Génie logiciel',
+      type: 'university',
+    },
+  });
+  const levels = await Promise.all(
+    [1, 2, 3].map((rank) =>
+      prisma.level.create({
+        data: {
+          institutionId,
+          programId: program.id,
+          code: `L${rank}`,
+          name: `Licence ${rank}`,
+          rank,
+        },
+      }),
+    ),
+  );
+  const catalog = [
+    {
+      code: 'ALG1',
+      name: 'Algorithmique 1',
+      hours: 60,
+      coef: 3,
+      credits: 6,
+      types: ['lecture', 'tutorial'],
+    },
+    {
+      code: 'PRG1',
+      name: 'Programmation C',
+      hours: 60,
+      coef: 3,
+      credits: 6,
+      types: ['lecture', 'practical'],
+    },
+    {
+      code: 'MATH1',
+      name: 'Analyse 1',
+      hours: 45,
+      coef: 2,
+      credits: 5,
+      types: ['lecture', 'tutorial'],
+    },
+    {
+      code: 'ALGB1',
+      name: 'Algèbre 1',
+      hours: 45,
+      coef: 2,
+      credits: 5,
+      types: ['lecture', 'tutorial'],
+    },
+    { code: 'ANG1', name: 'Anglais 1', hours: 30, coef: 1, credits: 4, types: ['tutorial'] },
+    {
+      code: 'TEC1',
+      name: 'Techniques d’expression',
+      hours: 30,
+      coef: 1,
+      credits: 4,
+      types: ['tutorial'],
+    },
+    {
+      code: 'ALG2',
+      name: 'Algorithmique 2',
+      hours: 60,
+      coef: 3,
+      credits: 6,
+      types: ['lecture', 'tutorial'],
+    },
+    {
+      code: 'BDD1',
+      name: 'Bases de données',
+      hours: 60,
+      coef: 3,
+      credits: 6,
+      types: ['lecture', 'practical'],
+    },
+    {
+      code: 'SYS1',
+      name: 'Systèmes d’exploitation',
+      hours: 45,
+      coef: 2,
+      credits: 5,
+      types: ['lecture', 'practical'],
+    },
+    {
+      code: 'PROB1',
+      name: 'Probabilités',
+      hours: 45,
+      coef: 2,
+      credits: 5,
+      types: ['lecture', 'tutorial'],
+    },
+    { code: 'ANG2', name: 'Anglais 2', hours: 30, coef: 1, credits: 4, types: ['tutorial'] },
+    {
+      code: 'ECO1',
+      name: 'Économie d’entreprise',
+      hours: 30,
+      coef: 1,
+      credits: 4,
+      types: ['lecture'],
+    },
+  ] as const;
+  type Item = { hours: number; types: readonly string[] };
+  /** Volume horaire réparti entre les types de cours (entiers, le premier type reçoit le reste). */
+  const split = (c: Item, type: string): number => {
+    const i = c.types.indexOf(type);
+    if (i < 0) return 0;
+    const share = Math.floor(c.hours / c.types.length);
+    return i === 0 ? c.hours - share * (c.types.length - 1) : share;
+  };
+  const subjects = new Map<string, { id: string; c: (typeof catalog)[number] }>();
+  for (const c of catalog) {
+    const row = await prisma.subject.create({
+      data: {
+        institutionId,
+        code: c.code,
+        name: c.name,
+        courseTypes: [...c.types],
+        defaultHours: c.hours,
+        defaultCoefficient: c.coef,
+        defaultCredits: c.credits,
+      },
+    });
+    subjects.set(c.code, { id: row.id, c });
+  }
+
+  const curriculum = await prisma.curriculum.create({
+    data: { institutionId, programId: program.id, academicYearId: year.id },
+  });
+  const l1 = levels[0]!;
+  const units = [
+    { period: 1, code: 'UE11', name: 'Informatique fondamentale 1', subjects: ['ALG1', 'PRG1'] },
+    { period: 1, code: 'UE12', name: 'Mathématiques 1', subjects: ['MATH1', 'ALGB1'] },
+    { period: 1, code: 'UE13', name: 'Langues et communication 1', subjects: ['ANG1', 'TEC1'] },
+    { period: 2, code: 'UE21', name: 'Informatique fondamentale 2', subjects: ['ALG2', 'BDD1'] },
+    { period: 2, code: 'UE22', name: 'Systèmes et mathématiques', subjects: ['SYS1', 'PROB1'] },
+    { period: 2, code: 'UE23', name: 'Langues et entreprise', subjects: ['ANG2', 'ECO1'] },
+  ];
+  for (const [i, u] of units.entries()) {
+    const lines = u.subjects.map((code) => subjects.get(code)!);
+    const unit = await prisma.teachingUnit.create({
+      data: {
+        institutionId,
+        curriculumId: curriculum.id,
+        levelId: l1.id,
+        periodIndex: u.period,
+        code: u.code,
+        name: u.name,
+        credits: lines.reduce((sum, l) => sum + l.c.credits, 0),
+        sortOrder: i,
+      },
+    });
+    for (const [j, { id, c }] of lines.entries()) {
+      await prisma.curriculumSubject.create({
+        data: {
+          institutionId,
+          curriculumId: curriculum.id,
+          teachingUnitId: unit.id,
+          subjectId: id,
+          code: c.code,
+          name: c.name,
+          coefficient: c.coef,
+          credits: c.credits,
+          lectureHours: split(c, 'lecture'),
+          tutorialHours: split(c, 'tutorial'),
+          practicalHours: split(c, 'practical'),
+          courseTypes: [...c.types],
+          sortOrder: j,
+        },
+      });
+    }
+  }
+  await prisma.academicClass.create({
+    data: {
+      institutionId,
+      academicYearId: year.id,
+      programId: program.id,
+      levelId: l1.id,
+      campusId: campus?.id ?? null,
+      code: 'GL-L1-A',
+      name: 'GL L1 groupe A',
+      capacity: 40,
+    },
+  });
+  const preset = GRADING_PRESETS.lmd_compensation;
+  await prisma.gradingRule.create({
+    data: {
+      institutionId,
+      scope: 'institution',
+      name: preset.label,
+      version: 1,
+      config: preset.config as unknown as Prisma.InputJsonValue,
+      changeNote: 'Règle de démonstration (seed de développement).',
+    },
+  });
+  console.log(
+    `${demo.name} : licence, formation GL (L1 à L3), 12 matières, maquette L1, classe et règle créées.`,
+  );
 }
 
 main().catch((error: unknown) => {
