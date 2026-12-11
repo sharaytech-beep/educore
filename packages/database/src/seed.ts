@@ -244,6 +244,17 @@ async function seedStructure(
   console.log(`${demo.name} : campus, départements, salles, année 2026-2027 et signataire créés.`);
 }
 
+/** Proposition de règles d'évaluation d'IUP-Santé : seuils à 10, éliminatoire 6, plancher 7, dettes à 75 %. */
+const IUP_SANTE_PROPOSAL = {
+  ...GRADING_PRESETS.lmd_compensation.config,
+  missingAssessment: 'incomplete',
+  subject: { passMark: 10, eliminatoryMark: 6 },
+  unit: { average: 'credits', passMark: 10, compensation: true },
+  period: { average: 'credits', passMark: 10, compensation: true, compensationFloor: 7 },
+  year: { passMark: 10, compensation: true, conditionalCreditsPercent: 75 },
+  retake: { policy: 'best', cap: null },
+};
+
 /** Structure académique de démonstration (module 04), créée seulement si l'établissement n'a aucun diplôme. */
 async function seedAcademics(
   prisma: PrismaClient,
@@ -456,15 +467,29 @@ async function seedAcademics(
       capacity: 40,
     },
   });
+  // Institut A (aux couleurs d'IUP-Santé) reçoit la proposition de règlement soumise à la direction des études ;
+  // Institut B garde le modèle « LMD avec compensation ».
   const preset = GRADING_PRESETS.lmd_compensation;
+  const rule =
+    demo.slug === 'institut-a'
+      ? {
+          name: 'Proposition IUP-Santé (à valider)',
+          config: IUP_SANTE_PROPOSAL,
+          changeNote: 'Proposition de règlement soumise à la direction des études.',
+        }
+      : {
+          name: preset.label,
+          config: preset.config,
+          changeNote: 'Règle de démonstration (seed de développement).',
+        };
   await prisma.gradingRule.create({
     data: {
       institutionId,
       scope: 'institution',
-      name: preset.label,
+      name: rule.name,
       version: 1,
-      config: preset.config as unknown as Prisma.InputJsonValue,
-      changeNote: 'Règle de démonstration (seed de développement).',
+      config: rule.config as unknown as Prisma.InputJsonValue,
+      changeNote: rule.changeNote,
     },
   });
   console.log(

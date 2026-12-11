@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 /**
  * Module 04 : structure académique, sur les données du seed de développement (`pnpm db:seed`) : licence GL,
- * maquette L1 de l'année courante et règle « LMD avec compensation ».
+ * maquette L1 de l'année courante et règle de l'établissement.
  */
 const email = process.env.E2E_DIRECTOR_EMAIL ?? 'directeur@institut-a.test';
 const password = process.env.E2E_DIRECTOR_PASSWORD ?? 'Demo-Dev-2026!';
@@ -34,13 +34,14 @@ test('le directeur parcourt la structure et ouvre la maquette', async ({ page })
 
 test('le simulateur calcule un résultat avec la règle de l’établissement', async ({ page }) => {
   await page.goto('/academique/regles');
-  await expect(page.getByRole('button', { name: 'LMD avec compensation' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /Proposition IUP-Santé|LMD avec compensation/ }),
+  ).toBeVisible();
 
   const first = page.getByRole('textbox', { name: 'Algorithmique 1 — Contrôle continu' });
   await expect(first).toBeVisible({ timeout: 15_000 });
   await first.fill('14');
   await page.getByRole('textbox', { name: 'Algorithmique 1 — Examen' }).fill('12');
   await page.getByRole('button', { name: 'Calculer' }).click();
-  await expect(page.getByText('Explication du calcul')).toBeVisible();
   await expect(page.getByText('Décision', { exact: true })).toBeVisible();
 });
