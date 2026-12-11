@@ -34,6 +34,7 @@ const RESOURCES: Record<string, string> = {
   subject: 'Matière',
   curriculum: 'Maquette pédagogique',
   grading_rule: 'Règles de calcul',
+  curriculum_subject: 'Matière de maquette',
 };
 
 const ACTIONS: Record<string, string> = {
@@ -66,6 +67,8 @@ const ACTIONS: Record<string, string> = {
   permissions_updated: 'permissions modifiées',
   duplicated: 'duplication',
   new_version: 'nouvelle version',
+  versioned: 'nouvelle version',
+  retired: 'retrait',
 };
 
 /** Actions dont la traduction mot à mot serait maladroite. */

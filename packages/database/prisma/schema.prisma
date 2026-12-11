@@ -101,6 +101,16 @@ model Institution {
   numberingCounters NumberingCounter[]
   modules           InstitutionModule[]
   notifications     Notification[]
+  degrees           Degree[]
+  programs          Program[]
+  specializations   Specialization[]
+  levels            Level[]
+  subjects          Subject[]
+  curricula         Curriculum[]
+  teachingUnits     TeachingUnit[]
+  curriculumLines   CurriculumSubject[]
+  classes           AcademicClass[]
+  gradingRules      GradingRule[]
 
   @@map("institutions")
 }
@@ -505,9 +515,10 @@ model Campus {
   updatedById   String?   @map("updated_by_id") @db.Uuid
   deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
 
-  institution Institution  @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  institution Institution     @relation(fields: [institutionId], references: [id], onDelete: Restrict)
   departments Department[]
   rooms       Room[]
+  classes     AcademicClass[]
 
   @@index([institutionId])
   @@map("campuses")
@@ -531,6 +542,7 @@ model Department {
 
   institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
   campus      Campus      @relation(fields: [campusId], references: [id], onDelete: Restrict)
+  programs    Program[]
 
   @@index([institutionId])
   @@index([campusId])
@@ -580,8 +592,11 @@ model AcademicYear {
   updatedById   String?            @map("updated_by_id") @db.Uuid
   deletedAt     DateTime?          @map("deleted_at") @db.Timestamptz(3)
 
-  institution Institution      @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  periods     AcademicPeriod[]
+  institution  Institution      @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  periods      AcademicPeriod[]
+  curricula    Curriculum[]
+  classes      AcademicClass[]
+  gradingRules GradingRule[]
 
   @@index([institutionId])
   @@map("academic_years")
@@ -718,4 +733,340 @@ model Notification {
 
   @@index([institutionId, userId, createdAt(sort: Desc)])
   @@map("notifications")
+}
+
+// ─── Module 04 : structure académique, maquettes, règles de calcul ───────────────────────────────
+
+/// Système pédagogique d'un diplôme : LMD (UE, crédits), classique (coefficients), modulaire (blocs courts).
+enum DegreeSystem {
+  lmd
+  classic
+  modular
+}
+
+/// Découpage de chaque niveau d'un diplôme.
+enum PeriodKind {
+  semester
+  trimester
+  year
+  module
+}
+
+enum ProgramType {
+  university
+  professional
+  continuing
+  degree
+  certification
+  short
+  work_study
+}
+
+enum CourseType {
+  lecture
+  tutorial
+  practical
+  internship
+  project
+  seminar
+}
+
+enum GradingRuleScope {
+  institution
+  degree
+  program
+}
+
+/// Diplôme (BTS, Licence, Master, certificat…). Chaque diplôme a son propre système et son découpage :
+/// aucune structure n'est imposée à tous (PRD §4.3).
+model Degree {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId   String       @map("institution_id") @db.Uuid
+  code            String
+  name            String
+  /// Cycle (Licence, Master, BTS…) en texte libre, pour regrouper l'affichage.
+  cycle           String?
+  system          DegreeSystem
+  periodKind      PeriodKind   @default(semester) @map("period_kind")
+  /// Nombre de périodes par niveau (2 semestres, 3 trimestres, 1 année…).
+  periodsPerLevel Int          @default(2) @map("periods_per_level")
+  description     String?
+  archivedAt      DateTime?    @map("archived_at") @db.Timestamptz(3)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById     String?      @map("created_by_id") @db.Uuid
+  updatedById     String?      @map("updated_by_id") @db.Uuid
+  deletedAt       DateTime?    @map("deleted_at") @db.Timestamptz(3)
+
+  institution  Institution   @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  programs     Program[]
+  gradingRules GradingRule[]
+
+  @@index([institutionId])
+  @@map("degrees")
+}
+
+/// Formation (filière) : rattachée à un diplôme et, si besoin, à un département.
+model Program {
+  id            String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String      @map("institution_id") @db.Uuid
+  degreeId      String      @map("degree_id") @db.Uuid
+  departmentId  String?     @map("department_id") @db.Uuid
+  code          String
+  name          String
+  type          ProgramType
+  description   String?
+  archivedAt    DateTime?   @map("archived_at") @db.Timestamptz(3)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?     @map("created_by_id") @db.Uuid
+  updatedById   String?     @map("updated_by_id") @db.Uuid
+  deletedAt     DateTime?   @map("deleted_at") @db.Timestamptz(3)
+
+  institution     Institution      @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  degree          Degree           @relation(fields: [degreeId], references: [id], onDelete: Restrict)
+  department      Department?      @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  levels          Level[]
+  specializations Specialization[]
+  curricula       Curriculum[]
+  classes         AcademicClass[]
+  gradingRules    GradingRule[]
+
+  @@index([institutionId])
+  @@index([degreeId])
+  @@map("programs")
+}
+
+/// Spécialité (option) d'une formation.
+model Specialization {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  programId     String    @map("program_id") @db.Uuid
+  code          String
+  name          String
+  archivedAt    DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?   @map("created_by_id") @db.Uuid
+  updatedById   String?   @map("updated_by_id") @db.Uuid
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution     @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  program     Program         @relation(fields: [programId], references: [id], onDelete: Restrict)
+  curricula   Curriculum[]
+  classes     AcademicClass[]
+
+  @@index([institutionId])
+  @@index([programId])
+  @@map("specializations")
+}
+
+/// Niveau d'une formation (L1, L2, 1re année…), ordonné par `rank`.
+model Level {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  programId     String    @map("program_id") @db.Uuid
+  code          String
+  name          String
+  rank          Int
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?   @map("created_by_id") @db.Uuid
+  updatedById   String?   @map("updated_by_id") @db.Uuid
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution   Institution     @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  program       Program         @relation(fields: [programId], references: [id], onDelete: Restrict)
+  teachingUnits TeachingUnit[]
+  classes       AcademicClass[]
+
+  @@index([institutionId])
+  @@index([programId])
+  @@map("levels")
+}
+
+/// Catalogue des matières de l'établissement. Les valeurs par défaut (volume, coefficient, crédits) préremplissent
+/// les maquettes ; la maquette garde ses propres valeurs, figées par année.
+model Subject {
+  id                 String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId      String       @map("institution_id") @db.Uuid
+  code               String
+  name               String
+  description        String?
+  courseTypes        CourseType[] @map("course_types")
+  defaultHours       Int?         @map("default_hours")
+  defaultCoefficient Decimal?     @map("default_coefficient") @db.Decimal(5, 2)
+  defaultCredits     Int?         @map("default_credits")
+  archivedAt         DateTime?    @map("archived_at") @db.Timestamptz(3)
+  createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById        String?      @map("created_by_id") @db.Uuid
+  updatedById        String?      @map("updated_by_id") @db.Uuid
+  deletedAt          DateTime?    @map("deleted_at") @db.Timestamptz(3)
+
+  institution     Institution         @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  curriculumLines CurriculumSubject[]
+
+  @@index([institutionId])
+  @@map("subjects")
+}
+
+/// Maquette pédagogique d'une formation (et d'une spécialité) pour une année académique. Chaque année a sa propre
+/// maquette : modifier celle de 2027 ne change pas l'historique de 2026. Lecture seule quand l'année est clôturée.
+model Curriculum {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId    String    @map("institution_id") @db.Uuid
+  programId        String    @map("program_id") @db.Uuid
+  academicYearId   String    @map("academic_year_id") @db.Uuid
+  specializationId String?   @map("specialization_id") @db.Uuid
+  /// Maquette d'origine quand celle-ci a été dupliquée.
+  copiedFromId     String?   @map("copied_from_id") @db.Uuid
+  notes            String?
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById      String?   @map("created_by_id") @db.Uuid
+  updatedById      String?   @map("updated_by_id") @db.Uuid
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution    Institution         @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  program        Program             @relation(fields: [programId], references: [id], onDelete: Restrict)
+  academicYear   AcademicYear        @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  specialization Specialization?     @relation(fields: [specializationId], references: [id], onDelete: Restrict)
+  copiedFrom     Curriculum?         @relation("CurriculumCopy", fields: [copiedFromId], references: [id], onDelete: Restrict)
+  copies         Curriculum[]        @relation("CurriculumCopy")
+  units          TeachingUnit[]
+  subjects       CurriculumSubject[]
+
+  @@index([institutionId])
+  @@index([programId, academicYearId])
+  @@map("curricula")
+}
+
+/// Unité d'enseignement d'une maquette : un niveau, une période du niveau (1er semestre…), des crédits.
+model TeachingUnit {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  curriculumId  String    @map("curriculum_id") @db.Uuid
+  levelId       String    @map("level_id") @db.Uuid
+  /// Rang de la période dans le niveau (1 à `periods_per_level` du diplôme).
+  periodIndex   Int       @map("period_index")
+  code          String
+  name          String
+  credits       Int       @default(0)
+  coefficient   Decimal   @default(1) @db.Decimal(5, 2)
+  isOptional    Boolean   @default(false) @map("is_optional")
+  sortOrder     Int       @default(0) @map("sort_order")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?   @map("created_by_id") @db.Uuid
+  updatedById   String?   @map("updated_by_id") @db.Uuid
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution         @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  curriculum  Curriculum          @relation(fields: [curriculumId], references: [id], onDelete: Restrict)
+  level       Level               @relation(fields: [levelId], references: [id], onDelete: Restrict)
+  subjects    CurriculumSubject[]
+
+  @@index([institutionId])
+  @@index([curriculumId])
+  @@map("teaching_units")
+}
+
+/// Matière (élément constitutif) d'une UE dans une maquette. Code, intitulé, coefficient, crédits et volumes sont
+/// recopiés du catalogue puis figés pour l'année : ils font foi pour les notes et les bulletins de cette année.
+model CurriculumSubject {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String       @map("institution_id") @db.Uuid
+  curriculumId   String       @map("curriculum_id") @db.Uuid
+  teachingUnitId String       @map("teaching_unit_id") @db.Uuid
+  subjectId      String       @map("subject_id") @db.Uuid
+  code           String
+  name           String
+  coefficient    Decimal      @default(1) @db.Decimal(5, 2)
+  credits        Int          @default(0)
+  lectureHours   Int          @default(0) @map("lecture_hours")
+  tutorialHours  Int          @default(0) @map("tutorial_hours")
+  practicalHours Int          @default(0) @map("practical_hours")
+  /// Stage, projet, séminaire.
+  otherHours     Int          @default(0) @map("other_hours")
+  courseTypes    CourseType[] @map("course_types")
+  isOptional     Boolean      @default(false) @map("is_optional")
+  sortOrder      Int          @default(0) @map("sort_order")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById    String?      @map("created_by_id") @db.Uuid
+  updatedById    String?      @map("updated_by_id") @db.Uuid
+  deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz(3)
+
+  institution  Institution  @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  curriculum   Curriculum   @relation(fields: [curriculumId], references: [id], onDelete: Restrict)
+  teachingUnit TeachingUnit @relation(fields: [teachingUnitId], references: [id], onDelete: Restrict)
+  subject      Subject      @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([curriculumId])
+  @@index([teachingUnitId])
+  @@map("curriculum_subjects")
+}
+
+/// Classe (groupe, cohorte) d'une année académique : une formation, un niveau, éventuellement une spécialité et un
+/// campus. Sert de portée aux rôles (enseignant d'une classe) et d'unité d'inscription (module 07).
+model AcademicClass {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId    String    @map("institution_id") @db.Uuid
+  academicYearId   String    @map("academic_year_id") @db.Uuid
+  programId        String    @map("program_id") @db.Uuid
+  levelId          String    @map("level_id") @db.Uuid
+  specializationId String?   @map("specialization_id") @db.Uuid
+  campusId         String?   @map("campus_id") @db.Uuid
+  code             String
+  name             String
+  capacity         Int?
+  archivedAt       DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById      String?   @map("created_by_id") @db.Uuid
+  updatedById      String?   @map("updated_by_id") @db.Uuid
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution    Institution     @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  academicYear   AcademicYear    @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  program        Program         @relation(fields: [programId], references: [id], onDelete: Restrict)
+  level          Level           @relation(fields: [levelId], references: [id], onDelete: Restrict)
+  specialization Specialization? @relation(fields: [specializationId], references: [id], onDelete: Restrict)
+  campus         Campus?         @relation(fields: [campusId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([academicYearId])
+  @@index([programId, levelId])
+  @@map("classes")
+}
+
+/// Règle de calcul des notes (PRD §4.4), en base et versionnée : une modification crée une nouvelle version et
+/// clôt la précédente (`superseded_at`) ; une version n'est jamais modifiée, pour savoir quelle règle a produit un
+/// résultat (module 13). Portée : établissement, diplôme ou formation, pour toutes les années ou une seule.
+model GradingRule {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String           @map("institution_id") @db.Uuid
+  scope          GradingRuleScope
+  degreeId       String?          @map("degree_id") @db.Uuid
+  programId      String?          @map("program_id") @db.Uuid
+  academicYearId String?          @map("academic_year_id") @db.Uuid
+  name           String
+  version        Int
+  /// Configuration validée par `gradingConfigSchema` (@educore/validation) ; porte son propre numéro de format.
+  config         Json
+  /// Motif de la nouvelle version (traçabilité).
+  changeNote     String?          @map("change_note")
+  supersededAt   DateTime?        @map("superseded_at") @db.Timestamptz(3)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdById    String?          @map("created_by_id") @db.Uuid
+
+  institution  Institution   @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  degree       Degree?       @relation(fields: [degreeId], references: [id], onDelete: Restrict)
+  program      Program?      @relation(fields: [programId], references: [id], onDelete: Restrict)
+  academicYear AcademicYear? @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@map("grading_rules")
 }
