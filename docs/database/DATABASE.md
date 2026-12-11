@@ -69,18 +69,20 @@ Note : le PRD §7 cite `classrooms` et `rooms`. On garde une seule table, `rooms
 
 ### Structure académique (module 04)
 
-| Table               | Type | Rôle                                         | Relations et contraintes clés                                                                 |
-| ------------------- | ---- | -------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `degrees`           | T·S  | Diplômes (BTS, Licence, Master, certificat…) | système : LMD, classique, modulaire                                                           |
-| `programs`          | T·S  | Formations                                   | → department, → degree ; type (universitaire, pro, continue, alternance…)                     |
-| `specializations`   | T·S  | Spécialités                                  | → program                                                                                     |
-| `levels`            | T·S  | Niveaux (L1, 1re année…)                     | → program ; ordre                                                                             |
-| `classes`           | T·S  | Classes ou cohortes                          | → level, → academic_year, (→ campus) ; capacité                                               |
-| `teaching_units`    | T·S  | UE                                           | → level, → academic_period ; crédits                                                          |
-| `subjects`          | T·S  | Matières ou éléments constitutifs            | code unique par établissement ; volume horaire ; types de cours                               |
-| `course_components` | T    | Répartition CM, TD, TP, stage d'une matière  | → subject ; heures                                                                            |
-| `program_subjects`  | T    | Maquette **versionnée par année**            | `UNIQUE (academic_year_id, level_id, subject_id)` ; coefficient et crédits figés pour l'année |
-| `grading_rules`     | T    | Règles de calcul (JSON validé par Zod)       | portée : diplôme, formation ou année ; `version`                                              |
+Migration `20261211150000_structure_academique` (D-20 à D-23). Toutes les tables ont la RLS `tenant_isolation`.
+
+| Table                 | Type | Rôle                                                    | Relations et contraintes clés                                                                                                                            |
+| --------------------- | ---- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `degrees`             | T·S  | Diplômes (BTS, Licence, Master, certificat…)            | système `lmd` / `classic` / `modular` ; découpage `period_kind` (semestre, trimestre, année, module) × `periods_per_level` ; code unique (casse ignorée) |
+| `programs`            | T·S  | Formations                                              | → degree, (→ department) ; type (universitaire, pro, continue, alternance…) ; archivage                                                                  |
+| `specializations`     | T·S  | Spécialités                                             | → program ; archivage                                                                                                                                    |
+| `levels`              | T·S  | Niveaux (L1, 1re année…)                                | → program ; `UNIQUE (program_id, rank)` ; suppression refusée s'il est utilisé                                                                           |
+| `subjects`            | T·S  | Catalogue des matières (éléments constitutifs)          | code unique ; types de cours ; volume, coefficient et crédits **par défaut**                                                                             |
+| `curricula`           | T·S  | Maquette d'une formation (et spécialité) pour une année | `UNIQUE (program_id, academic_year_id, COALESCE(specialization_id))` ; `copied_from_id` ; lecture seule si l'année est clôturée                          |
+| `teaching_units`      | T·S  | UE d'une maquette                                       | → curriculum, → level ; `period_index` (1…n du niveau, D-22) ; crédits, coefficient `Decimal(5,2)`                                                       |
+| `curriculum_subjects` | T·S  | Matière dans une UE                                     | → teaching_unit, → subject ; **copie figée** du code, de l'intitulé, du coefficient, des crédits et des heures CM/TD/TP/autres (D-21)                    |
+| `classes`             | T·S  | Classes (groupes d'une année)                           | → academic_year, → program, → level, (→ specialization, → campus) ; cohérence niveau/spécialité vérifiée ; capacité                                      |
+| `grading_rules`       | T    | Règles de calcul versionnées (JSON validé par Zod)      | portée établissement / diplôme / formation, année facultative ; une version en vigueur par portée ; **ni UPDATE ni DELETE** (triggers, D-23)             |
 
 ### Admissions (module 06)
 

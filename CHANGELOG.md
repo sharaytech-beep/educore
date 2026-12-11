@@ -15,6 +15,16 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Module 04, structure académique :
+  - diplômes (système LMD / classique / modulaire, découpage en semestres ou trimestres), formations, niveaux et spécialités, avec archivage ;
+  - catalogue des matières avec export Excel ;
+  - maquettes par formation et par année (UE, matières, coefficients, crédits, heures CM/TD/TP), valeurs figées, duplication vers une autre année, lecture seule sur une année clôturée ;
+  - classes, avec la portée « classe » des rôles ;
+  - règles de calcul versionnées et immuables (triggers), résolues de la plus précise à la plus générale, avec 3 modèles de départ ;
+  - moteur de calcul exact (rationnels) : LMD avec compensation, capitalisation, dettes et rattrapage, ou système classique ;
+  - simulateur sur une maquette ;
+  - recherche et indicateurs du tableau de bord ; seed de démonstration ;
+  - 16 tests d'intégration, 24 tests du moteur et 2 e2e (D-20 à D-23).
 - Module 03, utilisateurs et rôles : liste des utilisateurs (recherche, filtres, tri, export Excel), fiche (rôles et portée, sessions actives, activité), activation / désactivation avec fermeture des sessions, invitations en attente (renvoi, annulation), rôles personnalisés depuis 9 modèles ou par copie, matrice des permissions en français, journal d'audit filtrable ; garde-fous : pas d'escalade, toujours un directeur général actif (testé en parallèle), compte partagé protégé ; 19 nouveaux tests et un e2e.
 - API : écoute en IPv4 et IPv6 (sous Windows, `localhost` désigne d'abord `::1`) et connexions gardées 65 s pour les proxys (Next, ingress).
 - Module 05 : registre des 21 modules (activation par établissement, dépendances, `403 MODULE_DISABLED`, onglet « Modules »), recherche globale Ctrl+K, cloche de notifications branchée, `DataTable` (tri, filtres, sélection, export Excel), `FormStepper`, `StatusBadge`, `MoneyDisplay`, `DateDisplay`, tableau de bord sur `GET /dashboard/summary` alimenté par les modules, dernières opérations du journal en français ; 13 nouveaux tests et un test e2e connexion → tableau de bord.

@@ -46,5 +46,5 @@ comptage des appartenances et index d'unicité insensible à la casse.
 
 ## 5. Reste à faire
 
-- Portée « classe » des attributions : avec les classes du module 04.
+- ~~Portée « classe » des attributions~~ : faite avec le module 04 (classes validées par `StructureService.classExists`, affichées par leur nom).
 - Sessions et modification du nom depuis « Mon compte » (la page couvre aujourd'hui informations, mot de passe, MFA).

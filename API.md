@@ -136,28 +136,28 @@ Codes métier :
 
 ### Module 03 : utilisateurs, rôles, invitations, journal
 
-| Méthode | Chemin                                               | Accès                     | Corps / réponse                                                                             |
-| ------- | ---------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------- |
-| GET     | `/users`                                             | `users.user.read`         | `?page&pageSize&sort&q&status&roleId` → liste paginée de `UserListItem`                     |
-| GET     | `/users/export`                                      | `users.user.read`         | mêmes filtres → fichier Excel                                                               |
-| GET     | `/users/:id`                                         | `users.user.read`         | → `UserDetail` (rôles avec portée, sessions actives)                                        |
-| PATCH   | `/users/:id`                                         | `users.user.update`       | `{ firstName?, lastName?, phone? }` ; refusé pour un compte membre d'un autre établissement |
-| POST    | `/users/:id/deactivate`, `/users/:id/activate`       | `users.user.deactivate`   | → `204` ; désactiver révoque ses sessions dans l'établissement                              |
-| GET     | `/users/:id/activity`                                | `users.user.read`         | → journal des actions de la personne (paginé)                                               |
-| DELETE  | `/users/:id/sessions/:sessionId`                     | `users.session.revoke`    | → `204`                                                                                     |
-| POST    | `/users/:id/sessions/revoke-all`                     | `users.session.revoke`    | → `204`                                                                                     |
-| POST    | `/users/:id/roles`                                   | `roles.assignment.manage` | `{ roleId, scopeType?, scopeId? }` → `201 UserRoleDto`                                      |
-| DELETE  | `/users/:id/roles/:assignmentId`                     | `roles.assignment.manage` | → `204`                                                                                     |
-| GET     | `/roles`, `/roles/:id`                               | `roles.role.read`         | → `RoleDto[]` ; `RoleDetail` (permissions, nombre de titulaires)                            |
-| GET     | `/roles/catalog`                                     | `roles.role.read`         | → `PermissionGroup[]` : catalogue en français, par module                                   |
-| GET     | `/roles/templates`                                   | `roles.role.manage`       | → `RoleTemplateDto[]` (modèles de départ)                                                   |
-| POST    | `/roles`                                             | `roles.role.manage`       | `{ name, description?, templateKey? \| copyFromRoleId? }` → `201 RoleDto`                   |
-| PATCH   | `/roles/:id`                                         | `roles.role.manage`       | `{ name?, description? }`                                                                   |
-| PUT     | `/roles/:id/permissions`                             | `roles.role.manage`       | `{ permissions: string[] }` → `RoleDetail`                                                  |
-| DELETE  | `/roles/:id`                                         | `roles.role.manage`       | → `204` (archivage ; refusé si des personnes l'ont encore)                                  |
-| GET     | `/invitations`                                       | `users.user.invite`       | → invitations en attente                                                                    |
-| POST    | `/invitations/:id/resend`, `/invitations/:id/revoke` | `users.user.invite`       | → `204` (nouveau lien ; l'ancien ne fonctionne plus)                                        |
-| GET     | `/audit-logs`                                        | `audit.log.read`          | `?actorUserId&action&entityType&from&to` en plus → `AuditLogDto` avec libellés français     |
+| Méthode | Chemin                                               | Accès                     | Corps / réponse                                                                                                                        |
+| ------- | ---------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| GET     | `/users`                                             | `users.user.read`         | `?page&pageSize&sort&q&status&roleId` → liste paginée de `UserListItem`                                                                |
+| GET     | `/users/export`                                      | `users.user.read`         | mêmes filtres → fichier Excel                                                                                                          |
+| GET     | `/users/:id`                                         | `users.user.read`         | → `UserDetail` (rôles avec portée, sessions actives)                                                                                   |
+| PATCH   | `/users/:id`                                         | `users.user.update`       | `{ firstName?, lastName?, phone? }` ; refusé pour un compte membre d'un autre établissement                                            |
+| POST    | `/users/:id/deactivate`, `/users/:id/activate`       | `users.user.deactivate`   | → `204` ; désactiver révoque ses sessions dans l'établissement                                                                         |
+| GET     | `/users/:id/activity`                                | `users.user.read`         | → journal des actions de la personne (paginé)                                                                                          |
+| DELETE  | `/users/:id/sessions/:sessionId`                     | `users.session.revoke`    | → `204`                                                                                                                                |
+| POST    | `/users/:id/sessions/revoke-all`                     | `users.session.revoke`    | → `204`                                                                                                                                |
+| POST    | `/users/:id/roles`                                   | `roles.assignment.manage` | `{ roleId, scopeType?, scopeId? }` → `201 UserRoleDto` (portée : établissement, campus, département ou classe ; classe inconnue → 404) |
+| DELETE  | `/users/:id/roles/:assignmentId`                     | `roles.assignment.manage` | → `204`                                                                                                                                |
+| GET     | `/roles`, `/roles/:id`                               | `roles.role.read`         | → `RoleDto[]` ; `RoleDetail` (permissions, nombre de titulaires)                                                                       |
+| GET     | `/roles/catalog`                                     | `roles.role.read`         | → `PermissionGroup[]` : catalogue en français, par module                                                                              |
+| GET     | `/roles/templates`                                   | `roles.role.manage`       | → `RoleTemplateDto[]` (modèles de départ)                                                                                              |
+| POST    | `/roles`                                             | `roles.role.manage`       | `{ name, description?, templateKey? \| copyFromRoleId? }` → `201 RoleDto`                                                              |
+| PATCH   | `/roles/:id`                                         | `roles.role.manage`       | `{ name?, description? }`                                                                                                              |
+| PUT     | `/roles/:id/permissions`                             | `roles.role.manage`       | `{ permissions: string[] }` → `RoleDetail`                                                                                             |
+| DELETE  | `/roles/:id`                                         | `roles.role.manage`       | → `204` (archivage ; refusé si des personnes l'ont encore)                                                                             |
+| GET     | `/invitations`                                       | `users.user.invite`       | → invitations en attente                                                                                                               |
+| POST    | `/invitations/:id/resend`, `/invitations/:id/revoke` | `users.user.invite`       | → `204` (nouveau lien ; l'ancien ne fonctionne plus)                                                                                   |
+| GET     | `/audit-logs`                                        | `audit.log.read`          | `?actorUserId&action&entityType&from&to` en plus → `AuditLogDto` avec libellés français                                                |
 
 | HTTP | Code                          | Cas                                                                                  |
 | ---- | ----------------------------- | ------------------------------------------------------------------------------------ |
@@ -171,7 +171,48 @@ Codes métier :
 | 409  | `NAME_TAKEN`                  | Nom de rôle déjà utilisé (sans tenir compte des majuscules)                          |
 | 409  | `USER_DISABLED`               | Attribuer un rôle à un compte désactivé                                              |
 | 400  | `UNKNOWN_PERMISSION`          | Permission absente du catalogue                                                      |
-| 400  | `SCOPE_NOT_AVAILABLE`         | Portée « classe » : disponible avec le module 04                                     |
+
+### Module 04 : structure académique, maquettes, règles de calcul
+
+Lecture : `academics.structure.read` ; structure (diplômes, formations, niveaux, spécialités, matières, classes) :
+`academics.structure.manage` ; maquettes : `academics.curriculum.manage` ; règles de calcul : `academics.grading_rule.manage`.
+
+| Méthode         | Chemin                                                         | Accès               | Corps / réponse                                                                                                                                                   |
+| --------------- | -------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET             | `/academics/tree`                                              | lecture             | → `AcademicTreeDegree[]` : diplômes → formations → niveaux (éléments actifs)                                                                                      |
+| GET/POST        | `/degrees`                                                     | lecture / structure | `{ code, name, cycle?, system: lmd\|classic\|modular, periodKind, periodsPerLevel, description? }`                                                                |
+| GET/PATCH       | `/degrees/:id`                                                 | lecture / structure | → `DegreeDto` ; réduire `periodsPerLevel` sous des UE existantes → `409 PERIODS_IN_USE`                                                                           |
+| POST            | `/degrees/:id/archive`, `/degrees/:id/restore`                 | structure           | archivage refusé si des formations actives → `409 HAS_ACTIVE_PROGRAMS`                                                                                            |
+| GET/POST        | `/programs` (`?degreeId&departmentId`)                         | lecture / structure | `{ degreeId, departmentId?, code, name, type, description? }`                                                                                                     |
+| GET/PATCH       | `/programs/:id`                                                | lecture / structure | → `ProgramDetail` (niveaux, spécialités, découpage du diplôme)                                                                                                    |
+| POST            | `/programs/:id/archive`, `/programs/:id/restore`               | structure           |                                                                                                                                                                   |
+| POST            | `/programs/:id/levels`                                         | structure           | `{ code, name, rank }` → `LevelDto` ; rang déjà pris → `409 LEVEL_TAKEN`                                                                                          |
+| PATCH/DELETE    | `/levels/:id`                                                  | structure           | suppression refusée si utilisé (UE, classes) → `409 LEVEL_IN_USE`                                                                                                 |
+| POST            | `/programs/:id/specializations`                                | structure           | `{ code, name }`                                                                                                                                                  |
+| PATCH / POST    | `/specializations/:id`, `…/archive`, `…/restore`               | structure           |                                                                                                                                                                   |
+| GET/POST        | `/subjects` (`?courseType`), `/subjects/export`                | lecture / structure | catalogue : `{ code, name, description?, courseTypes[], defaultHours?, defaultCoefficient?, defaultCredits? }`                                                    |
+| GET/PATCH, POST | `/subjects/:id`, `…/archive`, `…/restore`                      | lecture / structure |                                                                                                                                                                   |
+| GET/POST        | `/classes` (`?academicYearId&programId&levelId`)               | lecture / structure | `{ academicYearId, programId, levelId, specializationId?, campusId?, code, name, capacity? }`                                                                     |
+| GET/PATCH, POST | `/classes/:id`, `…/archive`, `…/restore`                       | lecture / structure | niveau ou spécialité d'une autre formation → `422 INCONSISTENT_STRUCTURE`                                                                                         |
+| GET/POST        | `/curricula` (`?academicYearId&programId`)                     | lecture / maquettes | `{ programId, academicYearId, specializationId?, notes? }` ; doublon → `409 CURRICULUM_EXISTS`                                                                    |
+| GET/PATCH       | `/curricula/:id`                                               | lecture / maquettes | → `CurriculumDetail` : niveaux → périodes → UE → matières, totaux de crédits et d'heures                                                                          |
+| POST            | `/curricula/:id/duplicate`                                     | maquettes           | `{ academicYearId }` → copie complète dans une transaction ; même année → `409 SAME_ACADEMIC_YEAR`                                                                |
+| POST            | `/curricula/:id/units`                                         | maquettes           | `{ levelId, periodIndex, code, name, credits, coefficient, isOptional }` ; période hors découpage → `422 PERIOD_OUT_OF_RANGE`                                     |
+| PATCH/DELETE    | `/teaching-units/:id`                                          | maquettes           |                                                                                                                                                                   |
+| POST            | `/teaching-units/:id/subjects`                                 | maquettes           | `{ subjectId, coefficient?, credits?, lectureHours…, isOptional }` : valeurs absentes reprises du catalogue puis figées ; doublon → `409 SUBJECT_ALREADY_IN_UNIT` |
+| PATCH/DELETE    | `/curriculum-subjects/:id`                                     | maquettes           |                                                                                                                                                                   |
+| GET             | `/curricula/:id/grading-structure?levelId=`                    | lecture             | → `GradingPeriod[]` : structure prête pour le moteur de calcul                                                                                                    |
+| GET             | `/grading-rules` (`?degreeId&programId`), `/grading-rules/:id` | lecture             | versions en vigueur ; détail avec l'historique des versions                                                                                                       |
+| GET             | `/grading-rules/presets`                                       | lecture             | modèles de départ (LMD avec / sans compensation, classique à coefficients)                                                                                        |
+| GET             | `/grading-rules/resolve?programId&academicYearId?`             | lecture             | → `{ rule, source }` : la règle la plus précise applicable                                                                                                        |
+| POST            | `/grading-rules`                                               | règles              | `{ scope, degreeId?, programId?, academicYearId?, name, config, changeNote? }` → nouvelle version                                                                 |
+| POST            | `/grading-rules/:id/retire`                                    | règles              | retire la version en vigueur (la règle plus générale s'applique) ; déjà remplacée → `409 RULE_SUPERSEDED`                                                         |
+| POST            | `/grading-rules/simulate`                                      | lecture             | `{ config, periods, marks, retakeMarks? }` → `GradingResult` ; rien n'est enregistré ; note illisible → `422 INVALID_MARK`                                        |
+
+Autres codes : `409 CODE_TAKEN` (code déjà utilisé, sans tenir compte des majuscules), `409 DEGREE_ARCHIVED` /
+`PROGRAM_ARCHIVED` / `SUBJECT_ARCHIVED` (rattachement à un élément archivé), `409 PROGRAM_HAS_CURRICULA` (changer le
+diplôme d'une formation qui a des maquettes), `409 ACADEMIC_YEAR_CLOSED` (maquette ou classe d'une année clôturée),
+`409 RULE_CONCURRENT_UPDATE` (deux versions enregistrées en même temps).
 
 ### Module 05 : modules, recherche, notifications, tableau de bord
 

@@ -161,3 +161,51 @@ liserés (accent). Sans réglage, la palette EDUCORE de CLAUDE.md §8 s'applique
 établissement n'est encore choisi, restent aux couleurs EDUCORE.
 **Conséquence.** IUP-Santé a les couleurs de son logo (violet `#670CD7`, vert `#0ABA00`) sans figer l'application pour les
 autres établissements. Les couleurs d'état (vert succès, orange alerte, rouge erreur) ne changent jamais.
+
+## D-20 — Modèle de la structure académique (Acceptée le 11/12/2026, module 04)
+
+**Décision.** Diplôme → formation → niveaux et spécialités sont **permanents** (ils ne dépendent pas de l'année). Le
+diplôme porte le système (LMD, classique, modulaire) et le découpage de chaque niveau (`period_kind` ×
+`periods_per_level`, ex. 2 semestres). Ce qui change d'une année à l'autre est rangé dans une **maquette** (`curricula`)
+par formation, spécialité éventuelle et année : UE, matières, coefficients, crédits et volumes horaires. Les classes
+appartiennent à une année. Le PRD (§7) prévoyait `program_subjects` et `course_components` : remplacés par
+`teaching_units` + `curriculum_subjects` (heures CM/TD/TP/autres en colonnes), plus simples à interroger et à figer.
+**Conséquence.** La liste des formations reste stable pour les inscriptions et les statistiques pluriannuelles ; la
+maquette d'une année se prépare par duplication de la précédente.
+
+## D-21 — Maquettes figées par année (Acceptée le 11/12/2026, module 04)
+
+**Décision.** Une matière ajoutée à une maquette **copie** les valeurs du catalogue (code, intitulé, coefficient,
+crédits, heures) ; modifier le catalogue ne change aucune maquette. Dupliquer une maquette copie tout dans une
+transaction (`copied_from_id` garde l'origine). La maquette d'une année clôturée est en lecture seule
+(`409 ACADEMIC_YEAR_CLOSED`).
+**Conséquence.** Les notes, bulletins et relevés des années passées restent calculés sur les coefficients et crédits
+de leur année (PRD §8.4).
+
+## D-22 — Numérotation des périodes (Acceptée le 11/12/2026, module 04)
+
+**Décision.** Une UE est placée par `period_index` (1 … `periods_per_level`) **dans son niveau** ; le libellé est
+calculé (`periodLabel`) : les semestres se numérotent sur tout le cursus (L1 → S1-S2, L2 → S3-S4), les trimestres et modules dans le niveau,
+« Année » pour un découpage annuel. Les périodes calendaires de l'année (`academic_periods`, module 02) restent distinctes : elles
+datent les semestres, la maquette les numérote.
+**Conséquence.** Réduire le découpage d'un diplôme déjà utilisé est refusé (`409 PERIODS_IN_USE`).
+
+## D-23 — Règles de calcul versionnées et moteur exact (Acceptée le 11/12/2026, module 04 ; précise D-16)
+
+**Décision.**
+
+- Une règle (`grading_rules`) a une portée : établissement, diplôme ou formation, avec ou sans année. Chaque
+  modification **crée une version** ; la précédente est close (`superseded_at`) et conservée. Des triggers PostgreSQL
+  interdisent toute autre modification et toute suppression, même en SQL direct.
+- Résolution : la règle en vigueur la plus précise l'emporte (formation + année, formation, diplôme + année, diplôme,
+  établissement + année, établissement). Retirer une règle fait s'appliquer la plus générale.
+- Le moteur (`packages/shared/src/grading`) est fait de fonctions pures sur des **rationnels exacts** (BigInt) :
+  aucun arrondi flottant ; l'arrondi paramétré (au plus proche, troncature, aucun) n'est appliqué qu'aux moyennes
+  affichées. Il couvre LMD (compensation matière/UE/semestre/année, plancher, note éliminatoire, capitalisation, passage
+  avec dettes) et classique (coefficients), le rattrapage (meilleure note, remplacement, plafond) et explique chaque
+  étape en français.
+- Trois modèles de départ (LMD avec compensation, LMD sans compensation, classique) sont proposés à la création ; ce
+  ne sont que des modèles : le calcul lit toujours la règle enregistrée.
+- Un simulateur (`POST /grading-rules/simulate`) calcule sur la structure d'une maquette et des notes fictives, sans
+  rien enregistrer, pour que la direction des études valide la règle (risque R-05).
+  **Conséquence.** Le module 12 enregistrera, avec chaque résultat, l'identifiant de la version de règle utilisée.
