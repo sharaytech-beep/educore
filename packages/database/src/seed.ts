@@ -17,7 +17,10 @@
 import {
   DEFAULT_NUMBERING,
   GRADING_PRESETS,
+  addDays,
   formatNumber,
+  fromZoned,
+  isoWeekday,
   numberingPeriodKey,
 } from '@educore/shared';
 import { PrismaClient, type Prisma } from '@prisma/client';
@@ -136,6 +139,7 @@ async function main(): Promise<void> {
       await seedAdmissions(prisma, institution.id, demo, demoHash);
       await seedStudents(prisma, institution.id, demo);
       await seedTeachers(prisma, institution.id, demo, demoHash, roleIds);
+      await seedSchedules(prisma, institution.id, demo);
     }
   } finally {
     await prisma.$disconnect();
@@ -270,6 +274,93 @@ async function seedTeachers(
     }
   }
   console.log(`${demo.name} : 3 enseignants, compte enseignant ${email}.`);
+}
+
+/**
+ * Emploi du temps de démonstration (module 10) : celui de la classe GL-L1-A pour l'année courante, avec une série
+ * hebdomadaire par affectation, matérialisée en séances sur toute l'année (comme le fait l'API, D-38).
+ */
+const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+
+async function seedSchedules(
+  prisma: PrismaClient,
+  institutionId: string,
+  demo: (typeof DEMO_INSTITUTIONS)[number],
+): Promise<void> {
+  if ((await prisma.schedule.count({ where: { institutionId } })) > 0) return;
+  const institution = await prisma.institution.findUnique({ where: { id: institutionId } });
+  const year = await prisma.academicYear.findFirst({ where: { institutionId, isCurrent: true } });
+  const klass = await prisma.academicClass.findFirst({ where: { institutionId, code: 'GL-L1-A' } });
+  if (!institution || !year || !klass) return;
+  const rooms = new Map(
+    (await prisma.room.findMany({ where: { institutionId } })).map((r) => [r.name, r.id]),
+  );
+  const assignments = await prisma.teachingAssignment.findMany({
+    where: { institutionId, classId: klass.id, endedAt: null },
+    include: { subject: { select: { code: true } } },
+  });
+  const plan: Record<string, { weekday: number; start: string; end: string; room: string }> = {
+    ALG1: { weekday: 1, start: '08:00', end: '10:00', room: 'Salle 101' },
+    MATH1: { weekday: 2, start: '08:00', end: '10:00', room: 'Salle 101' },
+    PRG1: { weekday: 3, start: '10:00', end: '12:00', room: 'Labo informatique 1' },
+    ANG1: { weekday: 4, start: '14:00', end: '16:00', room: 'Salle 101' },
+  };
+  const from = year.startDate.toISOString().slice(0, 10);
+  const until = year.endDate.toISOString().slice(0, 10);
+  const schedule = await prisma.schedule.create({
+    data: {
+      institutionId,
+      classId: klass.id,
+      academicYearId: year.id,
+      name: `${klass.name} — ${year.name}`,
+      startDate: year.startDate,
+      endDate: year.endDate,
+    },
+  });
+  let count = 0;
+  for (const a of assignments) {
+    const slot = plan[a.subject.code];
+    if (!slot) continue;
+    const roomId = rooms.get(slot.room) ?? null;
+    // Autant de semaines que le volume prévu le demande (un semestre environ), pas toute l'année.
+    const weeks = Math.ceil(a.plannedHours / ((toMin(slot.end) - toMin(slot.start)) / 60));
+    const dates: string[] = [];
+    for (
+      let d = addDays(from, (slot.weekday - isoWeekday(from) + 7) % 7);
+      d <= until && dates.length < weeks;
+      d = addDays(d, 7)
+    ) {
+      dates.push(d);
+    }
+    const series = await prisma.scheduleSeries.create({
+      data: {
+        institutionId,
+        scheduleId: schedule.id,
+        assignmentId: a.id,
+        roomId,
+        weekday: slot.weekday,
+        startTime: slot.start,
+        endTime: slot.end,
+        fromDate: year.startDate,
+        untilDate: day(dates[dates.length - 1] ?? until),
+      },
+    });
+    await prisma.scheduleSession.createMany({
+      data: dates.map((d) => ({
+        institutionId,
+        scheduleId: schedule.id,
+        seriesId: series.id,
+        assignmentId: a.id,
+        teacherId: a.teacherId,
+        classId: klass.id,
+        roomId,
+        startsAt: fromZoned(d, slot.start, institution.timezone),
+        endsAt: fromZoned(d, slot.end, institution.timezone),
+      })),
+    });
+    count += dates.length;
+  }
+  console.log(`${demo.name} : emploi du temps ${schedule.name}, ${count} séances.`);
 }
 
 /**

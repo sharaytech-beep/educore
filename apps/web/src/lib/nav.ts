@@ -13,7 +13,8 @@ export type NavIcon =
   | 'admissions'
   | 'students'
   | 'documents'
-  | 'teachers';
+  | 'teachers'
+  | 'schedules';
 
 export interface NavItem {
   label: string;
@@ -84,6 +85,13 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
         icon: 'teachers',
         any: ['teachers.teacher.read', 'teachers.payroll.read'],
         module: 'teachers',
+      },
+      {
+        label: 'Emplois du temps',
+        href: '/emplois-du-temps',
+        icon: 'schedules',
+        any: ['schedules.schedule.read'],
+        module: 'schedules',
       },
     ],
   },

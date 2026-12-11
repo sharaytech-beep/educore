@@ -194,7 +194,7 @@ export function detectConflicts(candidates: Candidate[], ctx: ConflictContext): 
         kind: 'planned_hours',
         blocking: false,
         date: candidates[0]!.date,
-        message: `Volume prévu dépassé : ${Math.round((total / 60) * 10) / 10} h programmées pour ${ctx.planned.hours} h prévues.`,
+        message: `Volume prévu dépassé : ${frHours(total / 60)} h programmées pour ${frHours(ctx.planned.hours)} h prévues.`,
       });
     }
   }
@@ -225,4 +225,9 @@ export function occurrence(date: string, startTime: string, endTime: string, tim
     startsAt: fromZoned(date, startTime, timeZone),
     endsAt: fromZoned(date, endTime, timeZone),
   };
+}
+
+/** 87.5 → « 87,5 » (une décimale au plus, virgule française). */
+function frHours(hours: number): string {
+  return String(Math.round(hours * 10) / 10).replace('.', ',');
 }
