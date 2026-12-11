@@ -10,3 +10,4 @@ export * from './admissions';
 export * from './students';
 export * from './documents';
 export * from './teachers';
+export * from './schedules';

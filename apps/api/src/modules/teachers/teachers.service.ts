@@ -159,6 +159,13 @@ export class TeachersService {
     return detail(await this.visible(id));
   }
 
+  /** Nom affiché d'un enseignant (contrat public, sans contrôle de portée : messages de conflit du module 10). */
+  async nameOf(id: string): Promise<string> {
+    const row = await this.repository.findTeacher(id);
+    if (!row) throw notFound('Enseignant introuvable.');
+    return teacherName(row);
+  }
+
   /** Profil de l'utilisateur connecté (espace enseignant). */
   async me(): Promise<TeacherDetailDto> {
     const id = await this.access.ownTeacherId();

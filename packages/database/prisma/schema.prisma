@@ -142,6 +142,10 @@ model Institution {
   teachingAssignments     TeachingAssignment[]
   teachingHours           TeachingHours[]
   teacherVacations        TeacherVacation[]
+  schedules               Schedule[]
+  scheduleSeries          ScheduleSeries[]
+  scheduleSessions        ScheduleSession[]
+  roomBookings            RoomBooking[]
 
   @@map("institutions")
 }
@@ -605,8 +609,11 @@ model Room {
   updatedById   String?   @map("updated_by_id") @db.Uuid
   deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
 
-  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  campus      Campus      @relation(fields: [campusId], references: [id], onDelete: Restrict)
+  institution      Institution       @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  campus           Campus            @relation(fields: [campusId], references: [id], onDelete: Restrict)
+  scheduleSeries   ScheduleSeries[]
+  scheduleSessions ScheduleSession[]
+  roomBookings     RoomBooking[]
 
   @@index([institutionId])
   @@index([campusId])
@@ -642,6 +649,7 @@ model AcademicYear {
 
   studentEnrollments  StudentEnrollment[]
   teachingAssignments TeachingAssignment[]
+  schedules           Schedule[]
 
   @@index([institutionId])
   @@map("academic_years")
@@ -666,6 +674,7 @@ model AcademicPeriod {
 
   institution  Institution  @relation(fields: [institutionId], references: [id], onDelete: Restrict)
   academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  schedules    Schedule[]
 
   @@index([institutionId])
   @@index([academicYearId])
@@ -1097,6 +1106,8 @@ model AcademicClass {
 
   studentEnrollments  StudentEnrollment[]
   teachingAssignments TeachingAssignment[]
+  schedules           Schedule[]
+  scheduleSessions    ScheduleSession[]
 
   @@index([institutionId])
   @@index([academicYearId])
@@ -1807,6 +1818,7 @@ model Teacher {
   assignments      TeachingAssignment[]
   hours            TeachingHours[]
   vacations        TeacherVacation[]
+  scheduleSessions ScheduleSession[]
 
   @@index([institutionId])
   @@index([institutionId, lastName, firstName])
@@ -1917,12 +1929,14 @@ model TeachingAssignment {
   createdById    String?    @map("created_by_id") @db.Uuid
   updatedById    String?    @map("updated_by_id") @db.Uuid
 
-  institution   Institution     @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  teacher       Teacher         @relation(fields: [teacherId], references: [id], onDelete: Restrict)
-  subject       Subject         @relation(fields: [subjectId], references: [id], onDelete: Restrict)
-  academicClass AcademicClass   @relation(fields: [classId], references: [id], onDelete: Restrict)
-  academicYear  AcademicYear    @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
-  hours         TeachingHours[]
+  institution      Institution       @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  teacher          Teacher           @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  subject          Subject           @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  academicClass    AcademicClass     @relation(fields: [classId], references: [id], onDelete: Restrict)
+  academicYear     AcademicYear      @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  hours            TeachingHours[]
+  scheduleSeries   ScheduleSeries[]
+  scheduleSessions ScheduleSession[]
 
   @@index([institutionId])
   @@index([teacherId, academicYearId])
@@ -1996,4 +2010,137 @@ model TeacherVacation {
   @@index([institutionId])
   @@index([teacherId])
   @@map("teacher_vacations")
+}
+
+// ─── Module 10 — Emplois du temps ──────────────────────────────────────────────
+
+enum ScheduleSessionStatus {
+  planned
+  done
+  cancelled
+}
+
+/// Emploi du temps d'une classe pour une période académique (ou pour toute l'année si `academic_period_id` est vide).
+model Schedule {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId    String    @map("institution_id") @db.Uuid
+  classId          String    @map("class_id") @db.Uuid
+  academicYearId   String    @map("academic_year_id") @db.Uuid
+  academicPeriodId String?   @map("academic_period_id") @db.Uuid
+  name             String
+  startDate        DateTime  @map("start_date") @db.Date
+  endDate          DateTime  @map("end_date") @db.Date
+  notes            String?
+  archivedAt       DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById      String?   @map("created_by_id") @db.Uuid
+  updatedById      String?   @map("updated_by_id") @db.Uuid
+
+  institution    Institution       @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  academicClass  AcademicClass     @relation(fields: [classId], references: [id], onDelete: Restrict)
+  academicYear   AcademicYear      @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  academicPeriod AcademicPeriod?   @relation(fields: [academicPeriodId], references: [id], onDelete: Restrict)
+  series         ScheduleSeries[]
+  sessions       ScheduleSession[]
+
+  @@index([institutionId])
+  @@index([classId])
+  @@map("schedules")
+}
+
+/// Règle de récurrence hebdomadaire (jour, heures locales, du … au …). Ses séances sont matérialisées dans
+/// `schedule_sessions` ; une séance modifiée ou annulée individuellement devient une exception (`is_exception`).
+model ScheduleSeries {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  scheduleId    String    @map("schedule_id") @db.Uuid
+  assignmentId  String    @map("assignment_id") @db.Uuid
+  roomId        String?   @map("room_id") @db.Uuid
+  weekday       Int
+  startTime     String    @map("start_time")
+  endTime       String    @map("end_time")
+  fromDate      DateTime  @map("from_date") @db.Date
+  untilDate     DateTime  @map("until_date") @db.Date
+  /// Toutes les N semaines (1 = chaque semaine, 2 = une semaine sur deux).
+  interval      Int       @default(1)
+  endedAt       DateTime? @map("ended_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdById   String?   @map("created_by_id") @db.Uuid
+
+  institution Institution        @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  schedule    Schedule           @relation(fields: [scheduleId], references: [id], onDelete: Restrict)
+  assignment  TeachingAssignment @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  room        Room?              @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  sessions    ScheduleSession[]
+
+  @@index([institutionId])
+  @@index([scheduleId])
+  @@map("schedule_series")
+}
+
+/// Séance datée. Enseignant et classe recopiés depuis l'affectation pour les contrôles de conflit ; les contraintes
+/// d'exclusion GiST de la migration interdisent deux séances actives qui se chevauchent pour une même salle, un même
+/// enseignant ou une même classe. Un avertissement forcé garde son motif (`override_reason`).
+model ScheduleSession {
+  id             String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String                @map("institution_id") @db.Uuid
+  scheduleId     String                @map("schedule_id") @db.Uuid
+  seriesId       String?               @map("series_id") @db.Uuid
+  assignmentId   String                @map("assignment_id") @db.Uuid
+  teacherId      String                @map("teacher_id") @db.Uuid
+  classId        String                @map("class_id") @db.Uuid
+  roomId         String?               @map("room_id") @db.Uuid
+  startsAt       DateTime              @map("starts_at") @db.Timestamptz(3)
+  endsAt         DateTime              @map("ends_at") @db.Timestamptz(3)
+  status         ScheduleSessionStatus @default(planned)
+  isException    Boolean               @default(false) @map("is_exception")
+  topic          String?
+  cancelReason   String?               @map("cancel_reason")
+  overrideReason String?               @map("override_reason")
+  warnings       Json?
+  completedAt    DateTime?             @map("completed_at") @db.Timestamptz(3)
+  completedById  String?               @map("completed_by_id") @db.Uuid
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById    String?               @map("created_by_id") @db.Uuid
+  updatedById    String?               @map("updated_by_id") @db.Uuid
+
+  institution   Institution        @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  schedule      Schedule           @relation(fields: [scheduleId], references: [id], onDelete: Restrict)
+  series        ScheduleSeries?    @relation(fields: [seriesId], references: [id], onDelete: Restrict)
+  assignment    TeachingAssignment @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  teacher       Teacher            @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  academicClass AcademicClass      @relation(fields: [classId], references: [id], onDelete: Restrict)
+  room          Room?              @relation(fields: [roomId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId, startsAt])
+  @@index([scheduleId, startsAt])
+  @@index([teacherId, startsAt])
+  @@index([classId, startsAt])
+  @@index([roomId, startsAt])
+  @@map("schedule_sessions")
+}
+
+/// Réservation d'une salle hors cours (examen, réunion, soutenance). Ne chevauche ni une séance ni une autre
+/// réservation de la même salle (contrôle serveur sous verrou, et exclusion GiST entre réservations).
+model RoomBooking {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  roomId        String    @map("room_id") @db.Uuid
+  title         String
+  startsAt      DateTime  @map("starts_at") @db.Timestamptz(3)
+  endsAt        DateTime  @map("ends_at") @db.Timestamptz(3)
+  notes         String?
+  cancelledAt   DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  cancelReason  String?   @map("cancel_reason")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdById   String?   @map("created_by_id") @db.Uuid
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  room        Room        @relation(fields: [roomId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([roomId, startsAt])
+  @@map("room_bookings")
 }

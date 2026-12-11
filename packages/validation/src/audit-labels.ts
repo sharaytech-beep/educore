@@ -47,6 +47,10 @@ const RESOURCES: Record<string, string> = {
   teaching_assignment: 'Affectation pédagogique',
   hours: 'Heures d’enseignement',
   vacation: 'État de vacation',
+  schedule: 'Emploi du temps',
+  series: 'Série de séances',
+  schedule_session: 'Séance',
+  room_booking: 'Réservation de salle',
 };
 
 const ACTIONS: Record<string, string> = {
@@ -89,6 +93,9 @@ const ACTIONS: Record<string, string> = {
   paid: 'paiement',
   ended: 'fin',
   declared: 'déclaration',
+  moved: 'déplacement',
+  completed: 'réalisation',
+  overridden: 'avertissement forcé',
 };
 
 /** Actions dont la traduction mot à mot serait maladroite. */

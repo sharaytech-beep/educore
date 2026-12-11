@@ -108,14 +108,12 @@ beforeAll(async () => {
     periodsPerLevel: 2,
   });
   ids.program = (
-    await dgA
-      .post('/api/v1/programs')
-      .send({
-        degreeId: degree.body.id,
-        code: 'SI',
-        name: 'Soins infirmiers',
-        type: 'professional',
-      })
+    await dgA.post('/api/v1/programs').send({
+      degreeId: degree.body.id,
+      code: 'SI',
+      name: 'Soins infirmiers',
+      type: 'professional',
+    })
   ).body.id;
   ids.level = (
     await dgA
@@ -181,12 +179,10 @@ afterAll(async () => {
 
 describe('dossiers et matricules', () => {
   it('crée un dossier inscrit : matricule, statut actif, historique', async () => {
-    const res = await regA
-      .post('/api/v1/students')
-      .send({
-        student: person('Diop', 'Awa', { phone: '+221770000001' }),
-        enrollment: enrollment(ids.classA),
-      });
+    const res = await regA.post('/api/v1/students').send({
+      student: person('Diop', 'Awa', { phone: '+221770000001' }),
+      enrollment: enrollment(ids.classA),
+    });
     expect(res.status).toBe(201);
     expect(res.body.matricule).toMatch(/^ETU\d{2}\d{5}$/);
     expect(res.body.status).toBe('active');
@@ -260,24 +256,20 @@ describe('inscriptions', () => {
     expect(again.status).toBe(409);
     expect(again.body.error.code).toBe('ALREADY_ENROLLED');
 
-    const orphan = await regA
-      .post(`/api/v1/students/${ids.awa2}/enrollments`)
-      .send({
-        ...enrollment(ids.classSF),
-        programId: ids.program2,
-        levelId: ids.p2level,
-        isSecondary: true,
-      });
+    const orphan = await regA.post(`/api/v1/students/${ids.awa2}/enrollments`).send({
+      ...enrollment(ids.classSF),
+      programId: ids.program2,
+      levelId: ids.p2level,
+      isSecondary: true,
+    });
     expect(orphan.body.error.code).toBe('NO_PRINCIPAL_ENROLLMENT');
 
-    const second = await regA
-      .post(`/api/v1/students/${ids.awa}/enrollments`)
-      .send({
-        ...enrollment(ids.classSF),
-        programId: ids.program2,
-        levelId: ids.p2level,
-        isSecondary: true,
-      });
+    const second = await regA.post(`/api/v1/students/${ids.awa}/enrollments`).send({
+      ...enrollment(ids.classSF),
+      programId: ids.program2,
+      levelId: ids.p2level,
+      isSecondary: true,
+    });
     expect(second.status).toBe(201);
     expect(
       second.body.enrollments.filter((e: { status: string }) => e.status === 'active'),
@@ -311,14 +303,12 @@ describe('inscriptions', () => {
   });
 
   it('changement de filière : l’inscription précédente est close et liée', async () => {
-    const res = await regA
-      .post(`/api/v1/students/${ids.s1}/enrollments`)
-      .send({
-        ...enrollment(ids.classSF),
-        programId: ids.program2,
-        levelId: ids.p2level,
-        type: 'program_change',
-      });
+    const res = await regA.post(`/api/v1/students/${ids.s1}/enrollments`).send({
+      ...enrollment(ids.classSF),
+      programId: ids.program2,
+      levelId: ids.p2level,
+      type: 'program_change',
+    });
     expect(res.status).toBe(201);
     const statuses = res.body.enrollments.map(
       (e: { programName: string; status: string }) => `${e.programName}:${e.status}`,

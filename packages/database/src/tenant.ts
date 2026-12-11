@@ -78,6 +78,10 @@ export const TENANT_MODELS: Readonly<Record<string, { platformRows?: boolean }>>
   TeachingAssignment: {},
   TeachingHours: {},
   TeacherVacation: {},
+  Schedule: {},
+  ScheduleSeries: {},
+  ScheduleSession: {},
+  RoomBooking: {},
   AuditLog: { platformRows: true },
   ActivityLog: { platformRows: true },
 };

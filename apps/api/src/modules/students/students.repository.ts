@@ -93,6 +93,28 @@ export class StudentsRepository {
     return rows.map((r) => r.id);
   }
 
+  /** Classes des inscriptions actives des étudiants donnés (emplois du temps, présences). */
+  activeClassIds(where: Prisma.StudentWhereInput) {
+    return this.prisma.db.studentEnrollment
+      .findMany({
+        where: {
+          status: 'active',
+          classId: { not: null },
+          student: { AND: [{ deletedAt: null }, where] },
+        },
+        select: { classId: true },
+        distinct: ['classId'],
+      })
+      .then((rows) => rows.map((r) => r.classId).filter((id): id is string => id !== null));
+  }
+
+  /** Effectif d'une classe : étudiants actifs inscrits (inscription active) dans la classe. */
+  classHeadcount(classId: string) {
+    return this.prisma.db.studentEnrollment.count({
+      where: { classId, status: 'active', student: { deletedAt: null, status: 'active' } },
+    });
+  }
+
   findScoped(id: string, scope: Prisma.StudentWhereInput | null) {
     return this.prisma.db.student.findFirst({
       where: { AND: [{ id, deletedAt: null }, scope ?? {}] },

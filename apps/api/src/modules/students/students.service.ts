@@ -218,6 +218,24 @@ export class StudentsService implements OnModuleInit {
     return where ? this.repository.idsWhere(where) : null;
   }
 
+  /** Classes d'un étudiant visible (inscriptions actives) ; hors portée → 404. */
+  async classIdsOf(studentId: string): Promise<string[]> {
+    await this.visible(studentId);
+    return this.repository.activeClassIds({ id: studentId });
+  }
+
+  /** Classes des étudiants liés à un compte : le sien (étudiant) et ceux dont il est tuteur. */
+  ownClassIds(userId: string): Promise<string[]> {
+    return this.repository.activeClassIds({
+      OR: [{ userId }, { guardians: { some: { guardian: { userId, deletedAt: null } } } }],
+    });
+  }
+
+  /** Effectif d'une classe (contrôle de capacité des salles, module 10). */
+  classHeadcount(classId: string): Promise<number> {
+    return this.repository.classHeadcount(classId);
+  }
+
   async get(id: string): Promise<StudentDetail> {
     await this.visible(id);
     const row = await this.repository.findStudent(id);
