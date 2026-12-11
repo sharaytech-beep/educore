@@ -15,6 +15,14 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Module 06, admissions et candidatures :
+  - campagnes (dates, frais en FCFA, formations et niveaux d'entrée, places, grille d'évaluation), publication, clôture, archivage ;
+  - pièces exigées par formation (formats, taille, caractère obligatoire), format réel des fichiers vérifié ;
+  - espace candidat public `/candidater/<établissement>` : compte candidat (D-25), dossier en 5 étapes, dépôt avec numéro, frais, suivi, retrait, accusé de réception ;
+  - instruction : machine à états avec historique, pièces conformes ou à remplacer, évaluateurs et évaluations confidentielles, décision proposée puis validée, lettres PDF (convocation, admission, refus), liste des admis ;
+  - conversion idempotente en étudiant, qui publie `admission.accepted` ;
+  - socle : outbox des événements distribuée par PostgreSQL (D-24), générateur de documents PDF commun (D-26), limitation de débit des routes publiques (D-27) ;
+  - 18 tests d'intégration et un e2e ; seed : campagne ouverte et compte candidat de démonstration.
 - « Mon compte » (module 03) : correction de son nom et liste de ses sessions sur tous les appareils, avec fermeture d'un appareil ou de tous les autres (`/auth/profile`, `/auth/sessions`) ; 2 tests d'intégration.
 - Module 04, structure académique :
   - diplômes (système LMD / classique / modulaire, découpage en semestres ou trimestres), formations, niveaux et spécialités, avec archivage ;

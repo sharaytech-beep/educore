@@ -86,15 +86,20 @@ Migration `20261211150000_structure_academique` (D-20 à D-23). Toutes les table
 
 ### Admissions (module 06)
 
-| Table                        | Type | Rôle                         | Relations et contraintes clés                                             |
-| ---------------------------- | ---- | ---------------------------- | ------------------------------------------------------------------------- |
-| `admission_campaigns`        | T·S  | Campagnes                    | → academic_year ; formations concernées ; dates ; frais `bigint`          |
-| `required_documents`         | T    | Pièces exigées par formation | format, taille maximale, obligatoire                                      |
-| `applications`               | T    | Candidatures                 | machine à états (10 statuts du PRD §2.3) ; numéro de dossier              |
-| `application_status_history` | T·H  | Transitions de statut        | auteur, motif                                                             |
-| `application_documents`      | T    | Pièces déposées              | → files                                                                   |
-| `application_reviews`        | T    | Évaluations de la commission | évaluateur ; grille ; commentaire interne (jamais visible du candidat)    |
-| `admission_decisions`        | T·H  | Décision finale              | validée par une personne habilitée ; `converted_student_id` (idempotence) |
+Migration `20261212090000_admissions` (D-24, D-25). Toutes les tables ont la RLS `tenant_isolation`.
+
+| Table                         | Type | Rôle                               | Relations et contraintes clés                                                                                                                 |
+| ----------------------------- | ---- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `domain_events`               | T    | Outbox des événements métier       | écrit dans la transaction métier ; réservé par `educore_claim_domain_events` (`SKIP LOCKED`) ; tentatives et délai croissant                  |
+| `domain_event_deliveries`     | T·H  | Abonnés ayant traité un événement  | `UNIQUE (event_id, consumer)` ; ajout seul (trigger)                                                                                          |
+| `admission_campaigns`         | T·S  | Campagnes                          | → academic_year ; dates (jours) ; frais `bigint` FCFA ; grille d'évaluation JSON ; statut brouillon / publiée / clôturée / archivée           |
+| `admission_campaign_programs` | T    | Formations ouvertes d'une campagne | `UNIQUE (campaign_id, program_id)` ; (→ level d'entrée) ; places                                                                              |
+| `required_documents`          | T·S  | Pièces exigées                     | (→ program, nul = toutes) ; formats ; taille max ; code unique par formation (casse ignorée)                                                  |
+| `applications`                | T·S  | Candidatures                       | → campaign, → users (candidat) ; 10 statuts (PRD §2.3) ; numéro unique ; un seul dossier actif par candidat et campagne ; `student_id` unique |
+| `application_status_history`  | T·H  | Transitions de statut              | auteur, motif, visible du candidat ou note interne ; ajout seul (trigger)                                                                     |
+| `application_documents`       | T·S  | Pièces déposées                    | → required_document, → files ; statut à vérifier / conforme / à remplacer ; une pièce remplacée reste (retirée)                               |
+| `application_reviews`         | T    | Évaluations de la commission       | `UNIQUE (application_id, reviewer_user_id)` ; notes par critère, total `Decimal` ; jamais visibles du candidat                                |
+| `admission_decisions`         | T·H  | Décisions proposées puis validées  | une décision en cours par dossier (index partiel `superseded_at IS NULL`) ; proposant, validateur                                             |
 
 ### Étudiants (module 07)
 

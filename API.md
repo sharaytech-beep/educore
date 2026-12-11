@@ -234,4 +234,51 @@ Toute route d'un module désactivé (ou en maintenance) répond `403 MODULE_DISA
 (activer un module sans ses prérequis), `409 MODULE_REQUIRED_BY_OTHERS` (désactiver un module dont un autre dépend).
 Exports Excel : `GET <liste>/export` avec les mêmes filtres que la liste (10 000 lignes au plus, `413 EXPORT_TOO_LARGE` au-delà).
 
+### Module 06 : admissions et candidatures
+
+Permissions : campagnes et pièces `admissions.campaign.read` / `admissions.campaign.manage` ; dossiers
+`admissions.application.read` ; statut, pièces, évaluateurs, propositions, lettres `admissions.application.update_status` ;
+évaluation `admissions.application.review` ; validation `admissions.decision.validate` ; frais `admissions.fee.confirm` ;
+inscription `admissions.application.convert`.
+
+| Méthode      | Chemin                                                                               | Accès           | Corps / réponse                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------ | --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| GET/POST     | `/admission-campaigns` (`?status&academicYearId&q`)                                  | lecture / gérer | `{ academicYearId, title, description?, conditions?, opensOn, closesOn, applicationFee, criteria[] }`                            |
+| GET/PATCH    | `/admission-campaigns/:id`                                                           | lecture / gérer | → `CampaignDetail` (formations, dossiers par statut) ; archivée → `409 CAMPAIGN_ARCHIVED`                                        |
+| PUT          | `/admission-campaigns/:id/programs`                                                  | gérer           | `{ programs: [{ programId, levelId?, capacity? }] }` ; formation retirée avec dossiers → `409 PROGRAM_HAS_APPLICATIONS`          |
+| POST         | `/admission-campaigns/:id/publish` · `/close` · `/archive`                           | gérer           | sans formation → `409 CAMPAIGN_WITHOUT_PROGRAM` ; `409 INVALID_TRANSITION`                                                       |
+| GET          | `/admission-campaigns/:id/admitted.pdf`                                              | dossiers        | liste des admis par formation (PDF signé)                                                                                        |
+| GET/POST     | `/required-documents` (`?programId`)                                                 | lecture / gérer | `{ programId?, code, label, description?, isRequired, acceptedFormats[], maxSizeMb, sortOrder? }` ; `409 CODE_TAKEN`             |
+| PATCH/DELETE | `/required-documents/:id`                                                            | gérer           | suppression logique                                                                                                              |
+| GET          | `/applications` (`?campaignId&programId&status&mine&q&sort`), `/applications/export` | dossiers        | brouillons exclus sauf `status=draft`                                                                                            |
+| GET          | `/applications/reviewer-options`                                                     | statut          | → `ReviewerOption[]` (membres ayant le droit d'évaluer)                                                                          |
+| GET          | `/applications/:id`                                                                  | dossiers        | → `ApplicationDetail` (évaluations seulement avec `…review`, transitions autorisées)                                             |
+| POST         | `/applications/:id/status`                                                           | statut          | `{ status, reason?, visibleToApplicant }` ; `409 INVALID_TRANSITION` ; « incomplet » sans motif → `400`                          |
+| GET          | `/applications/:id/documents/:documentId/file`                                       | dossiers        | fichier (`no-store`)                                                                                                             |
+| POST         | `/applications/:id/documents/:documentId/review`                                     | statut          | `{ status: accepted\|rejected, comment? }` (commentaire obligatoire pour un refus)                                               |
+| POST         | `/applications/:id/fee`                                                              | frais           | `{ reference }` : en attente de paiement → soumise ; sinon `409 FEE_NOT_EXPECTED`                                                |
+| PUT          | `/applications/:id/reviewers`                                                        | statut          | `{ userIds[] }` ; personne sans droit d'évaluer → `409 NOT_A_REVIEWER`                                                           |
+| PUT          | `/applications/:id/my-review`                                                        | évaluation      | `{ scores, recommendation?, comment?, submit }` ; non affecté → `403 REVIEW_NOT_ASSIGNED` ; `409 REVIEW_SUBMITTED`               |
+| POST         | `/applications/:id/decision`                                                         | statut          | `{ decision: accepted\|refused\|waitlisted, reason? }` ; `409 NOT_DECIDABLE`                                                     |
+| POST         | `/applications/:id/decision/validate`                                                | validation      | `{ approve, reason? }` (motif obligatoire pour écarter) ; `409 NO_PENDING_DECISION`                                              |
+| POST         | `/applications/:id/convert`                                                          | inscription     | idempotent → `ApplicationDetail & { alreadyConverted }` ; publie `admission.accepted` ; `409 NOT_ACCEPTED`                       |
+| POST         | `/applications/:id/letters/:kind`                                                    | statut          | `kind` : acknowledgement, convocation, admission, refusal ; `{ date?, time?, place?, note? }` → PDF ; `409 LETTER_NOT_AVAILABLE` |
+
+**Espace candidat** (`/public/admissions/:slug`, établissement désigné par son adresse ; module désactivé → `404`) :
+
+| Méthode     | Chemin                                                                         | Accès              | Corps / réponse                                                                                            |
+| ----------- | ------------------------------------------------------------------------------ | ------------------ | ---------------------------------------------------------------------------------------------------------- |
+| GET         | `/public/admissions/:slug`                                                     | Public             | → `PublicAdmissionsDto` (établissement, campagnes ouvertes)                                                |
+| GET         | `/public/admissions/:slug/logo`                                                | Public             | logo de l'établissement                                                                                    |
+| POST        | `/public/admissions/:slug/register`                                            | Public, 5/h par IP | `{ firstName, lastName, email, password, website? }` → `{ message }` identique que l'adresse existe ou non |
+| GET/POST    | `/public/admissions/:slug/applications`                                        | Connecté           | ses dossiers ; `{ campaignId }` → nouveau brouillon ou dossier en cours ; `409 CAMPAIGN_CLOSED`            |
+| GET/PATCH   | `/public/admissions/:slug/applications/:id`                                    | Connecté           | brouillon partiel ; dossier déposé → `409 APPLICATION_LOCKED` ; dossier d'un autre → `404`                 |
+| POST/DELETE | `…/applications/:id/documents/:requiredDocumentId` · `…/documents/:documentId` | Connecté           | multipart `file` ; format et taille de la pièce exigée                                                     |
+| GET         | `…/applications/:id/documents/:documentId/file`                                | Connecté           | sa pièce                                                                                                   |
+| POST        | `…/applications/:id/submit`                                                    | Connecté           | `403 EMAIL_NOT_VERIFIED`, `400 MISSING_FIELDS`, `409 MISSING_DOCUMENTS`, `409 CAMPAIGN_CLOSED`             |
+| POST        | `…/applications/:id/withdraw`                                                  | Connecté           | `{ reason? }` → annulée ; `409 NOT_WITHDRAWABLE`                                                           |
+| GET         | `…/applications/:id/acknowledgement.pdf`                                       | Connecté           | accusé de réception                                                                                        |
+
+Trop de requêtes sur une route publique : `429 TOO_MANY_REQUESTS` (D-27).
+
 <!-- Les modules suivants ajoutent ici leurs routes : méthode, chemin, permission requise, corps, réponses. -->

@@ -22,6 +22,10 @@
 | D-15 | Identifiants UUID générés en base                                                                            | Acceptée              |
 | D-16 | Règles de calcul des notes en JSON versionné, validé par Zod, moteur pur                                     | Acceptée              |
 | D-17 | Police Calibri (Carlito en repli), à la place d'Inter                                                        | Acceptée (10/12/2026) |
+| D-24 | Distribution des événements par PostgreSQL (`SKIP LOCKED`) ; BullMQ réservé aux tâches lourdes               | Acceptée (12/12/2026) |
+| D-25 | Comptes candidats : utilisateurs ordinaires sans appartenance à l'établissement                              | Acceptée (12/12/2026) |
+| D-26 | Générateur de documents commun ; PDF courts rendus dans l'API (précise D-11)                                 | Acceptée (12/12/2026) |
+| D-27 | Limitation de débit des routes publiques en mémoire, par route et par adresse IP                             | Acceptée (12/12/2026) |
 
 ---
 
@@ -209,3 +213,41 @@ datent les semestres, la maquette les numérote.
 - Un simulateur (`POST /grading-rules/simulate`) calcule sur la structure d'une maquette et des notes fictives, sans
   rien enregistrer, pour que la direction des études valide la règle (risque R-05).
   **Conséquence.** Le module 12 enregistrera, avec chaque résultat, l'identifiant de la version de règle utilisée.
+
+## D-24 — Distribution des événements métier par PostgreSQL (Acceptée le 12/12/2026, module 06 ; précise D-09)
+
+**Contexte.** D-09 prévoyait une outbox publiée dans BullMQ. Redis n'est pas encore installé sur tous les postes et
+l'outbox suffit à elle seule à garantir la livraison.
+**Décision.** L'événement est écrit dans `domain_events` **dans la transaction métier** (`DomainEventsService.publish`).
+Un distributeur intégré à l'API réserve les événements en attente avec `FOR UPDATE SKIP LOCKED` (fonction
+`educore_claim_domain_events`, plusieurs instances possibles), puis appelle chaque abonné dans une transaction de
+l'établissement de l'événement. `domain_event_deliveries` (unique `event_id, consumer`) garantit qu'un abonné ne traite
+jamais deux fois un événement ; un échec est retenté avec un délai croissant (10 tentatives). Les tables sont en ajout seul.
+**Conséquence.** Pas de dépendance à Redis pour les événements ; BullMQ reste prévu pour les tâches lourdes (e-mails
+en masse, PDF par lots, relances). Les tests appellent `drain()` (`EVENTS_POLL_MS=0`).
+
+## D-25 — Comptes candidats (Acceptée le 12/12/2026, module 06)
+
+**Décision.** Un candidat crée un compte EDUCORE ordinaire (`users`) depuis `/candidater/<établissement>`, sans
+appartenance ni rôle : il n'a accès à aucun écran du back-office. Les routes `/public/admissions/:slug/…` déterminent
+l'établissement par l'adresse et ne servent au candidat que ses propres dossiers (un autre dossier répond 404). Le dépôt
+exige une adresse e-mail confirmée. La création de compte répond pareil que l'adresse existe ou non, et un champ piège
+écarte les robots.
+**Conséquence.** À la conversion, le module 07 rattache ce même compte à l'étudiant (portail étudiant, module 17).
+
+## D-26 — Générateur de documents commun (Acceptée le 12/12/2026, module 06 ; précise D-11)
+
+**Décision.** `DocumentsService` (module `documents`) produit les PDF à partir de modèles déclarés par les modules
+(clé, titre, corps HTML échappé), avec l'en-tête de l'établissement (logo, coordonnées, couleur), le signataire
+principal et sa signature, en Calibri/Carlito. Rendu par Chromium (playwright-core), JavaScript désactivé et sans accès
+réseau. Les lettres courtes (une page) sont rendues dans l'API ; les lots (bulletins, cartes en masse) passeront par un
+worker BullMQ comme prévu par D-11. Le module 08 ajoute les modèles en base, la numérotation, l'empreinte et le QR de
+vérification sans changer les appelants.
+
+## D-27 — Limitation de débit des routes publiques (Acceptée le 12/12/2026, module 06)
+
+**Décision.** `@RateLimit(n, secondes)` sur les routes exposées sans compte (création de compte candidat, démarrage
+de dossier, envoi de pièces), compté par route et par adresse IP dans une fenêtre fixe, en mémoire. Au-delà : `429
+TOO_MANY_REQUESTS`. `RATE_LIMIT_FACTOR` multiplie les limites (tests).
+**Conséquence.** Avec plusieurs instances de l'API, la limite s'applique par instance ; un compteur Redis la rendra
+globale quand Redis sera en place partout.
