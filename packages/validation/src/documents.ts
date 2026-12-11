@@ -172,6 +172,7 @@ export interface DocumentRequestDto {
   purpose: string | null;
   copies: number;
   status: DocumentRequestStatus;
+  requestedById: string | null;
   requestedByName: string | null;
   reviewedByName: string | null;
   reviewedAt: string | null;

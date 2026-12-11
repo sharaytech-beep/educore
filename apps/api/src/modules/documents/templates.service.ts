@@ -100,15 +100,18 @@ export class DocumentTemplatesService {
   validate(key: string, input: DocumentTemplateInput): void {
     const template = this.template(key);
     const known = this.known(template);
-    const details: Record<string, string> = {};
+    const details: { path: string; message: string }[] = [];
     const title = sourceErrors(input.title, known);
     const body = sourceErrors(input.body, known);
-    if (title.length) details.title = title.join(' ');
-    if (body.length) details.body = body.join(' ');
+    if (title.length) details.push({ path: 'title', message: title.join(' ') });
+    if (body.length) details.push({ path: 'body', message: body.join(' ') });
     if (input.css && /<\/?style|@import|url\s*\(/i.test(input.css)) {
-      details.css = 'Le CSS ne peut ni importer de fichier ni charger d’image externe.';
+      details.push({
+        path: 'css',
+        message: 'Le CSS ne peut ni importer de fichier ni charger d’image externe.',
+      });
     }
-    if (Object.keys(details).length > 0) {
+    if (details.length > 0) {
       throw new ApiException(400, 'TEMPLATE_INVALID', 'Le modèle contient des erreurs.', details);
     }
   }

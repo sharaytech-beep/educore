@@ -176,10 +176,21 @@ export class StudentDocumentsService implements OnModuleInit {
    */
   async classCards(classId: string): Promise<{ buffer: Buffer; fileName: string; count: number }> {
     const klass = await this.structure.getClass(classId);
-    const rows = await this.students.exportRows(
-      { classId, academicYearId: klass.academicYearId, status: 'active', page: 1, pageSize: 100 },
-      MAX_CARD_BATCH,
-    );
+    const rows = await this.students
+      .exportRows(
+        { classId, academicYearId: klass.academicYearId, status: 'active', page: 1, pageSize: 100 },
+        MAX_CARD_BATCH,
+      )
+      .catch((error: unknown) => {
+        if (error instanceof ApiException && error.code === 'EXPORT_TOO_LARGE') {
+          throw new ApiException(
+            400,
+            'BATCH_TOO_LARGE',
+            `Les cartes se génèrent par lots de ${MAX_CARD_BATCH} au plus : cette classe en compte davantage.`,
+          );
+        }
+        throw error;
+      });
     if (rows.length === 0) {
       throw conflict('EMPTY_CLASS', 'Aucun étudiant actif dans cette classe.');
     }
@@ -362,6 +373,7 @@ export class StudentDocumentsService implements OnModuleInit {
       purpose: r.purpose,
       copies: r.copies,
       status: r.status,
+      requestedById: r.requestedById,
       requestedByName: r.requestedById ? (users.get(r.requestedById) ?? null) : null,
       reviewedByName: r.reviewedById ? (users.get(r.reviewedById) ?? null) : null,
       reviewedAt: r.reviewedAt?.toISOString() ?? null,
