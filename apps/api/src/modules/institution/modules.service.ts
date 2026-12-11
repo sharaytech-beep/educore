@@ -1,0 +1,73 @@
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { activationBlockers, isModuleCode, MODULE_CATALOG, type ModuleCode } from '@educore/shared';
+import type { InstitutionModuleDto } from '@educore/validation';
+import { AuditService } from '../../core/audit/audit.service';
+import { ApiException } from '../../core/errors/api-exception';
+import { currentInstitutionId, currentUserId, notFound } from './common';
+import { InstitutionEvents } from './institution.events';
+import { ModulesRepository } from './modules.repository';
+
+/**
+ * Activation des modules par l'établissement (PRD §6.4, D-19). Sans choix explicite, un module est activé.
+ * Désactiver un module ne supprime aucune donnée : ses routes répondent 403 MODULE_DISABLED et son menu disparaît.
+ */
+@Injectable()
+export class ModulesService {
+  constructor(
+    private readonly repository: ModulesRepository,
+    private readonly audit: AuditService,
+  ) {}
+
+  async list(): Promise<InstitutionModuleDto[]> {
+    const [catalog, activations] = await Promise.all([
+      this.repository.catalog(),
+      this.repository.activations(currentInstitutionId()),
+    ]);
+    const choice = new Map(activations.map((a) => [a.moduleCode, a.enabled]));
+    // Le registre du code fait foi : un module retiré du code n'est plus proposé.
+    return catalog
+      .filter((m) => isModuleCode(m.code))
+      .map((m) => ({
+        code: m.code,
+        name: m.name,
+        description: m.description,
+        version: m.version,
+        dependencies: m.dependencies,
+        status: m.status,
+        enabled: choice.get(m.code) ?? true,
+      }));
+  }
+
+  async setEnabled(code: string, enabled: boolean): Promise<InstitutionModuleDto> {
+    if (!isModuleCode(code)) throw notFound('Module introuvable.');
+    const modules = await this.list();
+    const current = modules.find((m) => m.code === code);
+    if (!current) throw notFound('Module introuvable.');
+    if (current.enabled === enabled) return current;
+
+    const state = new Map(modules.map((m) => [m.code, m.enabled]));
+    const blockers = activationBlockers(code, enabled, (c: ModuleCode) => state.get(c) ?? true);
+    if (blockers.length > 0) {
+      const names = blockers.map((b) => MODULE_CATALOG.find((m) => m.code === b)?.name ?? b);
+      throw new ApiException(
+        HttpStatus.CONFLICT,
+        enabled ? 'MODULE_DEPENDENCY_DISABLED' : 'MODULE_REQUIRED_BY_OTHERS',
+        enabled
+          ? `Activez d'abord : ${names.join(', ')}.`
+          : `Ce module est utilisé par : ${names.join(', ')}. Désactivez-les d'abord.`,
+        { modules: blockers },
+      );
+    }
+
+    const institutionId = currentInstitutionId();
+    await this.repository.setEnabled(institutionId, code, enabled, currentUserId());
+    await this.audit.log({
+      action: enabled ? InstitutionEvents.moduleEnabled : InstitutionEvents.moduleDisabled,
+      entity: 'module',
+      entityId: null,
+      before: { module: code, enabled: current.enabled },
+      after: { module: code, enabled },
+    });
+    return { ...current, enabled };
+  }
+}

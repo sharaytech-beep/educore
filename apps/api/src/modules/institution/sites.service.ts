@@ -91,6 +91,10 @@ export class SitesService {
 
   // ─── Campus ───
 
+  counts() {
+    return this.repository.counts();
+  }
+
   async listCampuses(query: ArchivableListQuery): Promise<PaginatedResult<CampusDto>> {
     const { total, rows } = await this.repository.listCampuses({
       q: query.q,

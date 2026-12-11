@@ -3,6 +3,10 @@ import { AuthModule } from '../../core/auth/auth.module';
 import { AcademicPeriodsController, AcademicYearsController } from './academic-years.controller';
 import { AcademicYearsRepository } from './academic-years.repository';
 import { AcademicYearsService } from './academic-years.service';
+import { InstitutionWorkspace } from './institution.workspace';
+import { ModulesController } from './modules.controller';
+import { ModulesRepository } from './modules.repository';
+import { ModulesService } from './modules.service';
 import { NumberingController } from './numbering.controller';
 import { NumberingRepository } from './numbering.repository';
 import { NumberingService } from './numbering.service';
@@ -32,6 +36,7 @@ import { SitesService } from './sites.service';
     AcademicYearsController,
     AcademicPeriodsController,
     NumberingController,
+    ModulesController,
   ],
   providers: [
     SettingsRepository,
@@ -44,6 +49,9 @@ import { SitesService } from './sites.service';
     AcademicYearsService,
     NumberingRepository,
     NumberingService,
+    ModulesRepository,
+    ModulesService,
+    InstitutionWorkspace,
   ],
   exports: [AcademicYearsService, NumberingService],
 })

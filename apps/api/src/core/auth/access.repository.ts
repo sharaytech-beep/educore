@@ -76,6 +76,18 @@ export class AccessRepository {
   }
 
   /** Codes des permissions de l'utilisateur dans l'établissement courant (contexte requis). */
+  /** Codes des modules désactivés par l'établissement courant ou en maintenance (une seule requête). */
+  async disabledModules(institutionId: string): Promise<string[]> {
+    const [maintenance, disabled] = await Promise.all([
+      this.prisma.db.module.findMany({ where: { status: 'maintenance' }, select: { code: true } }),
+      this.prisma.db.institutionModule.findMany({
+        where: { institutionId, enabled: false },
+        select: { moduleCode: true },
+      }),
+    ]);
+    return [...maintenance.map((m) => m.code), ...disabled.map((m) => m.moduleCode)];
+  }
+
   async permissionCodes(userId: string): Promise<string[]> {
     const assignments = await this.prisma.db.userRole.findMany({
       where: { userId, role: { deletedAt: null } },

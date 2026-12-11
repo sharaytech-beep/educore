@@ -39,6 +39,8 @@ export const TENANT_MODELS: Readonly<Record<string, { platformRows?: boolean }>>
   AcademicPeriod: {},
   NumberingSequence: {},
   NumberingCounter: {},
+  InstitutionModule: {},
+  Notification: {},
   AuditLog: { platformRows: true },
   ActivityLog: { platformRows: true },
 };

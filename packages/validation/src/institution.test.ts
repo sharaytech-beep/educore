@@ -106,3 +106,12 @@ describe('schémas du module établissement', () => {
     ).toBe(true);
   });
 });
+
+describe('libellés du journal', () => {
+  it('traduit les actions connues et garde le code des autres', async () => {
+    const { auditActionLabel } = await import('./audit-labels');
+    expect(auditActionLabel('institution.campus.created')).toBe('Campus : création');
+    expect(auditActionLabel('institution.module.disabled')).toBe('Module : désactivation');
+    expect(auditActionLabel('x.y.z')).toBe('x.y.z');
+  });
+});

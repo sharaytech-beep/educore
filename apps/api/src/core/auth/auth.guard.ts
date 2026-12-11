@@ -10,6 +10,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import type { User } from '@educore/database';
 import { isPlatformPermission } from '@educore/permissions';
+import { moduleOfPermission } from '@educore/shared';
 import type { SessionState } from '@educore/validation';
 import type { Request, Response } from 'express';
 import { ENV } from '../config/config.module';
@@ -141,6 +142,8 @@ export class AuthGuard implements CanActivate {
 
     if (state === 'active') {
       await this.establishInstitution(ctx, session, user);
+      if (ctx.institutionId)
+        ctx.disabledModules = await this.permissions.disabledModules(ctx.institutionId);
       ctx.permissions = await this.permissions.resolve(ctx, user);
     } else {
       ctx.permissions = new Set();
@@ -179,6 +182,14 @@ export class AuthGuard implements CanActivate {
         HttpStatus.FORBIDDEN,
         'NO_ACTIVE_INSTITUTION',
         'Choisissez un établissement pour effectuer cette action.',
+      );
+    }
+    const module = moduleOfPermission(permission);
+    if (module && ctx.disabledModules?.has(module)) {
+      throw new ApiException(
+        HttpStatus.FORBIDDEN,
+        'MODULE_DISABLED',
+        "Ce module n'est pas activé pour votre établissement. Le directeur général peut l'activer dans les paramètres.",
       );
     }
     if (!ctx.permissions?.has(permission)) {

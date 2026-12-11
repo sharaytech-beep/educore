@@ -17,6 +17,7 @@
   },
   "devDependencies": {
     "@educore/eslint-config": "workspace:*",
+    "@educore/permissions": "workspace:*",
     "@educore/tsconfig": "workspace:*"
   }
 }

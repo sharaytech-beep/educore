@@ -7,6 +7,7 @@ import {
   INSTITUTION_DEFAULT_ROLES,
   PERMISSIONS,
 } from '@educore/permissions';
+import { MODULE_CATALOG } from '@educore/shared';
 import type { Prisma } from '@prisma/client';
 
 /** Forme minimale attendue : accepte le client Prisma de base comme le client isolé par établissement. */
@@ -16,6 +17,15 @@ interface CatalogClient {
     createMany(args: {
       data: Array<{ code: string; module: string; description: string | null }>;
       skipDuplicates: boolean;
+    }): PromiseLike<unknown>;
+  };
+}
+interface ModuleCatalogClient {
+  module: {
+    upsert(args: {
+      where: { code: string };
+      create: Prisma.ModuleCreateInput;
+      update: Prisma.ModuleUpdateInput;
     }): PromiseLike<unknown>;
   };
 }
@@ -88,4 +98,26 @@ export async function provisionDefaultRoles(
     if (grants.length > 0) await client.rolePermission.createMany({ data: grants });
   }
   return roleIds;
+}
+
+/**
+ * Recopie le registre des modules (packages/shared/src/modules.ts) dans la table `modules`.
+ * Met à jour nom, description, version et dépendances ; ne touche jamais au statut (maintenance), décidé par
+ * le Super Admin. Ne supprime aucun module : des établissements peuvent y avoir des données.
+ */
+export async function syncModuleCatalog(client: ModuleCatalogClient): Promise<void> {
+  for (const [index, module] of MODULE_CATALOG.entries()) {
+    const data = {
+      name: module.name,
+      description: module.description,
+      version: module.version,
+      dependencies: [...module.dependencies],
+      sortOrder: index + 1,
+    };
+    await client.module.upsert({
+      where: { code: module.code },
+      create: { code: module.code, ...data },
+      update: data,
+    });
+  }
 }

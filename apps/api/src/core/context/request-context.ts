@@ -19,6 +19,11 @@ export interface RequestContext extends TenantStore {
    * (elle doit exister dans l'établissement courant) et retombe sur l'année courante sinon.
    */
   academicYearId?: string;
+  /**
+   * Modules désactivés pour l'établissement courant, ou en maintenance (D-19) : leurs routes répondent
+   * 403 MODULE_DISABLED et leurs permissions sont retirées.
+   */
+  disabledModules?: ReadonlySet<string>;
   /** Permissions dans l'établissement courant (et permissions de plateforme du Super Admin). */
   permissions?: ReadonlySet<string>;
 }

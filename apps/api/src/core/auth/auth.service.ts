@@ -152,6 +152,7 @@ export class AuthService {
       activeInstitution: state === 'active' ? (list.find((i) => i.id === activeId) ?? null) : null,
       institutions: list,
       permissions: [...(ctx.permissions ?? [])].sort(),
+      disabledModules: [...(ctx.disabledModules ?? [])].sort(),
     };
   }
 

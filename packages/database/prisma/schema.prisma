@@ -99,6 +99,8 @@ model Institution {
   academicPeriods   AcademicPeriod[]
   numberingSeqs     NumberingSequence[]
   numberingCounters NumberingCounter[]
+  modules           InstitutionModule[]
+  notifications     Notification[]
 
   @@map("institutions")
 }
@@ -132,6 +134,7 @@ model User {
   passwordResets     PasswordResetToken[]
   emailVerifications EmailVerificationToken[]
   recoveryCodes      MfaRecoveryCode[]
+  notifications      Notification[]
   exceptionalAccess  ExceptionalAccessGrant[]
 
   @@map("users")
@@ -648,4 +651,71 @@ model NumberingCounter {
   @@unique([sequenceId, periodKey])
   @@index([institutionId])
   @@map("numbering_counters")
+}
+
+// ─── Module 05 : registre des modules, notifications ─────────────────────────────────────────────
+
+enum ModuleStatus {
+  available
+  maintenance
+}
+
+/// Registre des modules de la plateforme (PRD §6.4), recopié de packages/shared/src/modules.ts au démarrage
+/// de l'API. Table de plateforme : pas d'institution_id.
+model Module {
+  code         String       @id
+  name         String
+  description  String
+  version      String
+  /// Maintenance : module momentanément indisponible pour tous les établissements (décidé par le Super Admin).
+  status       ModuleStatus @default(available)
+  dependencies String[]
+  sortOrder    Int          @map("sort_order")
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institutions InstitutionModule[]
+
+  @@map("modules")
+}
+
+/// Activation d'un module par établissement. Sans ligne, le module est activé (D-19). Désactiver ne supprime
+/// aucune donnée du module (CLAUDE.md §5.9).
+model InstitutionModule {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String   @map("institution_id") @db.Uuid
+  moduleCode    String   @map("module_code")
+  enabled       Boolean
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById   String?  @map("updated_by_id") @db.Uuid
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  module      Module      @relation(fields: [moduleCode], references: [code], onDelete: Restrict)
+
+  @@unique([institutionId, moduleCode])
+  @@index([institutionId])
+  @@map("institution_modules")
+}
+
+/// Notification adressée à un utilisateur dans un établissement (cloche du header). Les modules métier en
+/// produiront (module 16) ; l'utilisateur ne voit que les siennes.
+model Notification {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  /// Catégorie libre (ex. finance.payment) pour l'icône et le filtrage.
+  category      String
+  title         String
+  body          String?
+  /// Lien interne vers l'écran concerné (chemin relatif, ex. /etudiants/…).
+  link          String?
+  readAt        DateTime? @map("read_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId, userId, createdAt(sort: Desc)])
+  @@map("notifications")
 }

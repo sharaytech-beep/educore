@@ -15,6 +15,26 @@ export class SitesRepository {
     return this.prisma.tx(fn);
   }
 
+  /** Effectifs du tableau de bord : éléments actifs (ni archivés ni supprimés). */
+  async counts() {
+    const active = { deletedAt: null, archivedAt: null };
+    const [campuses, departments, rooms] = await Promise.all([
+      this.prisma.db.campus.count({ where: active }),
+      this.prisma.db.department.count({ where: active }),
+      this.prisma.db.room.aggregate({
+        where: active,
+        _count: { _all: true },
+        _sum: { capacity: true },
+      }),
+    ]);
+    return {
+      campuses,
+      departments,
+      rooms: rooms._count._all,
+      capacity: rooms._sum.capacity ?? 0,
+    };
+  }
+
   // ─── Campus ───
 
   async listCampuses(params: {

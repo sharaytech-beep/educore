@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "@educore/permissions": "workspace:*",
+    "@educore/shared": "workspace:*",
     "@node-rs/argon2": "^2.2.2",
     "@prisma/client": "^6.19.3",
     "prisma": "^6.19.3"

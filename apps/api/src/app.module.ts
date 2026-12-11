@@ -9,7 +9,10 @@ import { LoggerModule } from './core/logger/logger.module';
 import { MailModule } from './core/mail/mail.module';
 import { RedisModule } from './core/redis/redis.module';
 import { StorageModule } from './core/storage/storage.module';
+import { WorkspaceModule } from './core/workspace/workspace.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { InstitutionModule } from './modules/institution/institution.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 
 /**
  * Module racine : socle (core) puis modules métier (apps/api/src/modules/*), ajoutés un par un.
@@ -29,7 +32,10 @@ export class AppModule {
         StorageModule,
         AuthModule,
         HealthModule,
+        WorkspaceModule,
         InstitutionModule,
+        DashboardModule,
+        NotificationsModule,
       ],
     };
   }

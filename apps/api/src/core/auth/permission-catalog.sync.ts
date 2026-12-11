@@ -1,5 +1,5 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
-import { syncPermissionCatalog } from '@educore/database';
+import { syncModuleCatalog, syncPermissionCatalog } from '@educore/database';
 import { PrismaService } from '../database/prisma.service';
 
 /**
@@ -15,6 +15,7 @@ export class PermissionCatalogSync implements OnApplicationBootstrap {
 
   async onApplicationBootstrap(): Promise<void> {
     try {
+      await syncModuleCatalog(this.prisma.db);
       const added = await syncPermissionCatalog(this.prisma.db);
       if (added > 0) this.logger.log(`${added} permission(s) ajoutée(s) au catalogue.`);
     } catch (error) {

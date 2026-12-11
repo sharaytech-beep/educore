@@ -145,6 +145,12 @@ export class AcademicYearsService {
     return this.repository.findCurrent(client);
   }
 
+  /** Année de travail avec ses périodes (tableau de bord), ou null si l'établissement n'en a aucune. */
+  async activeWithPeriods(): Promise<AcademicYearDto | null> {
+    const active = await this.resolveActive();
+    return active ? yearDto(await this.year(active.id)) : null;
+  }
+
   /** Choix proposés dans le header, pour tout membre de l'établissement. */
   async options(): Promise<{ selected: AcademicYearOption | null; years: AcademicYearOption[] }> {
     if (!requireContext().institutionId) return { selected: null, years: [] };

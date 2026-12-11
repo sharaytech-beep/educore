@@ -128,6 +128,8 @@ export interface MeResponse {
   institutions: InstitutionAccess[];
   /** Permissions dans l'établissement actif (et permissions de plateforme du Super Admin). */
   permissions: string[];
+  /** Modules désactivés dans l'établissement actif (ou en maintenance) : leurs menus sont masqués. */
+  disabledModules: string[];
 }
 
 export interface InstitutionAccess {

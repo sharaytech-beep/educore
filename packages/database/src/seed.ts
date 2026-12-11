@@ -12,7 +12,7 @@
  */
 import { PrismaClient } from '@prisma/client';
 import { hashPassword } from './passwords';
-import { provisionDefaultRoles, syncPermissionCatalog } from './provisioning';
+import { provisionDefaultRoles, syncModuleCatalog, syncPermissionCatalog } from './provisioning';
 
 function required(name: string): string {
   const value = process.env[name]?.trim();
@@ -51,6 +51,7 @@ async function main(): Promise<void> {
 
   const prisma = new PrismaClient();
   try {
+    await syncModuleCatalog(prisma);
     const added = await syncPermissionCatalog(prisma);
     console.log(`Permissions : ${added} ajoutée(s) au catalogue.`);
 

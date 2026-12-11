@@ -1,0 +1,76 @@
+/**
+ * Libellés français des actions du journal d'audit (`<module>.<ressource>.<action>`), pour le journal et
+ * l'activité récente du tableau de bord. Une action inconnue garde son code : rien n'est masqué.
+ */
+const RESOURCES: Record<string, string> = {
+  settings: 'Paramètres de l’établissement',
+  logo: 'Logo',
+  emblem: 'Emblème',
+  signatory: 'Signataire',
+  campus: 'Campus',
+  department: 'Département',
+  room: 'Salle',
+  academic_year: 'Année académique',
+  academic_period: 'Période académique',
+  numbering: 'Numérotation',
+  module: 'Module',
+  user: 'Utilisateur',
+  invitation: 'Invitation',
+  role: 'Rôle',
+  assignment: 'Attribution de rôle',
+  session: 'Session',
+  password: 'Mot de passe',
+  mfa: 'Double authentification',
+  login: 'Connexion',
+  email: 'Adresse e-mail',
+  institution: 'Établissement',
+  exceptional_access: 'Accès exceptionnel',
+  degree: 'Diplôme',
+  program: 'Formation',
+  specialization: 'Spécialité',
+  level: 'Niveau',
+  class: 'Classe',
+  teaching_unit: 'Unité d’enseignement',
+  subject: 'Matière',
+  curriculum: 'Maquette pédagogique',
+  grading_rule: 'Règles de calcul',
+};
+
+const ACTIONS: Record<string, string> = {
+  created: 'création',
+  updated: 'modification',
+  deleted: 'suppression',
+  archived: 'archivage',
+  restored: 'restauration',
+  enabled: 'activation',
+  disabled: 'désactivation',
+  activated: 'réactivation',
+  deactivated: 'désactivation',
+  opened: 'ouverture',
+  closed: 'clôture',
+  set_current: 'choix comme année courante',
+  removed: 'retrait',
+  file_updated: 'dépôt d’un fichier',
+  accepted: 'acceptation',
+  resent: 'renvoi',
+  revoked: 'révocation',
+  granted: 'attribution',
+  entered: 'entrée',
+  changed: 'changement',
+  reset: 'réinitialisation',
+  verified: 'vérification',
+  failed: 'échec',
+  succeeded: 'réussie',
+  selected: 'choix',
+  recovery_code_used: 'code de secours utilisé',
+  permissions_updated: 'permissions modifiées',
+  duplicated: 'duplication',
+  new_version: 'nouvelle version',
+};
+
+export function auditActionLabel(action: string): string {
+  const [, resource, verb] = action.split('.');
+  const noun = resource ? RESOURCES[resource] : undefined;
+  const what = verb ? ACTIONS[verb] : undefined;
+  return noun && what ? `${noun} : ${what}` : action;
+}

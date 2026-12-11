@@ -37,4 +37,6 @@ export const InstitutionEvents = {
   academicPeriodUpdated: 'institution.academic_period.updated',
   academicPeriodDeleted: 'institution.academic_period.deleted',
   numberingUpdated: 'institution.numbering.updated',
+  moduleEnabled: 'institution.module.enabled',
+  moduleDisabled: 'institution.module.disabled',
 } as const;
