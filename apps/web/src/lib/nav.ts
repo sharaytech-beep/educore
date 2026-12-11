@@ -2,7 +2,8 @@ import type { PermissionCode } from '@educore/permissions';
 import type { ModuleCode } from '@educore/shared';
 import { visibleTabs } from './institution-tabs';
 
-export type NavIcon = 'dashboard' | 'institution' | 'users' | 'roles' | 'audit' | 'account';
+export type NavIcon =
+  'dashboard' | 'institution' | 'users' | 'roles' | 'audit' | 'account' | 'academics';
 
 export interface NavItem {
   label: string;
@@ -25,6 +26,18 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
   {
     label: 'Pilotage',
     items: [{ label: 'Tableau de bord', href: '/', icon: 'dashboard' }],
+  },
+  {
+    label: 'Pédagogie',
+    items: [
+      {
+        label: 'Structure académique',
+        href: '/academique',
+        icon: 'academics',
+        any: ['academics.structure.read'],
+        module: 'academics',
+      },
+    ],
   },
   {
     label: 'Administration',

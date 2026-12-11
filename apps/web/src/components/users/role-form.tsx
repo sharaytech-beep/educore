@@ -7,13 +7,13 @@ import { useRoleOptions } from './use-scopes';
 
 export interface RoleChoice {
   roleId: string;
-  scopeType: 'institution' | 'campus' | 'department';
+  scopeType: 'institution' | 'campus' | 'department' | 'class';
   scopeId: string;
 }
 
 export const EMPTY_ROLE_CHOICE: RoleChoice = { roleId: '', scopeType: 'institution', scopeId: '' };
 
-/** Choix d'un rôle et de sa portée (tout l'établissement, un campus, un département). */
+/** Choix d'un rôle et de sa portée (tout l'établissement, un campus, un département, une classe). */
 export function RoleFields({
   value,
   onChange,
@@ -23,9 +23,10 @@ export function RoleFields({
   onChange: (value: RoleChoice) => void;
   error: ApiError | null;
 }) {
-  const { roles, campuses, departments } = useRoleOptions();
-  const scopes =
-    value.scopeType === 'campus' ? campuses : value.scopeType === 'department' ? departments : [];
+  const { roles, campuses, departments, classes } = useRoleOptions();
+  const scopes = { institution: [], campus: campuses, department: departments, class: classes }[
+    value.scopeType
+  ];
   return (
     <>
       <SelectField
@@ -54,7 +55,7 @@ export function RoleFields({
             })
           }
         >
-          {(['institution', 'campus', 'department'] as const).map((s) => (
+          {(['institution', 'campus', 'department', 'class'] as const).map((s) => (
             <option key={s} value={s}>
               {ROLE_SCOPE_LABELS[s]}
             </option>
@@ -62,7 +63,7 @@ export function RoleFields({
         </SelectField>
         {value.scopeType !== 'institution' && (
           <SelectField
-            label={value.scopeType === 'campus' ? 'Campus *' : 'Département *'}
+            label={`${ROLE_SCOPE_LABELS[value.scopeType]} *`}
             value={value.scopeId}
             error={fieldError(error, 'scopeId')}
             onChange={(e) => onChange({ ...value, scopeId: e.target.value })}

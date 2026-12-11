@@ -18,6 +18,7 @@ export function RowActions({
   archived,
   onEdit,
   onDone,
+  canDelete = true,
 }: {
   basePath: string;
   id: string;
@@ -25,6 +26,8 @@ export function RowActions({
   archived: boolean;
   onEdit: () => void;
   onDone: () => void;
+  /** Faux pour les éléments qu'on archive sans jamais les supprimer. */
+  canDelete?: boolean;
 }) {
   const [action, setAction] = useState<'archive' | 'restore' | 'delete' | null>(null);
   const [busy, setBusy] = useState(false);
@@ -89,9 +92,11 @@ export function RowActions({
       >
         {archived ? <ArchiveRestore className="size-4" /> : <Archive className="size-4" />}
       </IconAction>
-      <IconAction label="Supprimer" danger onClick={() => setAction('delete')}>
-        <Trash2 className="size-4" />
-      </IconAction>
+      {canDelete && (
+        <IconAction label="Supprimer" danger onClick={() => setAction('delete')}>
+          <Trash2 className="size-4" />
+        </IconAction>
+      )}
       <ConfirmDialog
         open={action !== null}
         title={text?.title ?? ''}

@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  BookOpen,
   Building2,
   ChevronsLeft,
   GraduationCap,
@@ -24,6 +25,7 @@ const ICONS: Record<NavIcon, typeof LayoutDashboard> = {
   roles: ShieldCheck,
   audit: ScrollText,
   account: UserCircle,
+  academics: BookOpen,
 };
 
 export function Sidebar({
