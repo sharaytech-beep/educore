@@ -9,6 +9,8 @@ import { apiFetch } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 
 const REFRESH_MS = 60_000;
+/** Sans message du flux pendant ce délai, la cloche repasse au rafraîchissement périodique. */
+const STREAM_TIMEOUT_MS = 75_000;
 
 function when(iso: string): string {
   const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
@@ -19,7 +21,10 @@ function when(iso: string): string {
   return new Date(iso).toLocaleDateString('fr-SN', { day: 'numeric', month: 'short' });
 }
 
-/** Cloche des notifications : données réelles (GET /notifications/summary), rafraîchies chaque minute. */
+/**
+ * Cloche des notifications : flux temps réel (SSE, GET /notifications/stream) qui pousse le compteur et les dernières
+ * notifications ; si le flux est coupé ou bloqué par un intermédiaire, rafraîchissement chaque minute.
+ */
 export function NotificationBell() {
   const router = useRouter();
   const [summary, setSummary] = useState<NotificationSummary>({ unread: 0, latest: [] });
@@ -30,9 +35,45 @@ export function NotificationBell() {
   }, []);
 
   useEffect(() => {
-    void load();
-    const timer = setInterval(() => void load(), REFRESH_MS);
-    return () => clearInterval(timer);
+    let poll: ReturnType<typeof setInterval> | undefined;
+    let watchdog: ReturnType<typeof setTimeout> | undefined;
+    let source: EventSource | undefined;
+    const fallback = () => {
+      source?.close();
+      source = undefined;
+      if (watchdog) clearTimeout(watchdog);
+      if (!poll) {
+        void load();
+        poll = setInterval(() => void load(), REFRESH_MS);
+      }
+    };
+    const arm = () => {
+      if (watchdog) clearTimeout(watchdog);
+      watchdog = setTimeout(fallback, STREAM_TIMEOUT_MS);
+    };
+    if (typeof EventSource === 'undefined') {
+      fallback();
+    } else {
+      source = new EventSource('/api/v1/notifications/stream', { withCredentials: true });
+      arm();
+      source.onmessage = (event: MessageEvent<string>) => {
+        arm();
+        try {
+          setSummary(JSON.parse(event.data) as NotificationSummary);
+        } catch {
+          /* message illisible : ignoré, le suivant corrige */
+        }
+      };
+      source.onerror = () => {
+        // Reconnexion automatique du navigateur ; si elle échoue (session expirée…), retour au rafraîchissement.
+        if (source?.readyState === EventSource.CLOSED) fallback();
+      };
+    }
+    return () => {
+      source?.close();
+      if (poll) clearInterval(poll);
+      if (watchdog) clearTimeout(watchdog);
+    };
   }, [load]);
 
   async function open(n: NotificationDto, close: () => void) {

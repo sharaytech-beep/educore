@@ -148,6 +148,12 @@ export class CommunicationController {
   }
 
   @RequirePermission(P.announce)
+  @Get('announcements/targets')
+  targets() {
+    return this.announcements.targets();
+  }
+
+  @RequirePermission(P.announce)
   @Post('announcements')
   publish(@Body(new ZodValidationPipe(announcementSchema)) body: AnnouncementInput) {
     return this.announcements.publish(body);

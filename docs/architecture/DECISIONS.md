@@ -831,3 +831,57 @@ défaut, 0 = désactivé) détecte les échéances dépassées et envoie les rel
 contraintes uniques : `finance.payment_overdue` est publié une fois par échéance (`overdue_notices`), une relance par
 palier et par échéance (`payment_reminders`). Paliers réglables (J+7 et J+30 par défaut). Canaux : notification et
 e-mail (SMS au module 16) ; lien de la notification vide jusqu'au portail étudiant (module 17).
+
+## D-69 — Catalogue des événements et modèles personnalisables (Proposée le 11/12/2026, module 16 — à valider)
+
+**Décision.** La liste des événements notifiés vit dans le code (`packages/validation/src/communication.ts`) avec,
+pour chacun, ses destinataires, ses variables et un modèle par défaut par canal (notification, e-mail, SMS, WhatsApp).
+L'établissement remplace un modèle événement par événement et canal par canal (`notification_templates`) ; une ligne
+personnalisée active ou désactive aussi le canal. Les variables s'écrivent `{{prenom}}`, sans logique ; une variable
+inconnue est refusée à l'enregistrement et signalée dans l'aperçu. Signature et logo des e-mails dans
+`communication_settings`.
+
+**Pourquoi.** Les événements viennent des autres modules : les ajouter en base n'aurait aucun effet sans code. Un
+langage de modèle sans logique reste sûr et compréhensible par le secrétariat.
+
+## D-70 — File d'envoi en base (Proposée le 11/12/2026, module 16 — à valider)
+
+**Décision.** Les envois externes sont des lignes `notification_deliveries` écrites dans la transaction de
+l'événement, puis traitées par un minuteur de l'API (`NOTIFICATIONS_POLL_MS`, 5 s ; 0 = désactivé) via une fonction
+`SECURITY DEFINER` (`FOR UPDATE SKIP LOCKED`, sûre à plusieurs instances). Reprises à 1, 5, 15, 60 et 180 min, abandon
+après 6 tentatives ou sur une erreur définitive (adresse refusée, 4xx) ; un canal non configuré donne « Non envoyé »
+avec la raison. Journal consultable et relance manuelle. Remplace BullMQ tant que Redis n'est pas déployé (comme
+D-32, D-68).
+
+## D-71 — Canaux et fournisseurs (Proposée le 11/12/2026, module 16 — à valider)
+
+**Décision.** E-mail : SMTP existant, HTML sobre avec logo inclus et signature. SMS : API SMS d'Orange Developer
+(`SMS_PROVIDER=orange`, clés `ORANGE_SMS_*`). WhatsApp : API Cloud de Meta (WhatsApp Business) avec **un** modèle
+approuvé à un paramètre de corps (`WHATSAPP_TEMPLATE_NAME`), seul moyen d'écrire en premier à un utilisateur. Numéros
+normalisés en E.164 (+221 par défaut). Les SMS sont ramenés à l'alphabet GSM (espaces insécables, apostrophes
+typographiques) et coupés à 459 caractères. Aucun envoi simulé : sans clés, le canal est indisponible.
+
+## D-72 — Destinataires et préférences (Proposée le 11/12/2026, module 16 — à valider)
+
+**Décision.** Destinataires calculés par événement : l'étudiant et ses parents/tuteurs **selon l'autorisation du
+lien** (finances, résultats, présences ; tous pour l'inscription ; aucun pour un document personnel) ; enseignants
+concernés (emploi du temps) ; responsables = détenteurs de la permission en droit complet au niveau établissement
+(nouvelle candidature). Préférences par utilisateur, événement et canal ; les événements obligatoires (inscription,
+suivi de candidature, retard et relance de paiement, seuil d'absences) les ignorent. Annonces : la notification
+interne part toujours, les canaux externes sont choisis à la publication ; le public « personnel » ne dépend pas de la
+portée (et « tout le monde » ne l'inclut qu'à l'échelle de l'établissement) ; l'enseignant ne publie que pour ses
+classes et jamais au personnel. Une annonce est retirée avec motif, jamais supprimée.
+
+## D-73 — Messagerie (Proposée le 11/12/2026, module 16 — à valider)
+
+**Décision.** Conversations à plusieurs participants (20 au plus). Contacts : droit complet → tout membre actif ;
+enseignant → personnel et étudiants de ses classes ; étudiant → personnel et ses enseignants ; parent → personnel.
+Un participant peut toujours répondre. Messages en ajout seul, contenu non écrit dans le journal d'audit (vie
+privée) ; un non-participant reçoit 404. Chaque message notifie les autres participants (`communication.message`).
+
+## D-74 — Cloche en temps réel (Proposée le 11/12/2026, module 16 — à valider)
+
+**Décision.** Flux SSE `GET /notifications/stream` : compteur et dernières notifications à l'ouverture, à chaque
+notification créée par cette instance (signal en mémoire) et toutes les 30 s (autres instances). Le navigateur repasse
+au rafraîchissement chaque minute si le flux est coupé. Les liens vers les écrans de l'étudiant et du parent restent
+vides jusqu'au portail (module 17).

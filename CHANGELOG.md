@@ -15,6 +15,20 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Module 16, communication et notifications :
+  - événements notifiés (inscription, paiement reçu, retard, relance, note, résultats, absence, seuil d'absences,
+    emploi du temps, document prêt, candidature) avec destinataires calculés : tuteurs filtrés par les autorisations
+    de leur lien (D-72) ;
+  - modèles par événement et par canal personnalisables, variables, aperçu, retour au défaut (D-69) ; signature et
+    logo des e-mails ;
+  - canaux notification, e-mail, SMS (Orange) et WhatsApp (Meta Cloud API), sans envoi simulé (D-71) ; file en base
+    avec reprises, journal des envois et relance manuelle (D-70) ;
+  - préférences par événement et canal dans « Mon compte », événements obligatoires verrouillés ;
+  - annonces ciblées (établissement, campus, formation, classe) avec retrait motivé ; messagerie selon les contacts
+    autorisés (D-73) ; cloche en temps réel (SSE, D-74) ;
+  - relances financières et suivi de candidature envoyés par le module ; solde de l'étudiant dans
+    `finance.payment_received` ; nouvel événement `documents.request_ready`.
+
 - Module 15, finances — paiements, caisse, impayés, reçus, remboursements :
   - paiements au guichet (modes configurables, référence obligatoire selon le mode), affectation automatique aux
     échéances les plus anciennes ou choisie par facture, trop-perçu = part non affectée, jamais au-delà du reste dû

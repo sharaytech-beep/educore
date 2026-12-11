@@ -383,6 +383,36 @@ export class CommunicationRepository {
     }
   }
 
+  /** Portées proposées à l'auteur d'une annonce ; `classIds` : seulement ces classes (enseignant). */
+  async targets(classIds: string[] | null) {
+    const live = { deletedAt: null, archivedAt: null };
+    const [campuses, programs, classes] = await Promise.all([
+      classIds
+        ? []
+        : this.prisma.db.campus.findMany({
+            where: live,
+            select: { id: true, name: true },
+            orderBy: { name: 'asc' },
+          }),
+      classIds
+        ? []
+        : this.prisma.db.program.findMany({
+            where: live,
+            select: { id: true, name: true },
+            orderBy: { name: 'asc' },
+          }),
+      this.prisma.db.academicClass.findMany({
+        where: {
+          ...live,
+          ...(classIds ? { id: { in: classIds } } : { academicYear: { isCurrent: true } }),
+        },
+        select: { id: true, name: true },
+        orderBy: { name: 'asc' },
+      }),
+    ]);
+    return { campuses, programs, classes };
+  }
+
   /** Étudiants à inscription active dans la portée (tout l'établissement, un campus, une formation, une classe). */
   async scopeStudentIds(scope: string, scopeId: string | null): Promise<string[]> {
     const where: Prisma.StudentEnrollmentWhereInput = {

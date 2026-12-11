@@ -121,5 +121,6 @@ export async function apiForm<T = unknown>(
 
 /** Message d'erreur d'un champ renvoyé par l'API (details: [{ path, message }]). */
 export function fieldError(error: ApiError | null, field: string): string | undefined {
-  return error?.details?.find((d) => d.path === field)?.message;
+  const details = error?.details;
+  return Array.isArray(details) ? details.find((d) => d.path === field)?.message : undefined;
 }

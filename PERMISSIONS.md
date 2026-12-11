@@ -266,6 +266,11 @@ caisses sans encaisser (D-66). Modes de paiement : lecture `finance.payment.read
 | `communication.message.send`         | ✅  | ✅  | ✅  | ✅  | 🎯             | 🎯  | 🎯  |
 | `communication.delivery_log.read`    | ✅  | —   | —   | —   | —              | —   | —   |
 
+Appliqué (D-72, D-73) : l'enseignant publie une annonce seulement pour ses classes, jamais au personnel ; la
+messagerie (🎯) limite les contacts (enseignant : personnel et étudiants de ses classes ; étudiant : personnel et ses
+enseignants ; parent : personnel). Tout membre connecté lit les annonces qu'il a reçues et règle ses préférences de
+notification ; le contenu des messages n'est visible que des participants.
+
 ### 3.13 Reporting (module 18)
 
 | Permission                                     | DG  | DE  | SCO | CPT | ENS | ETU | PAR |

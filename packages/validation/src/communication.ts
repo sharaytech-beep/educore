@@ -679,6 +679,14 @@ export interface AnnouncementDto {
   can: { withdraw: boolean };
 }
 
+export interface AnnouncementTargetsDto {
+  /** Droit complet : toutes les portées ; sinon seulement ses classes. */
+  full: boolean;
+  campuses: { id: string; name: string }[];
+  programs: { id: string; name: string }[];
+  classes: { id: string; name: string }[];
+}
+
 // ─── Messagerie ────────────────────────────────────────────────────────────────
 
 export const conversationSchema = z.object({

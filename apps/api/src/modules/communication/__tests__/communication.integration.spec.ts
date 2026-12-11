@@ -502,6 +502,13 @@ describe('annonces', () => {
       1,
     );
 
+    const targets = await profA.get('/api/v1/communication/announcements/targets');
+    expect(targets.body).toMatchObject({ full: false, campuses: [], programs: [] });
+    expect(targets.body.classes.map((c: { id: string }) => c.id)).toEqual([ids.class]);
+    const allTargets = await dgA.get('/api/v1/communication/announcements/targets');
+    expect(allTargets.body.full).toBe(true);
+    expect(allTargets.body.classes).toHaveLength(2);
+
     const otherClass = await profA.post('/api/v1/communication/announcements').send({
       title: 'Devoir',
       body: 'À rendre lundi.',

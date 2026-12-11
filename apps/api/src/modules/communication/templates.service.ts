@@ -122,13 +122,18 @@ export class CommunicationTemplatesService {
       throw badRequest(
         'UNKNOWN_TEMPLATE_VARIABLES',
         `Variable(s) inconnue(s) pour cet événement : ${unknown.map((v) => `{{${v}}}`).join(', ')}.`,
-        { unknown },
+        [
+          {
+            path: 'body',
+            message: `Variable(s) inconnue(s) : ${unknown.map((v) => `{{${v}}}`).join(', ')}.`,
+          },
+        ],
       );
     }
     if (channel === 'email' && !input.subject) {
-      throw badRequest('VALIDATION_ERROR', 'L’objet de l’e-mail est obligatoire.', {
-        fieldErrors: { subject: ['L’objet de l’e-mail est obligatoire.'] },
-      });
+      throw badRequest('VALIDATION_ERROR', 'L’objet de l’e-mail est obligatoire.', [
+        { path: 'subject', message: 'L’objet de l’e-mail est obligatoire.' },
+      ]);
     }
     if (def.mandatory && channel === 'in_app' && !input.active) {
       throw badRequest(

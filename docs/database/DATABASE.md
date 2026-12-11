@@ -217,13 +217,18 @@ matricule enseignant uniques par établissement.
 
 ### Communication (module 16)
 
-| Table                      | Type | Rôle                                               |
-| -------------------------- | ---- | -------------------------------------------------- |
-| `notification_templates`   | T    | Modèles par événement et par canal, avec variables |
-| `notifications`            | T    | Notifications envoyées et leur statut de livraison |
-| `notification_preferences` | T    | Préférences par utilisateur et par canal           |
-| `announcements`            | T·S  | Annonces ciblées                                   |
-| `messages`                 | T    | Messagerie interne                                 |
+| Table                       | Type | Rôle                                                                    |
+| --------------------------- | ---- | ----------------------------------------------------------------------- |
+| `notification_templates`    | T    | Modèles personnalisés par événement et par canal (D-69)                 |
+| `communication_settings`    | T    | Signature et logo des e-mails                                           |
+| `notifications`             | T    | Notifications internes (cloche)                                         |
+| `notification_deliveries`   | T    | File et journal des envois externes, reprises (D-70) ; jamais supprimés |
+| `notification_preferences`  | T    | Préférences par utilisateur, événement et canal                         |
+| `announcements`             | T·S  | Annonces ciblées, retirées avec motif (jamais supprimées)               |
+| `announcement_recipients`   | T    | Destinataires d'une annonce et lecture                                  |
+| `conversations`             | T    | Conversations de la messagerie                                          |
+| `conversation_participants` | T    | Participants et dernière lecture                                        |
+| `messages`                  | T    | Messages, en ajout seul                                                 |
 
 ### Extensions (modules 20 à 23)
 

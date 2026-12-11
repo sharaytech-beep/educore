@@ -4,6 +4,7 @@ import type {
   AnnouncementDto,
   AnnouncementInput,
   AnnouncementListQuery,
+  AnnouncementTargetsDto,
   ExternalChannel,
   PaginatedResult,
   WithdrawAnnouncementInput,
@@ -190,6 +191,15 @@ export class AnnouncementsService {
       }
     }
     return out;
+  }
+
+  /** Portées que l'utilisateur peut viser : toutes avec le droit complet, sinon ses classes (D-72). */
+  async targets(): Promise<AnnouncementTargetsDto> {
+    const full = await this.access.hasFull(P.announce);
+    const options = await this.repository.targets(
+      full ? null : await this.access.assignedClassIds(),
+    );
+    return { full, ...options };
   }
 
   /** Annonces publiées (gestion) : toutes avec le droit complet, sinon celles de l'auteur. */

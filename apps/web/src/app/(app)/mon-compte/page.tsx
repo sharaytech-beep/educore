@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { AccountSecurity } from '@/components/auth/account-security';
 import { EditProfileButton } from '@/components/auth/edit-profile';
 import { MySessions } from '@/components/auth/my-sessions';
+import { NotificationPreferences } from '@/components/communication/settings';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card } from '@/components/ui/states';
 import { requireMe } from '@/lib/session';
@@ -35,6 +36,7 @@ export default async function AccountPage() {
         </Card>
         <AccountSecurity />
       </div>
+      <NotificationPreferences />
       <MySessions />
     </div>
   );

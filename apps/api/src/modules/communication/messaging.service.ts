@@ -144,7 +144,7 @@ export class MessagingService {
         HttpStatus.FORBIDDEN,
         'CONTACT_NOT_ALLOWED',
         'Vous ne pouvez pas écrire à certains des destinataires choisis.',
-        { userIds: refused },
+        [{ path: 'participantIds', message: 'Destinataire(s) hors de vos contacts autorisés.' }],
       );
     }
     const id = await this.repository.tx(async (tx) => {
