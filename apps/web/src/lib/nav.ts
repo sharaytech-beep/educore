@@ -12,7 +12,8 @@ export type NavIcon =
   | 'academics'
   | 'admissions'
   | 'students'
-  | 'documents';
+  | 'documents'
+  | 'teachers';
 
 export interface NavItem {
   label: string;
@@ -76,6 +77,13 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
         icon: 'academics',
         any: ['academics.structure.read'],
         module: 'academics',
+      },
+      {
+        label: 'Enseignants',
+        href: '/enseignants',
+        icon: 'teachers',
+        any: ['teachers.teacher.read', 'teachers.payroll.read'],
+        module: 'teachers',
       },
     ],
   },

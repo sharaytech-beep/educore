@@ -2,6 +2,11 @@ import { z } from 'zod';
 import { COURSE_TYPES, type CourseType } from './academics';
 import { emailSchema, personNameSchema } from './auth';
 import { isoDateSchema, uuidSchema } from './institution';
+
+const queryFlag = z
+  .enum(['true', 'false'])
+  .optional()
+  .transform((v) => v === 'true');
 import { listQuerySchema } from './pagination';
 
 const optionalText = (max: number) =>
@@ -60,7 +65,7 @@ export type UpdateTeacherInput = z.infer<typeof updateTeacherSchema>;
 export const teacherListQuerySchema = listQuerySchema.extend({
   status: z.enum(TEACHER_STATUSES).optional(),
   departmentId: uuidSchema.optional(),
-  includeArchived: z.coerce.boolean().default(false),
+  includeArchived: queryFlag,
 });
 export type TeacherListQuery = z.infer<typeof teacherListQuerySchema>;
 
@@ -227,7 +232,7 @@ export const assignmentListQuerySchema = listQuerySchema.extend({
   classId: uuidSchema.optional(),
   subjectId: uuidSchema.optional(),
   academicYearId: uuidSchema.optional(),
-  includeEnded: z.coerce.boolean().default(false),
+  includeEnded: queryFlag,
 });
 export type AssignmentListQuery = z.infer<typeof assignmentListQuerySchema>;
 
