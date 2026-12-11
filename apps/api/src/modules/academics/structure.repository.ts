@@ -1,0 +1,294 @@
+import { Injectable } from '@nestjs/common';
+import type { CourseType, Prisma } from '@educore/database';
+import { PrismaService } from '../../core/database/prisma.service';
+
+type Order = Record<string, 'asc' | 'desc'>[];
+const alive = { deletedAt: null };
+const active = { deletedAt: null, archivedAt: null };
+
+interface ListParams {
+  q?: string;
+  includeArchived: boolean;
+  orderBy: Order;
+  skip: number;
+  take: number;
+}
+
+function text(q: string | undefined, fields: string[]) {
+  return q
+    ? { OR: fields.map((f) => ({ [f]: { contains: q, mode: 'insensitive' as const } })) }
+    : {};
+}
+
+export const programInclude = {
+  degree: { select: { name: true } },
+  department: { select: { name: true } },
+  _count: { select: { levels: { where: alive } } },
+} satisfies Prisma.ProgramInclude;
+
+export const classInclude = {
+  academicYear: { select: { name: true } },
+  program: { select: { name: true } },
+  level: { select: { name: true } },
+  specialization: { select: { name: true } },
+  campus: { select: { name: true } },
+} satisfies Prisma.AcademicClassInclude;
+
+/** Diplômes, formations, niveaux, spécialités, catalogue des matières et classes (établissement courant). */
+@Injectable()
+export class StructureRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  // ─── Diplômes ───
+
+  async listDegrees(params: ListParams) {
+    const where: Prisma.DegreeWhereInput = {
+      ...alive,
+      ...(params.includeArchived ? {} : { archivedAt: null }),
+      ...text(params.q, ['name', 'code', 'cycle']),
+    };
+    const [total, rows] = await Promise.all([
+      this.prisma.db.degree.count({ where }),
+      this.prisma.db.degree.findMany({
+        where,
+        orderBy: params.orderBy,
+        skip: params.skip,
+        take: params.take,
+        include: { _count: { select: { programs: { where: alive } } } },
+      }),
+    ]);
+    return { total, rows };
+  }
+
+  findDegree(id: string) {
+    return this.prisma.db.degree.findFirst({
+      where: { id, ...alive },
+      include: { _count: { select: { programs: { where: alive } } } },
+    });
+  }
+
+  createDegree(data: Prisma.DegreeUncheckedCreateInput) {
+    return this.prisma.db.degree.create({
+      data,
+      include: { _count: { select: { programs: { where: alive } } } },
+    });
+  }
+
+  updateDegree(id: string, data: Prisma.DegreeUncheckedUpdateInput) {
+    return this.prisma.db.degree.update({
+      where: { id },
+      data,
+      include: { _count: { select: { programs: { where: alive } } } },
+    });
+  }
+
+  /** Arborescence de navigation : diplômes actifs → formations actives → niveaux. */
+  tree() {
+    return this.prisma.db.degree.findMany({
+      where: active,
+      orderBy: [{ name: 'asc' }],
+      include: {
+        _count: { select: { programs: { where: alive } } },
+        programs: {
+          where: active,
+          orderBy: [{ name: 'asc' }],
+          include: { ...programInclude, levels: { where: alive, orderBy: [{ rank: 'asc' }] } },
+        },
+      },
+    });
+  }
+
+  // ─── Formations ───
+
+  async listPrograms(params: ListParams & { degreeId?: string; departmentId?: string }) {
+    const where: Prisma.ProgramWhereInput = {
+      ...alive,
+      ...(params.includeArchived ? {} : { archivedAt: null }),
+      ...(params.degreeId ? { degreeId: params.degreeId } : {}),
+      ...(params.departmentId ? { departmentId: params.departmentId } : {}),
+      ...text(params.q, ['name', 'code']),
+    };
+    const [total, rows] = await Promise.all([
+      this.prisma.db.program.count({ where }),
+      this.prisma.db.program.findMany({
+        where,
+        orderBy: params.orderBy,
+        skip: params.skip,
+        take: params.take,
+        include: programInclude,
+      }),
+    ]);
+    return { total, rows };
+  }
+
+  findProgram(id: string) {
+    return this.prisma.db.program.findFirst({
+      where: { id, ...alive },
+      include: {
+        ...programInclude,
+        degree: {
+          select: { id: true, name: true, system: true, periodKind: true, periodsPerLevel: true },
+        },
+        levels: { where: alive, orderBy: [{ rank: 'asc' }] },
+        specializations: { where: alive, orderBy: [{ name: 'asc' }] },
+      },
+    });
+  }
+
+  createProgram(data: Prisma.ProgramUncheckedCreateInput) {
+    return this.prisma.db.program.create({ data, include: programInclude });
+  }
+
+  updateProgram(id: string, data: Prisma.ProgramUncheckedUpdateInput) {
+    return this.prisma.db.program.update({ where: { id }, data, include: programInclude });
+  }
+
+  // ─── Niveaux ───
+
+  findLevel(id: string) {
+    return this.prisma.db.level.findFirst({ where: { id, ...alive } });
+  }
+
+  createLevel(data: Prisma.LevelUncheckedCreateInput) {
+    return this.prisma.db.level.create({ data });
+  }
+
+  updateLevel(id: string, data: Prisma.LevelUncheckedUpdateInput) {
+    return this.prisma.db.level.update({ where: { id }, data });
+  }
+
+  async levelUsage(id: string): Promise<number> {
+    const [units, classes] = await Promise.all([
+      this.prisma.db.teachingUnit.count({ where: { levelId: id, ...alive } }),
+      this.prisma.db.academicClass.count({ where: { levelId: id, ...alive } }),
+    ]);
+    return units + classes;
+  }
+
+  // ─── Spécialités ───
+
+  findSpecialization(id: string) {
+    return this.prisma.db.specialization.findFirst({ where: { id, ...alive } });
+  }
+
+  createSpecialization(data: Prisma.SpecializationUncheckedCreateInput) {
+    return this.prisma.db.specialization.create({ data });
+  }
+
+  updateSpecialization(id: string, data: Prisma.SpecializationUncheckedUpdateInput) {
+    return this.prisma.db.specialization.update({ where: { id }, data });
+  }
+
+  // ─── Catalogue des matières ───
+
+  async listSubjects(params: ListParams & { courseType?: CourseType }) {
+    const where: Prisma.SubjectWhereInput = {
+      ...alive,
+      ...(params.includeArchived ? {} : { archivedAt: null }),
+      ...(params.courseType ? { courseTypes: { has: params.courseType } } : {}),
+      ...text(params.q, ['name', 'code']),
+    };
+    const [total, rows] = await Promise.all([
+      this.prisma.db.subject.count({ where }),
+      this.prisma.db.subject.findMany({
+        where,
+        orderBy: params.orderBy,
+        skip: params.skip,
+        take: params.take,
+        include: { _count: { select: { curriculumLines: { where: alive } } } },
+      }),
+    ]);
+    return { total, rows };
+  }
+
+  findSubject(id: string) {
+    return this.prisma.db.subject.findFirst({
+      where: { id, ...alive },
+      include: { _count: { select: { curriculumLines: { where: alive } } } },
+    });
+  }
+
+  createSubject(data: Prisma.SubjectUncheckedCreateInput) {
+    return this.prisma.db.subject.create({
+      data,
+      include: { _count: { select: { curriculumLines: { where: alive } } } },
+    });
+  }
+
+  updateSubject(id: string, data: Prisma.SubjectUncheckedUpdateInput) {
+    return this.prisma.db.subject.update({
+      where: { id },
+      data,
+      include: { _count: { select: { curriculumLines: { where: alive } } } },
+    });
+  }
+
+  // ─── Classes ───
+
+  async listClasses(
+    params: ListParams & { academicYearId?: string; programId?: string; levelId?: string },
+  ) {
+    const where: Prisma.AcademicClassWhereInput = {
+      ...alive,
+      ...(params.includeArchived ? {} : { archivedAt: null }),
+      ...(params.academicYearId ? { academicYearId: params.academicYearId } : {}),
+      ...(params.programId ? { programId: params.programId } : {}),
+      ...(params.levelId ? { levelId: params.levelId } : {}),
+      ...text(params.q, ['name', 'code']),
+    };
+    const [total, rows] = await Promise.all([
+      this.prisma.db.academicClass.count({ where }),
+      this.prisma.db.academicClass.findMany({
+        where,
+        orderBy: params.orderBy,
+        skip: params.skip,
+        take: params.take,
+        include: classInclude,
+      }),
+    ]);
+    return { total, rows };
+  }
+
+  findClass(id: string) {
+    return this.prisma.db.academicClass.findFirst({
+      where: { id, ...alive },
+      include: classInclude,
+    });
+  }
+
+  createClass(data: Prisma.AcademicClassUncheckedCreateInput) {
+    return this.prisma.db.academicClass.create({ data, include: classInclude });
+  }
+
+  updateClass(id: string, data: Prisma.AcademicClassUncheckedUpdateInput) {
+    return this.prisma.db.academicClass.update({ where: { id }, data, include: classInclude });
+  }
+
+  classNames(ids: string[]) {
+    return this.prisma.db.academicClass.findMany({
+      where: { id: { in: ids }, ...alive },
+      select: { id: true, name: true },
+    });
+  }
+
+  // ─── Tableau de bord ───
+
+  async counts(academicYearId: string | null) {
+    const [programs, subjects, classes] = await Promise.all([
+      this.prisma.db.program.count({ where: active }),
+      this.prisma.db.subject.count({ where: active }),
+      academicYearId
+        ? this.prisma.db.academicClass.count({ where: { ...active, academicYearId } })
+        : Promise.resolve(0),
+    ]);
+    return { programs, subjects, classes };
+  }
+
+  programsByDegree() {
+    return this.prisma.db.degree.findMany({
+      where: active,
+      select: { name: true, _count: { select: { programs: { where: active } } } },
+      orderBy: [{ name: 'asc' }],
+    });
+  }
+}

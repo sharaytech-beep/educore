@@ -10,6 +10,7 @@ import { MailModule } from './core/mail/mail.module';
 import { RedisModule } from './core/redis/redis.module';
 import { StorageModule } from './core/storage/storage.module';
 import { WorkspaceModule } from './core/workspace/workspace.module';
+import { AcademicsModule } from './modules/academics/academics.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { InstitutionModule } from './modules/institution/institution.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
@@ -38,6 +39,7 @@ export class AppModule {
         DashboardModule,
         NotificationsModule,
         UsersModule,
+        AcademicsModule,
       ],
     };
   }

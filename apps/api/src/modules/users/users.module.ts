@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../../core/auth/auth.module';
+import { AcademicsModule } from '../academics/academics.module';
 import { InstitutionModule } from '../institution/institution.module';
 import { PendingInvitationsRepository } from './invitations.repository';
 import { RolesRepository } from './roles.repository';
@@ -14,7 +15,7 @@ import { UsersWorkspace } from './users.workspace';
  * (personnalisés, matrice de permissions) et des invitations en attente.
  */
 @Module({
-  imports: [AuthModule, InstitutionModule],
+  imports: [AuthModule, InstitutionModule, AcademicsModule],
   controllers: [UsersController, RolesController, PendingInvitationsController],
   providers: [
     UsersRepository,

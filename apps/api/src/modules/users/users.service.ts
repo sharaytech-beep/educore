@@ -24,6 +24,7 @@ import {
 } from '../../core/common';
 import { requireContext } from '../../core/context/request-context';
 import { ApiException } from '../../core/errors/api-exception';
+import { StructureService } from '../academics/structure.service';
 import { SitesService } from '../institution/sites.service';
 import { UsersEvents } from './users.events';
 import { UsersRepository } from './users.repository';
@@ -70,6 +71,7 @@ export class UsersService {
   constructor(
     private readonly repository: UsersRepository,
     private readonly sites: SitesService,
+    private readonly structure: StructureService,
     private readonly sessions: SessionService,
     private readonly audit: AuditService,
   ) {}
@@ -351,11 +353,9 @@ export class UsersService {
   private async checkScope(scopeType: AssignRoleInput['scopeType'], scopeId: string | null) {
     if (scopeType === 'institution') return;
     if (scopeType === 'class') {
-      throw new ApiException(
-        HttpStatus.BAD_REQUEST,
-        'SCOPE_NOT_AVAILABLE',
-        'La portée « classe » sera disponible avec la structure académique (module 04).',
-      );
+      if (!scopeId || !(await this.structure.classExists(scopeId)))
+        throw notFound('Classe introuvable dans cet établissement.');
+      return;
     }
     const names = await this.sites.scopeNames(
       scopeType === 'campus' && scopeId ? [scopeId] : [],
@@ -368,10 +368,13 @@ export class UsersService {
   private async toItems(rows: Member[]): Promise<UserListItem[]> {
     if (rows.length === 0) return [];
     const assignments = (await this.repository.rolesOf(rows.map((r) => r.userId))) as Assignment[];
-    const names = await this.sites.scopeNames(
-      assignments.filter((a) => a.scopeType === 'campus' && a.scopeId).map((a) => a.scopeId!),
-      assignments.filter((a) => a.scopeType === 'department' && a.scopeId).map((a) => a.scopeId!),
-    );
+    const ids = (type: string) =>
+      assignments.filter((a) => a.scopeType === type && a.scopeId).map((a) => a.scopeId!);
+    const [siteNames, classNames] = await Promise.all([
+      this.sites.scopeNames(ids('campus'), ids('department')),
+      this.structure.classNames(ids('class')),
+    ]);
+    const names = new Map([...siteNames, ...classNames]);
     const byUser = new Map<string, UserRoleDto[]>();
     for (const a of assignments) {
       const list = byUser.get(a.userId) ?? [];
