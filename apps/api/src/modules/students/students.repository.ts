@@ -1,0 +1,381 @@
+import { Injectable } from '@nestjs/common';
+import type { Prisma, StudentStatus, TenantTransactionClient } from '@educore/database';
+import { PrismaService } from '../../core/database/prisma.service';
+
+type Client = TenantTransactionClient | PrismaService['db'];
+
+export const enrollmentInclude = {
+  academicYear: { select: { name: true, startDate: true } },
+  program: { select: { name: true } },
+  level: { select: { name: true } },
+  academicClass: { select: { name: true } },
+  campus: { select: { name: true } },
+} satisfies Prisma.StudentEnrollmentInclude;
+
+export type EnrollmentRow = Prisma.StudentEnrollmentGetPayload<{
+  include: typeof enrollmentInclude;
+}>;
+
+export const studentDetailInclude = {
+  enrollments: {
+    include: enrollmentInclude,
+    orderBy: [{ enrolledOn: 'desc' }, { createdAt: 'desc' }],
+  },
+  guardians: {
+    include: {
+      guardian: {
+        include: {
+          students: {
+            select: {
+              student: { select: { id: true, firstName: true, lastName: true, deletedAt: true } },
+            },
+          },
+        },
+      },
+    },
+    orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
+  },
+  documents: { where: { deletedAt: null }, orderBy: { createdAt: 'asc' } },
+  statusHistory: { orderBy: { createdAt: 'asc' } },
+} satisfies Prisma.StudentInclude;
+
+export type StudentDetailRow = Prisma.StudentGetPayload<{ include: typeof studentDetailInclude }>;
+
+/** Accès Prisma du module 07 (CLAUDE.md §4) : dossiers, tuteurs, inscriptions, statuts, pièces. */
+@Injectable()
+export class StudentsRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  tx<T>(fn: (tx: TenantTransactionClient) => Promise<T>): Promise<T> {
+    return this.prisma.tx(fn, { timeout: 60_000 });
+  }
+
+  // ─── Dossiers ────────────────────────────────────────────────────────────────
+
+  listStudents(
+    where: Prisma.StudentWhereInput,
+    orderBy: Prisma.StudentOrderByWithRelationInput[],
+    page: { skip: number; take: number },
+    enrollmentWhere: Prisma.StudentEnrollmentWhereInput,
+  ) {
+    const filter = { ...where, deletedAt: null };
+    return Promise.all([
+      this.prisma.db.student.findMany({
+        where: filter,
+        orderBy,
+        ...page,
+        include: {
+          enrollments: {
+            where: enrollmentWhere,
+            include: enrollmentInclude,
+            orderBy: [{ isSecondary: 'asc' }, { enrolledOn: 'desc' }],
+            take: 1,
+          },
+        },
+      }),
+      this.prisma.db.student.count({ where: filter }),
+    ]);
+  }
+
+  findStudent(id: string, client?: Client) {
+    return (client ?? this.prisma.db).student.findFirst({
+      where: { id, deletedAt: null },
+      include: studentDetailInclude,
+    });
+  }
+
+  /** Dossier visible dans la portée de l'utilisateur (`scope` : filtre de StudentsScope, null = tout). */
+  findScoped(id: string, scope: Prisma.StudentWhereInput | null) {
+    return this.prisma.db.student.findFirst({
+      where: { AND: [{ id, deletedAt: null }, scope ?? {}] },
+      select: {
+        id: true,
+        status: true,
+        photoFileId: true,
+        firstName: true,
+        lastName: true,
+        matricule: true,
+      },
+    });
+  }
+
+  findStudentBasic(id: string, client?: Client) {
+    return (client ?? this.prisma.db).student.findFirst({ where: { id, deletedAt: null } });
+  }
+
+  findByApplication(applicationId: string, client: Client) {
+    return client.student.findFirst({ where: { applicationId } });
+  }
+
+  findByUser(userId: string, client?: Client) {
+    return (client ?? this.prisma.db).student.findFirst({ where: { userId, deletedAt: null } });
+  }
+
+  /** Dossiers ressemblants : même nom et prénom (et date de naissance si connue), ou même téléphone, ou même e-mail. */
+  possibleDuplicates(
+    input: {
+      firstName: string;
+      lastName: string;
+      birthDate?: Date | null;
+      phone?: string | null;
+      email?: string | null;
+    },
+    client?: Client,
+  ) {
+    const or: Prisma.StudentWhereInput[] = [
+      {
+        firstName: { equals: input.firstName, mode: 'insensitive' },
+        lastName: { equals: input.lastName, mode: 'insensitive' },
+        ...(input.birthDate ? { birthDate: input.birthDate } : {}),
+      },
+    ];
+    if (input.phone) or.push({ phone: input.phone });
+    if (input.email) or.push({ email: { equals: input.email, mode: 'insensitive' } });
+    return (client ?? this.prisma.db).student.findMany({
+      where: { deletedAt: null, OR: or },
+      take: 10,
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  createStudent(client: Client, data: Prisma.StudentUncheckedCreateInput) {
+    return client.student.create({ data });
+  }
+
+  updateStudent(id: string, data: Prisma.StudentUncheckedUpdateInput, client?: Client) {
+    return (client ?? this.prisma.db).student.update({ where: { id }, data });
+  }
+
+  /** Change le statut si le dossier est toujours dans l'état attendu, et écrit l'historique. */
+  async changeStatus(
+    client: TenantTransactionClient,
+    input: {
+      institutionId: string;
+      studentId: string;
+      from: StudentStatus;
+      to: StudentStatus;
+      reason: string | null;
+      actorUserId: string | null;
+    },
+  ): Promise<boolean> {
+    const updated = await client.student.updateMany({
+      where: { id: input.studentId, status: input.from, deletedAt: null },
+      data: { status: input.to, updatedById: input.actorUserId },
+    });
+    if (updated.count !== 1) return false;
+    await this.addHistory(client, input);
+    return true;
+  }
+
+  addHistory(
+    client: Client,
+    input: {
+      institutionId: string;
+      studentId: string;
+      from: StudentStatus | null;
+      to: StudentStatus;
+      reason: string | null;
+      actorUserId: string | null;
+    },
+  ) {
+    return client.studentStatusHistory.create({
+      data: {
+        institutionId: input.institutionId,
+        studentId: input.studentId,
+        fromStatus: input.from,
+        toStatus: input.to,
+        reason: input.reason,
+        actorUserId: input.actorUserId,
+      },
+    });
+  }
+
+  // ─── Inscriptions ────────────────────────────────────────────────────────────
+
+  /** Clôt les inscriptions en cours (fin de parcours : diplôme, abandon, exclusion, transfert). */
+  closeActiveEnrollments(client: Client, studentId: string, actorUserId: string | null) {
+    return client.studentEnrollment.updateMany({
+      where: { studentId, status: 'active' },
+      data: { status: 'completed', updatedById: actorUserId },
+    });
+  }
+
+  findEnrollment(id: string, client?: Client) {
+    return (client ?? this.prisma.db).studentEnrollment.findFirst({
+      where: { id },
+      include: enrollmentInclude,
+    });
+  }
+
+  activeEnrollment(studentId: string, academicYearId: string, client: Client) {
+    return client.studentEnrollment.findFirst({
+      where: { studentId, academicYearId, status: 'active', isSecondary: false },
+    });
+  }
+
+  latestEnrollment(studentId: string, client?: Client) {
+    return (client ?? this.prisma.db).studentEnrollment.findFirst({
+      where: { studentId, status: { not: 'cancelled' } },
+      orderBy: [{ enrolledOn: 'desc' }, { createdAt: 'desc' }],
+    });
+  }
+
+  createEnrollment(client: Client, data: Prisma.StudentEnrollmentUncheckedCreateInput) {
+    return client.studentEnrollment.create({ data });
+  }
+
+  updateEnrollment(
+    id: string,
+    data: Prisma.StudentEnrollmentUncheckedUpdateInput,
+    client?: Client,
+  ) {
+    return (client ?? this.prisma.db).studentEnrollment.update({ where: { id }, data });
+  }
+
+  /** Inscriptions actives d'une classe (effectif). */
+  countClassEnrollments(classId: string, client?: Client) {
+    return (client ?? this.prisma.db).studentEnrollment.count({
+      where: { classId, status: 'active', student: { deletedAt: null } },
+    });
+  }
+
+  // ─── Tuteurs ─────────────────────────────────────────────────────────────────
+
+  searchGuardians(q: string) {
+    return this.prisma.db.guardian.findMany({
+      where: {
+        deletedAt: null,
+        OR: [
+          { lastName: { contains: q, mode: 'insensitive' } },
+          { firstName: { contains: q, mode: 'insensitive' } },
+          { phone: { contains: q } },
+          { email: { contains: q, mode: 'insensitive' } },
+        ],
+      },
+      take: 10,
+      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+    });
+  }
+
+  findGuardian(id: string) {
+    return this.prisma.db.guardian.findFirst({ where: { id, deletedAt: null } });
+  }
+
+  createGuardian(client: Client, data: Prisma.GuardianUncheckedCreateInput) {
+    return client.guardian.create({ data });
+  }
+
+  updateGuardian(id: string, data: Prisma.GuardianUncheckedUpdateInput, client?: Client) {
+    return (client ?? this.prisma.db).guardian.update({ where: { id }, data });
+  }
+
+  findLink(id: string) {
+    return this.prisma.db.studentGuardian.findFirst({ where: { id } });
+  }
+
+  createLink(client: Client, data: Prisma.StudentGuardianUncheckedCreateInput) {
+    return client.studentGuardian.create({ data });
+  }
+
+  updateLink(id: string, data: Prisma.StudentGuardianUncheckedUpdateInput, client?: Client) {
+    return (client ?? this.prisma.db).studentGuardian.update({ where: { id }, data });
+  }
+
+  countLinks(client: Client, studentId: string) {
+    return client.studentGuardian.count({ where: { studentId } });
+  }
+
+  /** Un seul tuteur principal par étudiant. */
+  clearPrimary(client: Client, studentId: string, exceptLinkId?: string) {
+    return client.studentGuardian.updateMany({
+      where: { studentId, isPrimary: true, ...(exceptLinkId ? { id: { not: exceptLinkId } } : {}) },
+      data: { isPrimary: false },
+    });
+  }
+
+  deleteLink(id: string) {
+    return this.prisma.db.studentGuardian.delete({ where: { id } });
+  }
+
+  // ─── Pièces ──────────────────────────────────────────────────────────────────
+
+  createDocument(client: Client, data: Prisma.StudentDocumentUncheckedCreateInput) {
+    return client.studentDocument.create({ data });
+  }
+
+  findDocument(studentId: string, id: string) {
+    return this.prisma.db.studentDocument.findFirst({ where: { id, studentId, deletedAt: null } });
+  }
+
+  updateDocument(id: string, data: Prisma.StudentDocumentUncheckedUpdateInput) {
+    return this.prisma.db.studentDocument.update({ where: { id }, data });
+  }
+
+  fileInfos(ids: string[]) {
+    if (ids.length === 0) return Promise.resolve([]);
+    return this.prisma.db.storedFile.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, originalName: true, mimeType: true, sizeBytes: true },
+    });
+  }
+
+  userNames(ids: (string | null)[]) {
+    const unique = [...new Set(ids.filter((id): id is string => !!id))];
+    if (unique.length === 0) return Promise.resolve([]);
+    return this.prisma.db.user.findMany({
+      where: { id: { in: unique } },
+      select: { id: true, firstName: true, lastName: true },
+    });
+  }
+
+  // ─── Portée de lecture et indicateurs ────────────────────────────────────────
+
+  /** Attributions de l'utilisateur qui accordent `permission` : portée et nature du droit. */
+  grants(userId: string, permission: string) {
+    return this.prisma.db.userRole.findMany({
+      where: {
+        userId,
+        role: { deletedAt: null, permissions: { some: { permission: { code: permission } } } },
+      },
+      select: {
+        scopeType: true,
+        scopeId: true,
+        role: {
+          select: {
+            code: true,
+            permissions: {
+              where: { permission: { code: permission } },
+              select: { grant: true },
+            },
+          },
+        },
+      },
+    });
+  }
+
+  guardianStudentIds(userId: string) {
+    return this.prisma.db.studentGuardian
+      .findMany({ where: { guardian: { userId, deletedAt: null } }, select: { studentId: true } })
+      .then((rows) => rows.map((r) => r.studentId));
+  }
+
+  countsByStatus() {
+    return this.prisma.db.student.groupBy({
+      by: ['status'],
+      where: { deletedAt: null },
+      _count: { _all: true },
+    });
+  }
+
+  countNewEnrollments(academicYearId: string, since: Date) {
+    return this.prisma.db.studentEnrollment.count({
+      where: { academicYearId, status: 'active', type: 'first', createdAt: { gte: since } },
+    });
+  }
+
+  countActiveEnrollments(academicYearId: string) {
+    return this.prisma.db.studentEnrollment.count({
+      where: { academicYearId, status: 'active', isSecondary: false, student: { deletedAt: null } },
+    });
+  }
+}

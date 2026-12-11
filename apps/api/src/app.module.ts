@@ -16,6 +16,7 @@ import { AcademicsModule } from './modules/academics/academics.module';
 import { AdmissionsModule } from './modules/admissions/admissions.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { InstitutionModule } from './modules/institution/institution.module';
+import { StudentsModule } from './modules/students/students.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { UsersModule } from './modules/users/users.module';
 
@@ -46,6 +47,7 @@ export class AppModule {
         UsersModule,
         AcademicsModule,
         AdmissionsModule,
+        StudentsModule,
       ],
     };
   }

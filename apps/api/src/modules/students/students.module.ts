@@ -1,0 +1,35 @@
+import { Module } from '@nestjs/common';
+import { AcademicsModule } from '../academics/academics.module';
+import { AdmissionsModule } from '../admissions/admissions.module';
+import { DocumentsModule } from '../documents/documents.module';
+import { InstitutionModule } from '../institution/institution.module';
+import { EnrollmentsService } from './enrollments.service';
+import {
+  EnrollmentsController,
+  GuardiansController,
+  StudentsController,
+} from './students.controller';
+import { StudentsImportService } from './students.import';
+import { StudentsRepository } from './students.repository';
+import { StudentsScope } from './students.scope';
+import { StudentsService } from './students.service';
+import { StudentsWorkspace } from './students.workspace';
+
+/**
+ * Module 07 : dossiers étudiants, matricules, inscriptions et réinscriptions annuelles, tuteurs, pièces, import et
+ * exports. Consomme `admission.accepted` (module 06) pour créer l'étudiant admis. Contrat public : `StudentsService`.
+ */
+@Module({
+  imports: [InstitutionModule, AcademicsModule, AdmissionsModule, DocumentsModule],
+  controllers: [StudentsController, EnrollmentsController, GuardiansController],
+  providers: [
+    StudentsRepository,
+    StudentsScope,
+    StudentsService,
+    EnrollmentsService,
+    StudentsImportService,
+    StudentsWorkspace,
+  ],
+  exports: [StudentsService, EnrollmentsService],
+})
+export class StudentsModule {}
