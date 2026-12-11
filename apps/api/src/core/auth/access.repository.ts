@@ -7,6 +7,7 @@ export interface MembershipRow {
   slug: string;
   status: 'invited' | 'active' | 'disabled';
   logoFileId: string | null;
+  emblemFileId: string | null;
   brandPrimaryColor: string | null;
   brandAccentColor: string | null;
 }
@@ -29,7 +30,7 @@ export class AccessRepository {
   memberships(userId: string): Promise<MembershipRow[]> {
     return this.prisma.db.$queryRaw<MembershipRow[]>`
       SELECT m.institution_id AS "institutionId", i.name, i.slug, m.status::text AS status,
-             i.logo_file_id AS "logoFileId", i.brand_primary_color AS "brandPrimaryColor",
+             i.logo_file_id AS "logoFileId", i.emblem_file_id AS "emblemFileId", i.brand_primary_color AS "brandPrimaryColor",
              i.brand_accent_color AS "brandAccentColor"
       FROM educore_user_memberships(${userId}::uuid) m
       JOIN institutions i ON i.id = m.institution_id
@@ -60,6 +61,7 @@ export class AccessRepository {
         slug: true,
         status: true,
         logoFileId: true,
+        emblemFileId: true,
         brandPrimaryColor: true,
         brandAccentColor: true,
       },

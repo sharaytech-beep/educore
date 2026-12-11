@@ -6,6 +6,8 @@ export const InstitutionEvents = {
   settingsUpdated: 'institution.settings.updated',
   logoUpdated: 'institution.logo.updated',
   logoRemoved: 'institution.logo.removed',
+  emblemUpdated: 'institution.emblem.updated',
+  emblemRemoved: 'institution.emblem.removed',
   signatoryCreated: 'institution.signatory.created',
   signatoryUpdated: 'institution.signatory.updated',
   signatoryFileUpdated: 'institution.signatory.file_updated',

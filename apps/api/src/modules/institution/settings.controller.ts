@@ -42,23 +42,42 @@ export class SettingsController {
     return this.settings.update(body);
   }
 
-  /** Logo : visible par tout membre de l'établissement (header, documents). */
+  /** Logo et emblème : visibles par tout membre de l'établissement (interface, documents). */
   @Authenticated()
   @Get('logo')
   async logo(@Res() res: Response): Promise<void> {
-    sendFile(res, await this.settings.logo(), 'private');
+    sendFile(res, await this.settings.image('logo'), 'private');
   }
 
   @RequirePermission('institution.settings.update')
   @Post('logo')
   @UseInterceptors(imageUpload())
   setLogo(@UploadedFile() file: UploadedImage | undefined) {
-    return this.settings.setLogo(file);
+    return this.settings.setImage('logo', file);
   }
 
   @RequirePermission('institution.settings.update')
   @Delete('logo')
   removeLogo() {
-    return this.settings.removeLogo();
+    return this.settings.removeImage('logo');
+  }
+
+  @Authenticated()
+  @Get('emblem')
+  async emblem(@Res() res: Response): Promise<void> {
+    sendFile(res, await this.settings.image('emblem'), 'private');
+  }
+
+  @RequirePermission('institution.settings.update')
+  @Post('emblem')
+  @UseInterceptors(imageUpload())
+  setEmblem(@UploadedFile() file: UploadedImage | undefined) {
+    return this.settings.setImage('emblem', file);
+  }
+
+  @RequirePermission('institution.settings.update')
+  @Delete('emblem')
+  removeEmblem() {
+    return this.settings.removeImage('emblem');
   }
 }

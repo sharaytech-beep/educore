@@ -58,9 +58,19 @@ export function Sidebar({
         aria-label="Navigation principale"
       >
         <div className="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-4">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary shadow-lg shadow-primary/30">
-            <GraduationCap className="size-5" aria-hidden />
-          </div>
+          {institution?.emblemUrl ? (
+            // Emblème de l'établissement à la place de l'icône EDUCORE (servi par l'API après contrôle d'accès).
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={institution.emblemUrl}
+              alt={`Emblème de ${institution.name}`}
+              className="size-10 shrink-0 rounded-lg bg-white object-contain p-0.5 shadow-lg shadow-black/30"
+            />
+          ) : (
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary shadow-lg shadow-primary/30">
+              <GraduationCap className="size-5" aria-hidden />
+            </div>
+          )}
           <div className={cn('min-w-0 flex-1', collapsed && 'lg:hidden')}>
             <p className="text-sm font-bold tracking-[0.2em]">EDUCORE</p>
             <p className="truncate text-[11px] text-white/50">Gestion d’établissement</p>

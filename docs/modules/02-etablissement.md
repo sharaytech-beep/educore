@@ -5,7 +5,7 @@
 
 ## 1. Ce que fait le module
 
-- **Paramètres de l'établissement**, en 5 étapes : identité (nom, nom officiel, sigle, logo), charte graphique (couleur
+- **Paramètres de l'établissement**, en 5 étapes : identité (nom, nom officiel, sigle, logo, emblème carré affiché comme icône de l'application à la place de celle d'EDUCORE), charte graphique (couleur
   principale et d'accent, appliquées à toute l'interface, D-18), coordonnées, informations légales (statut, NINEA, RCCM,
   autorisation d'ouverture), préférences (devise, fuseau, langue).
 - **Signataires** des documents officiels, avec image de signature et cachet (utilisés par le moteur de documents, module 08).

@@ -60,6 +60,8 @@ model Institution {
   acronym           String?
   /// Logo : fichier de l'établissement (table files), servi par l'API.
   logoFileId        String? @map("logo_file_id") @db.Uuid
+  /// Emblème : version carrée du logo (icône de la barre latérale, onglet). Null : icône EDUCORE.
+  emblemFileId      String? @map("emblem_file_id") @db.Uuid
   /// Couleurs de la charte de l'établissement (#rrggbb) : l'interface s'y adapte. Null : couleurs EDUCORE.
   brandPrimaryColor String? @map("brand_primary_color") @db.Char(7)
   brandAccentColor  String? @map("brand_accent_color") @db.Char(7)

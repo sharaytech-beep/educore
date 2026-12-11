@@ -16,7 +16,10 @@ import { apiFetch, apiUpload, fieldError, type ApiError } from '@/lib/api-client
 import { useApi } from '@/lib/use-api';
 import { cn } from '@/lib/utils';
 
-type Key = Exclude<keyof InstitutionSettings, 'id' | 'slug' | 'logoUrl' | 'updatedAt'>;
+type Key = Exclude<
+  keyof InstitutionSettings,
+  'id' | 'slug' | 'logoUrl' | 'emblemUrl' | 'updatedAt'
+>;
 
 const STEPS: Array<{ title: string; fields: Key[] }> = [
   { title: 'Identité', fields: ['name', 'officialName', 'acronym'] },
@@ -235,21 +238,49 @@ export function SettingsForm() {
         </form>
       </Card>
 
-      <LogoCard settings={data} canEdit={canEdit} onChange={reload} />
+      <div className="space-y-5 self-start">
+        <ImageCard kind="logo" settings={data} canEdit={canEdit} onChange={reload} />
+        <ImageCard kind="emblem" settings={data} canEdit={canEdit} onChange={reload} />
+      </div>
     </div>
   );
 }
 
-function LogoCard({
+const IMAGES = {
+  logo: {
+    title: 'Logo',
+    hint: 'Format libre, affiché en haut de la barre latérale et sur les documents.',
+    empty: 'Aucun logo',
+    upload: 'Déposer un logo',
+    removeTitle: 'Retirer le logo',
+    removeMessage: 'Le logo ne sera plus affiché dans l’application ni sur les nouveaux documents.',
+  },
+  emblem: {
+    title: 'Emblème',
+    hint: 'Version carrée du logo (le symbole seul), utilisée comme icône de l’application.',
+    empty: 'Aucun emblème : icône EDUCORE',
+    upload: 'Déposer un emblème',
+    removeTitle: 'Retirer l’emblème',
+    removeMessage: 'L’icône EDUCORE reprendra sa place dans la barre latérale.',
+  },
+} as const;
+
+/** Dépôt du logo ou de l'emblème, vérifiés et servis par l'API. */
+function ImageCard({
+  kind,
   settings,
   canEdit,
   onChange,
 }: {
+  kind: keyof typeof IMAGES;
   settings: InstitutionSettings;
   canEdit: boolean;
   onChange: () => void;
 }) {
+  const text = IMAGES[kind];
+  const url = kind === 'logo' ? settings.logoUrl : settings.emblemUrl;
   const router = useRouter();
+  const toast = useToast();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -259,46 +290,53 @@ function LogoCard({
     if (!file) return;
     setBusy(true);
     setError(null);
-    const result = await apiUpload('/institution/logo', file);
+    const result = await apiUpload(`/institution/${kind}`, file);
     setBusy(false);
     if (input.current) input.current.value = '';
     if (!result.ok) {
       setError(result.error.message);
       return;
     }
+    toast.success(`${text.title} enregistré.`);
     onChange();
     router.refresh();
   }
 
   async function remove() {
     setBusy(true);
-    const result = await apiFetch('/institution/logo', { method: 'DELETE' });
+    const result = await apiFetch(`/institution/${kind}`, { method: 'DELETE' });
     setBusy(false);
     setConfirm(false);
     if (!result.ok) {
       setError(result.error.message);
       return;
     }
+    toast.success(`${text.title} retiré.`);
     onChange();
     router.refresh();
   }
 
   return (
-    <Card className="space-y-3 self-start">
-      <h2 className="font-semibold text-navy">Logo</h2>
+    <Card className="space-y-3">
+      <h2 className="font-semibold text-navy">{text.title}</h2>
       <div className="flex h-36 items-center justify-center rounded-md bg-surface">
-        {settings.logoUrl ? (
+        {url ? (
           // eslint-disable-next-line @next/next/no-img-element -- fichier servi par l'API après contrôle d'accès
           <img
-            src={settings.logoUrl}
-            alt={`Logo de ${settings.name}`}
-            className="max-h-32 max-w-full object-contain"
+            src={url}
+            alt={`${text.title} de ${settings.name}`}
+            className={cn(
+              'object-contain',
+              kind === 'emblem'
+                ? 'size-24 rounded-xl bg-white p-1 shadow-sm'
+                : 'max-h-32 max-w-full',
+            )}
           />
         ) : (
-          <span className="text-sm text-muted">Aucun logo</span>
+          <span className="px-3 text-center text-sm text-muted">{text.empty}</span>
         )}
       </div>
-      <p className="text-xs text-muted">PNG, JPEG ou WebP, 2 Mo au maximum.</p>
+      <p className="text-xs text-muted">{text.hint} PNG, JPEG ou WebP, 2 Mo au maximum.</p>
       {error && <Alert tone="error">{error}</Alert>}
       {canEdit && (
         <div className="flex flex-wrap gap-2">
@@ -315,9 +353,9 @@ function LogoCard({
             loading={busy}
             onClick={() => input.current?.click()}
           >
-            {settings.logoUrl ? 'Remplacer' : 'Déposer un logo'}
+            {url ? 'Remplacer' : text.upload}
           </Button>
-          {settings.logoUrl && (
+          {url && (
             <Button type="button" variant="ghost" disabled={busy} onClick={() => setConfirm(true)}>
               Retirer
             </Button>
@@ -326,8 +364,8 @@ function LogoCard({
       )}
       <ConfirmDialog
         open={confirm}
-        title="Retirer le logo"
-        message="Le logo ne sera plus affiché dans l’application ni sur les nouveaux documents."
+        title={text.removeTitle}
+        message={text.removeMessage}
         confirmLabel="Retirer"
         danger
         loading={busy}

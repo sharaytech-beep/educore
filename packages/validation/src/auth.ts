@@ -138,6 +138,8 @@ export interface InstitutionAccess {
   access: 'member' | 'exceptional';
   /** Logo, à afficher seulement pour l'établissement actif (la route sert le logo de l'établissement actif). */
   logoUrl: string | null;
+  /** Emblème (version carrée du logo), même règle que le logo. */
+  emblemUrl: string | null;
   /** Couleurs de la charte (#rrggbb) ; null : couleurs EDUCORE. */
   brand: { primary: string | null; accent: string | null };
   expiresAt?: string;

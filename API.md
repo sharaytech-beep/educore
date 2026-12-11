@@ -95,6 +95,8 @@ Lecture : `institution.settings.read` (DG, Directeur des études, Scolarité, Co
 | PATCH                | `/institution`                                   | `institution.settings.update`                | champs partiels (identité, coordonnées, légal, devise, fuseau, langue) → idem |
 | GET                  | `/institution/logo`                              | Connecté (membre)                            | → image                                                                       |
 | POST / DELETE        | `/institution/logo`                              | `institution.settings.update`                | fichier → `201 InstitutionSettings` / → `200`                                 |
+| POST / DELETE        | `/institution/emblem`                            | `institution.settings.update`                | fichier → `201 InstitutionSettings` / → `200`                                 |
+| GET                  | `/institution/emblem`                            | Connecté (membre)                            | → image (version carrée du logo)                                              |
 | GET / POST           | `/institution/signatories`                       | `institution.signatory.manage`               | `{ fullName, title, isActive?, sortOrder? }` → `SignatoryDto`                 |
 | PATCH / DELETE       | `/institution/signatories/:id`                   | `institution.signatory.manage`               | → `SignatoryDto` / `204` (suppression logique)                                |
 | GET / POST / DELETE  | `/institution/signatories/:id/signature\|stamp`  | `institution.signatory.manage`               | image (`Cache-Control: no-store`, chiffrée sur disque)                        |

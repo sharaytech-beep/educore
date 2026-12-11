@@ -117,7 +117,8 @@ export class SessionService {
       name: m.name,
       slug: m.slug,
       access: 'member',
-      logoUrl: logoUrl(m.logoFileId),
+      logoUrl: imageUrl('logo', m.logoFileId),
+      emblemUrl: imageUrl('emblem', m.emblemFileId),
       brand: { primary: m.brandPrimaryColor, accent: m.brandAccentColor },
     }));
     if (user.isPlatformAdmin) {
@@ -132,7 +133,8 @@ export class SessionService {
           name: institution.name,
           slug: institution.slug,
           access: 'exceptional',
-          logoUrl: logoUrl(institution.logoFileId),
+          logoUrl: imageUrl('logo', institution.logoFileId),
+          emblemUrl: imageUrl('emblem', institution.emblemFileId),
           brand: { primary: institution.brandPrimaryColor, accent: institution.brandAccentColor },
           expiresAt: grant.expiresAt.toISOString(),
         });
@@ -167,7 +169,7 @@ export class SessionService {
   }
 }
 
-/** Logo servi par l'API pour l'établissement ACTIF de la session (?v= change à chaque nouveau logo). */
-function logoUrl(fileId: string | null): string | null {
-  return fileId ? `/api/v1/institution/logo?v=${fileId}` : null;
+/** Logo ou emblème servi par l'API pour l'établissement ACTIF de la session (?v= change à chaque nouveau fichier). */
+function imageUrl(kind: 'logo' | 'emblem', fileId: string | null): string | null {
+  return fileId ? `/api/v1/institution/${kind}?v=${fileId}` : null;
 }

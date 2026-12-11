@@ -343,6 +343,7 @@ export interface InstitutionSettings {
   officialName: string | null;
   acronym: string | null;
   logoUrl: string | null;
+  emblemUrl: string | null;
   brandPrimaryColor: string | null;
   brandAccentColor: string | null;
   addressLine: string | null;

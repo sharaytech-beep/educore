@@ -37,6 +37,7 @@ export function toSettings(row: Institution): InstitutionSettings {
     acronym: row.acronym,
     // ?v= : change à chaque nouveau logo, le navigateur ne garde donc jamais l'ancien en cache.
     logoUrl: row.logoFileId ? `/api/v1/institution/logo?v=${row.logoFileId}` : null,
+    emblemUrl: row.emblemFileId ? `/api/v1/institution/emblem?v=${row.emblemFileId}` : null,
     brandPrimaryColor: row.brandPrimaryColor,
     brandAccentColor: row.brandAccentColor,
     addressLine: row.addressLine,
@@ -55,6 +56,26 @@ export function toSettings(row: Institution): InstitutionSettings {
     updatedAt: row.updatedAt.toISOString(),
   };
 }
+
+/** Images de l'établissement : le logo (format libre) et l'emblème (version carrée, icône de l'interface). */
+export type InstitutionImage = 'logo' | 'emblem';
+
+const IMAGES = {
+  logo: {
+    column: 'logoFileId',
+    purpose: 'institution_logo',
+    updated: InstitutionEvents.logoUpdated,
+    removed: InstitutionEvents.logoRemoved,
+    missing: "Cet établissement n'a pas de logo.",
+  },
+  emblem: {
+    column: 'emblemFileId',
+    purpose: 'institution_emblem',
+    updated: InstitutionEvents.emblemUpdated,
+    removed: InstitutionEvents.emblemRemoved,
+    missing: "Cet établissement n'a pas d'emblème.",
+  },
+} as const satisfies Record<InstitutionImage, { column: keyof Institution; [key: string]: string }>;
 
 /** Paramètres de l'établissement courant : identité, coordonnées, informations légales, logo. */
 @Injectable()
@@ -94,53 +115,60 @@ export class SettingsService {
     return toSettings(after);
   }
 
-  async setLogo(upload: UploadedImage | undefined): Promise<InstitutionSettings> {
+  async setImage(
+    kind: InstitutionImage,
+    upload: UploadedImage | undefined,
+  ): Promise<InstitutionSettings> {
+    const { column, purpose, updated } = IMAGES[kind];
     const institutionId = currentInstitutionId();
     const before = await this.repository.find(institutionId);
     if (!before) throw notFound('Établissement introuvable.');
 
-    const file = await this.storage.saveImage(upload, { purpose: 'institution_logo' });
+    const file = await this.storage.saveImage(upload, { purpose });
     const after = await this.repository.update(institutionId, {
-      logoFileId: file.id,
+      [column]: file.id,
       updatedById: currentUserId(),
     });
-    if (before.logoFileId) await this.storage.remove(before.logoFileId);
+    const previous = before[column];
+    if (previous) await this.storage.remove(previous);
     await this.audit.log({
-      action: InstitutionEvents.logoUpdated,
+      action: updated,
       entity: 'institution',
       entityId: institutionId,
-      before: { logoFileId: before.logoFileId },
-      after: { logoFileId: file.id, originalName: file.originalName, sizeBytes: file.sizeBytes },
+      before: { [column]: previous },
+      after: { [column]: file.id, originalName: file.originalName, sizeBytes: file.sizeBytes },
     });
     return toSettings(after);
   }
 
-  async removeLogo(): Promise<InstitutionSettings> {
+  async removeImage(kind: InstitutionImage): Promise<InstitutionSettings> {
+    const { column, removed } = IMAGES[kind];
     const institutionId = currentInstitutionId();
     const before = await this.repository.find(institutionId);
     if (!before) throw notFound('Établissement introuvable.');
-    if (!before.logoFileId) return toSettings(before);
+    const previous = before[column];
+    if (!previous) return toSettings(before);
 
     const after = await this.repository.update(institutionId, {
-      logoFileId: null,
+      [column]: null,
       updatedById: currentUserId(),
     });
-    await this.storage.remove(before.logoFileId);
+    await this.storage.remove(previous);
     await this.audit.log({
-      action: InstitutionEvents.logoRemoved,
+      action: removed,
       entity: 'institution',
       entityId: institutionId,
-      before: { logoFileId: before.logoFileId },
-      after: { logoFileId: null },
+      before: { [column]: previous },
+      after: { [column]: null },
     });
     return toSettings(after);
   }
 
-  /** Contenu du logo, pour tout membre de l'établissement courant. */
-  async logo() {
+  /** Contenu du logo ou de l'emblème, pour tout membre de l'établissement courant. */
+  async image(kind: InstitutionImage) {
     const row = await this.repository.find(currentInstitutionId());
-    const content = await this.storage.read(row?.logoFileId);
-    if (!content) throw notFound("Cet établissement n'a pas de logo.");
+    const content = await this.storage.read(row?.[IMAGES[kind].column]);
+    if (!content) throw notFound(IMAGES[kind].missing);
     return content;
   }
 }

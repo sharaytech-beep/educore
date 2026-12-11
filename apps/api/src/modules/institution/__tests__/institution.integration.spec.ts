@@ -136,6 +136,24 @@ describe("paramètres de l'établissement", () => {
     );
     expect((await dgB.get('/api/v1/institution/logo')).status).toBe(404);
   });
+
+  it("dépose l'emblème à côté du logo et l'annonce dans la session ; le retire", async () => {
+    const upload = await dgA.post('/api/v1/institution/emblem').attach('file', PNG, 'embleme.png');
+    expect(upload.status).toBe(201);
+    expect(upload.body.emblemUrl).toMatch(/^\/api\/v1\/institution\/emblem\?v=/);
+    expect(upload.body.logoUrl).toBeTruthy();
+
+    const me = await teacherA.get('/api/v1/auth/me');
+    expect(me.body.activeInstitution.emblemUrl).toBe(upload.body.emblemUrl);
+    expect((await teacherA.get('/api/v1/institution/emblem')).status).toBe(200);
+    expect((await dgB.get('/api/v1/institution/emblem')).status).toBe(404);
+    expect((await regA.delete('/api/v1/institution/emblem')).status).toBe(403);
+
+    const removed = await dgA.delete('/api/v1/institution/emblem');
+    expect(removed.status).toBe(200);
+    expect(removed.body.emblemUrl).toBeNull();
+    expect((await teacherA.get('/api/v1/institution/emblem')).status).toBe(404);
+  });
 });
 
 describe('signataires', () => {
