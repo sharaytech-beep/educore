@@ -16,6 +16,7 @@ export const NUMBERING_TYPES = [
   'receipt',
   'credit_note',
   'document',
+  'vacation',
 ] as const;
 export type NumberingType = (typeof NUMBERING_TYPES)[number];
 
@@ -26,6 +27,7 @@ export const NUMBERING_TYPE_LABELS: Record<NumberingType, string> = {
   receipt: 'Reçus de paiement',
   credit_note: 'Avoirs',
   document: 'Documents officiels',
+  vacation: 'États de vacation des enseignants',
 };
 
 /** Format proposé par défaut pour chaque usage. */
@@ -39,6 +41,7 @@ export const DEFAULT_NUMBERING: Record<
   receipt: { prefix: 'REC', format: '{PREFIX}-{YYYY}-{SEQ:6}', reset: 'yearly' },
   credit_note: { prefix: 'AV', format: '{PREFIX}-{YYYY}-{SEQ:5}', reset: 'yearly' },
   document: { prefix: 'DOC', format: '{PREFIX}-{YYYY}-{SEQ:6}', reset: 'yearly' },
+  vacation: { prefix: 'VAC', format: '{PREFIX}-{YYYY}-{SEQ:5}', reset: 'yearly' },
 };
 
 export type NumberingResetPolicy = 'never' | 'yearly' | 'academic_year';

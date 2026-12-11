@@ -39,6 +39,14 @@ const RESOURCES: Record<string, string> = {
   document: 'Document officiel',
   request: 'Demande de document',
   card: 'Cartes d’étudiant',
+  teacher: 'Enseignant',
+  teacher_document: 'Pièce d’enseignant',
+  contract: 'Contrat d’enseignant',
+  availability: 'Disponibilités',
+  unavailability: 'Indisponibilité',
+  teaching_assignment: 'Affectation pédagogique',
+  hours: 'Heures d’enseignement',
+  vacation: 'État de vacation',
 };
 
 const ACTIONS: Record<string, string> = {
@@ -77,6 +85,10 @@ const ACTIONS: Record<string, string> = {
   approved: 'validation',
   rejected: 'refus',
   cancelled: 'annulation',
+  validated: 'validation',
+  paid: 'paiement',
+  ended: 'fin',
+  declared: 'déclaration',
 };
 
 /** Actions dont la traduction mot à mot serait maladroite. */

@@ -134,6 +134,15 @@ model Institution {
   generatedDocuments GeneratedDocument[]
   documentRequests   DocumentRequest[]
 
+  teachers                Teacher[]
+  teacherDocuments        TeacherDocument[]
+  teacherContracts        TeacherContract[]
+  teacherAvailability     TeacherAvailability[]
+  teacherUnavailabilities TeacherUnavailability[]
+  teachingAssignments     TeachingAssignment[]
+  teachingHours           TeachingHours[]
+  teacherVacations        TeacherVacation[]
+
   @@map("institutions")
 }
 
@@ -173,6 +182,7 @@ model User {
 
   students         Student[]
   guardianProfiles Guardian[] @relation("GuardianUser")
+  teacherProfiles  Teacher[]
 
   @@map("users")
 }
@@ -572,6 +582,7 @@ model Department {
   institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
   campus      Campus      @relation(fields: [campusId], references: [id], onDelete: Restrict)
   programs    Program[]
+  teachers    Teacher[]
 
   @@index([institutionId])
   @@index([campusId])
@@ -629,7 +640,8 @@ model AcademicYear {
 
   campaigns AdmissionCampaign[]
 
-  studentEnrollments StudentEnrollment[]
+  studentEnrollments  StudentEnrollment[]
+  teachingAssignments TeachingAssignment[]
 
   @@index([institutionId])
   @@map("academic_years")
@@ -950,8 +962,9 @@ model Subject {
   updatedById        String?      @map("updated_by_id") @db.Uuid
   deletedAt          DateTime?    @map("deleted_at") @db.Timestamptz(3)
 
-  institution     Institution         @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  curriculumLines CurriculumSubject[]
+  institution         Institution          @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  curriculumLines     CurriculumSubject[]
+  teachingAssignments TeachingAssignment[]
 
   @@index([institutionId])
   @@map("subjects")
@@ -1082,7 +1095,8 @@ model AcademicClass {
   specialization Specialization? @relation(fields: [specializationId], references: [id], onDelete: Restrict)
   campus         Campus?         @relation(fields: [campusId], references: [id], onDelete: Restrict)
 
-  studentEnrollments StudentEnrollment[]
+  studentEnrollments  StudentEnrollment[]
+  teachingAssignments TeachingAssignment[]
 
   @@index([institutionId])
   @@index([academicYearId])
@@ -1487,12 +1501,12 @@ model Student {
   updatedById           String?       @map("updated_by_id") @db.Uuid
   deletedAt             DateTime?     @map("deleted_at") @db.Timestamptz(3)
 
-  institution   Institution            @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  user          User?                  @relation(fields: [userId], references: [id], onDelete: Restrict)
-  enrollments   StudentEnrollment[]
-  guardians     StudentGuardian[]
-  statusHistory StudentStatusHistory[]
-  documents     StudentDocument[]
+  institution      Institution            @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  user             User?                  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  enrollments      StudentEnrollment[]
+  guardians        StudentGuardian[]
+  statusHistory    StudentStatusHistory[]
+  documents        StudentDocument[]
   issuedDocuments  GeneratedDocument[]
   documentRequests DocumentRequest[]
 
@@ -1730,4 +1744,256 @@ model DocumentRequest {
   @@index([institutionId, status])
   @@index([studentId])
   @@map("document_requests")
+}
+
+// ─── Module 09 — Enseignants, affectations, heures, vacations ──────────────────
+
+enum TeacherStatus {
+  permanent
+  adjunct
+}
+
+enum TeacherContractType {
+  permanent
+  fixed_term
+  adjunct
+}
+
+enum TeachingHoursStatus {
+  pending
+  validated
+  rejected
+}
+
+enum VacationStatus {
+  validated
+  paid
+  cancelled
+}
+
+/// Profil enseignant (PRD §4.6, prompt 09). Lié à un compte utilisateur membre de l'établissement quand
+/// l'enseignant se connecte (`user_id`, unique par établissement) ; un vacataire peut exister sans compte.
+model Teacher {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId   String        @map("institution_id") @db.Uuid
+  userId          String?       @map("user_id") @db.Uuid
+  employeeNumber  String?       @map("employee_number")
+  title           String?
+  firstName       String        @map("first_name")
+  lastName        String        @map("last_name")
+  sex             String?
+  email           String?
+  phone           String?
+  status          TeacherStatus @default(adjunct)
+  specialties     String[]      @default([])
+  highestDegree   String?       @map("highest_degree")
+  experienceYears Int?          @map("experience_years")
+  departmentId    String?       @map("department_id") @db.Uuid
+  notes           String?
+  archivedAt      DateTime?     @map("archived_at") @db.Timestamptz(3)
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById     String?       @map("created_by_id") @db.Uuid
+  updatedById     String?       @map("updated_by_id") @db.Uuid
+  deletedAt       DateTime?     @map("deleted_at") @db.Timestamptz(3)
+
+  institution      Institution             @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  user             User?                   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  department       Department?             @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  documents        TeacherDocument[]
+  contracts        TeacherContract[]
+  availability     TeacherAvailability[]
+  unavailabilities TeacherUnavailability[]
+  assignments      TeachingAssignment[]
+  hours            TeachingHours[]
+  vacations        TeacherVacation[]
+
+  @@index([institutionId])
+  @@index([institutionId, lastName, firstName])
+  @@map("teachers")
+}
+
+/// Diplômes, CV et pièces d'un enseignant (fichier servi par l'API après contrôle des permissions).
+model TeacherDocument {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  teacherId     String    @map("teacher_id") @db.Uuid
+  kind          String
+  label         String
+  fileId        String    @map("file_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdById   String?   @map("created_by_id") @db.Uuid
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  teacher     Teacher     @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([teacherId])
+  @@map("teacher_documents")
+}
+
+/// Contrat : type, dates, taux horaire en FCFA entiers et service annuel dû (heures au-delà = complémentaires).
+/// Deux contrats d'un même enseignant ne se chevauchent pas (contrainte d'exclusion dans la migration).
+model TeacherContract {
+  id            String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String              @map("institution_id") @db.Uuid
+  teacherId     String              @map("teacher_id") @db.Uuid
+  type          TeacherContractType
+  startDate     DateTime            @map("start_date") @db.Date
+  endDate       DateTime?           @map("end_date") @db.Date
+  hourlyRate    BigInt?             @map("hourly_rate")
+  annualHours   Int?                @map("annual_hours")
+  reference     String?
+  notes         String?
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?             @map("created_by_id") @db.Uuid
+  updatedById   String?             @map("updated_by_id") @db.Uuid
+  deletedAt     DateTime?           @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  teacher     Teacher     @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([teacherId])
+  @@map("teacher_contracts")
+}
+
+/// Créneau hebdomadaire de disponibilité (jour 1 = lundi … 7 = dimanche ; minutes depuis minuit, heure locale).
+model TeacherAvailability {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String   @map("institution_id") @db.Uuid
+  teacherId     String   @map("teacher_id") @db.Uuid
+  weekday       Int
+  startMinute   Int      @map("start_minute")
+  endMinute     Int      @map("end_minute")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdById   String?  @map("created_by_id") @db.Uuid
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  teacher     Teacher     @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([teacherId])
+  @@map("teacher_availability")
+}
+
+/// Indisponibilité ponctuelle (congé, mission, maladie…), lue par les contrôles de conflits du module 10.
+model TeacherUnavailability {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  teacherId     String    @map("teacher_id") @db.Uuid
+  startsAt      DateTime  @map("starts_at") @db.Timestamptz(3)
+  endsAt        DateTime  @map("ends_at") @db.Timestamptz(3)
+  reason        String?
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdById   String?   @map("created_by_id") @db.Uuid
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  teacher     Teacher     @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([teacherId, startsAt])
+  @@map("teacher_unavailabilities")
+}
+
+/// Affectation pédagogique : enseignant × matière × classe (donc année) × type d'enseignement, volume prévu.
+/// Base de la policy `teacherCanAccess` (PRD §8 règle 11). Retirée par `ended_at`, jamais supprimée.
+model TeachingAssignment {
+  id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String     @map("institution_id") @db.Uuid
+  teacherId      String     @map("teacher_id") @db.Uuid
+  subjectId      String     @map("subject_id") @db.Uuid
+  classId        String     @map("class_id") @db.Uuid
+  academicYearId String     @map("academic_year_id") @db.Uuid
+  courseType     CourseType @map("course_type")
+  plannedHours   Int        @map("planned_hours")
+  notes          String?
+  endedAt        DateTime?  @map("ended_at") @db.Timestamptz(3)
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById    String?    @map("created_by_id") @db.Uuid
+  updatedById    String?    @map("updated_by_id") @db.Uuid
+
+  institution   Institution     @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  teacher       Teacher         @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  subject       Subject         @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  academicClass AcademicClass   @relation(fields: [classId], references: [id], onDelete: Restrict)
+  academicYear  AcademicYear    @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  hours         TeachingHours[]
+
+  @@index([institutionId])
+  @@index([teacherId, academicYearId])
+  @@index([classId, subjectId])
+  @@map("teaching_assignments")
+}
+
+/// Heures réalisées : saisies (déclaration) ou issues d'une séance faite (module 10, `schedule_session_id`).
+/// Validées par la direction des études ; une heure validée est verrouillée et rattachée au plus à un état de
+/// vacation (`vacation_id`), jamais deux fois.
+model TeachingHours {
+  id                String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId     String              @map("institution_id") @db.Uuid
+  teacherId         String              @map("teacher_id") @db.Uuid
+  assignmentId      String              @map("assignment_id") @db.Uuid
+  sessionDate       DateTime            @map("session_date") @db.Date
+  minutes           Int
+  source            String              @default("manual")
+  scheduleSessionId String?             @map("schedule_session_id") @db.Uuid
+  status            TeachingHoursStatus @default(pending)
+  note              String?
+  reviewNote        String?             @map("review_note")
+  reviewedById      String?             @map("reviewed_by_id") @db.Uuid
+  reviewedAt        DateTime?           @map("reviewed_at") @db.Timestamptz(3)
+  vacationId        String?             @map("vacation_id") @db.Uuid
+  createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById       String?             @map("created_by_id") @db.Uuid
+
+  institution Institution        @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  teacher     Teacher            @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  assignment  TeachingAssignment @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  vacation    TeacherVacation?   @relation(fields: [vacationId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([teacherId, sessionDate])
+  @@index([assignmentId])
+  @@map("teaching_hours")
+}
+
+/// État de vacation : heures validées et payables d'un enseignant sur une période, montant figé en FCFA entiers
+/// (taux × heures, détail par contrat dans `breakdown`). Validé à la création, puis payé ou annulé avec motif ;
+/// jamais supprimé. Émet teachers.vacation.validated / paid pour la finance (module 14).
+model TeacherVacation {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId    String         @map("institution_id") @db.Uuid
+  teacherId        String         @map("teacher_id") @db.Uuid
+  reference        String
+  periodStart      DateTime       @map("period_start") @db.Date
+  periodEnd        DateTime       @map("period_end") @db.Date
+  minutes          Int
+  amount           BigInt
+  breakdown        Json
+  status           VacationStatus @default(validated)
+  validatedById    String?        @map("validated_by_id") @db.Uuid
+  validatedAt      DateTime       @default(now()) @map("validated_at") @db.Timestamptz(3)
+  paidAt           DateTime?      @map("paid_at") @db.Timestamptz(3)
+  paidById         String?        @map("paid_by_id") @db.Uuid
+  paymentReference String?        @map("payment_reference")
+  cancelledAt      DateTime?      @map("cancelled_at") @db.Timestamptz(3)
+  cancelledById    String?        @map("cancelled_by_id") @db.Uuid
+  cancelReason     String?        @map("cancel_reason")
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution Institution     @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  teacher     Teacher         @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  hours       TeachingHours[]
+
+  @@unique([institutionId, reference])
+  @@index([institutionId])
+  @@index([teacherId])
+  @@map("teacher_vacations")
 }
