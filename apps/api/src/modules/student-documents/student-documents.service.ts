@@ -28,6 +28,7 @@ import {
   toIsoDate,
 } from '../../core/common';
 import { currentContext } from '../../core/context/request-context';
+import { DomainEventsService } from '../../core/events/domain-events.service';
 import { ApiException } from '../../core/errors/api-exception';
 import { longDate } from '../documents/document-generator';
 import { DocumentsAudit, DocumentsPermissions as P } from '../documents/documents.permissions';
@@ -36,6 +37,7 @@ import { DocumentRegistryService } from '../documents/registry.service';
 import { StructureService } from '../academics/structure.service';
 import { AcademicYearsService } from '../institution/academic-years.service';
 import { StudentsService } from '../students/students.service';
+import { StudentDocumentsEvents } from './student-documents.events';
 import { StudentDocumentsRepository } from './student-documents.repository';
 import { STUDENT_TEMPLATES, type StudentDocumentData } from './student-documents.templates';
 
@@ -59,6 +61,7 @@ export class StudentDocumentsService implements OnModuleInit {
     private readonly structure: StructureService,
     private readonly repository: StudentDocumentsRepository,
     private readonly audit: AuditService,
+    private readonly events: DomainEventsService,
   ) {}
 
   onModuleInit(): void {
@@ -320,6 +323,15 @@ export class StudentDocumentsService implements OnModuleInit {
         await this.repository.reopen(id);
         throw error;
       }
+      const templateKey = row.templateKey as StudentDocumentKey;
+      await this.repository.tx((tx) =>
+        this.events.publish(tx, StudentDocumentsEvents.requestReady, {
+          requestId: id,
+          studentId: row.studentId,
+          templateKey,
+          documentName: STUDENT_DOCUMENT_LABELS[templateKey] ?? templateKey,
+        }),
+      );
     }
     await this.audit.log({
       action:

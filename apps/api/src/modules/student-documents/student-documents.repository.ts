@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '@educore/database';
+import type { Prisma, TenantTransactionClient } from '@educore/database';
 import { PrismaService } from '../../core/database/prisma.service';
 
 const withStudent = {
@@ -10,6 +10,10 @@ const withStudent = {
 @Injectable()
 export class StudentDocumentsRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  tx<T>(fn: (tx: TenantTransactionClient) => Promise<T>): Promise<T> {
+    return this.prisma.tx(fn);
+  }
 
   createRequest(data: Prisma.DocumentRequestUncheckedCreateInput) {
     return this.prisma.db.documentRequest.create({ data, include: withStudent });

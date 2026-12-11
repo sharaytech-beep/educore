@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '@educore/database';
+import type { Prisma, TenantTransactionClient } from '@educore/database';
 import { PrismaService } from '../../core/database/prisma.service';
 
 /** Notifications de l'établissement courant ; chaque requête est aussi filtrée sur le destinataire. */
@@ -57,7 +57,8 @@ export class NotificationsRepository {
     data: Array<
       Omit<Prisma.NotificationUncheckedCreateInput, 'institutionId'> & { institutionId: string }
     >,
+    tx?: TenantTransactionClient,
   ) {
-    return this.prisma.db.notification.createMany({ data });
+    return (tx ?? this.prisma.db).notification.createMany({ data });
   }
 }

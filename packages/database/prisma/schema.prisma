@@ -192,6 +192,15 @@ model Institution {
   paymentProviderEvents   PaymentProviderEvent[]
   paymentReminders        PaymentReminder[]
   overdueNotices          OverdueNotice[]
+  notificationTemplates   NotificationTemplate[]
+  communicationSettings   CommunicationSettings?
+  notificationDeliveries  NotificationDelivery[]
+  notificationPreferences NotificationPreference[]
+  announcements           Announcement[]
+  announcementRecipients  AnnouncementRecipient[]
+  conversations           Conversation[]
+  conversationMembers     ConversationParticipant[]
+  messages                Message[]
 
   @@map("institutions")
 }
@@ -3675,4 +3684,210 @@ model OverdueNotice {
 
   @@index([institutionId])
   @@map("overdue_notices")
+}
+
+// ─── Module 16 : communication et notifications ──────────────────────────────────────────────────
+
+enum NotificationChannel {
+  in_app
+  email
+  sms
+  whatsapp
+}
+
+enum DeliveryStatus {
+  pending
+  sent
+  failed
+  skipped
+}
+
+enum AnnouncementScope {
+  institution
+  campus
+  program
+  class
+}
+
+enum AnnouncementAudience {
+  everyone
+  students
+  guardians
+  teachers
+  staff
+}
+
+/// Modèle d'un événement pour un canal, personnalisé par l'établissement. Absent : modèle par défaut du code.
+model NotificationTemplate {
+  id            String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String              @map("institution_id") @db.Uuid
+  eventKey      String              @map("event_key")
+  channel       NotificationChannel
+  subject       String?
+  body          String
+  /// Désactivé : l'événement n'est pas envoyé sur ce canal.
+  active        Boolean             @default(true)
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById   String?             @map("updated_by_id") @db.Uuid
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+
+  @@unique([institutionId, eventKey, channel])
+  @@index([institutionId])
+  @@map("notification_templates")
+}
+
+/// Signature, logo et nom d'expéditeur des envois de l'établissement.
+model CommunicationSettings {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String   @unique @map("institution_id") @db.Uuid
+  signature     String?
+  includeLogo   Boolean  @default(true) @map("include_logo")
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById   String?  @map("updated_by_id") @db.Uuid
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+
+  @@map("communication_settings")
+}
+
+/// Envoi sur un canal externe (e-mail, SMS, WhatsApp) : file d'attente avec reprises et journal de livraison.
+model NotificationDelivery {
+  id                String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId     String              @map("institution_id") @db.Uuid
+  eventKey          String              @map("event_key")
+  channel           NotificationChannel
+  userId            String?             @map("user_id") @db.Uuid
+  recipientName     String?             @map("recipient_name")
+  /// Adresse e-mail ou numéro au format international.
+  address           String
+  subject           String?
+  body              String
+  /// Lien vers l'écran concerné (chemin interne), ajouté à l'e-mail.
+  link              String?
+  /// Origine : événement métier, annonce, message ou envoi manuel.
+  sourceId          String?             @map("source_id") @db.Uuid
+  status            DeliveryStatus      @default(pending)
+  attempts          Int                 @default(0)
+  nextAttemptAt     DateTime            @default(now()) @map("next_attempt_at") @db.Timestamptz(3)
+  lockedUntil       DateTime?           @map("locked_until") @db.Timestamptz(3)
+  lastError         String?             @map("last_error")
+  providerMessageId String?             @map("provider_message_id")
+  sentAt            DateTime?           @map("sent_at") @db.Timestamptz(3)
+  createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId, createdAt(sort: Desc)])
+  @@index([status, nextAttemptAt])
+  @@map("notification_deliveries")
+}
+
+/// Choix d'un utilisateur pour un événement et un canal (absent : réglage par défaut). Ignoré si obligatoire.
+model NotificationPreference {
+  id            String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String              @map("institution_id") @db.Uuid
+  userId        String              @map("user_id") @db.Uuid
+  eventKey      String              @map("event_key")
+  channel       NotificationChannel
+  enabled       Boolean
+  updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+
+  @@unique([institutionId, userId, eventKey, channel])
+  @@index([institutionId])
+  @@map("notification_preferences")
+}
+
+/// Annonce ciblée (établissement, campus, formation, classe) ; retirée par soft delete, jamais supprimée.
+model Announcement {
+  id             String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String                @map("institution_id") @db.Uuid
+  title          String
+  body           String
+  scope          AnnouncementScope
+  scopeId        String?               @map("scope_id") @db.Uuid
+  audience       AnnouncementAudience
+  /// Canaux en plus de la notification interne.
+  channels       NotificationChannel[] @default([])
+  recipientCount Int                   @default(0) @map("recipient_count")
+  publishedAt    DateTime              @default(now()) @map("published_at") @db.Timestamptz(3)
+  authorId       String                @map("author_id") @db.Uuid
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt      DateTime?             @map("deleted_at") @db.Timestamptz(3)
+  deletedById    String?               @map("deleted_by_id") @db.Uuid
+  deleteReason   String?               @map("delete_reason")
+
+  institution Institution             @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  recipients  AnnouncementRecipient[]
+
+  @@index([institutionId, publishedAt(sort: Desc)])
+  @@map("announcements")
+}
+
+model AnnouncementRecipient {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String    @map("institution_id") @db.Uuid
+  announcementId String    @map("announcement_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  readAt         DateTime? @map("read_at") @db.Timestamptz(3)
+
+  institution  Institution  @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Restrict)
+
+  @@unique([announcementId, userId])
+  @@index([institutionId, userId])
+  @@map("announcement_recipients")
+}
+
+/// Conversation de la messagerie interne ; les messages sont en ajout seul.
+model Conversation {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String   @map("institution_id") @db.Uuid
+  subject       String
+  createdById   String   @map("created_by_id") @db.Uuid
+  lastMessageAt DateTime @default(now()) @map("last_message_at") @db.Timestamptz(3)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  institution  Institution               @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  participants ConversationParticipant[]
+  messages     Message[]
+
+  @@index([institutionId, lastMessageAt(sort: Desc)])
+  @@map("conversations")
+}
+
+model ConversationParticipant {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String    @map("institution_id") @db.Uuid
+  conversationId String    @map("conversation_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  lastReadAt     DateTime? @map("last_read_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  institution  Institution  @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Restrict)
+
+  @@unique([conversationId, userId])
+  @@index([institutionId, userId])
+  @@map("conversation_participants")
+}
+
+model Message {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String   @map("institution_id") @db.Uuid
+  conversationId String   @map("conversation_id") @db.Uuid
+  senderId       String   @map("sender_id") @db.Uuid
+  body           String
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  institution  Institution  @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Restrict)
+
+  @@index([conversationId, createdAt])
+  @@index([institutionId])
+  @@map("messages")
 }

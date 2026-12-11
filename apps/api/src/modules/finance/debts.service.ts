@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   Inject,
   Injectable,
@@ -16,15 +17,19 @@ import type {
 } from '@educore/validation';
 import type { Prisma } from '@educore/database';
 import { AuditService } from '../../core/audit/audit.service';
-import { currentInstitutionId, currentUserId, paginated, skipTake } from '../../core/common';
+import {
+  currentInstitutionId,
+  currentUserId,
+  isUniqueViolation,
+  paginated,
+  skipTake,
+} from '../../core/common';
 import { ENV } from '../../core/config/config.module';
 import type { Env } from '../../core/config/env';
 import { runWithContext } from '../../core/context/request-context';
 import { DomainEventsService } from '../../core/events/domain-events.service';
-import { MailService } from '../../core/mail/mail.service';
-import { message } from '../../core/mail/templates';
 import { MAX_EXPORT_ROWS } from '../../core/export/xlsx';
-import { NotificationsService } from '../notifications/notifications.service';
+import { CommunicationService } from '../communication/communication.service';
 import { StudentsService } from '../students/students.service';
 import { FinanceSetupService } from './finance-setup.service';
 import { fullName, isoDate, todayIso } from './finance.mapper';
@@ -71,8 +76,7 @@ export class DebtsService implements OnApplicationBootstrap, OnModuleDestroy {
     private readonly repository: PaymentsRepository,
     private readonly setup: FinanceSetupService,
     private readonly students: StudentsService,
-    private readonly notifications: NotificationsService,
-    private readonly mail: MailService,
+    private readonly communication: CommunicationService,
     private readonly events: DomainEventsService,
     private readonly audit: AuditService,
     @Inject(ENV) private readonly env: Env,
@@ -245,86 +249,71 @@ export class DebtsService implements OnApplicationBootstrap, OnModuleDestroy {
         `Votre compte présente un reste dû de ${formatFcfa(f.balance)}` +
           (due > 0n ? `, dont ${formatFcfa(due)} d’échéances dépassées` : '') +
           '. Merci de régulariser votre situation auprès du service financier.';
-      const audience = await this.audience(f.studentId);
-      if (!audience) continue;
-      const row = await this.repository.createReminder({
-        institutionId: currentInstitutionId(),
-        studentId: f.studentId,
-        kind: 'manual',
-        amountDue: f.balance,
-        channels: audience.channels,
-        recipients: audience.recipients,
-        message: text,
-        sentById: currentUserId(),
-      });
-      await this.send(audience, 'Relance : situation financière', text);
+      const row = await this.remind(
+        {
+          institutionId: currentInstitutionId(),
+          studentId: f.studentId,
+          kind: 'manual',
+          amountDue: f.balance,
+          message: text,
+          sentById: currentUserId(),
+        },
+        {
+          solde: f.balance,
+          echu: due,
+          echeances: overdueList(f.overdue),
+          message:
+            input.message ?? 'Merci de régulariser votre situation auprès du service financier.',
+        },
+      );
+      if (!row) continue;
       await this.audit.log({
         action: FinanceAudit.reminderSent,
         entity: 'reminder',
-        entityId: row?.id ?? null,
-        after: {
-          studentId: f.studentId,
-          amountDue: f.balance.toString(),
-          recipients: audience.recipients,
-        },
+        entityId: row.id,
+        after: { studentId: f.studentId, amountDue: f.balance.toString() },
       });
       sent += 1;
     }
     return { sent, skipped: input.studentIds.length - sent };
   }
 
-  /** Destinataires : compte de l'étudiant et des tuteurs autorisés à voir les finances, adresses e-mail. */
-  private async audience(studentId: string) {
-    const [student] = await this.repository.recipients([studentId]);
-    if (!student) return null;
-    const userIds = [
-      ...new Set(
-        [student.userId, ...student.guardians.map((g) => g.guardian.userId)].filter(
-          (id): id is string => !!id,
-        ),
-      ),
-    ];
-    const emails = [
-      ...new Set(
-        [student.email, ...student.guardians.map((g) => g.guardian.email)].filter(
-          (e): e is string => !!e,
-        ),
-      ),
-    ];
-    const channels = [
-      ...(userIds.length > 0 ? ['in_app'] : []),
-      ...(emails.length > 0 ? ['email'] : []),
-    ];
-    return { student, userIds, emails, channels, recipients: userIds.length + emails.length };
-  }
-
-  /** Notification dans l'application et e-mail (SMS et WhatsApp : module 16). Un e-mail en échec est journalisé. */
-  private async send(
-    audience: NonNullable<Awaited<ReturnType<DebtsService['audience']>>>,
-    title: string,
-    text: string,
-  ): Promise<void> {
-    if (audience.userIds.length > 0) {
-      await this.notifications.notify({
-        userIds: audience.userIds,
-        category: 'finance',
-        title,
-        body: text,
-        // Portail étudiant (module 17) : le lien vers « Mes finances » sera ajouté avec l'écran.
-        link: null,
+  /**
+   * Relance envoyée par le module 16 (`finance.payment_reminder`, obligatoire) : étudiant et tuteurs autorisés à voir
+   * les finances, sur les canaux actifs de l'établissement. Envoi et inscription de la relance (historique en ajout
+   * seul) dans une même transaction : une relance déjà inscrite pour ce palier (contrainte d'unicité, autre instance)
+   * annule tout et renvoie null.
+   */
+  private async remind(
+    data: Omit<Prisma.PaymentReminderUncheckedCreateInput, 'id' | 'channels' | 'recipients'>,
+    values: { solde: bigint; echu: bigint; echeances: string; message: string },
+  ): Promise<{ id: string } | null> {
+    const id = randomUUID();
+    try {
+      return await this.repository.tx(async (tx) => {
+        const result = await this.communication.dispatch(tx, {
+          eventKey: 'finance.payment_reminder',
+          recipients: await this.communication.studentRecipients(tx, [data.studentId], 'finance'),
+          values: {
+            solde: formatFcfa(values.solde, { withUnit: false }),
+            echu: formatFcfa(values.echu, { withUnit: false }),
+            echeances: values.echeances,
+            message: values.message,
+          },
+          // Portail étudiant (module 17) : le lien vers « Mes finances » sera ajouté avec l'écran.
+          link: null,
+          sourceId: id,
+        });
+        return this.repository.createReminderIn(tx, {
+          ...data,
+          id,
+          channels: result.channels,
+          recipients: result.reached,
+        });
       });
-    }
-    for (const to of audience.emails) {
-      try {
-        await this.mail.send(
-          message(to, title, [
-            `Étudiant : ${fullName(audience.student)} (matricule ${audience.student.matricule}).`,
-            text,
-          ]),
-        );
-      } catch (error) {
-        this.logger.warn(`Relance non envoyée à une adresse : ${String(error)}`);
-      }
+    } catch (error) {
+      if (isUniqueViolation(error)) return null;
+      throw error;
     }
   }
 
@@ -354,7 +343,9 @@ export class DebtsService implements OnApplicationBootstrap, OnModuleDestroy {
   /** Un établissement (contexte déjà posé) : constat des retards, puis relances aux paliers. */
   async processInstitution(today = todayIso()): Promise<number> {
     const facts = (await this.facts({}, today)).filter((f) => f.overdue.length > 0);
-    const lines = facts.flatMap((f) => f.overdue.map((o) => ({ ...o, studentId: f.studentId })));
+    const lines = facts.flatMap((f) =>
+      f.overdue.map((o) => ({ ...o, studentId: f.studentId, balance: f.balance })),
+    );
     const noticed = new Set(
       (await this.repository.noticedInstallments(lines.map((l) => l.installmentId))).map(
         (n) => n.installmentId,
@@ -403,25 +394,34 @@ export class DebtsService implements OnApplicationBootstrap, OnModuleDestroy {
         `L’échéance du ${line.dueDate.split('-').reverse().join('/')} de la facture ${line.invoiceNumber ?? ''} ` +
         `n’est pas réglée : ${formatFcfa(line.remaining)} restent dus (${line.daysLate} jours de retard). ` +
         'Merci de régulariser votre situation auprès du service financier.';
-      const audience = await this.audience(line.studentId);
-      if (!audience) continue;
-      // Inscrite d'abord : une autre instance qui traite la même échéance s'arrête sur la contrainte d'unicité.
-      const row = await this.repository.createReminder({
-        institutionId: currentInstitutionId(),
-        studentId: line.studentId,
-        invoiceId: line.invoiceId,
-        installmentId: line.installmentId,
-        kind: 'automatic',
-        stage,
-        amountDue: line.remaining,
-        channels: audience.channels,
-        recipients: audience.recipients,
-        message: text,
-      });
+      const row = await this.remind(
+        {
+          institutionId: currentInstitutionId(),
+          studentId: line.studentId,
+          invoiceId: line.invoiceId,
+          installmentId: line.installmentId,
+          kind: 'automatic',
+          stage,
+          amountDue: line.remaining,
+          message: text,
+        },
+        {
+          solde: line.balance,
+          echu: line.remaining,
+          echeances: overdueList([line]),
+          message: 'Merci de régulariser votre situation auprès du service financier.',
+        },
+      );
       if (!row) continue;
-      await this.send(audience, 'Relance : échéance dépassée', text);
       sent += 1;
     }
     return sent;
   }
+}
+
+/** « FAC-2026-000009 du 30/11/2026, … » pour la variable {{echeances}}. */
+function overdueList(lines: { invoiceNumber: string | null; dueDate: string }[]): string {
+  return lines
+    .map((l) => `${l.invoiceNumber ?? 'facture'} du ${l.dueDate.split('-').reverse().join('/')}`)
+    .join(', ');
 }

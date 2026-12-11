@@ -45,6 +45,7 @@ export function testEnv(overrides: Record<string, string> = {}): Env {
     RATE_LIMIT_FACTOR: '1000',
     EVENTS_POLL_MS: '0',
     FINANCE_JOBS_MS: '0',
+    NOTIFICATIONS_POLL_MS: '0',
     ...overrides,
   });
 }

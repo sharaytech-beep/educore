@@ -542,12 +542,19 @@ export class PaymentsService implements OnModuleInit {
       },
       tx,
     );
+    // Reste dû de l'étudiant après ce paiement (variable {{solde}} des notifications, module 16).
+    const remaining = (await this.repository.openInvoices(tx, data.studentId, undefined)).reduce(
+      (s, i) => s + (i.total - i.paidAmount - i.creditedAmount),
+      0n,
+    );
     await this.events.publish(tx, FinanceEvents.paymentReceived, {
       paymentId: payment.id,
       reference,
       studentId: data.studentId,
       amount: data.amount.toString(),
       channel: data.channel,
+      paidOn: data.paidOn,
+      studentBalance: (remaining > 0n ? remaining : 0n).toString(),
     });
     return payment.id;
   }

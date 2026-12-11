@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AuthModule } from '../../core/auth/auth.module';
 import { AcademicsModule } from '../academics/academics.module';
 import { DocumentsModule } from '../documents/documents.module';
+import { CommunicationModule } from '../communication/communication.module';
 import { InstitutionModule } from '../institution/institution.module';
 import {
   ApplicationsController,
@@ -24,7 +25,7 @@ import { CampaignsService } from './campaigns.service';
  * Contrat public : `AdmissionsContract` ; les autres modules réagissent à ses événements (outbox domain_events).
  */
 @Module({
-  imports: [InstitutionModule, AcademicsModule, DocumentsModule, AuthModule],
+  imports: [InstitutionModule, AcademicsModule, DocumentsModule, AuthModule, CommunicationModule],
   controllers: [
     CampaignsController,
     RequiredDocumentsController,

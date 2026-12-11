@@ -432,15 +432,8 @@ export class PaymentsRepository {
     });
   }
 
-  /** Inscrit une relance ; null si ce palier de cette échéance est déjà relancé (autre instance de l'API). */
-  async createReminder(data: Prisma.PaymentReminderUncheckedCreateInput) {
-    try {
-      return await this.prisma.db.paymentReminder.create({ data });
-    } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')
-        return null;
-      throw error;
-    }
+  createReminderIn(tx: Client, data: Prisma.PaymentReminderUncheckedCreateInput) {
+    return tx.paymentReminder.create({ data });
   }
 
   noticedInstallments(installmentIds: string[]) {
@@ -463,25 +456,6 @@ export class PaymentsRepository {
       Prisma.sql`SELECT institution_id FROM educore_finance_institutions_with_due(${today}::date)`,
     );
     return rows.map((r) => r.institution_id);
-  }
-
-  /** Destinataires d'une relance : compte de l'étudiant et tuteurs autorisés à voir les finances. */
-  recipients(studentIds: string[]) {
-    return this.prisma.db.student.findMany({
-      where: { id: { in: studentIds } },
-      select: {
-        id: true,
-        firstName: true,
-        lastName: true,
-        matricule: true,
-        email: true,
-        userId: true,
-        guardians: {
-          where: { canViewFinance: true },
-          select: { guardian: { select: { userId: true, email: true } } },
-        },
-      },
-    });
   }
 
   institution(id: string) {

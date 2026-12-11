@@ -161,6 +161,12 @@ const OVERRIDES: Record<string, string> = {
   'users.invitation.created': 'Invitation envoyée',
   'documents.card.issued': 'Cartes d’étudiant émises',
   'finance.settings.updated': 'Réglages financiers : modification',
+  'communication.template.updated': 'Modèle de notification : modification',
+  'communication.template.reset': 'Modèle de notification : retour au modèle par défaut',
+  'communication.settings.updated': 'Réglages de communication : modification',
+  'communication.announcement.published': 'Annonce publiée',
+  'communication.announcement.withdrawn': 'Annonce retirée',
+  'communication.delivery.retried': 'Envoi de notification relancé',
 };
 
 export function auditActionLabel(action: string): string {

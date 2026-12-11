@@ -1,9 +1,8 @@
 import { Module } from '@nestjs/common';
-import { MailModule } from '../../core/mail/mail.module';
 import { PaymentProviders } from '../../integrations/payments/payment-providers';
 import { DocumentsModule } from '../documents/documents.module';
 import { InstitutionModule } from '../institution/institution.module';
-import { NotificationsModule } from '../notifications/notifications.module';
+import { CommunicationModule } from '../communication/communication.module';
 import { StudentsModule } from '../students/students.module';
 import { TeachersModule } from '../teachers/teachers.module';
 import { AllocationLedger } from './allocation.ledger';
@@ -51,8 +50,7 @@ import { InvoicesService } from './invoices.service';
     StudentsModule,
     TeachersModule,
     DocumentsModule,
-    NotificationsModule,
-    MailModule,
+    CommunicationModule,
   ],
   controllers: [
     FinanceSetupController,

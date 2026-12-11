@@ -1,0 +1,271 @@
+import { Injectable, type OnModuleInit } from '@nestjs/common';
+import type { TenantTransactionClient } from '@educore/database';
+import { DEFAULT_TIMEZONE, formatFcfa } from '@educore/shared';
+import { ATTENDANCE_ALERT_LABELS, type AttendanceAlertKind } from '@educore/validation';
+import {
+  DomainEventsService,
+  type DomainEventEnvelope,
+} from '../../core/events/domain-events.service';
+import { COMMUNICATION_CONSUMER } from './communication.permissions';
+import { CommunicationRepository } from './communication.repository';
+import { CommunicationService, type GuardianFlag, type Recipient } from './communication.service';
+
+type Tx = TenantTransactionClient;
+
+const amount = (v: string | number | bigint) => formatFcfa(v, { withUnit: false });
+
+const SCHEDULE_CHANGES: Record<string, string> = {
+  created: 'séance(s) ajoutée(s)',
+  moved: 'séance déplacée',
+  room_changed: 'changement de salle',
+  replaced: 'changement d’enseignant',
+  cancelled: 'séance annulée',
+};
+
+/**
+ * Abonnements du module 16 aux événements métier déjà émis par les autres modules. Chaque abonné calcule les
+ * destinataires (étudiant, tuteurs autorisés selon le sujet, enseignants, responsables) et les variables, puis
+ * passe par CommunicationService.dispatch dans la transaction de distribution de l'événement (pas de doublon).
+ */
+@Injectable()
+export class CommunicationSubscribers implements OnModuleInit {
+  constructor(
+    private readonly events: DomainEventsService,
+    private readonly repository: CommunicationRepository,
+    private readonly communication: CommunicationService,
+  ) {}
+
+  onModuleInit(): void {
+    const on = <P>(type: string, handle: (e: DomainEventEnvelope<P>, tx: Tx) => Promise<void>) =>
+      this.events.subscribe<P>(type, COMMUNICATION_CONSUMER, handle);
+
+    on<{
+      studentId: string;
+      programId: string;
+      levelId: string;
+      academicYearId: string;
+      isSecondary?: boolean;
+    }>('students.enrollment_created', async (e, tx) => {
+      const [program, level, year] = await this.repository.placement(e.payload, tx);
+      await this.toStudents(tx, 'students.enrollment_created', [e.payload.studentId], null, {
+        values: {
+          formation: program?.name ?? '',
+          niveau: level?.name ?? '',
+          annee: year?.name ?? '',
+        },
+        sourceId: e.id,
+      });
+    });
+
+    on<{
+      paymentId: string;
+      reference: string;
+      studentId: string;
+      amount: string;
+      studentBalance?: string;
+      paidOn?: string;
+    }>('finance.payment_received', async (e, tx) => {
+      const tz = await this.timezone(tx, e.institutionId);
+      await this.toStudents(tx, 'finance.payment_received', [e.payload.studentId], 'finance', {
+        values: {
+          montant: amount(e.payload.amount),
+          reference: e.payload.reference,
+          solde: e.payload.studentBalance !== undefined ? amount(e.payload.studentBalance) : '',
+          date: e.payload.paidOn
+            ? e.payload.paidOn.split('-').reverse().join('/')
+            : e.occurredAt.toLocaleDateString('fr-SN', { timeZone: tz }),
+        },
+        sourceId: e.id,
+      });
+    });
+
+    on<{
+      studentId: string;
+      invoiceNumber: string | null;
+      dueDate: string;
+      remaining: string;
+      daysLate: number;
+    }>('finance.payment_overdue', async (e, tx) => {
+      await this.toStudents(tx, 'finance.payment_overdue', [e.payload.studentId], 'finance', {
+        values: {
+          montant: amount(e.payload.remaining),
+          facture: e.payload.invoiceNumber ?? '',
+          echeance: e.payload.dueDate.split('-').reverse().join('/'),
+          jours: e.payload.daysLate,
+        },
+        sourceId: e.id,
+      });
+    });
+
+    on<{
+      assessmentId: string;
+      classId: string;
+      subjectId: string | null;
+      teachingUnitId: string | null;
+    }>('grades.assessment_validated', async (e, tx) => {
+      const [assessment, klass, subject, unit, studentIds] = await Promise.all([
+        this.repository.assessment(e.payload.assessmentId, tx),
+        this.repository.className(e.payload.classId, tx),
+        this.repository.subjectName(e.payload.subjectId, tx),
+        this.repository.unitName(e.payload.teachingUnitId, tx),
+        this.repository.classStudentIds(e.payload.classId, tx),
+      ]);
+      await this.toStudents(tx, 'grades.assessment_validated', studentIds, 'results', {
+        values: {
+          evaluation: assessment?.title ?? '',
+          matiere: subject?.name ?? unit?.name ?? '',
+          classe: klass?.name ?? '',
+        },
+        sourceId: e.id,
+      });
+    });
+
+    on<{ deliberationId: string; classId: string; studentIds: string[] }>(
+      'results.published',
+      async (e, tx) => {
+        const [deliberation, klass] = await Promise.all([
+          this.repository.deliberation(e.payload.deliberationId, tx),
+          this.repository.className(e.payload.classId, tx),
+        ]);
+        await this.toStudents(tx, 'results.published', e.payload.studentIds, 'results', {
+          values: { deliberation: deliberation?.title ?? '', classe: klass?.name ?? '' },
+          sourceId: e.id,
+        });
+      },
+    );
+
+    on<{ attendanceSessionId: string; subjectId: string; absentStudentIds?: string[] }>(
+      'attendance.taken',
+      async (e, tx) => {
+        const absent = e.payload.absentStudentIds ?? [];
+        if (absent.length === 0) return;
+        const [session, subject, tz] = await Promise.all([
+          this.repository.attendanceSession(e.payload.attendanceSessionId, tx),
+          this.repository.subjectName(e.payload.subjectId, tx),
+          this.timezone(tx, e.institutionId),
+        ]);
+        const at = session?.startsAt ?? e.occurredAt;
+        await this.toStudents(tx, 'attendance.absence_recorded', absent, 'attendance', {
+          values: {
+            matiere: subject?.name ?? '',
+            date: at.toLocaleDateString('fr-SN', { timeZone: tz }),
+            heure: at.toLocaleTimeString('fr-SN', {
+              timeZone: tz,
+              hour: '2-digit',
+              minute: '2-digit',
+            }),
+          },
+          sourceId: e.id,
+        });
+      },
+    );
+
+    on<{ studentId: string; kind: AttendanceAlertKind; value: number; threshold: number }>(
+      'attendance.threshold_reached',
+      async (e, tx) => {
+        const percent = e.payload.kind === 'absence_rate' ? ' %' : '';
+        await this.toStudents(
+          tx,
+          'attendance.threshold_reached',
+          [e.payload.studentId],
+          'attendance',
+          {
+            values: {
+              indicateur: ATTENDANCE_ALERT_LABELS[e.payload.kind] ?? e.payload.kind,
+              valeur: `${e.payload.value}${percent}`,
+              seuil: `${e.payload.threshold}${percent}`,
+            },
+            sourceId: e.id,
+          },
+        );
+      },
+    );
+
+    on<{
+      change: string;
+      classId: string;
+      sessionIds: string[];
+      teacherIds?: string[];
+      before?: { date: string; startTime: string };
+    }>('schedule.changed', async (e, tx) => {
+      const [klass, studentIds, teachers] = await Promise.all([
+        this.repository.className(e.payload.classId, tx),
+        this.repository.classStudentIds(e.payload.classId, tx),
+        this.repository.teachers(e.payload.teacherIds ?? [], tx),
+      ]);
+      const label = SCHEDULE_CHANGES[e.payload.change] ?? 'emploi du temps modifié';
+      const when = e.payload.before
+        ? ` (${e.payload.before.date.split('-').reverse().join('/')} ${e.payload.before.startTime})`
+        : '';
+      const students = await this.repository.studentAudience(studentIds, tx);
+      const users = await this.userEmails(tx, [
+        ...students.map((s) => s.userId),
+        ...teachers.map((t) => t.userId),
+      ]);
+      const recipients: Recipient[] = [
+        ...students.map((s) => ({
+          userId: s.userId,
+          firstName: s.firstName,
+          lastName: s.lastName,
+          email: s.email ?? (s.userId ? users.get(s.userId) : null),
+          phone: s.phone,
+        })),
+        ...teachers.map((t) => ({
+          userId: t.userId,
+          firstName: t.firstName,
+          lastName: t.lastName,
+          email: t.email ?? (t.userId ? users.get(t.userId) : null),
+          phone: t.phone,
+        })),
+      ];
+      await this.communication.dispatch(tx, {
+        eventKey: 'schedule.changed',
+        recipients,
+        values: {
+          classe: klass?.name ?? '',
+          changement: `${label}${when}`,
+          seances: e.payload.sessionIds.length,
+        },
+        link: '/emplois-du-temps',
+        sourceId: e.id,
+      });
+    });
+
+    on<{ studentId: string; documentName: string }>('documents.request_ready', async (e, tx) => {
+      await this.toStudents(tx, 'documents.request_ready', [e.payload.studentId], 'student_only', {
+        values: { document: e.payload.documentName },
+        sourceId: e.id,
+      });
+    });
+  }
+
+  private async timezone(tx: Tx, institutionId: string): Promise<string> {
+    return (await this.repository.institution(institutionId, tx))?.timezone ?? DEFAULT_TIMEZONE;
+  }
+
+  private async userEmails(tx: Tx, ids: (string | null)[]): Promise<Map<string, string>> {
+    const users = await this.repository.users(
+      ids.filter((id): id is string => !!id),
+      tx,
+    );
+    return new Map(users.map((u) => [u.id, u.email]));
+  }
+
+  private async toStudents(
+    tx: Tx,
+    eventKey: Parameters<CommunicationService['dispatch']>[1]['eventKey'],
+    studentIds: string[],
+    flag: GuardianFlag,
+    extra: { values: Record<string, string | number>; sourceId: string },
+  ): Promise<void> {
+    if (studentIds.length === 0) return;
+    await this.communication.dispatch(tx, {
+      eventKey,
+      recipients: await this.communication.studentRecipients(tx, studentIds, flag),
+      values: extra.values,
+      // Portail étudiant et parent (module 17) : liens ajoutés avec ses écrans.
+      link: null,
+      sourceId: extra.sourceId,
+    });
+  }
+}

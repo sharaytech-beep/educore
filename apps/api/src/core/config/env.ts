@@ -77,6 +77,25 @@ export const envSchema = z.object({
   ORANGE_MONEY_MERCHANT_KEY: z.string().trim().optional(),
   /** Vérification des retards et relances automatiques (ms) ; 0 = désactivée (tests). */
   FINANCE_JOBS_MS: z.coerce.number().int().min(0).max(86_400_000).default(3_600_000),
+
+  // ─── SMS et WhatsApp (vides = canal désactivé, aucun envoi simulé) ───
+  /** Fournisseur SMS : « orange » (API SMS d'Orange Developer). */
+  SMS_PROVIDER: z.string().trim().optional(),
+  ORANGE_SMS_CLIENT_ID: z.string().trim().optional(),
+  ORANGE_SMS_CLIENT_SECRET: z.string().trim().optional(),
+  /** Numéro expéditeur du contrat (ex. +2210000), utilisé dans l'adresse de l'API. */
+  ORANGE_SMS_SENDER: z.string().trim().optional(),
+  /** Nom d'expéditeur validé par Orange (facultatif). */
+  ORANGE_SMS_SENDER_NAME: z.string().trim().optional(),
+  ORANGE_SMS_API_URL: z.string().trim().optional(),
+  /** WhatsApp Business (API Cloud de Meta) : numéro, jeton et modèle de message approuvé. */
+  WHATSAPP_PHONE_NUMBER_ID: z.string().trim().optional(),
+  WHATSAPP_ACCESS_TOKEN: z.string().trim().optional(),
+  WHATSAPP_TEMPLATE_NAME: z.string().trim().optional(),
+  WHATSAPP_TEMPLATE_LANGUAGE: z.string().trim().optional(),
+  WHATSAPP_API_URL: z.string().trim().optional(),
+  /** Intervalle de la file d'envoi des notifications (ms) ; 0 = pas d'envoi automatique (tests). */
+  NOTIFICATIONS_POLL_MS: z.coerce.number().int().min(0).max(600_000).default(5000),
 });
 
 export type Env = z.infer<typeof envSchema>;
