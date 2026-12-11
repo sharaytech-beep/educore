@@ -135,6 +135,7 @@ async function main(): Promise<void> {
       await seedAcademics(prisma, institution.id, demo);
       await seedAdmissions(prisma, institution.id, demo, demoHash);
       await seedStudents(prisma, institution.id, demo);
+      await seedTeachers(prisma, institution.id, demo, demoHash, roleIds);
     }
   } finally {
     await prisma.$disconnect();
@@ -142,6 +143,134 @@ async function main(): Promise<void> {
 }
 
 const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
+
+/**
+ * Enseignants de démonstration (module 09) : un permanent avec un compte (prof@…, rôle Enseignant), deux vacataires,
+ * leurs contrats et des affectations dans la classe GL-L1-A de l'année courante. Aucune heure n'est pré-saisie.
+ */
+async function seedTeachers(
+  prisma: PrismaClient,
+  institutionId: string,
+  demo: (typeof DEMO_INSTITUTIONS)[number],
+  demoHash: string,
+  roleIds: Record<string, string>,
+): Promise<void> {
+  if ((await prisma.teacher.count({ where: { institutionId } })) > 0) return;
+  const year = await prisma.academicYear.findFirst({ where: { institutionId, isCurrent: true } });
+  const klass = await prisma.academicClass.findFirst({ where: { institutionId, code: 'GL-L1-A' } });
+  if (!year || !klass) return;
+  const email = demo.director.replace('directeur@', 'prof@');
+  const user = await prisma.user.upsert({
+    where: { email },
+    update: {},
+    create: {
+      email,
+      firstName: 'Ousmane',
+      lastName: 'Sy',
+      passwordHash: demoHash,
+      emailVerifiedAt: new Date(),
+    },
+  });
+  await prisma.userInstitution.upsert({
+    where: { institutionId_userId: { institutionId, userId: user.id } },
+    update: {},
+    create: { institutionId, userId: user.id, status: 'active' },
+  });
+  const teacherRole = roleIds.teacher;
+  if (teacherRole) {
+    const has = await prisma.userRole.findFirst({
+      where: { institutionId, userId: user.id, roleId: teacherRole },
+    });
+    if (!has) {
+      await prisma.userRole.create({
+        data: { institutionId, userId: user.id, roleId: teacherRole, scopeType: 'institution' },
+      });
+    }
+  }
+  const subjects = new Map(
+    (
+      await prisma.subject.findMany({ where: { institutionId }, select: { id: true, code: true } })
+    ).map((s) => [s.code, s.id]),
+  );
+  const people = [
+    {
+      data: {
+        userId: user.id,
+        title: 'Dr',
+        firstName: 'Ousmane',
+        lastName: 'Sy',
+        sex: 'M',
+        email,
+        status: 'permanent' as const,
+        employeeNumber: 'ENS-001',
+        specialties: ['Algorithmique', 'Programmation'],
+        highestDegree: 'Doctorat en informatique',
+        experienceYears: 12,
+      },
+      contract: { type: 'permanent' as const, hourlyRate: 12_000n, annualHours: 192 },
+      courses: [
+        ['ALG1', 'lecture', 30],
+        ['PRG1', 'practical', 30],
+      ] as const,
+    },
+    {
+      data: {
+        firstName: 'Mariama',
+        lastName: 'Ba',
+        sex: 'F',
+        status: 'adjunct' as const,
+        specialties: ['Mathématiques'],
+        highestDegree: 'Master de mathématiques',
+        experienceYears: 6,
+      },
+      contract: { type: 'adjunct' as const, hourlyRate: 8_000n, annualHours: null },
+      courses: [['MATH1', 'lecture', 40]] as const,
+    },
+    {
+      data: {
+        firstName: 'John',
+        lastName: 'Mendy',
+        sex: 'M',
+        status: 'adjunct' as const,
+        specialties: ['Anglais'],
+        highestDegree: 'Master d’anglais',
+        experienceYears: 4,
+      },
+      contract: { type: 'adjunct' as const, hourlyRate: 7_000n, annualHours: null },
+      courses: [['ANG1', 'tutorial', 30]] as const,
+    },
+  ];
+  for (const p of people) {
+    const teacher = await prisma.teacher.create({ data: { institutionId, ...p.data } });
+    await prisma.teacherContract.create({
+      data: {
+        institutionId,
+        teacherId: teacher.id,
+        startDate: year.startDate,
+        endDate: p.contract.type === 'adjunct' ? year.endDate : null,
+        type: p.contract.type,
+        hourlyRate: p.contract.hourlyRate,
+        annualHours: p.contract.annualHours,
+      },
+    });
+    for (const [code, courseType, plannedHours] of p.courses) {
+      const subjectId = subjects.get(code);
+      if (!subjectId) continue;
+      await prisma.teachingAssignment.create({
+        data: {
+          institutionId,
+          teacherId: teacher.id,
+          subjectId,
+          classId: klass.id,
+          academicYearId: year.id,
+          courseType,
+          plannedHours,
+        },
+      });
+    }
+  }
+  console.log(`${demo.name} : 3 enseignants, compte enseignant ${email}.`);
+}
 
 /**
  * Admissions de démonstration (module 06) : une campagne publiée et ouverte, ses pièces exigées et un compte

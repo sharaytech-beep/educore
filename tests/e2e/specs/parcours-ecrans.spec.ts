@@ -36,6 +36,10 @@ const pages = [
   '/documents/cartes',
   '/documents/modeles',
   '/documents/modeles/students.school_certificate',
+  '/enseignants',
+  '/enseignants/affectations',
+  '/enseignants/heures',
+  '/enseignants/vacations',
   '/utilisateurs',
   '/utilisateurs/invitations',
   '/utilisateurs/roles',
@@ -84,6 +88,7 @@ const details: { list: string; pattern: RegExp }[] = [
   { list: '/admissions/campagnes', pattern: /\/admissions\/campagnes\/[^/]+$/ },
   { list: '/admissions/candidatures', pattern: /\/admissions\/candidatures\/[^/]+$/ },
   { list: '/etudiants', pattern: /\/etudiants\/[0-9a-f-]{36}$/ },
+  { list: '/enseignants', pattern: /\/enseignants\/[0-9a-f-]{36}$/ },
   { list: '/utilisateurs', pattern: /\/utilisateurs\/[0-9a-f-]{36}$/ },
   { list: '/utilisateurs/roles', pattern: /\/utilisateurs\/roles\/[^/]+$/ },
 ];
