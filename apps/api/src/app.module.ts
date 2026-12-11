@@ -4,13 +4,16 @@ import { AuthModule } from './core/auth/auth.module';
 import { ConfigModule } from './core/config/config.module';
 import type { Env } from './core/config/env';
 import { DatabaseModule } from './core/database/database.module';
+import { EventsModule } from './core/events/events.module';
 import { HealthModule } from './core/health/health.module';
 import { LoggerModule } from './core/logger/logger.module';
 import { MailModule } from './core/mail/mail.module';
+import { RateLimitModule } from './core/rate-limit/rate-limit';
 import { RedisModule } from './core/redis/redis.module';
 import { StorageModule } from './core/storage/storage.module';
 import { WorkspaceModule } from './core/workspace/workspace.module';
 import { AcademicsModule } from './modules/academics/academics.module';
+import { AdmissionsModule } from './modules/admissions/admissions.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { InstitutionModule } from './modules/institution/institution.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
@@ -32,7 +35,9 @@ export class AppModule {
         MailModule,
         AuditModule,
         StorageModule,
+        EventsModule,
         AuthModule,
+        RateLimitModule,
         HealthModule,
         WorkspaceModule,
         InstitutionModule,
@@ -40,6 +45,7 @@ export class AppModule {
         NotificationsModule,
         UsersModule,
         AcademicsModule,
+        AdmissionsModule,
       ],
     };
   }
