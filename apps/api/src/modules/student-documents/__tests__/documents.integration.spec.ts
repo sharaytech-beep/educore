@@ -30,7 +30,20 @@ let regA: Agent;
 let teacherA: Agent;
 let studentA: Agent;
 let dgB: Agent;
-const ids: Record<string, string> = {};
+type Key =
+  | 'awa'
+  | 'awaMatricule'
+  | 'binta'
+  | 'cert'
+  | 'certCode'
+  | 'class'
+  | 'level'
+  | 'pending'
+  | 'program'
+  | 'request'
+  | 'revoked'
+  | 'year';
+const ids = {} as Record<Key, string>;
 
 const role = (inst: Inst, code: string) => ({
   memberOf: [{ institutionId: inst.id, roleId: inst.roles[code]! }],

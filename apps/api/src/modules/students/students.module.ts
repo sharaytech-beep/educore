@@ -3,6 +3,7 @@ import { AcademicsModule } from '../academics/academics.module';
 import { AdmissionsModule } from '../admissions/admissions.module';
 import { DocumentsModule } from '../documents/documents.module';
 import { InstitutionModule } from '../institution/institution.module';
+import { TeachersModule } from '../teachers/teachers.module';
 import { EnrollmentsService } from './enrollments.service';
 import {
   EnrollmentsController,
@@ -20,7 +21,7 @@ import { StudentsWorkspace } from './students.workspace';
  * exports. Consomme `admission.accepted` (module 06) pour créer l'étudiant admis. Contrat public : `StudentsService`.
  */
 @Module({
-  imports: [InstitutionModule, AcademicsModule, AdmissionsModule, DocumentsModule],
+  imports: [InstitutionModule, AcademicsModule, AdmissionsModule, DocumentsModule, TeachersModule],
   controllers: [StudentsController, EnrollmentsController, GuardiansController],
   providers: [
     StudentsRepository,

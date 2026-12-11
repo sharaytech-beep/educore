@@ -3,6 +3,7 @@ import type { Prisma } from '@educore/database';
 import { currentUserId } from '../../core/common';
 import { currentContext } from '../../core/context/request-context';
 import { StructureService } from '../academics/structure.service';
+import { TeachersAccess } from '../teachers/teachers.access';
 import { StudentsPermissions as P } from './students.permissions';
 import { StudentsRepository } from './students.repository';
 
@@ -11,7 +12,7 @@ import { StudentsRepository } from './students.repository';
  *  - droit complet à l'échelle de l'établissement : tous les dossiers ;
  *  - rôle limité à un campus, un département ou une classe : les étudiants inscrits dans ce périmètre ;
  *  - étudiant : son propre dossier ; parent ou tuteur : les étudiants qui lui sont liés ;
- *  - enseignant : les classes de sa portée (ses affectations arriveront avec le module 09).
+ *  - enseignant : les classes de ses affectations en cours (module 09, PRD §8 règle 11) et celles de sa portée.
  * Un dossier hors de la portée répond 404, comme un dossier d'un autre établissement.
  */
 @Injectable()
@@ -19,6 +20,7 @@ export class StudentsScope {
   constructor(
     private readonly repository: StudentsRepository,
     private readonly structure: StructureService,
+    private readonly teachers: TeachersAccess,
   ) {}
 
   /** Filtre Prisma à ajouter aux lectures ; `null` = aucun filtre (tous les dossiers). */
@@ -55,6 +57,8 @@ export class StudentsScope {
         if (own) studentIds.push(own.id);
       } else if (g.role.code === 'guardian') {
         studentIds.push(...(await this.repository.guardianStudentIds(userId)));
+      } else if (g.role.code === 'teacher' && g.scopeType === 'institution') {
+        classIds.push(...(await this.teachers.assignedClassIds(userId)));
       } else if (g.scopeType === 'class' && g.scopeId) {
         classIds.push(g.scopeId);
       } else if (g.scopeType === 'campus' && g.scopeId) {
