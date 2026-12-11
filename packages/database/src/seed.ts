@@ -10,9 +10,16 @@
  *  - pour chacun (une seule fois) : un campus, deux départements, trois salles, l'année 2026-2027 courante et ses
  *    périodes, un signataire ;
  *  - pour chacun (une seule fois) : une licence LMD, une formation et ses niveaux, des matières, la maquette de L1
- *    pour l'année courante, une classe et la règle de calcul de l'établissement (module 04).
+ *    pour l'année courante, une classe et la règle de calcul de l'établissement (module 04) ;
+ *  - pour chacun (une seule fois) : une campagne d'admission ouverte et un compte candidat (module 06), une douzaine
+ *    d'étudiants inscrits en GL L1 avec leurs tuteurs (module 07).
  */
-import { GRADING_PRESETS } from '@educore/shared';
+import {
+  DEFAULT_NUMBERING,
+  GRADING_PRESETS,
+  formatNumber,
+  numberingPeriodKey,
+} from '@educore/shared';
 import { PrismaClient, type Prisma } from '@prisma/client';
 import { hashPassword } from './passwords';
 import { provisionDefaultRoles, syncModuleCatalog, syncPermissionCatalog } from './provisioning';
@@ -127,6 +134,7 @@ async function main(): Promise<void> {
       await seedStructure(prisma, institution.id, demo);
       await seedAcademics(prisma, institution.id, demo);
       await seedAdmissions(prisma, institution.id, demo, demoHash);
+      await seedStudents(prisma, institution.id, demo);
     }
   } finally {
     await prisma.$disconnect();
@@ -223,6 +231,155 @@ async function seedAdmissions(
     },
   });
   console.log(`${demo.name} : campagne d’admission ouverte, compte candidat ${email}.`);
+}
+
+const DEMO_STUDENTS: Array<[string, string, 'F' | 'M', string, string]> = [
+  ['Ndiaye', 'Aminata', 'F', '2005-02-11', 'Dakar'],
+  ['Fall', 'Mamadou', 'M', '2004-07-23', 'Thiès'],
+  ['Diop', 'Khady', 'F', '2005-11-02', 'Saint-Louis'],
+  ['Sow', 'Ibrahima', 'M', '2004-04-17', 'Kaolack'],
+  ['Ba', 'Mariama', 'F', '2005-09-30', 'Ziguinchor'],
+  ['Gueye', 'Cheikh', 'M', '2003-12-05', 'Dakar'],
+  ['Faye', 'Ndèye', 'F', '2005-06-14', 'Fatick'],
+  ['Sy', 'Ousmane', 'M', '2004-01-28', 'Louga'],
+  ['Mbaye', 'Awa', 'F', '2005-03-19', 'Rufisque'],
+  ['Cissé', 'Moussa', 'M', '2004-10-08', 'Tambacounda'],
+  ['Diallo', 'Fatoumata', 'F', '2005-08-25', 'Kolda'],
+  ['Ndiaye', 'Pape', 'M', '2006-05-03', 'Dakar'],
+];
+
+/**
+ * Étudiants de démonstration (module 07) : inscrits en GL L1 groupe A pour l'année courante, un dossier en attente,
+ * deux tuteurs dont un qui suit deux enfants (fratrie). Les matricules passent par le compteur de numérotation :
+ * l'API continue la série sans doublon.
+ */
+async function seedStudents(
+  prisma: PrismaClient,
+  institutionId: string,
+  demo: (typeof DEMO_INSTITUTIONS)[number],
+): Promise<void> {
+  if ((await prisma.student.count({ where: { institutionId } })) > 0) return;
+  const year = await prisma.academicYear.findFirst({ where: { institutionId, isCurrent: true } });
+  const klass = await prisma.academicClass.findFirst({ where: { institutionId, code: 'GL-L1-A' } });
+  if (!year || !klass) return;
+  const defaults = DEFAULT_NUMBERING.student_matricule;
+  const sequence = await prisma.numberingSequence.upsert({
+    where: { institutionId_type: { institutionId, type: 'student_matricule' } },
+    update: {},
+    create: { institutionId, type: 'student_matricule', ...defaults },
+  });
+  const periodKey = numberingPeriodKey(sequence.reset, year.startDate.getUTCFullYear(), year.id);
+  const counter = await prisma.numberingCounter.upsert({
+    where: { sequenceId_periodKey: { sequenceId: sequence.id, periodKey } },
+    update: { value: { increment: DEMO_STUDENTS.length } },
+    create: { institutionId, sequenceId: sequence.id, periodKey, value: DEMO_STUDENTS.length },
+  });
+  const first = counter.value - DEMO_STUDENTS.length + 1;
+  const ids: string[] = [];
+  for (const [i, [lastName, firstName, sex, birthDate, birthPlace]] of DEMO_STUDENTS.entries()) {
+    const pending = i === DEMO_STUDENTS.length - 1;
+    const student = await prisma.student.create({
+      data: {
+        institutionId,
+        matricule: formatNumber(sequence.format, {
+          prefix: sequence.prefix,
+          seq: first + i,
+          year: year.startDate.getUTCFullYear(),
+          academicYear: year.name,
+        }),
+        firstName,
+        lastName,
+        sex,
+        birthDate: day(birthDate),
+        birthPlace,
+        nationality: 'Sénégalaise',
+        phone: `+221 77 ${String(100 + i).padStart(3, '0')} ${String(10 + i * 3).padStart(2, '0')} ${String(40 + i).padStart(2, '0')}`,
+        lastDiploma: 'Baccalauréat',
+        diplomaYear: 2024,
+        status: pending ? 'pending' : 'active',
+        statusHistory: {
+          create: [
+            {
+              institutionId,
+              toStatus: 'pending',
+              reason: 'Création du dossier (données de démonstration).',
+            },
+            ...(pending
+              ? []
+              : [
+                  {
+                    institutionId,
+                    fromStatus: 'pending' as const,
+                    toStatus: 'active' as const,
+                    reason: 'Inscription enregistrée.',
+                  },
+                ]),
+          ],
+        },
+      },
+    });
+    ids.push(student.id);
+    if (!pending) {
+      await prisma.studentEnrollment.create({
+        data: {
+          institutionId,
+          studentId: student.id,
+          academicYearId: year.id,
+          programId: klass.programId,
+          levelId: klass.levelId,
+          classId: klass.id,
+          campusId: klass.campusId,
+          type: 'first',
+          enrolledOn: year.startDate,
+        },
+      });
+    }
+  }
+  // Fratrie : la même mère pour Aminata et Pape Ndiaye ; un père pour Mamadou Fall.
+  const mother = await prisma.guardian.create({
+    data: {
+      institutionId,
+      firstName: 'Seynabou',
+      lastName: 'Ndiaye',
+      phone: '+221 77 555 12 34',
+      profession: 'Commerçante',
+    },
+  });
+  const father = await prisma.guardian.create({
+    data: {
+      institutionId,
+      firstName: 'Abdoulaye',
+      lastName: 'Fall',
+      phone: '+221 76 444 98 76',
+      profession: 'Enseignant',
+    },
+  });
+  await prisma.studentGuardian.createMany({
+    data: [
+      {
+        institutionId,
+        studentId: ids[0]!,
+        guardianId: mother.id,
+        relationship: 'mother',
+        isPrimary: true,
+      },
+      {
+        institutionId,
+        studentId: ids[11]!,
+        guardianId: mother.id,
+        relationship: 'mother',
+        isPrimary: true,
+      },
+      {
+        institutionId,
+        studentId: ids[1]!,
+        guardianId: father.id,
+        relationship: 'father',
+        isPrimary: true,
+      },
+    ],
+  });
+  console.log(`${demo.name} : ${DEMO_STUDENTS.length} étudiants (dont 1 en attente) et 2 tuteurs.`);
 }
 
 /** Structure de démonstration (module 02), créée seulement si l'établissement n'a encore aucun campus. */
