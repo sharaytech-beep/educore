@@ -209,6 +209,15 @@ export class StudentsService implements OnModuleInit {
     return row;
   }
 
+  /**
+   * Étudiants visibles par l'utilisateur (contrat public pour les autres modules, ex. documents émis) :
+   * `null` = tous les dossiers de l'établissement.
+   */
+  async visibleIds(): Promise<string[] | null> {
+    const where = await this.scope.where();
+    return where ? this.repository.idsWhere(where) : null;
+  }
+
   async get(id: string): Promise<StudentDetail> {
     await this.visible(id);
     const row = await this.repository.findStudent(id);

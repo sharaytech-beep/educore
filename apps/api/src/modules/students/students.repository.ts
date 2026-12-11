@@ -85,6 +85,14 @@ export class StudentsRepository {
   }
 
   /** Dossier visible dans la portée de l'utilisateur (`scope` : filtre de StudentsScope, null = tout). */
+  async idsWhere(scope: Prisma.StudentWhereInput): Promise<string[]> {
+    const rows = await this.prisma.db.student.findMany({
+      where: { AND: [{ deletedAt: null }, scope] },
+      select: { id: true },
+    });
+    return rows.map((r) => r.id);
+  }
+
   findScoped(id: string, scope: Prisma.StudentWhereInput | null) {
     return this.prisma.db.student.findFirst({
       where: { AND: [{ id, deletedAt: null }, scope ?? {}] },

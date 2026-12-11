@@ -1,0 +1,373 @@
+import { randomUUID } from 'node:crypto';
+import { Injectable, type OnModuleInit } from '@nestjs/common';
+import {
+  ENROLLMENT_TYPE_LABELS,
+  STUDENT_DOCUMENT_LABELS,
+  type CreateDocumentRequestInput,
+  type DocumentRequestDto,
+  type DocumentRequestListQuery,
+  type GeneratedDocumentDto,
+  type GeneratedDocumentListQuery,
+  type IssueStudentDocumentInput,
+  type PaginatedResult,
+  type ReviewDocumentRequestInput,
+  type StudentDetail,
+  type StudentDocumentKey,
+} from '@educore/validation';
+import type { Prisma } from '@educore/database';
+import { toDataURL } from 'qrcode';
+import { AuditService } from '../../core/audit/audit.service';
+import {
+  conflict,
+  currentInstitutionId,
+  currentUserId,
+  notFound,
+  orderByFrom,
+  paginated,
+  skipTake,
+  toIsoDate,
+} from '../../core/common';
+import { currentContext } from '../../core/context/request-context';
+import { ApiException } from '../../core/errors/api-exception';
+import { longDate } from '../documents/document-generator';
+import { DocumentsAudit, DocumentsPermissions as P } from '../documents/documents.permissions';
+import { DocumentsService } from '../documents/documents.service';
+import { DocumentRegistryService } from '../documents/registry.service';
+import { StructureService } from '../academics/structure.service';
+import { AcademicYearsService } from '../institution/academic-years.service';
+import { StudentsService } from '../students/students.service';
+import { StudentDocumentsRepository } from './student-documents.repository';
+import { STUDENT_TEMPLATES, type StudentDocumentData } from './student-documents.templates';
+
+/** Au-delà, la génération des cartes d'une classe est refusée (à découper par classe). */
+export const MAX_CARD_BATCH = 200;
+
+type RequestRow = NonNullable<Awaited<ReturnType<StudentDocumentsRepository['findRequest']>>>;
+
+/**
+ * Documents délivrés aux étudiants (module 08) : certificat de scolarité, attestation d'inscription, carte
+ * d'étudiant (unitaire ou planche d'une classe), demandes validées par la scolarité. Chaque document est émis par
+ * le moteur (numéro, empreinte, QR) ; la portée de lecture est celle des dossiers étudiants (module 07).
+ */
+@Injectable()
+export class StudentDocumentsService implements OnModuleInit {
+  constructor(
+    private readonly documents: DocumentsService,
+    private readonly registry: DocumentRegistryService,
+    private readonly students: StudentsService,
+    private readonly years: AcademicYearsService,
+    private readonly structure: StructureService,
+    private readonly repository: StudentDocumentsRepository,
+    private readonly audit: AuditService,
+  ) {}
+
+  onModuleInit(): void {
+    for (const template of STUDENT_TEMPLATES) this.documents.register(template as never);
+  }
+
+  // ─── Registre (lecture limitée à la portée) ──────────────────────────────────
+
+  listDocuments(query: GeneratedDocumentListQuery): Promise<PaginatedResult<GeneratedDocumentDto>> {
+    return this.restriction().then((r) => this.registry.list(query, r));
+  }
+
+  async getDocument(id: string): Promise<GeneratedDocumentDto> {
+    return this.registry.get(id, await this.restriction());
+  }
+
+  async documentFile(id: string) {
+    return this.registry.file(id, await this.restriction());
+  }
+
+  /** Dossiers visibles : `null` = tous les documents (y compris ceux sans étudiant, comme les lettres). */
+  private restriction(): Promise<string[] | null> {
+    return this.students.visibleIds();
+  }
+
+  // ─── Émission ────────────────────────────────────────────────────────────────
+
+  /** Données figées d'un document : inscription principale active de l'année en cours. */
+  async data(
+    student: StudentDetail,
+    purpose: string | null,
+    withPhoto = false,
+  ): Promise<{ data: StudentDocumentData; validUntil: string }> {
+    if (student.status !== 'active') {
+      throw conflict(
+        'STUDENT_NOT_ACTIVE',
+        'Ce document n’est délivré qu’à un étudiant au statut « Actif ».',
+      );
+    }
+    const year = await this.years.resolveActive();
+    const enrollment = year
+      ? student.enrollments.find(
+          (e) => e.academicYearId === year.id && e.status === 'active' && !e.isSecondary,
+        )
+      : undefined;
+    if (!year || !enrollment) {
+      throw conflict(
+        'NOT_ENROLLED',
+        'L’étudiant n’a pas d’inscription active pour l’année académique en cours.',
+      );
+    }
+    const tz = 'Africa/Dakar';
+    const validUntil = toIsoDate(year.endDate);
+    const photo =
+      withPhoto && student.hasPhoto
+        ? await this.students.photo(student.id).catch(() => null)
+        : null;
+    return {
+      validUntil,
+      data: {
+        student: {
+          lastName: student.lastName.toUpperCase(),
+          firstName: student.firstName,
+          fullName: `${student.lastName.toUpperCase()} ${student.firstName}`,
+          matricule: student.matricule,
+          birthDate: student.birthDate ? longDate(student.birthDate, tz) : null,
+          birthPlace: student.birthPlace,
+          nationality: student.nationality,
+          civility:
+            student.sex === 'F' ? 'Madame' : student.sex === 'M' ? 'Monsieur' : 'Madame, Monsieur',
+          born: student.sex === 'F' ? 'née' : student.sex === 'M' ? 'né' : 'né(e)',
+        },
+        enrollment: {
+          academicYear: enrollment.academicYearName,
+          program: enrollment.programName,
+          level: enrollment.levelName,
+          className: enrollment.className,
+          campus: enrollment.campusName,
+          enrolledOn: longDate(enrollment.enrolledOn, tz),
+          type: ENROLLMENT_TYPE_LABELS[enrollment.type],
+        },
+        purpose,
+        validUntil: longDate(validUntil, tz),
+        photoDataUri: photo
+          ? `data:${photo.mimeType};base64,${photo.buffer.toString('base64')}`
+          : null,
+      },
+    };
+  }
+
+  /** Émet un document pour un étudiant visible (404 sinon). */
+  async issue(
+    studentId: string,
+    input: IssueStudentDocumentInput,
+    batchId: string | null = null,
+  ): Promise<GeneratedDocumentDto> {
+    const student = await this.students.get(studentId);
+    const card = input.templateKey === 'students.card';
+    const { data, validUntil } = await this.data(student, input.purpose ?? null, card);
+    const issued = await this.documents.issue({
+      template: input.templateKey,
+      data,
+      fileName: `${input.templateKey.split('.')[1]}-${student.matricule}.pdf`,
+      studentId: student.id,
+      holderName: data.student.fullName,
+      validUntil,
+      batchId,
+    });
+    return this.registry.get(issued.id, null);
+  }
+
+  /**
+   * Cartes d'une classe : une carte émise (et vérifiable) par étudiant actif de la classe, puis une planche A4
+   * imprimable regroupant les rectos.
+   */
+  async classCards(classId: string): Promise<{ buffer: Buffer; fileName: string; count: number }> {
+    const klass = await this.structure.getClass(classId);
+    const rows = await this.students.exportRows(
+      { classId, academicYearId: klass.academicYearId, status: 'active', page: 1, pageSize: 100 },
+      MAX_CARD_BATCH,
+    );
+    if (rows.length === 0) {
+      throw conflict('EMPTY_CLASS', 'Aucun étudiant actif dans cette classe.');
+    }
+    const batchId = randomUUID();
+    const cards: Parameters<DocumentsService['cardSheet']>[1] = [];
+    for (const row of rows) {
+      const student = await this.students.get(row.id);
+      const { data, validUntil } = await this.data(student, null, true);
+      const issued = await this.documents.issue({
+        template: 'students.card',
+        data,
+        fileName: `carte-${student.matricule}.pdf`,
+        studentId: student.id,
+        holderName: data.student.fullName,
+        validUntil,
+        batchId,
+      });
+      cards.push({
+        data: data as unknown as Record<string, unknown>,
+        verification: {
+          number: issued.number,
+          url: issued.verificationUrl,
+          qrDataUri: await this.qrOf(issued.verificationUrl),
+        },
+      });
+    }
+    await this.audit.log({
+      action: DocumentsAudit.cardsIssued,
+      entity: 'card',
+      entityId: batchId,
+      after: { classId, className: klass.name, count: cards.length },
+    });
+    return {
+      buffer: await this.documents.cardSheet('students.card', cards),
+      fileName: `cartes-${klass.code}.pdf`,
+      count: cards.length,
+    };
+  }
+
+  private qrOf(url: string): Promise<string> {
+    return toDataURL(url, { margin: 0, width: 300, errorCorrectionLevel: 'M' });
+  }
+
+  // ─── Demandes ────────────────────────────────────────────────────────────────
+
+  async createRequest(input: CreateDocumentRequestInput): Promise<DocumentRequestDto> {
+    const student = await this.students.get(input.studentId);
+    if (await this.repository.findPending(student.id, input.templateKey)) {
+      throw conflict(
+        'REQUEST_PENDING',
+        `Une demande de ${STUDENT_DOCUMENT_LABELS[input.templateKey].toLowerCase()} est déjà en attente pour cet étudiant.`,
+      );
+    }
+    const row = await this.repository.createRequest({
+      institutionId: currentInstitutionId(),
+      studentId: student.id,
+      templateKey: input.templateKey,
+      purpose: input.purpose ?? null,
+      copies: input.copies,
+      requestedById: currentUserId(),
+    });
+    await this.audit.log({
+      action: DocumentsAudit.requestCreated,
+      entity: 'request',
+      entityId: row.id,
+      after: { studentId: student.id, templateKey: input.templateKey },
+    });
+    return (await this.requestDtos([row]))[0]!;
+  }
+
+  async listRequests(
+    query: DocumentRequestListQuery,
+  ): Promise<PaginatedResult<DocumentRequestDto>> {
+    const restriction = await this.restriction();
+    const and: Prisma.DocumentRequestWhereInput[] = [];
+    if (restriction) and.push({ studentId: { in: restriction } });
+    if (query.status) and.push({ status: query.status });
+    if (query.studentId) and.push({ studentId: query.studentId });
+    if (query.q) {
+      const q = query.q.trim();
+      and.push({
+        student: {
+          OR: [
+            { lastName: { contains: q, mode: 'insensitive' } },
+            { firstName: { contains: q, mode: 'insensitive' } },
+            { matricule: { contains: q, mode: 'insensitive' } },
+          ],
+        },
+      });
+    }
+    const [rows, total] = await this.repository.listRequests(
+      { AND: and },
+      orderByFrom(query.sort, ['createdAt', 'status'], [{ createdAt: 'desc' }]),
+      skipTake(query),
+    );
+    return paginated(await this.requestDtos(rows), total, query);
+  }
+
+  private async visibleRequest(id: string): Promise<RequestRow> {
+    const row = await this.repository.findRequest(id);
+    const restriction = await this.restriction();
+    if (!row || (restriction && !restriction.includes(row.studentId))) {
+      throw notFound('Demande introuvable.');
+    }
+    return row;
+  }
+
+  /** Validation (génère le document) ou refus motivé, par un agent habilité. */
+  async review(id: string, input: ReviewDocumentRequestInput): Promise<DocumentRequestDto> {
+    const row = await this.visibleRequest(id);
+    const userId = currentUserId();
+    const closed = await this.repository.closeRequest(id, {
+      status: input.decision === 'approve' ? 'approved' : 'rejected',
+      reviewedById: userId,
+      reviewedAt: new Date(),
+      reviewNote: input.note ?? null,
+    });
+    if (!closed) throw conflict('REQUEST_CLOSED', 'Cette demande a déjà été traitée.');
+    if (input.decision === 'approve') {
+      try {
+        const doc = await this.issue(row.studentId, {
+          templateKey: row.templateKey as StudentDocumentKey,
+          purpose: row.purpose,
+        });
+        await this.repository.setDocument(id, doc.id);
+      } catch (error) {
+        await this.repository.reopen(id);
+        throw error;
+      }
+    }
+    await this.audit.log({
+      action:
+        input.decision === 'approve'
+          ? DocumentsAudit.requestApproved
+          : DocumentsAudit.requestRejected,
+      entity: 'request',
+      entityId: id,
+      after: { decision: input.decision, note: input.note ?? null },
+    });
+    return (await this.requestDtos([(await this.repository.findRequest(id))!]))[0]!;
+  }
+
+  /** Annulation d'une demande en attente : par son auteur, ou par un agent habilité. */
+  async cancel(id: string): Promise<DocumentRequestDto> {
+    const row = await this.visibleRequest(id);
+    const ctx = currentContext();
+    if (row.requestedById !== ctx.userId && !ctx.permissions?.has(P.approveRequest)) {
+      throw new ApiException(
+        403,
+        'FORBIDDEN',
+        'Seul l’auteur de la demande ou la scolarité peut l’annuler.',
+      );
+    }
+    const closed = await this.repository.closeRequest(id, {
+      status: 'cancelled',
+      reviewedById: ctx.userId ?? null,
+      reviewedAt: new Date(),
+    });
+    if (!closed) throw conflict('REQUEST_CLOSED', 'Cette demande a déjà été traitée.');
+    await this.audit.log({
+      action: DocumentsAudit.requestCancelled,
+      entity: 'request',
+      entityId: id,
+    });
+    return (await this.requestDtos([(await this.repository.findRequest(id))!]))[0]!;
+  }
+
+  private async requestDtos(rows: RequestRow[]): Promise<DocumentRequestDto[]> {
+    const users = new Map(
+      (await this.repository.userNames(rows.flatMap((r) => [r.requestedById, r.reviewedById]))).map(
+        (u) => [u.id, `${u.firstName} ${u.lastName}`],
+      ),
+    );
+    return rows.map((r) => ({
+      id: r.id,
+      studentId: r.studentId,
+      studentName: `${r.student.lastName.toUpperCase()} ${r.student.firstName}`,
+      matricule: r.student.matricule,
+      templateKey: r.templateKey as StudentDocumentKey,
+      purpose: r.purpose,
+      copies: r.copies,
+      status: r.status,
+      requestedByName: r.requestedById ? (users.get(r.requestedById) ?? null) : null,
+      reviewedByName: r.reviewedById ? (users.get(r.reviewedById) ?? null) : null,
+      reviewedAt: r.reviewedAt?.toISOString() ?? null,
+      reviewNote: r.reviewNote,
+      documentId: r.documentId,
+      createdAt: r.createdAt.toISOString(),
+    }));
+  }
+}

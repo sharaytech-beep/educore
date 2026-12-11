@@ -566,11 +566,22 @@ export class ApplicationsService {
       throw conflict('LETTER_NOT_AVAILABLE', 'Le dossier n’a pas encore été déposé.');
     }
     const campaign = await this.campaigns.campaign(row.campaignId);
-    const doc = await this.documents.generate({
+    const request = {
       template: LETTER_TEMPLATES[kind],
       data: this.letterData(row, campaign.academicYear.name, input),
       fileName: `${kind}-${row.number ?? row.id}.pdf`,
-    });
+    };
+    // Lettres de décision : documents officiels numérotés et vérifiables (module 08) ; les autres restent
+    // de simples PDF (accusé de réception, convocation).
+    const doc =
+      kind === 'admission' || kind === 'refusal'
+        ? (
+            await this.documents.issue({
+              ...request,
+              holderName: `${row.lastName.toUpperCase()} ${row.firstName}`,
+            })
+          ).file
+        : await this.documents.generate(request);
     await this.audit.log({
       action: AdmissionsAudit.letterGenerated,
       entity: 'application',
