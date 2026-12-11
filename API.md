@@ -413,4 +413,40 @@ Erreurs de conflit (D-39) :
 Événements émis : `schedule.changed` (création, déplacement, annulation, fin de série) et
 `schedule.session_completed`.
 
+### Module 11 : présences, pointage QR, justificatifs, seuils
+
+Permissions :
+
+- lecture : `attendance.record.read`, filtrée par portée (enseignant : ses séances ; étudiant et parent : leur
+  dossier ; sinon `404`) ;
+- appel : `attendance.record.take` (enseignant de la séance) ;
+- surveillance et corrections : `attendance.record.correct` (D-43) ;
+- justificatifs : `attendance.justification.submit` / `attendance.justification.review` ;
+- réglages et seuils : `attendance.threshold.manage`.
+
+Erreurs : `409 ATTENDANCE_TOO_EARLY` (plus de 30 min avant), `409 ATTENDANCE_LOCKED`, `409 SESSION_CANCELLED`,
+`400 NOT_IN_CLASS`, `400 DUPLICATE_STUDENT`.
+
+| Méthode             | Chemin                                                                                                 | Accès              | Corps / réponse                                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------------ | ------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| GET / PUT           | `/attendance/settings`                                                                                 | lecture · seuils   | `{ lockDelayHours, qrLateAfterMinutes }`                                                                             |
+| GET / POST          | `/attendance/thresholds`                                                                               | lecture · seuils   | `{ programId?, maxAbsences?, maxAbsenceRate?, maxLates? }` (au moins un) ; `409 THRESHOLD_EXISTS`                    |
+| PATCH / DELETE      | `/attendance/thresholds/:id`                                                                           | seuils             | mêmes champs                                                                                                         |
+| GET                 | `/attendance/my-courses?date`                                                                          | appel              | → `AttendanceCourseDto[]` (séances de l'enseignant, état de l'appel)                                                 |
+| GET                 | `/attendance/day?date&classId`                                                                         | correction         | → `AttendanceCourseDto[]` (toutes les séances : surveillance)                                                        |
+| GET                 | `/attendance/sessions/:scheduleSessionId`                                                              | lecture            | → `AttendanceSheetDto` (liste de la classe, statuts, verrouillage, droits)                                           |
+| PUT                 | `/attendance/sessions/:scheduleSessionId/records`                                                      | appel              | `{ records: [{ studentId, status, lateMinutes? }] }` → `AttendanceSheetDto`                                          |
+| PUT                 | `/attendance/sessions/:scheduleSessionId/supervision`                                                  | correction         | idem, méthode `supervisor`                                                                                           |
+| POST / GET / DELETE | `/attendance/sessions/:scheduleSessionId/qr`                                                           | appel              | ouvrir `{ minutes 1–60 (10) }` · jeton courant → `QrTokenDto { token, image, expiresAt, openUntil }` · fermer        |
+| POST                | `/attendance/qr/scan`                                                                                  | lecture (étudiant) | `{ token }` → `QrScanResultDto` ; `409 QR_INVALID`, `QR_EXPIRED`, `QR_CLOSED`, `QR_ALREADY_USED`, `403 NOT_IN_CLASS` |
+| POST                | `/attendance/records/:id/correct`                                                                      | correction         | `{ status, lateMinutes?, reason }` ; tracé                                                                           |
+| GET                 | `/attendance/records/:id/corrections`                                                                  | lecture            | → `AttendanceCorrectionDto[]`                                                                                        |
+| GET                 | `/attendance/stats` · `/attendance/stats/export` (`?groupBy&academicYearId&classId&subjectId&from&to`) | lecture            | → `AttendanceStatsRow[]` · Excel                                                                                     |
+| GET                 | `/students/:id/attendance`                                                                             | lecture            | → `StudentAttendanceDto` (totaux, alertes, historique, justificatifs)                                                |
+| GET / POST          | `/absence-justifications` (`?status&studentId&q`)                                                      | lecture · dépôt    | multipart `{ studentId, fromDate, toDate, reason, file? }` (PDF ou image)                                            |
+| GET                 | `/absence-justifications/:id` · `/:id/file`                                                            | lecture            | → `JustificationDto` · pièce                                                                                         |
+| POST                | `/absence-justifications/:id/review`                                                                   | examen             | `{ status: approved \| rejected, note? }` (note obligatoire si refus) ; `409 JUSTIFICATION_CLOSED`                   |
+
+Événements émis : `attendance.taken`, `attendance.threshold_reached`, `attendance.justification_reviewed`.
+
 <!-- Les modules suivants ajoutent ici leurs routes : méthode, chemin, permission requise, corps, réponses. -->

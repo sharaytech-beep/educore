@@ -465,3 +465,64 @@ possibles pour ce qui n'est pas dans l'emploi du temps.
     réservée.
 
 **Conséquence.** Une grille PDF imprimable pourra s'ajouter si IUP-Santé en a besoin pour l'affichage.
+
+## D-43 — Qui fait l'appel et qui le corrige (Proposée le 11/12/2026, module 11 — à valider)
+
+**Contexte.** Le prompt cite l'appel par l'enseignant, une « interface surveillant » et la correction par la
+direction ou la scolarité. Le catalogue de permissions n'a pas de rôle « surveillant ».
+**Décision.**
+
+- **Appel** (`attendance.record.take`) : seul l'enseignant de la séance (affectation de la séance, ou remplaçant
+  D-41). Un autre enseignant reçoit `404`.
+- **Surveillance** : tout titulaire de `attendance.record.correct` (DG, DE, scolarité) peut saisir l'appel de
+  n'importe quelle séance avant le verrouillage, par la route `PUT /attendance/sessions/:id/supervision`. La méthode
+  enregistrée est `supervisor`. Un futur rôle « Surveillant » recevra simplement `attendance.record.read` et
+  `attendance.record.correct`.
+- **Ouverture** : l'appel s'ouvre 30 minutes avant le début de la séance. Pas d'appel sur une séance annulée.
+- **Verrouillage** : l'appel reste modifiable librement jusqu'à `fin de séance + délai` (réglage par établissement,
+  48 h par défaut). Après, seule une **correction motivée** (`attendance.record.correct`) change un statut. Elle est
+  tracée dans `attendance_corrections` (ancienne et nouvelle valeur, auteur, motif, ajout seul).
+
+**Conséquence.** Pas de rôle supplémentaire à créer maintenant. Si IUP-Santé a des surveillants sans droit de
+correction après verrouillage, il faudra séparer une permission `attendance.record.supervise`.
+
+## D-44 — Pointage par QR code (Proposée le 11/12/2026, module 11 — à valider)
+
+**Décision.**
+
+- L'enseignant ouvre le pointage QR pour sa séance (1 à 60 minutes, 10 par défaut). Chaque séance a un **secret propre**. Le jeton
+  `<séance>.<fenêtre>.<signature HMAC>` change toutes les **30 secondes** ; la fenêtre précédente est encore acceptée
+  (marge de lecture), les plus anciennes répondent `QR_EXPIRED`. Une photo du QR envoyée à un absent devient donc
+  inutilisable en moins d'une minute.
+- Le QR encode `APP_URL/pointer?t=<jeton>` : l'étudiant le scanne avec l'appareil photo de son téléphone, se
+  connecte si besoin, et sa présence est enregistrée. **Un seul pointage par étudiant et par séance**
+  (`QR_ALREADY_USED`) ; un étudiant hors de la classe reçoit `403 NOT_IN_CLASS`.
+- Pointage après la tolérance (réglage, 15 min par défaut) : **retard**, avec les minutes calculées.
+- L'appel manuel de l'enseignant ne remplace pas un « présent » obtenu par QR par « absent » ; il peut le passer en
+  retard.
+- La **biométrie** n'est pas faite : la méthode `AttendanceMethod` est extensible et la route de pointage pourra
+  recevoir un autre type de preuve.
+
+**Conséquence.** Pas de géolocalisation : un étudiant présent peut toujours relayer le QR en direct à un camarade
+proche. C'est une limite connue, acceptable selon nous pour un premier usage.
+
+## D-45 — Justificatifs, seuils et alertes (Proposée le 11/12/2026, module 11 — à valider)
+
+**Décision.**
+
+- **Justificatif** : déposé par l'étudiant (ou le parent) pour une période de 92 jours au plus, avec un motif et une
+  pièce facultative (PDF ou image). Examiné une seule fois par `attendance.justification.review` : un refus exige un
+  commentaire ; un justificatif examiné est figé (déclencheur).
+- **Effet d'une acceptation** : les absences de la période deviennent « excusées » par des corrections tracées
+  (motif « justificatif accepté ») ; les retards restent des retards mais sont marqués justifiés. Les appels faits
+  ensuite sur la période excusent directement l'étudiant.
+- **Seuils** : un jeu par défaut (toutes formations) et un jeu facultatif par formation, qui le remplace.
+  Trois seuils, chacun facultatif : absences non justifiées, taux d'absence non justifiée (calculé à partir de
+  5 séances appelées) et retards, comptés sur l'année académique.
+- **Alerte** : quand un seuil est atteint, une alerte est enregistrée **une seule fois** par étudiant, année et type,
+  avec l'événement `attendance.threshold_reached` (que le module 16 transformera en notification). Une alerte n'est
+  jamais retirée, même si une absence est ensuite excusée : elle reste un fait daté.
+- Les seuils du seed de démonstration (10 absences, 20 %, 8 retards) sont des valeurs d'exemple, à remplacer par le
+  règlement d'IUP-Santé.
+
+**Conséquence.** Aucune sanction automatique : l'alerte informe, la décision reste humaine (CLAUDE.md §5.10).

@@ -15,6 +15,16 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Module 11, présences et absences :
+  - appel depuis « Mes cours du jour » (liste avec photos, présent / absent / retard), ouvert 30 min avant la séance
+    et verrouillé 48 h après la fin (réglable) ; surveillance par la direction et la scolarité ; corrections
+    motivées et tracées (D-43) ;
+  - pointage par QR code projeté, jeton signé changeant toutes les 30 s, page `/pointer` pour l'étudiant (D-44) ;
+  - justificatifs avec pièce, examen motivé, absences excusées par corrections tracées ; seuils par défaut et par
+    formation, alerte unique et événement `attendance.threshold_reached` (D-45) ;
+  - onglet Absences de la fiche étudiant, statistiques par classe, matière ou étudiant avec export Excel, page des
+    règles ; seed des réglages et seuils d'exemple ;
+  - 24 tests (unitaires et intégration) et un e2e.
 - Module 10, emplois du temps :
   - emplois du temps par classe et par période ; séries hebdomadaires matérialisées en séances (D-38) et séances
     ponctuelles ;

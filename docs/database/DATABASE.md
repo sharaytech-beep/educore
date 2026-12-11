@@ -156,13 +156,16 @@ matricule enseignant uniques par établissement.
 
 ### Présences (module 11)
 
-| Table                    | Type | Rôle                            | Relations et contraintes clés                |
-| ------------------------ | ---- | ------------------------------- | -------------------------------------------- |
-| `attendance_sessions`    | T    | Appel d'une séance              | → schedule_session ; verrouillage            |
-| `attendance_records`     | T    | Présent, absent, retard, excusé | `UNIQUE (attendance_session_id, student_id)` |
-| `attendance_corrections` | T·H  | Corrections après verrouillage  | ancienne et nouvelle valeur, auteur, motif   |
-| `absence_justifications` | T    | Justificatifs                   | → files ; statut ; validateur                |
-| `attendance_thresholds`  | T    | Seuils d'alerte par formation   | —                                            |
+| Table                    | Type | Rôle                                  | Relations et contraintes clés                                                                      |
+| ------------------------ | ---- | ------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `attendance_settings`    | T    | Réglages (verrouillage, retard QR)    | une ligne par établissement                                                                        |
+| `attendance_sessions`    | T    | Appel d'une séance                    | → schedule_session (unique), class, subject, teacher ; `locks_at` ; secret QR ; jamais supprimé    |
+| `attendance_records`     | T    | Présent, absent, retard, excusé       | `UNIQUE (attendance_session_id, student_id)` ; minutes 1–600 si retard ; méthode ; jamais supprimé |
+| `attendance_corrections` | T·H  | Corrections tracées                   | ancienne et nouvelle valeur, auteur, motif ; ajout seul (déclencheur)                              |
+| `attendance_qr_scans`    | T    | Pointages QR                          | `UNIQUE (attendance_session_id, student_id)` ; fenêtre du jeton                                    |
+| `absence_justifications` | T    | Justificatifs                         | → files ; 92 jours au plus ; examen complet ; figé une fois examiné                                |
+| `attendance_thresholds`  | T    | Seuils d'alerte (défaut, par filière) | un par filière (`COALESCE(program_id)` unique) ; valeurs positives                                 |
+| `attendance_alerts`      | T    | Seuils atteints                       | `UNIQUE (student_id, academic_year_id, kind)` ; jamais supprimée                                   |
 
 ### Évaluations, notes, délibérations (modules 12, 13)
 

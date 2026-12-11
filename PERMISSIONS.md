@@ -194,6 +194,11 @@ jamais forçable (D-39). Les réservations de salles relèvent de `schedules.sch
 | `attendance.justification.review`                       | ✅  | —   | ✅  | —   | —   | —   | —   |
 | `attendance.threshold.manage`                           | ✅  | ✅  | —   | —   | —   | —   | —   |
 
+Portée (module 11, D-43) : 🎯 = l'enseignant fait l'appel de ses séances et lit leurs feuilles ; l'étudiant et le
+parent lisent le dossier de l'étudiant et déposent ses justificatifs (le reste répond `404`). La surveillance (appel
+de n'importe quelle séance avant verrouillage) et les corrections motivées relèvent de `attendance.record.correct`.
+Les réglages (verrouillage, tolérance QR) relèvent de `attendance.threshold.manage`.
+
 ### 3.10 Évaluations, notes, délibérations (modules 12, 13)
 
 | Permission                                                         | DG  | DE  | SCO | CPT | ENS | ETU         | PAR         |

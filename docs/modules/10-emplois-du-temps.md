@@ -109,5 +109,5 @@ Garanties de la base :
 ## 5. Reste à faire
 
 - Notifications des changements (module 16, à partir de `schedule.changed`).
-- Appel des présences depuis une séance (module 11).
+- ~~Appel des présences depuis une séance~~ : fait au module 11.
 - Grille PDF imprimable, si le client la demande (D-42).
