@@ -55,6 +55,12 @@ export const envSchema = z.object({
     ),
 
   // ─── E-mail (Mailpit en développement) ───
+  /** Intervalle de distribution des événements métier (ms) ; 0 = pas de distribution automatique (tests). */
+  EVENTS_POLL_MS: z.coerce.number().int().min(0).max(60_000).default(2000),
+  /** Chromium utilisé pour les PDF (sinon celui installé par Playwright). */
+  PDF_CHROMIUM_PATH: z.string().optional(),
+  /** Multiplicateur des limites de débit des routes publiques (tests : élevé). */
+  RATE_LIMIT_FACTOR: z.coerce.number().int().min(1).max(10_000).default(1),
   SMTP_HOST: z.string().default('localhost'),
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
   SMTP_USER: z.string().optional(),

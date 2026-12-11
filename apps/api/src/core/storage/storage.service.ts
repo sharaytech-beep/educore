@@ -8,7 +8,7 @@ import { ENV } from '../config/config.module';
 import type { Env } from '../config/env';
 import { requireContext } from '../context/request-context';
 import { ApiException } from '../errors/api-exception';
-import { detectImage } from './file-type';
+import { detectDocument, detectImage, type FileFormat } from './file-type';
 import { FilesRepository } from './files.repository';
 
 export interface UploadedImage {
@@ -24,6 +24,23 @@ export interface StoredFileContent {
 }
 
 const MAGIC = Buffer.from('EDC1');
+
+const FORMAT_LABELS: Record<FileFormat, string> = {
+  pdf: 'PDF',
+  jpeg: 'JPEG',
+  png: 'PNG',
+  webp: 'WebP',
+};
+
+/**
+ * Analyse antivirus d'un fichier déposé (prompt 06). Aucune analyse n'est branchée par défaut : un établissement
+ * peut fournir un service (ClamAV…) en remplaçant le jeton FILE_SCANNER.
+ */
+export interface FileScanner {
+  scan(buffer: Buffer): Promise<'clean' | 'infected'>;
+}
+export const FILE_SCANNER = Symbol('FILE_SCANNER');
+export const NO_SCAN: FileScanner = { scan: () => Promise.resolve('clean') };
 
 /**
  * Stockage des fichiers sur disque (DECISIONS D-10), seul point d'accès aux fichiers pour tous les modules :
@@ -41,6 +58,7 @@ export class StorageService {
   constructor(
     @Inject(ENV) env: Env,
     private readonly files: FilesRepository,
+    @Inject(FILE_SCANNER) private readonly scanner: FileScanner,
   ) {
     this.root = resolve(env.FILES_STORAGE_DIR);
     this.key = Buffer.from(env.FILES_ENCRYPTION_KEY, 'base64');
@@ -78,6 +96,91 @@ export class StorageService {
       );
     }
 
+    return this.store(upload.buffer, {
+      purpose: options.purpose,
+      originalName: upload.originalname,
+      mimeType: detected.mimeType,
+      encrypt: options.encrypt,
+      client: options.client,
+    });
+  }
+
+  /**
+   * Pièce déposée par un utilisateur (PDF ou image) : format réel parmi `formats`, taille limitée, analyse
+   * antivirus si un service est branché.
+   */
+  async saveDocument(
+    upload: UploadedImage | undefined,
+    options: {
+      purpose: string;
+      formats: readonly FileFormat[];
+      maxBytes: number;
+      encrypt?: boolean;
+      client?: Pick<TenantTransactionClient, 'storedFile'>;
+    },
+  ) {
+    if (!upload || upload.size === 0 || upload.buffer.length === 0) {
+      throw new ApiException(HttpStatus.BAD_REQUEST, 'FILE_REQUIRED', 'Choisissez un fichier.');
+    }
+    if (upload.buffer.length > options.maxBytes) {
+      throw new ApiException(
+        HttpStatus.PAYLOAD_TOO_LARGE,
+        'FILE_TOO_LARGE',
+        `Le fichier ne doit pas dépasser ${Math.floor(options.maxBytes / 1024 / 1024)} Mo.`,
+      );
+    }
+    const detected = detectDocument(upload.buffer);
+    if (!detected || !options.formats.includes(detected.format)) {
+      throw new ApiException(
+        HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+        'FILE_TYPE_NOT_ALLOWED',
+        `Format non accepté : ${options.formats.map((f) => FORMAT_LABELS[f]).join(', ')}.`,
+      );
+    }
+    if ((await this.scanner.scan(upload.buffer)) === 'infected') {
+      throw new ApiException(
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        'FILE_INFECTED',
+        'Ce fichier a été refusé par l’analyse antivirus.',
+      );
+    }
+    return this.store(upload.buffer, {
+      purpose: options.purpose,
+      originalName: upload.originalname,
+      mimeType: detected.mimeType,
+      encrypt: options.encrypt,
+      client: options.client,
+    });
+  }
+
+  /** Fichier produit par l'application (PDF généré…), déjà vérifié par l'appelant. */
+  saveGenerated(
+    buffer: Buffer,
+    options: {
+      purpose: string;
+      fileName: string;
+      mimeType: string;
+      client?: Pick<TenantTransactionClient, 'storedFile'>;
+    },
+  ) {
+    return this.store(buffer, {
+      purpose: options.purpose,
+      originalName: options.fileName,
+      mimeType: options.mimeType,
+      client: options.client,
+    });
+  }
+
+  private async store(
+    buffer: Buffer,
+    options: {
+      purpose: string;
+      originalName: string;
+      mimeType: string;
+      encrypt?: boolean;
+      client?: Pick<TenantTransactionClient, 'storedFile'>;
+    },
+  ) {
     const ctx = requireContext();
     const institutionId = ctx.institutionId;
     if (!institutionId) throw new Error('Stockage sans établissement courant.');
@@ -85,7 +188,7 @@ export class StorageService {
     const id = randomUUID();
     const storageKey = `${institutionId}/${id}.bin`;
     const encrypted = options.encrypt === true;
-    const content = encrypted ? this.encrypt(upload.buffer) : upload.buffer;
+    const content = encrypted ? this.encrypt(buffer) : buffer;
     await this.writeAtomic(storageKey, content);
 
     try {
@@ -94,10 +197,10 @@ export class StorageService {
           id,
           institutionId,
           purpose: options.purpose,
-          originalName: sanitizeName(upload.originalname),
-          mimeType: detected.mimeType,
-          sizeBytes: upload.buffer.length,
-          sha256: createHash('sha256').update(upload.buffer).digest('hex'),
+          originalName: sanitizeName(options.originalName),
+          mimeType: options.mimeType,
+          sizeBytes: buffer.length,
+          sha256: createHash('sha256').update(buffer).digest('hex'),
           storageKey,
           encrypted,
           createdById: ctx.userId ?? null,

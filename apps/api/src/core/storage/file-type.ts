@@ -25,3 +25,19 @@ export function detectImage(buffer: Buffer): DetectedImage | null {
   }
   return null;
 }
+
+export type FileFormat = 'pdf' | 'jpeg' | 'png' | 'webp';
+
+export type DetectedFile = { format: FileFormat; mimeType: string; extension: string };
+
+/** Pièce justificative : PDF ou image (PNG, JPEG, WebP), reconnue par son contenu. */
+export function detectDocument(buffer: Buffer): DetectedFile | null {
+  if (buffer.length >= 5 && buffer.subarray(0, 5).toString('ascii') === '%PDF-') {
+    return { format: 'pdf', mimeType: 'application/pdf', extension: 'pdf' };
+  }
+  const image = detectImage(buffer);
+  if (!image) return null;
+  const format: FileFormat =
+    image.mimeType === 'image/png' ? 'png' : image.mimeType === 'image/jpeg' ? 'jpeg' : 'webp';
+  return { format, mimeType: image.mimeType, extension: image.extension };
+}

@@ -112,6 +112,17 @@ model Institution {
   classes           AcademicClass[]
   gradingRules      GradingRule[]
 
+  domainEvents         DomainEvent[]
+  eventDeliveries      DomainEventDelivery[]
+  campaigns            AdmissionCampaign[]
+  campaignPrograms     AdmissionCampaignProgram[]
+  requiredDocuments    RequiredDocument[]
+  applications         Application[]
+  applicationHistory   ApplicationStatusHistory[]
+  applicationDocuments ApplicationDocument[]
+  applicationReviews   ApplicationReview[]
+  admissionDecisions   AdmissionDecision[]
+
   @@map("institutions")
 }
 
@@ -146,6 +157,8 @@ model User {
   recoveryCodes      MfaRecoveryCode[]
   notifications      Notification[]
   exceptionalAccess  ExceptionalAccessGrant[]
+
+  applications Application[]
 
   @@map("users")
 }
@@ -598,6 +611,8 @@ model AcademicYear {
   classes      AcademicClass[]
   gradingRules GradingRule[]
 
+  campaigns AdmissionCampaign[]
+
   @@index([institutionId])
   @@map("academic_years")
 }
@@ -832,6 +847,10 @@ model Program {
   classes         AcademicClass[]
   gradingRules    GradingRule[]
 
+  campaignPrograms  AdmissionCampaignProgram[]
+  requiredDocuments RequiredDocument[]
+  applications      Application[]
+
   @@index([institutionId])
   @@index([degreeId])
   @@map("programs")
@@ -879,6 +898,9 @@ model Level {
   program       Program         @relation(fields: [programId], references: [id], onDelete: Restrict)
   teachingUnits TeachingUnit[]
   classes       AcademicClass[]
+
+  campaignPrograms AdmissionCampaignProgram[]
+  applications     Application[]
 
   @@index([institutionId])
   @@index([programId])
@@ -1069,4 +1091,304 @@ model GradingRule {
 
   @@index([institutionId])
   @@map("grading_rules")
+}
+
+// ─── Événements métier (D-09) ───────────────────────────────────────────────────
+
+/// Outbox : écrit dans la transaction métier, puis distribué aux abonnés (consommateurs idempotents).
+model DomainEvent {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  type          String
+  payload       Json
+  actorUserId   String?   @map("actor_user_id") @db.Uuid
+  occurredAt    DateTime  @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  /// Distribution : null tant que tous les abonnés n'ont pas réussi.
+  processedAt   DateTime? @map("processed_at") @db.Timestamptz(3)
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @default(now()) @map("next_attempt_at") @db.Timestamptz(3)
+  lockedUntil   DateTime? @map("locked_until") @db.Timestamptz(3)
+  lastError     String?   @map("last_error")
+
+  institution Institution           @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  deliveries  DomainEventDelivery[]
+
+  @@index([institutionId])
+  @@index([processedAt, nextAttemptAt])
+  @@map("domain_events")
+}
+
+/// Trace des abonnés ayant traité un événement : un abonné ne le traite jamais deux fois.
+model DomainEventDelivery {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String   @map("institution_id") @db.Uuid
+  eventId       String   @map("event_id") @db.Uuid
+  consumer      String
+  processedAt   DateTime @default(now()) @map("processed_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  event       DomainEvent @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  @@unique([eventId, consumer])
+  @@index([institutionId])
+  @@map("domain_event_deliveries")
+}
+
+// ─── Admissions (module 06) ─────────────────────────────────────────────────────
+
+enum CampaignStatus {
+  draft
+  published
+  closed
+  archived
+}
+
+enum ApplicationStatus {
+  draft
+  submitted
+  pending_payment
+  under_review
+  incomplete
+  shortlisted
+  accepted
+  refused
+  waitlisted
+  cancelled
+}
+
+enum AdmissionDecisionKind {
+  accepted
+  refused
+  waitlisted
+}
+
+enum ApplicationDocumentStatus {
+  pending
+  accepted
+  rejected
+}
+
+model AdmissionCampaign {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String         @map("institution_id") @db.Uuid
+  academicYearId String         @map("academic_year_id") @db.Uuid
+  title          String
+  description    String?
+  /// Conditions d'admission affichées aux candidats.
+  conditions     String?
+  opensOn        DateTime       @map("opens_on") @db.Date
+  closesOn       DateTime       @map("closes_on") @db.Date
+  /// Frais de candidature en FCFA (entier, D-14) ; 0 = gratuit.
+  applicationFee BigInt         @default(0) @map("application_fee")
+  /// Grille d'évaluation de la commission : [{ key, label, max }].
+  criteria       Json           @default("[]")
+  status         CampaignStatus @default(draft)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById    String?        @map("created_by_id") @db.Uuid
+  updatedById    String?        @map("updated_by_id") @db.Uuid
+  deletedAt      DateTime?      @map("deleted_at") @db.Timestamptz(3)
+
+  institution  Institution                @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  academicYear AcademicYear               @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  programs     AdmissionCampaignProgram[]
+  applications Application[]
+
+  @@index([institutionId])
+  @@map("admission_campaigns")
+}
+
+model AdmissionCampaignProgram {
+  id            String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String  @map("institution_id") @db.Uuid
+  campaignId    String  @map("campaign_id") @db.Uuid
+  programId     String  @map("program_id") @db.Uuid
+  /// Niveau d'entrée (sinon le premier niveau de la formation).
+  levelId       String? @map("level_id") @db.Uuid
+  /// Places offertes (indicatif).
+  capacity      Int?
+
+  institution Institution       @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  campaign    AdmissionCampaign @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  program     Program           @relation(fields: [programId], references: [id], onDelete: Restrict)
+  level       Level?            @relation(fields: [levelId], references: [id], onDelete: Restrict)
+
+  @@unique([campaignId, programId])
+  @@index([institutionId])
+  @@map("admission_campaign_programs")
+}
+
+/// Pièce exigée : pour une formation, ou pour toutes (program_id nul).
+model RequiredDocument {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId   String    @map("institution_id") @db.Uuid
+  programId       String?   @map("program_id") @db.Uuid
+  code            String
+  label           String
+  description     String?
+  isRequired      Boolean   @default(true) @map("is_required")
+  /// Formats acceptés : pdf, jpeg, png, webp.
+  acceptedFormats String[]  @map("accepted_formats")
+  maxSizeMb       Int       @default(5) @map("max_size_mb")
+  sortOrder       Int       @default(0) @map("sort_order")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById     String?   @map("created_by_id") @db.Uuid
+  updatedById     String?   @map("updated_by_id") @db.Uuid
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution           @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  program     Program?              @relation(fields: [programId], references: [id], onDelete: Restrict)
+  documents   ApplicationDocument[]
+
+  @@index([institutionId])
+  @@map("required_documents")
+}
+
+model Application {
+  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId    String            @map("institution_id") @db.Uuid
+  campaignId       String            @map("campaign_id") @db.Uuid
+  /// Compte du candidat (compte léger, e-mail vérifié avant le dépôt).
+  applicantUserId  String            @map("applicant_user_id") @db.Uuid
+  /// Numéro de dossier, attribué au dépôt.
+  number           String?
+  status           ApplicationStatus @default(draft)
+  programId        String?           @map("program_id") @db.Uuid
+  levelId          String?           @map("level_id") @db.Uuid
+  // Identité
+  firstName        String            @map("first_name")
+  lastName         String            @map("last_name")
+  birthDate        DateTime?         @map("birth_date") @db.Date
+  birthPlace       String?           @map("birth_place")
+  sex              String?
+  nationality      String?
+  address          String?
+  phone            String?
+  email            String
+  // Parcours
+  lastDiploma      String?           @map("last_diploma")
+  diplomaYear      Int?              @map("diploma_year")
+  previousSchool   String?           @map("previous_school")
+  diplomaSeries    String?           @map("diploma_series")
+  diplomaAverage   Decimal?          @map("diploma_average") @db.Decimal(5, 2)
+  motivation       String?
+  // Frais
+  feeAmount        BigInt            @default(0) @map("fee_amount")
+  feePaidAt        DateTime?         @map("fee_paid_at") @db.Timestamptz(3)
+  feeReference     String?           @map("fee_reference")
+  feeConfirmedById String?           @map("fee_confirmed_by_id") @db.Uuid
+  submittedAt      DateTime?         @map("submitted_at") @db.Timestamptz(3)
+  // Conversion en étudiant (idempotence : une seule fois)
+  convertedAt      DateTime?         @map("converted_at") @db.Timestamptz(3)
+  convertedById    String?           @map("converted_by_id") @db.Uuid
+  studentId        String?           @map("student_id") @db.Uuid
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById      String?           @map("updated_by_id") @db.Uuid
+  deletedAt        DateTime?         @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution                @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  campaign    AdmissionCampaign          @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  applicant   User                       @relation(fields: [applicantUserId], references: [id], onDelete: Restrict)
+  program     Program?                   @relation(fields: [programId], references: [id], onDelete: Restrict)
+  level       Level?                     @relation(fields: [levelId], references: [id], onDelete: Restrict)
+  history     ApplicationStatusHistory[]
+  documents   ApplicationDocument[]
+  reviews     ApplicationReview[]
+  decisions   AdmissionDecision[]
+
+  @@index([institutionId])
+  @@index([campaignId, status])
+  @@map("applications")
+}
+
+model ApplicationStatusHistory {
+  id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId      String             @map("institution_id") @db.Uuid
+  applicationId      String             @map("application_id") @db.Uuid
+  fromStatus         ApplicationStatus? @map("from_status")
+  toStatus           ApplicationStatus  @map("to_status")
+  reason             String?
+  /// Visible du candidat (sinon note interne).
+  visibleToApplicant Boolean            @default(true) @map("visible_to_applicant")
+  actorUserId        String?            @map("actor_user_id") @db.Uuid
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([applicationId])
+  @@map("application_status_history")
+}
+
+model ApplicationDocument {
+  id                 String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId      String                    @map("institution_id") @db.Uuid
+  applicationId      String                    @map("application_id") @db.Uuid
+  requiredDocumentId String?                   @map("required_document_id") @db.Uuid
+  label              String
+  fileId             String                    @map("file_id") @db.Uuid
+  status             ApplicationDocumentStatus @default(pending)
+  /// Motif d'un refus de pièce (visible du candidat).
+  comment            String?
+  reviewedById       String?                   @map("reviewed_by_id") @db.Uuid
+  reviewedAt         DateTime?                 @map("reviewed_at") @db.Timestamptz(3)
+  createdAt          DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  deletedAt          DateTime?                 @map("deleted_at") @db.Timestamptz(3)
+
+  institution      Institution       @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  application      Application       @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  requiredDocument RequiredDocument? @relation(fields: [requiredDocumentId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([applicationId])
+  @@map("application_documents")
+}
+
+/// Évaluation d'un dossier par un membre de la commission : jamais visible du candidat.
+model ApplicationReview {
+  id             String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String                 @map("institution_id") @db.Uuid
+  applicationId  String                 @map("application_id") @db.Uuid
+  reviewerUserId String                 @map("reviewer_user_id") @db.Uuid
+  assignedById   String?                @map("assigned_by_id") @db.Uuid
+  /// Notes par critère de la grille : { key: valeur }.
+  scores         Json                   @default("{}")
+  total          Decimal?               @db.Decimal(7, 2)
+  recommendation AdmissionDecisionKind?
+  comment        String?
+  submittedAt    DateTime?              @map("submitted_at") @db.Timestamptz(3)
+  createdAt      DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+
+  @@unique([applicationId, reviewerUserId])
+  @@index([institutionId])
+  @@map("application_reviews")
+}
+
+/// Décision proposée puis validée par une personne habilitée ; historique conservé.
+model AdmissionDecision {
+  id            String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String                @map("institution_id") @db.Uuid
+  applicationId String                @map("application_id") @db.Uuid
+  decision      AdmissionDecisionKind
+  reason        String?
+  proposedById  String?               @map("proposed_by_id") @db.Uuid
+  proposedAt    DateTime              @default(now()) @map("proposed_at") @db.Timestamptz(3)
+  validatedById String?               @map("validated_by_id") @db.Uuid
+  validatedAt   DateTime?             @map("validated_at") @db.Timestamptz(3)
+  /// Remplacée par une décision ultérieure (proposition écartée ou décision revue).
+  supersededAt  DateTime?             @map("superseded_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([applicationId])
+  @@map("admission_decisions")
 }

@@ -53,6 +53,12 @@ import { SitesService } from './sites.service';
     ModulesService,
     InstitutionWorkspace,
   ],
-  exports: [AcademicYearsService, NumberingService, SitesService],
+  exports: [
+    AcademicYearsService,
+    NumberingService,
+    SitesService,
+    SettingsService,
+    SignatoriesService,
+  ],
 })
 export class InstitutionModule {}

@@ -42,6 +42,8 @@ export function testEnv(overrides: Record<string, string> = {}): Env {
     FILES_STORAGE_DIR: join(tmpdir(), 'educore-test-files'),
     APP_URL: 'http://localhost:3000',
     LOGIN_IP_MAX_FAILURES: '100000',
+    RATE_LIMIT_FACTOR: '1000',
+    EVENTS_POLL_MS: '0',
     ...overrides,
   });
 }

@@ -16,6 +16,10 @@ export class AuthRepository {
     return this.db.user.findUnique({ where: { email } });
   }
 
+  createUser(data: { email: string; firstName: string; lastName: string; passwordHash: string }) {
+    return this.db.user.create({ data });
+  }
+
   findUserById(id: string) {
     return this.db.user.findUnique({ where: { id } });
   }

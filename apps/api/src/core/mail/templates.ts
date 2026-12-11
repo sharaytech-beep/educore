@@ -16,7 +16,7 @@ function layout(
   return `<div style="font-family:Inter,Arial,sans-serif;color:#142B4A;max-width:560px"><h2>${escapeHtml(title)}</h2>${body}${button}<p style="color:#64748B;font-size:12px">EDUCORE</p></div>`;
 }
 
-function message(
+export function message(
   to: string,
   subject: string,
   paragraphs: string[],

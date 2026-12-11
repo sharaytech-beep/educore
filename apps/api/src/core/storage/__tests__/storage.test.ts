@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { runWithContext } from '../../context/request-context';
 import { detectImage } from '../file-type';
-import { StorageService, sanitizeName } from '../storage.service';
+import { NO_SCAN, StorageService, sanitizeName, type FileScanner } from '../storage.service';
 
 const PNG = Buffer.concat([
   Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
@@ -54,6 +54,7 @@ describe('StorageService', () => {
   let dir: string;
   let files: MemoryFiles;
   let storage: StorageService;
+  let scanner: FileScanner = NO_SCAN;
 
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'educore-storage-'));
@@ -64,6 +65,7 @@ describe('StorageService', () => {
         FILES_ENCRYPTION_KEY: Buffer.alloc(32, 3).toString('base64'),
       } as never,
       files as never,
+      scanner,
     );
   });
   afterEach(() => rm(dir, { recursive: true, force: true }));
@@ -96,6 +98,43 @@ describe('StorageService', () => {
     expect(onDisk.includes(Buffer.from('reste-du-fichier'))).toBe(false);
     const content = await inTenant(() => storage.read(row.id as string));
     expect(content?.buffer.equals(PNG)).toBe(true);
+  });
+
+  it('accepte une pièce PDF, refuse un format non prévu et un fichier signalé par l’antivirus', async () => {
+    const pdf = Buffer.from('%PDF-1.7\n%contenu');
+    const row = await inTenant(() =>
+      storage.saveDocument(
+        { buffer: pdf, originalname: 'diplome.pdf', size: pdf.length },
+        { purpose: 'application_document', formats: ['pdf'], maxBytes: 1024 },
+      ),
+    );
+    expect(row.mimeType).toBe('application/pdf');
+    await expect(
+      inTenant(() =>
+        storage.saveDocument(
+          { buffer: PNG, originalname: 'photo.png', size: PNG.length },
+          { purpose: 'p', formats: ['pdf'], maxBytes: 1024 },
+        ),
+      ),
+    ).rejects.toMatchObject({ code: 'FILE_TYPE_NOT_ALLOWED' });
+    scanner = { scan: () => Promise.resolve('infected') };
+    storage = new StorageService(
+      {
+        FILES_STORAGE_DIR: dir,
+        FILES_ENCRYPTION_KEY: Buffer.alloc(32, 3).toString('base64'),
+      } as never,
+      files as never,
+      scanner,
+    );
+    await expect(
+      inTenant(() =>
+        storage.saveDocument(
+          { buffer: pdf, originalname: 'x.pdf', size: pdf.length },
+          { purpose: 'p', formats: ['pdf'], maxBytes: 1024 },
+        ),
+      ),
+    ).rejects.toMatchObject({ code: 'FILE_INFECTED' });
+    scanner = NO_SCAN;
   });
 
   it('refuse un format non image et un fichier trop lourd', async () => {

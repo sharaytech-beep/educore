@@ -333,6 +333,33 @@ export class AuthService {
 
   // ─── Vérification de l'adresse e-mail ───
 
+  /**
+   * Compte léger créé par une personne extérieure (candidat, module 06) : sans établissement ni rôle. Réponse
+   * identique que l'adresse ait déjà un compte ou non (on ne révèle pas les comptes existants).
+   * Renvoie l'utilisateur créé, ou null si l'adresse avait déjà un compte.
+   */
+  async registerAccount(input: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    password: string;
+  }): Promise<User | null> {
+    const email = input.email.trim().toLowerCase();
+    if (await this.repository.findUserByEmail(email)) return null;
+    const user = await this.repository.createUser({
+      email,
+      firstName: input.firstName,
+      lastName: input.lastName,
+      passwordHash: await hashPassword(input.password),
+    });
+    await this.audit.activity('auth.account_registered', { email }, user.id);
+    await this.sendEmailVerification(user).catch((error: unknown) => {
+      // Le compte existe : le candidat pourra redemander l'e-mail de confirmation depuis son espace.
+      this.logger.warn(`Confirmation d'e-mail non envoyée : ${(error as Error).message}`);
+    });
+    return user;
+  }
+
   async sendEmailVerification(user: User): Promise<void> {
     if (user.emailVerifiedAt) {
       throw new ApiException(
