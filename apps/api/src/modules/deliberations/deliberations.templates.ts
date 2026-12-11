@@ -73,6 +73,10 @@ export interface BulletinData {
     enrolled: string;
     concerned: string;
     admitted: string;
+    /** « déclarée » / « déclaré ». */
+    declared: string;
+    /** « L’intéressée » (début de phrase). */
+    Concerned: string;
   };
   enrollment: {
     academicYear: string;
@@ -172,6 +176,8 @@ export const BULLETIN_SAMPLE: BulletinData = {
     enrolled: 'inscrite',
     concerned: 'l’intéressée',
     admitted: 'admise',
+    declared: 'déclarée',
+    Concerned: 'L’intéressée',
   },
   enrollment: {
     academicYear: '2026-2027',
@@ -349,7 +355,7 @@ const COMPONENTS_BODY = `<style>
     <div>Décision du jury : <span>{{result.decisionLabel}}</span></div>
   </div>
   <div class="foot">
-    <div>Fait à {{institution.city}}, le {{document.date}}
+    <div>{{#if institution.city}}Fait à {{institution.city}}, le{{else}}Le{{/if}} {{document.date}}
       <div class="qr">{{#if images.qr}}<img src="{{images.qr}}" alt="">{{/if}}<div>N° {{document.number}}<br>Vérification : {{document.verificationUrl}}</div></div>
     </div>
     <div class="sig">{{#if signatory}}<div class="t">{{signatory.title}}</div>{{#if images.signature}}<img src="{{images.signature}}" alt="">{{/if}}<div>{{signatory.fullName}}</div>{{/if}}</div>
@@ -528,10 +534,10 @@ const ATTESTATION_BODY = `<style>
   <p>a satisfait à l’ensemble des exigences académiques et pédagogiques du cursus de <span class="b">{{enrollment.program}}{{#if enrollment.specialization}}, option {{enrollment.specialization}}{{/if}}</span>.</p>
   {{#if institution.approvalRef}}<p>Cette formation est dispensée dans le cadre de l’habilitation de l’établissement : {{institution.approvalRef}}.</p>{{/if}}
   <p>À l’issue des délibérations du jury{{#if result.juryDate}}, tenues le {{result.juryDate}}{{/if}}, et après validation de l’intégralité des <span class="b">{{result.creditsEarned}} crédits</span> requis,</p>
-  <p><span class="b">{{student.concerned}} a été déclaré(e) {{student.admitted}}</span> au diplôme de :<br><span class="b">{{enrollment.program}}</span>{{#if enrollment.specialization}}<br><span class="b">Option : {{enrollment.specialization}}</span>{{/if}}{{#if result.mention}}<br>avec la mention <span class="b">{{result.mention}}</span>{{/if}}</p>
+  <p><span class="b">{{student.Concerned}} a été {{student.declared}} {{student.admitted}}</span> au diplôme de :<br><span class="b">{{enrollment.program}}</span>{{#if enrollment.specialization}}<br><span class="b">Option : {{enrollment.specialization}}</span>{{/if}}{{#if result.mention}}<br>avec la mention <span class="b">{{result.mention}}</span>{{/if}}</p>
   <p>La présente attestation certifie la réussite de {{student.concerned}} au cursus susmentionné et lui est délivrée dans l’attente de la délivrance du diplôme définitif.</p>
   <p>Elle est établie pour servir et valoir ce que de droit.</p>
-  <div class="foot"><div class="b">Fait à {{institution.city}}, le {{document.date}}</div>
+  <div class="foot"><div class="b">{{#if institution.city}}Fait à {{institution.city}}, le{{else}}Le{{/if}} {{document.date}}</div>
     <div class="sig">{{#if signatory}}<div class="t">{{signatory.title}}</div>{{#if images.signature}}<img src="{{images.signature}}" alt="">{{/if}}<div>{{signatory.fullName}}</div>{{/if}}</div></div>
   <div class="qr">{{#if images.qr}}<img src="{{images.qr}}" alt="">{{/if}}<div>Vérification : {{document.verificationUrl}}</div></div>
   <div class="nb">N.B. : la présente attestation est délivrée en un seul exemplaire. Toute copie destinée à être produite doit être légalisée.</div>

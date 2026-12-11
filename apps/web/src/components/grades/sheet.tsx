@@ -12,6 +12,7 @@ import {
   type GradeState,
   type SaveGradesResultDto,
   type SubjectAverageDto,
+  type UnitMarkDto,
 } from '@educore/validation';
 import {
   CheckCircle2,
@@ -458,7 +459,12 @@ export function GradeSheet({ assessmentId }: { assessmentId: string }) {
         )}
       </Card>
 
-      {a.status === 'validated' && <SubjectAverages classId={a.classId} subjectId={a.subjectId} />}
+      {a.status === 'validated' &&
+        (a.subjectId ? (
+          <SubjectAverages classId={a.classId} subjectId={a.subjectId} />
+        ) : a.teachingUnitId ? (
+          <UnitMarks classId={a.classId} teachingUnitId={a.teachingUnitId} />
+        ) : null)}
 
       {editing && (
         <AssessmentDialog
@@ -756,6 +762,63 @@ export function SubjectAverages({ classId, subjectId }: { classId: string; subje
                     {AVERAGE_STATUS[r.status].label}
                   </Badge>
                 </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  );
+}
+
+/** Notes d'UE (examen et rattrapage d'UE) calculées sur les évaluations d'UE validées. */
+export function UnitMarks({
+  classId,
+  teachingUnitId,
+}: {
+  classId: string;
+  teachingUnitId: string;
+}) {
+  const { data, error } = useApi<UnitMarkDto[]>(
+    `/unit-marks?classId=${classId}&teachingUnitId=${teachingUnitId}`,
+  );
+  if (error || !data || data.length === 0) return null;
+  const keys = Object.keys(data[0]!.components);
+  return (
+    <Card className="space-y-3">
+      <div>
+        <h3 className="font-semibold text-navy">Notes de l’UE</h3>
+        <p className="text-sm text-muted">
+          Calculées sur les évaluations d’UE validées avec la règle « {data[0]!.ruleName} » (version{' '}
+          {data[0]!.ruleVersion}). La moyenne de l’UE est calculée à la délibération.
+        </p>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-line text-left text-xs uppercase text-muted">
+              <th className="py-2 pr-3 font-medium">Étudiant</th>
+              {keys.map((k) => (
+                <th key={k} className="px-2 py-2 text-right font-medium">
+                  {k}
+                </th>
+              ))}
+              <th className="px-2 py-2 text-right font-medium">Rattrapage</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((r) => (
+              <tr key={r.studentId} className="border-b border-line last:border-0">
+                <td className="py-2 pr-3">
+                  <span className="font-medium text-navy">{r.studentName}</span>{' '}
+                  <span className="text-xs text-muted">{r.matricule}</span>
+                </td>
+                {keys.map((k) => (
+                  <td key={k} className="px-2 py-2 text-right">
+                    {fr(r.components[k]) || '—'}
+                  </td>
+                ))}
+                <td className="px-2 py-2 text-right">{fr(r.retake) || '—'}</td>
               </tr>
             ))}
           </tbody>

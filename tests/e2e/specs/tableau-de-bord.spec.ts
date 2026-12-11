@@ -45,7 +45,7 @@ test('le directeur ouvre la liste des utilisateurs et la fiche d’un rôle', as
   await expect(page.getByRole('button', { name: 'Exporter (Excel)' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Rôles et permissions' }).first().click();
-  await page.getByRole('link', { name: 'Enseignant' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Enseignant', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Enseignant' })).toBeVisible();
   await expect(page.getByText('Saisir : notes')).toBeVisible();
 });

@@ -7,7 +7,7 @@ import {
   type GradeCorrectionStatus,
   type GradeState,
 } from '@educore/validation';
-import { ClipboardList, FileClock, Ruler, ScrollText } from 'lucide-react';
+import { ClipboardList, FileClock, Layers, Ruler, ScrollText } from 'lucide-react';
 import { useCan } from '@/components/providers/me-provider';
 import { Badge } from '@/components/ui/badge';
 import { SectionTabs } from '@/components/ui/section-tabs';
@@ -20,6 +20,7 @@ export function GradesTabs() {
   const canApprove = useCan('grades.correction.approve');
   const canExams = useCan('grades.exam_session.manage');
   const office = useCan('students.student.update');
+  const canAssign = useCan('teachers.assignment.manage');
   const staff = canManage || canEnter || canValidate || office;
   return (
     <SectionTabs
@@ -39,6 +40,9 @@ export function GradesTabs() {
           : []),
         ...(canExams || canValidate
           ? [{ href: '/notes/examens', label: 'Sessions d’examen', icon: ScrollText }]
+          : []),
+        ...(canAssign
+          ? [{ href: '/notes/responsables-ue', label: 'Responsables d’UE', icon: Layers }]
           : []),
         ...(canManage && canValidate
           ? [{ href: '/notes/baremes', label: 'Barèmes', icon: Ruler }]

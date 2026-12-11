@@ -10,6 +10,7 @@ import { ClipboardList } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { DateDisplay } from '@/components/ui/display';
 import { Card, EmptyState, LoadError, Loading } from '@/components/ui/states';
+import { StudentResults } from '@/components/deliberations/student-results';
 import { useApi } from '@/lib/use-api';
 import { AssessmentStatusBadge, fr, gradeText } from './shared';
 
@@ -22,13 +23,17 @@ export function StudentGrades({ studentId }: { studentId: string }) {
   if (error && !data) return <LoadError message={error.message} onRetry={reload} />;
   if (!data || data.subjects.length === 0) {
     return (
-      <EmptyState icon={<ClipboardList className="size-5" />} title="Aucune note pour l’année">
-        Les notes apparaissent ici une fois saisies (et, pour l’étudiant, une fois validées).
-      </EmptyState>
+      <div className="space-y-4">
+        <StudentResults studentId={studentId} />
+        <EmptyState icon={<ClipboardList className="size-5" />} title="Aucune note pour l’année">
+          Les notes apparaissent ici une fois saisies (et, pour l’étudiant, une fois validées).
+        </EmptyState>
+      </div>
     );
   }
   return (
     <div className="space-y-4">
+      <StudentResults studentId={studentId} />
       {data.subjects.map((s) => (
         <Card key={`${s.className}-${s.subjectId}`} className="space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-2">

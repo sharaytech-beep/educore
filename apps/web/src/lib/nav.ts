@@ -16,7 +16,8 @@ export type NavIcon =
   | 'teachers'
   | 'schedules'
   | 'attendance'
-  | 'grades';
+  | 'grades'
+  | 'deliberations';
 
 export interface NavItem {
   label: string;
@@ -108,6 +109,13 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
         icon: 'grades',
         any: ['grades.grade.read'],
         module: 'grades',
+      },
+      {
+        label: 'Délibérations',
+        href: '/deliberations',
+        icon: 'deliberations',
+        any: ['deliberations.deliberation.read'],
+        module: 'deliberations',
       },
     ],
   },

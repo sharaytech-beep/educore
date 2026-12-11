@@ -89,6 +89,8 @@ export class DeliberationDocumentsService implements OnModuleInit {
       enrolled: f ? 'inscrite' : m ? 'inscrit' : 'inscrit(e)',
       concerned: f ? 'l’intéressée' : m ? 'l’intéressé' : 'l’intéressé(e)',
       admitted: f ? 'admise' : m ? 'admis' : 'admis(e)',
+      declared: f ? 'déclarée' : m ? 'déclaré' : 'déclaré(e)',
+      Concerned: f ? 'L’intéressée' : m ? 'L’intéressé' : 'L’intéressé(e)',
     };
   }
 

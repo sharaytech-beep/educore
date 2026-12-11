@@ -252,11 +252,11 @@ describe('création et contrôle des notes', () => {
     );
     // EF par matière ; ES par UE. Étudiante 1 : réussite ; étudiant 2 : échec.
     const efs = [
-      await graded({ subjectId: ids.m1 }, 'ef', { [ids.s1]: '14', [ids.s2]: '6' }),
-      await graded({ subjectId: ids.m2 }, 'ef', { [ids.s1]: '12', [ids.s2]: '6' }),
-      await graded({ subjectId: ids.m3 }, 'ef', { [ids.s1]: '15', [ids.s2]: '8' }),
-      await graded({ teachingUnitId: ids.u1 }, 'es', { [ids.s1]: '13', [ids.s2]: '5' }),
-      await graded({ teachingUnitId: ids.u2 }, 'es', { [ids.s1]: '11', [ids.s2]: '6' }),
+      await graded({ subjectId: ids.m1 }, 'ef', { [ids.s1!]: '14', [ids.s2!]: '6' }),
+      await graded({ subjectId: ids.m2 }, 'ef', { [ids.s1!]: '12', [ids.s2!]: '6' }),
+      await graded({ subjectId: ids.m3 }, 'ef', { [ids.s1!]: '15', [ids.s2!]: '8' }),
+      await graded({ teachingUnitId: ids.u1 }, 'es', { [ids.s1!]: '13', [ids.s2!]: '5' }),
+      await graded({ teachingUnitId: ids.u2 }, 'es', { [ids.s1!]: '11', [ids.s2!]: '6' }),
     ];
     const blocked = await deA.post(`/api/v1/deliberations/${ids.d}/advance`);
     expect(blocked.status).toBe(409);
@@ -282,8 +282,8 @@ describe('calcul et jury', () => {
     const r1 = sheet.body.results.find((r: { studentId: string }) => r.studentId === ids.s1);
     const r2 = sheet.body.results.find((r: { studentId: string }) => r.studentId === ids.s2);
     // UE1 : EF (14+12)/2 = 13 × 40 % + ES 13 × 60 % = 13 ; UE2 : 15 × 40 % + 11 × 60 % = 12,6.
-    expect(r1.units[ids.u1]).toMatchObject({ average: 13, status: 'validated' });
-    expect(r1.units[ids.u2]).toMatchObject({ average: 12.6, status: 'validated' });
+    expect(r1.units[ids.u1!]).toMatchObject({ average: 13, status: 'validated' });
+    expect(r1.units[ids.u2!]).toMatchObject({ average: 12.6, status: 'validated' });
     expect(r1).toMatchObject({
       rank: 1,
       creditsEarned: 6,
@@ -294,7 +294,7 @@ describe('calcul et jury', () => {
     });
     expect(r1.average).toBeCloseTo((13 * 4 + 12.6 * 2) / 6, 1);
     // UE1 : 6 × 40 % + 5 × 60 % = 5,4 ; UE2 : 8 × 40 % + 6 × 60 % = 6,8 → rattrapage proposé.
-    expect(r2.units[ids.u1].average).toBe(5.4);
+    expect(r2.units[ids.u1!].average).toBe(5.4);
     expect(r2).toMatchObject({
       rank: 2,
       creditsEarned: 0,

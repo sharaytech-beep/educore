@@ -203,31 +203,46 @@ export function AssessmentDialog({
   onSaved: (a: AssessmentDto) => void;
 }) {
   const scales = useScales();
-  const pairs = useMemo(
+  const classes = useMemo(
     () =>
       [
         ...new Map(
           assignments.map((a) => [
-            `${a.classId}:${a.subjectId}`,
-            {
-              classId: a.classId,
-              subjectId: a.subjectId,
-              label: `${a.className} — ${a.subjectName}`,
-              yearId: a.academicYearId,
-            },
+            a.classId,
+            { classId: a.classId, label: a.className, yearId: a.academicYearId },
           ]),
         ).values(),
       ].sort((x, y) => x.label.localeCompare(y.label, 'fr')),
     [assignments],
   );
-  const [pair, setPair] = useState(
-    assessment ? `${assessment.classId}:${assessment.subjectId}` : '',
-  );
-  const chosen = pairs.find((p) => `${p.classId}:${p.subjectId}` === pair);
+  const [classChoice, setClassChoice] = useState(assessment?.classId ?? '');
+  const chosen = classes.find((c) => c.classId === classChoice);
   const classId = assessment?.classId ?? chosen?.classId ?? '';
   const components = useApi<AssessmentComponentsDto>(
     classId ? `/assessments/components?classId=${classId}` : null,
   ).data;
+  // Cible : une matière affectée (« s:… ») ou une UE de la maquette (« u:… », examen d'UE, D-52).
+  const [target, setTarget] = useState(
+    assessment
+      ? assessment.teachingUnitId
+        ? `u:${assessment.teachingUnitId}`
+        : `s:${assessment.subjectId}`
+      : '',
+  );
+  const subjects = useMemo(
+    () =>
+      [
+        ...new Map(
+          assignments
+            .filter((a) => a.classId === classId)
+            .map((a) => [a.subjectId, { id: a.subjectId, label: a.subjectName }]),
+        ).values(),
+      ].sort((x, y) => x.label.localeCompare(y.label, 'fr')),
+    [assignments, classId],
+  );
+  const hasUnitComponents = (components?.components ?? []).some((c) => c.level === 'unit');
+  const level = target.startsWith('u:') ? 'unit' : 'subject';
+  const levelComponents = (components?.components ?? []).filter((c) => c.level === level);
   const yearId = assessment?.academicYearId ?? chosen?.yearId;
   const periods =
     useApi<AcademicYearDto>(yearId ? `/academic-years/${yearId}` : null).data?.periods ?? [];
@@ -243,7 +258,10 @@ export function AssessmentDialog({
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
-  const component = form.component || components?.components[0]?.key || '';
+  const component =
+    (levelComponents.some((c) => c.key === form.component) ? form.component : '') ||
+    levelComponents[0]?.key ||
+    '';
   const scaleId = form.gradeScaleId || scales.find((s) => s.label === '/20')?.id || '';
 
   async function submit() {
@@ -257,7 +275,14 @@ export function AssessmentDialog({
       coefficient: form.coefficient,
       date: form.date || null,
       academicPeriodId: form.academicPeriodId || null,
-      ...(assessment ? {} : { classId: chosen?.classId, subjectId: chosen?.subjectId }),
+      ...(assessment
+        ? {}
+        : {
+            classId,
+            ...(target.startsWith('u:')
+              ? { teachingUnitId: target.slice(2) }
+              : { subjectId: target.slice(2) || undefined }),
+          }),
     };
     const result = await apiFetch<AssessmentDto>(
       assessment ? `/assessments/${assessment.id}` : '/assessments',
@@ -286,21 +311,51 @@ export function AssessmentDialog({
         }}
       >
         {!assessment && (
-          <SelectField
-            label="Classe et matière *"
-            value={pair}
-            onChange={(e) => setPair(e.target.value)}
-            error={fieldError(error, 'classId') ?? fieldError(error, 'subjectId')}
-          >
-            <option value="">Choisir…</option>
-            {pairs.map((p) => (
-              <option key={`${p.classId}:${p.subjectId}`} value={`${p.classId}:${p.subjectId}`}>
-                {p.label}
-              </option>
-            ))}
-          </SelectField>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SelectField
+              label="Classe *"
+              value={classChoice}
+              onChange={(e) => {
+                setClassChoice(e.target.value);
+                setTarget('');
+              }}
+              error={fieldError(error, 'classId')}
+            >
+              <option value="">Choisir…</option>
+              {classes.map((c) => (
+                <option key={c.classId} value={c.classId}>
+                  {c.label}
+                </option>
+              ))}
+            </SelectField>
+            <SelectField
+              label="Porte sur *"
+              value={target}
+              onChange={(e) => setTarget(e.target.value)}
+              disabled={!classId}
+              error={fieldError(error, 'subjectId') ?? fieldError(error, 'teachingUnitId')}
+            >
+              <option value="">Choisir…</option>
+              <optgroup label="Matières">
+                {subjects.map((m) => (
+                  <option key={m.id} value={`s:${m.id}`}>
+                    {m.label}
+                  </option>
+                ))}
+              </optgroup>
+              {hasUnitComponents && (
+                <optgroup label="Examen d’UE (responsable de l’UE)">
+                  {(components?.units ?? []).map((u) => (
+                    <option key={u.id} value={`u:${u.id}`}>
+                      UE {u.code} — {u.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+            </SelectField>
+          </div>
         )}
-        {!assessment && pairs.length === 0 && (
+        {!assessment && classes.length === 0 && (
           <Alert tone="info">
             Aucune affectation en cours : une évaluation porte sur une matière affectée à un
             enseignant (Enseignants → Affectations).
@@ -331,7 +386,7 @@ export function AssessmentDialog({
             onChange={(e) => set({ component: e.target.value })}
             error={fieldError(error, 'component')}
           >
-            {(components?.components ?? []).map((c) => (
+            {levelComponents.map((c) => (
               <option key={c.key} value={c.key}>
                 {c.label} ({c.weight})
               </option>

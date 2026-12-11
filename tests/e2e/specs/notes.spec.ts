@@ -24,10 +24,20 @@ test('devoir saisi par l’enseignant, validé et verrouillé par la direction',
   await page.goto('/notes');
   await page.getByRole('button', { name: 'Nouvelle évaluation' }).click();
   const dialog = page.getByRole('dialog').filter({ hasText: 'Nouvelle évaluation' });
-  const pair = dialog.getByLabel('Classe et matière *');
-  const option = pair.locator('option', { hasText: 'Algorithmique' }).first();
+  // Classe, puis la matière (les UE n'apparaissent que si la règle a un examen d'UE).
+  const klass = dialog.getByLabel('Classe *');
+  const target = dialog.getByLabel('Porte sur *');
+  await expect(klass.locator('option').nth(1)).toBeAttached({ timeout: 15_000 });
+  const classes = await klass
+    .locator('option')
+    .evaluateAll((o) => o.map((x) => (x as HTMLOptionElement).value).filter(Boolean));
+  for (const value of classes) {
+    await klass.selectOption(value);
+    if ((await target.locator('option', { hasText: 'Algorithmique' }).count()) > 0) break;
+  }
+  const option = target.locator('option', { hasText: 'Algorithmique' }).first();
   await expect(option).toBeAttached({ timeout: 15_000 });
-  await pair.selectOption((await option.getAttribute('value'))!);
+  await target.selectOption((await option.getAttribute('value'))!);
   await dialog.getByLabel('Intitulé *').fill(title);
   await expect(
     dialog.getByLabel('Composante (règle de calcul) *').locator('option'),
