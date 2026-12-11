@@ -7,6 +7,7 @@ import type {
   GradingSubject,
   GradingUnit,
   MarkValue,
+  UnitComponentResult,
   PeriodResult,
   PeriodStatus,
   SubjectResult,
@@ -31,6 +32,8 @@ interface SubjectCalc {
   result: SubjectResult;
   value: Rational | null;
   subject: GradingSubject;
+  /** Notes des composantes de matière (null : non saisie). */
+  marks: Map<string, Rational | null>;
 }
 
 interface UnitCalc {
@@ -63,12 +66,23 @@ export function computeResults(config: GradingConfig, input: GradingInput): Grad
 class Calculator {
   private readonly notes: string[] = [];
   private readonly max: Rational;
+  /** Composantes notées dans chaque matière. */
+  private readonly subjectComponents: GradingConfig['assessments'];
+  /** Composantes notées une fois par UE. */
+  private readonly unitComponents: GradingConfig['assessments'];
+  private readonly unitRetake: boolean;
+  /** Mode « UE » : composantes ou rattrapage d'UE ; la moyenne de l'UE est calculée par composante. */
+  private readonly unitMode: boolean;
 
   constructor(
     private readonly config: GradingConfig,
     private readonly input: GradingInput,
   ) {
     this.max = Rational.parse(config.scale.max);
+    this.subjectComponents = config.assessments.filter((a) => (a.level ?? 'subject') === 'subject');
+    this.unitComponents = config.assessments.filter((a) => a.level === 'unit');
+    this.unitRetake = config.retake.level === 'unit';
+    this.unitMode = this.unitComponents.length > 0 || this.unitRetake;
   }
 
   run(): GradingResult {
@@ -111,9 +125,11 @@ class Calculator {
   private subject(subject: GradingSubject): SubjectCalc {
     const marks = this.input.marks[subject.id] ?? {};
     const parts: { value: Rational; weight: Rational }[] = [];
+    const componentMarks = new Map<string, Rational | null>();
     let missing = 0;
-    for (const assessment of this.config.assessments) {
+    for (const assessment of this.subjectComponents) {
       const mark = this.mark(marks[assessment.key], subject);
+      componentMarks.set(assessment.key, mark);
       const weight = Rational.parse(assessment.weight);
       if (mark === null) {
         missing += 1;
@@ -122,13 +138,15 @@ class Calculator {
         parts.push({ value: mark, weight });
       }
     }
-    const allMissing = missing === this.config.assessments.length;
+    const allMissing = missing === this.subjectComponents.length;
     const firstSession =
       allMissing || (missing > 0 && this.config.missingAssessment === 'incomplete')
         ? null
         : this.round(weightedMean(parts));
 
-    const retakeMark = this.mark(this.input.retakeMarks?.[subject.id], subject);
+    const retakeMark = this.unitRetake
+      ? null
+      : this.mark(this.input.retakeMarks?.[subject.id], subject);
     const value = retakeMark === null ? firstSession : this.applyRetake(firstSession, retakeMark);
 
     const eliminatoryMark = this.config.subject.eliminatoryMark;
@@ -149,6 +167,7 @@ class Calculator {
     return {
       subject,
       value,
+      marks: componentMarks,
       result: {
         id: subject.id,
         label: subject.label,
@@ -157,6 +176,9 @@ class Calculator {
         retakeApplied: retakeMark !== null,
         eliminatory,
         status,
+        marks: Object.fromEntries(
+          [...componentMarks].map(([key, mark]) => [key, mark === null ? null : this.out(mark)]),
+        ),
       },
     };
   }
@@ -168,7 +190,10 @@ class Calculator {
     return first === null ? counted : max(first, counted);
   }
 
-  private mark(value: MarkValue | undefined, subject: GradingSubject): Rational | null {
+  private mark(
+    value: MarkValue | undefined,
+    subject: { id: string; label: string },
+  ): Rational | null {
     if (value === null || value === undefined || value === '') return null;
     if (value === 'ABS') return Rational.ZERO;
     let parsed: Rational;
@@ -199,6 +224,10 @@ class Calculator {
       label: unit.label,
       credits: unit.credits,
       subjects: subjects.map((s) => s.result),
+      firstSessionAverage: null as number | null,
+      retakeMark: null as number | null,
+      retakeApplied: false,
+      components: null as UnitComponentResult[] | null,
     };
 
     if (unit.capitalizedAverage !== undefined && unit.capitalizedAverage !== null) {
@@ -218,6 +247,8 @@ class Calculator {
       };
     }
 
+    if (this.unitMode) return this.unitByComponents(unit, subjects, eliminatory, base);
+
     const value = subjects.some((s) => s.value === null)
       ? null
       : this.round(
@@ -228,6 +259,7 @@ class Calculator {
             })),
           ),
         );
+    base.firstSessionAverage = this.out(value);
 
     let status: UnitStatus;
     if (value === null) status = 'incomplete';
@@ -252,6 +284,121 @@ class Calculator {
     };
   }
 
+  /**
+   * UE en mode « composantes » : part des matières (moyenne des matières, sur les composantes de matière) et
+   * composantes d'UE, chacune avec son poids ; puis rattrapage d'UE éventuel.
+   */
+  private unitByComponents(
+    unit: GradingUnit,
+    subjects: SubjectCalc[],
+    eliminatory: boolean,
+    base: Omit<UnitResult, 'average' | 'creditsEarned' | 'status'>,
+  ): UnitCalc {
+    const basis = this.config.unit.average;
+    const policy = this.config.missingAssessment;
+    const totalWeight = this.config.assessments.reduce(
+      (acc, a) => acc.add(Rational.parse(a.weight)),
+      Rational.ZERO,
+    );
+    const parts: { value: Rational; weight: Rational }[] = [];
+    let incomplete = false;
+    const take = (mark: Rational | null, weight: Rational) => {
+      if (mark !== null) parts.push({ value: mark, weight });
+      else if (policy === 'zero') parts.push({ value: Rational.ZERO, weight });
+      else if (policy === 'incomplete') incomplete = true;
+    };
+    const meanOf = (items: { value: Rational | null; subject: GradingSubject }[]) => {
+      const present = items.filter((i) => i.value !== null);
+      if (present.length === 0) return null;
+      if (present.length < items.length && policy !== 'ignore') return null;
+      return this.round(
+        weightedMean(
+          present.map((i) => ({ value: i.value as Rational, weight: weightOf(i.subject, basis) })),
+        ),
+      );
+    };
+
+    const components: UnitComponentResult[] = [];
+    const share = (weight: number) =>
+      totalWeight.isZero()
+        ? 0
+        : Rational.parse(weight).mul(Rational.parse(100)).div(totalWeight).toNumber();
+    const weighted = (mark: Rational | null, weight: number) =>
+      mark === null || totalWeight.isZero()
+        ? null
+        : this.out(this.round(mark.mul(Rational.parse(weight)).div(totalWeight)));
+
+    // Part des matières : moyenne des matières (chacune sur ses composantes de matière).
+    if (this.subjectComponents.length > 0 && subjects.length > 0) {
+      const blockWeight = this.subjectComponents.reduce(
+        (acc, a) => acc.add(Rational.parse(a.weight)),
+        Rational.ZERO,
+      );
+      take(meanOf(subjects.map((s) => ({ value: s.value, subject: s.subject }))), blockWeight);
+      for (const a of this.subjectComponents) {
+        const mark = meanOf(
+          subjects.map((s) => ({ value: s.marks.get(a.key) ?? null, subject: s.subject })),
+        );
+        components.push({
+          key: a.key,
+          label: a.label,
+          level: 'subject',
+          share: share(a.weight),
+          mark: this.out(mark),
+          weighted: weighted(mark, a.weight),
+        });
+      }
+    }
+    const unitMarks = this.input.unitMarks?.[unit.id] ?? {};
+    for (const a of this.unitComponents) {
+      const mark = this.mark(unitMarks[a.key], unit);
+      take(mark, Rational.parse(a.weight));
+      components.push({
+        key: a.key,
+        label: a.label,
+        level: 'unit',
+        share: share(a.weight),
+        mark: this.out(mark),
+        weighted: weighted(mark, a.weight),
+      });
+    }
+
+    const firstSession = incomplete || parts.length === 0 ? null : this.round(weightedMean(parts));
+    const retakeMark = this.unitRetake
+      ? this.mark(this.input.unitRetakeMarks?.[unit.id], unit)
+      : null;
+    const value =
+      retakeMark === null ? firstSession : this.round(this.applyRetake(firstSession, retakeMark));
+
+    let status: UnitStatus;
+    const pass = Rational.parse(this.config.unit.passMark);
+    if (value === null) status = 'incomplete';
+    else if (this.config.unit.compensation || this.subjectComponents.length === 0)
+      status = value.gte(pass) && !eliminatory ? 'validated' : 'failed';
+    else
+      status =
+        value.gte(pass) && subjects.every((s) => s.result.status === 'validated')
+          ? 'validated'
+          : 'failed';
+
+    return {
+      unit,
+      subjects,
+      eliminatory,
+      value,
+      result: {
+        ...base,
+        average: this.out(value),
+        firstSessionAverage: this.out(firstSession),
+        retakeMark: this.out(retakeMark),
+        retakeApplied: retakeMark !== null,
+        components,
+        creditsEarned: status === 'validated' ? unit.credits : 0,
+        status,
+      },
+    };
+  }
+
   // ─── Période (semestre, trimestre) ───
 
   private period(period: GradingPeriod): PeriodCalc {
@@ -261,7 +408,7 @@ class Calculator {
 
     let value: Rational | null;
     let weight: Rational;
-    if (this.config.system === 'lmd') {
+    if (this.config.system === 'lmd' || this.unitMode) {
       value = units.some((u) => u.value === null)
         ? null
         : this.round(

@@ -8,9 +8,11 @@ import {
   TeachersController,
   TeachingAssignmentsController,
   TeachingHoursController,
+  UnitResponsiblesController,
 } from './teachers.controller';
 import { TeachersRepository } from './teachers.repository';
 import { TeachersService } from './teachers.service';
+import { UnitResponsiblesService } from './unit-responsibles.service';
 import { VacationsService } from './vacations.service';
 
 /**
@@ -26,6 +28,7 @@ import { VacationsService } from './vacations.service';
     TeachingAssignmentsController,
     TeachingHoursController,
     TeacherVacationsController,
+    UnitResponsiblesController,
   ],
   providers: [
     TeachersRepository,
@@ -33,6 +36,7 @@ import { VacationsService } from './vacations.service';
     TeachersService,
     AssignmentsService,
     VacationsService,
+    UnitResponsiblesService,
   ],
   exports: [TeachersAccess, TeachersService, AssignmentsService],
 })

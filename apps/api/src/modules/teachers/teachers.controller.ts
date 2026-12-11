@@ -30,11 +30,15 @@ import {
   unavailabilitySchema,
   updateAssignmentSchema,
   updateTeacherSchema,
+  unitResponsibleQuerySchema,
+  unitResponsibleSchema,
   uuidSchema,
   vacationListQuerySchema,
   vacationPreviewSchema,
   weeklyAvailabilitySchema,
   type AssignmentInput,
+  type UnitResponsibleInput,
+  type UnitResponsibleQuery,
   type AssignmentListQuery,
   type CancelVacationInput,
   type HoursListQuery,
@@ -61,6 +65,7 @@ import { AssignmentsService } from './assignments.service';
 import { TeachersPermissions as P } from './teachers.permissions';
 import { TeachersService } from './teachers.service';
 import { VacationsService } from './vacations.service';
+import { UnitResponsiblesService } from './unit-responsibles.service';
 
 const idPipe = new ZodValidationPipe(uuidSchema);
 const yearQuery = new ZodValidationPipe(z.object({ academicYearId: uuidSchema.optional() }));
@@ -265,6 +270,24 @@ export class TeachingAssignmentsController {
   @HttpCode(HttpStatus.OK)
   end(@Param('id', idPipe) id: string) {
     return this.assignments.end(id);
+  }
+}
+
+/** Responsables d'UE d'une classe (D-52). */
+@Controller('unit-responsibles')
+export class UnitResponsiblesController {
+  constructor(private readonly responsibles: UnitResponsiblesService) {}
+
+  @RequirePermission(P.read)
+  @Get()
+  list(@Query(new ZodValidationPipe(unitResponsibleQuerySchema)) query: UnitResponsibleQuery) {
+    return this.responsibles.list(query.classId);
+  }
+
+  @RequirePermission(P.assignments)
+  @Put()
+  set(@Body(new ZodValidationPipe(unitResponsibleSchema)) body: UnitResponsibleInput) {
+    return this.responsibles.set(body);
   }
 }
 

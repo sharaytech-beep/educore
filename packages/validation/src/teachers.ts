@@ -261,6 +261,34 @@ export interface AssignmentDto extends HourVolume {
   endedAt: string | null;
 }
 
+// ─── Responsables d'UE ─────────────────────────────────────────────────────────
+
+/** Responsable d'une UE dans une classe : saisit les évaluations d'UE (examen, rattrapage d'UE). null = aucun. */
+export const unitResponsibleSchema = z.object({
+  classId: uuidSchema,
+  teachingUnitId: uuidSchema,
+  teacherId: uuidSchema.nullable(),
+});
+export type UnitResponsibleInput = z.infer<typeof unitResponsibleSchema>;
+
+export const unitResponsibleQuerySchema = z.object({ classId: uuidSchema });
+export type UnitResponsibleQuery = z.infer<typeof unitResponsibleQuerySchema>;
+
+/** UE de la maquette d'une classe et son responsable éventuel. */
+export interface UnitResponsibleDto {
+  classId: string;
+  teachingUnitId: string;
+  unitCode: string;
+  unitName: string;
+  periodIndex: number;
+  periodLabel: string;
+  credits: number;
+  teacherId: string | null;
+  teacherName: string | null;
+  /** Enseignants affectés à une matière de l'UE dans cette classe (choix proposés). */
+  candidates: { id: string; name: string }[];
+}
+
 // ─── Heures réalisées ──────────────────────────────────────────────────────────
 
 export const TEACHING_HOURS_STATUSES = ['pending', 'validated', 'rejected'] as const;

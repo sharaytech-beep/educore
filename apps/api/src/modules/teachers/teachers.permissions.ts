@@ -27,6 +27,7 @@ export const TeachersAudit = {
   unavailabilityCreated: 'teachers.unavailability.created',
   unavailabilityDeleted: 'teachers.unavailability.deleted',
   assignmentCreated: 'teachers.teaching_assignment.created',
+  unitResponsibleSet: 'teachers.unit_responsible.updated',
   assignmentUpdated: 'teachers.teaching_assignment.updated',
   assignmentEnded: 'teachers.teaching_assignment.ended',
   hoursDeclared: 'teachers.hours.declared',

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { fromZoned, toZoned } from '@educore/shared';
 import type {
+  ClassDto,
   ExamCandidateDto,
   ExamPaperDto,
   ExamPaperInput,
@@ -176,14 +177,16 @@ export class ExamsService {
     }
     if (input.roomId) await this.sites.getRoom(input.roomId);
     for (const t of input.supervisorIds) await this.teachers.nameOf(t);
-    const subject = await this.structure.getSubject(input.subjectId);
+    const targetName = input.teachingUnitId
+      ? (await this.grades.classUnit(klass, input.teachingUnitId)).name
+      : (await this.structure.getSubject(input.subjectId!)).name;
     const assessment = await this.grades.create(
       {
         classId: input.classId,
-        subjectId: input.subjectId,
+        subjectId: input.subjectId ?? null,
+        teachingUnitId: input.teachingUnitId ?? null,
         academicPeriodId: row.academicPeriodId,
-        title:
-          input.title ?? `${row.kind === 'retake' ? 'Rattrapage' : 'Examen'} — ${subject.name}`,
+        title: input.title ?? `${row.kind === 'retake' ? 'Rattrapage' : 'Examen'} — ${targetName}`,
         type: 'exam',
         component: input.component,
         gradeScaleId: input.gradeScaleId,
@@ -418,12 +421,18 @@ export class ExamsService {
     };
   }
 
+  private async unitName(klass: ClassDto | null, teachingUnitId: string): Promise<string> {
+    if (!klass) return 'UE';
+    const unit = await this.grades.classUnit(klass, teachingUnitId).catch(() => null);
+    return unit ? `${unit.code} — ${unit.name}` : 'UE';
+  }
+
   private async paperDtos(sessionId: string, papers: PaperRow[]): Promise<ExamPaperDto[]> {
     if (papers.length === 0) return [];
     const tz = await this.timeZone();
     const candidates = await this.repository.candidates(sessionId);
     const subjects = await this.structure.subjectNames([
-      ...new Set(papers.map((p) => p.assessment.subjectId)),
+      ...new Set(papers.flatMap((p) => (p.assessment.subjectId ? [p.assessment.subjectId] : []))),
     ]);
     const out: ExamPaperDto[] = [];
     for (const p of papers) {
@@ -445,7 +454,10 @@ export class ExamsService {
         classId: p.assessment.classId,
         className: klass?.name ?? '',
         subjectId: p.assessment.subjectId,
-        subjectName: subjects.get(p.assessment.subjectId) ?? '',
+        teachingUnitId: p.assessment.teachingUnitId,
+        subjectName: p.assessment.teachingUnitId
+          ? await this.unitName(klass, p.assessment.teachingUnitId)
+          : (subjects.get(p.assessment.subjectId!) ?? ''),
         date: start.date,
         startTime: start.time,
         endTime: toZoned(p.endsAt, tz).time,

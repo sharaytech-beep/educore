@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   GradingInputError,
+  componentMarks,
   subjectAverage,
   type AssessmentMarks,
   type GradingConfig,
@@ -32,6 +33,8 @@ import {
   type StudentGradesQuery,
   type SubjectAverageDto,
   type SubjectAveragesQuery,
+  type UnitMarkDto,
+  type UnitMarksQuery,
   type UpdateAssessmentInput,
 } from '@educore/validation';
 import type { Prisma } from '@educore/database';
@@ -50,6 +53,7 @@ import {
 import { currentContext } from '../../core/context/request-context';
 import { ApiException } from '../../core/errors/api-exception';
 import { DomainEventsService } from '../../core/events/domain-events.service';
+import { CurriculaService, type ClassStructureUnit } from '../academics/curricula.service';
 import { GradingRulesService } from '../academics/grading-rules.service';
 import { StructureService } from '../academics/structure.service';
 import { AcademicYearsService } from '../institution/academic-years.service';
@@ -61,16 +65,35 @@ import { GradesRepository, type AssessmentRow, type CorrectionRow } from './grad
 
 type ScaleRow = NonNullable<Awaited<ReturnType<GradesRepository['findScale']>>>;
 type GradeValue = { state: GradeState; value: string | null; levelCode: string | null };
+/** Cible d'une évaluation : une matière, ou une UE (évaluation d'UE, D-52). */
+type Target = { classId: string; subjectId: string | null; teachingUnitId: string | null };
+
+const inScope = (scope: Extract<Scope, { kind: 'teacher' }>, t: Target) =>
+  t.teachingUnitId
+    ? scope.units.some((u) => u.classId === t.classId && u.teachingUnitId === t.teachingUnitId)
+    : scope.pairs.some((p) => p.classId === t.classId && p.subjectId === t.subjectId);
 
 /** Portée de lecture des notes de l'utilisateur courant. */
 type Scope =
   | { kind: 'full' }
-  | { kind: 'teacher'; pairs: { classId: string; subjectId: string }[] }
+  | {
+      kind: 'teacher';
+      /** Affectations (classe, matière) et UE dont il est responsable (classe, UE). */
+      pairs: { classId: string; subjectId: string }[];
+      units: { classId: string; teachingUnitId: string }[];
+    }
   | { kind: 'student'; studentIds: string[] }
   | { kind: 'none' };
 
 const dec = (v: Prisma.Decimal | null | undefined): string | null =>
   v === null || v === undefined ? null : v.toString();
+
+const normMark = (v: string | number | null | undefined): string | null =>
+  v === null || v === undefined
+    ? null
+    : v === 'ABS'
+      ? 'ABS'
+      : String(Math.round(Number(v) * 100) / 100);
 
 export function scaleLevels(row: { levels: Prisma.JsonValue | null }): GradeScaleLevel[] | null {
   return Array.isArray(row.levels) ? (row.levels as unknown as GradeScaleLevel[]) : null;
@@ -123,6 +146,7 @@ export class GradesService {
     private readonly repository: GradesRepository,
     private readonly structure: StructureService,
     private readonly rules: GradingRulesService,
+    private readonly curricula: CurriculaService,
     private readonly years: AcademicYearsService,
     private readonly students: StudentsService,
     private readonly assignments: AssignmentsService,
@@ -135,13 +159,7 @@ export class GradesService {
 
   async scope(): Promise<Scope> {
     if (await this.access.hasFull(P.read)) return { kind: 'full' };
-    if (await this.access.ownTeacherId()) {
-      const list = await this.assignments.list(assignmentListQuerySchema.parse({ pageSize: 100 }));
-      return {
-        kind: 'teacher',
-        pairs: list.data.map((a) => ({ classId: a.classId, subjectId: a.subjectId })),
-      };
-    }
+    if (await this.access.ownTeacherId()) return this.teacherScope();
     const userId = currentUserId();
     const own = userId ? await this.students.ownStudentIds(userId) : [];
     return own.length > 0 ? { kind: 'student', studentIds: own } : { kind: 'none' };
@@ -151,10 +169,13 @@ export class GradesService {
     switch (scope.kind) {
       case 'full':
         return {};
-      case 'teacher':
-        return scope.pairs.length > 0
-          ? { OR: scope.pairs.map((p) => ({ classId: p.classId, subjectId: p.subjectId })) }
-          : { id: '00000000-0000-0000-0000-000000000000' };
+      case 'teacher': {
+        const or: Prisma.AssessmentWhereInput[] = [
+          ...scope.pairs.map((p) => ({ classId: p.classId, subjectId: p.subjectId })),
+          ...scope.units.map((u) => ({ classId: u.classId, teachingUnitId: u.teachingUnitId })),
+        ];
+        return or.length > 0 ? { OR: or } : { id: '00000000-0000-0000-0000-000000000000' };
+      }
       default:
         // Étudiant et parent : lecture par la fiche étudiant seulement (notes validées).
         return { id: '00000000-0000-0000-0000-000000000000' };
@@ -167,24 +188,36 @@ export class GradesService {
     if (!row) throw notFound('Évaluation introuvable.');
     const s = scope ?? (await this.scope());
     if (s.kind === 'full') return row;
-    if (
-      s.kind === 'teacher' &&
-      s.pairs.some((p) => p.classId === row.classId && p.subjectId === row.subjectId)
-    ) {
-      return row;
-    }
+    if (s.kind === 'teacher' && inScope(s, row)) return row;
     throw notFound('Évaluation introuvable.');
   }
 
-  /** Gestion d'une évaluation : droit complet, ou enseignant affecté à la classe et à la matière. */
-  private async assertManage(classId: string, subjectId: string): Promise<void> {
+  /** Enseignant affecté à la matière, ou responsable de l'UE (évaluation d'UE). */
+  private canTeach(t: Target): Promise<boolean> {
+    return t.teachingUnitId
+      ? this.access.isUnitResponsible(t.classId, t.teachingUnitId)
+      : this.access.teacherCanAccess(t.classId, t.subjectId);
+  }
+
+  /** Gestion d'une évaluation : droit complet, ou enseignant de la matière / responsable de l'UE. */
+  private async assertManage(t: Target): Promise<void> {
     if (await this.access.hasFull(P.manage)) return;
-    if (await this.access.teacherCanAccess(classId, subjectId)) return;
+    if (await this.canTeach(t)) return;
     throw new ApiException(
       HttpStatus.FORBIDDEN,
       'NOT_ASSIGNED',
-      'Vous n’êtes pas affecté à cette matière dans cette classe.',
+      t.teachingUnitId
+        ? 'Vous n’êtes pas responsable de cette UE dans cette classe.'
+        : 'Vous n’êtes pas affecté à cette matière dans cette classe.',
     );
+  }
+
+  /** UE de la maquette de la classe, sinon 404. */
+  async classUnit(klass: ClassDto, teachingUnitId: string): Promise<ClassStructureUnit> {
+    const structure = await this.curricula.classStructure(klass);
+    const unit = structure?.periods.flatMap((p) => p.units).find((u) => u.id === teachingUnitId);
+    if (!unit) throw notFound('UE introuvable dans la maquette de cette classe.');
+    return unit;
   }
 
   private async writableYear(academicYearId: string) {
@@ -300,10 +333,19 @@ export class GradesService {
   async components(classId: string): Promise<AssessmentComponentsDto> {
     const klass = await this.structure.getClass(classId);
     const rule = await this.ruleFor(klass);
+    const structure = await this.curricula.classStructure(klass);
     return {
       ruleName: rule?.name ?? null,
       ruleVersion: rule?.version ?? null,
-      components: rule ? rule.config.assessments : [],
+      components: (rule ? rule.config.assessments : []).map((c) => ({
+        key: c.key,
+        label: c.label,
+        weight: c.weight,
+        level: c.level ?? 'subject',
+      })),
+      units: (structure?.periods ?? []).flatMap((p) =>
+        p.units.map((u) => ({ id: u.id, code: u.code, name: u.name, periodIndex: p.index })),
+      ),
     };
   }
 
@@ -322,6 +364,7 @@ export class GradesService {
     if (academicYearId) and.push({ academicYearId });
     if (query.classId) and.push({ classId: query.classId });
     if (query.subjectId) and.push({ subjectId: query.subjectId });
+    if (query.teachingUnitId) and.push({ teachingUnitId: query.teachingUnitId });
     if (query.examSessionId) and.push({ examSessionId: query.examSessionId });
     if (query.status) and.push({ status: query.status });
     if (query.q) and.push({ title: { contains: query.q, mode: 'insensitive' } });
@@ -339,10 +382,14 @@ export class GradesService {
 
   private async teacherScope(): Promise<Scope> {
     if (!(await this.access.ownTeacherId())) return { kind: 'none' };
-    const list = await this.assignments.list(assignmentListQuerySchema.parse({ pageSize: 100 }));
+    const [list, units] = await Promise.all([
+      this.assignments.list(assignmentListQuerySchema.parse({ pageSize: 100 })),
+      this.access.ownUnits(),
+    ]);
     return {
       kind: 'teacher',
       pairs: list.data.map((a) => ({ classId: a.classId, subjectId: a.subjectId })),
+      units,
     };
   }
 
@@ -356,15 +403,21 @@ export class GradesService {
     examSessionId: string | null = null,
   ): Promise<AssessmentDto> {
     const klass = await this.structure.getClass(input.classId);
-    await this.assertManage(klass.id, input.subjectId);
-    await this.checkAssessment(klass, input);
+    const target: Target = {
+      classId: klass.id,
+      subjectId: input.subjectId ?? null,
+      teachingUnitId: input.teachingUnitId ?? null,
+    };
+    await this.assertManage(target);
+    await this.checkAssessment(klass, { ...input, ...target });
     const row = await this.repository.tx(async (tx) => {
       const created = await this.repository.createAssessment(tx, {
         institutionId: currentInstitutionId(),
         academicYearId: klass.academicYearId,
         academicPeriodId: input.academicPeriodId ?? null,
         classId: klass.id,
-        subjectId: input.subjectId,
+        subjectId: target.subjectId,
+        teachingUnitId: target.teachingUnitId,
         examSessionId,
         title: input.title,
         type: input.type,
@@ -384,16 +437,20 @@ export class GradesService {
     return this.get(row.id);
   }
 
-  /** Contrôles communs : année ouverte, matière de la classe, composante de la règle, barème actif, période. */
+  /**
+   * Contrôles communs : année ouverte, matière (ou UE de la maquette de la classe), composante de la règle du bon
+   * niveau (matière / UE), barème actif, période.
+   */
   private async checkAssessment(
     klass: ClassDto,
-    input: Partial<AssessmentInput> & { subjectId: string },
+    input: Omit<Partial<AssessmentInput>, 'subjectId' | 'teachingUnitId'> & Target,
   ): Promise<void> {
     const year = await this.writableYear(klass.academicYearId);
     if (input.academicPeriodId && !year.periods.some((p) => p.id === input.academicPeriodId)) {
       throw notFound('Période introuvable dans l’année de la classe.');
     }
-    await this.structure.getSubject(input.subjectId);
+    if (input.teachingUnitId) await this.classUnit(klass, input.teachingUnitId);
+    else await this.structure.getSubject(input.subjectId!);
     if (input.component !== undefined) {
       const rule = await this.ruleFor(klass);
       if (!rule) {
@@ -402,10 +459,16 @@ export class GradesService {
           'Aucune règle de calcul ne s’applique à cette formation : créez-la d’abord (Académique → Règles de calcul).',
         );
       }
-      if (!rule.config.assessments.some((c) => c.key === input.component)) {
+      const level = input.teachingUnitId ? 'unit' : 'subject';
+      const allowed = rule.config.assessments.filter((c) => (c.level ?? 'subject') === level);
+      if (!allowed.some((c) => c.key === input.component)) {
         throw conflict(
           'UNKNOWN_COMPONENT',
-          `Composante inconnue pour la règle « ${rule.name} » : ${rule.config.assessments.map((c) => c.label).join(', ')}.`,
+          allowed.length === 0
+            ? level === 'unit'
+              ? `La règle « ${rule.name} » n’a pas de composante d’UE : créez l’évaluation sur une matière.`
+              : `La règle « ${rule.name} » n’a que des composantes d’UE : créez l’évaluation sur l’UE.`
+            : `Composante inconnue pour ${level === 'unit' ? 'une UE' : 'une matière'} (règle « ${rule.name} ») : ${allowed.map((c) => c.label).join(', ')}.`,
         );
       }
     }
@@ -418,7 +481,7 @@ export class GradesService {
 
   async update(id: string, input: UpdateAssessmentInput): Promise<AssessmentDto> {
     const row = await this.visible(id);
-    await this.assertManage(row.classId, row.subjectId);
+    await this.assertManage(row);
     if (row.status === 'validated' || row.status === 'closed') {
       throw conflict('ASSESSMENT_CLOSED', 'Évaluation close ou validée : elle ne se modifie plus.');
     }
@@ -426,7 +489,12 @@ export class GradesService {
       throw conflict('HAS_GRADES', 'Des notes sont saisies : le barème ne peut plus changer.');
     }
     const klass = await this.structure.getClass(row.classId);
-    await this.checkAssessment(klass, { ...input, subjectId: row.subjectId });
+    await this.checkAssessment(klass, {
+      ...input,
+      classId: row.classId,
+      subjectId: row.subjectId,
+      teachingUnitId: row.teachingUnitId,
+    });
     await this.repository.tx(async (tx) => {
       await this.repository.updateAssessment(tx, id, {
         ...(input.title !== undefined ? { title: input.title } : {}),
@@ -452,7 +520,7 @@ export class GradesService {
   /** Suppression (logique) d'un brouillon sans note. */
   async remove(id: string): Promise<void> {
     const row = await this.visible(id);
-    await this.assertManage(row.classId, row.subjectId);
+    await this.assertManage(row);
     if (row.status !== 'draft' || row._count.grades > 0 || row.examSessionId) {
       throw conflict(
         'ASSESSMENT_NOT_DRAFT',
@@ -468,7 +536,7 @@ export class GradesService {
   /** Brouillon → saisie ouverte → saisie close (→ réouverture) ; la validation est à part. */
   async transition(id: string, to: 'open' | 'closed'): Promise<AssessmentDto> {
     const row = await this.visible(id);
-    await this.assertManage(row.classId, row.subjectId);
+    await this.assertManage(row);
     await this.writableYear(row.academicYearId);
     const from: AssessmentStatus[] = to === 'open' ? ['draft', 'closed'] : ['open'];
     if (!from.includes(row.status)) {
@@ -537,10 +605,11 @@ export class GradesService {
         assessmentId: id,
         classId: row.classId,
         subjectId: row.subjectId,
+        teachingUnitId: row.teachingUnitId,
         academicYearId: row.academicYearId,
       });
     });
-    await this.recompute(row.classId, row.subjectId);
+    await this.recomputeTarget(row);
     return this.get(id);
   }
 
@@ -591,7 +660,7 @@ export class GradesService {
 
   private async abilities(row: AssessmentRow) {
     const perms = currentContext().permissions;
-    const assigned = await this.access.teacherCanAccess(row.classId, row.subjectId);
+    const assigned = await this.canTeach(row);
     return {
       canEnter: row.status === 'open' && assigned && !!perms?.has(P.enter),
       canValidate: row.status === 'closed' && !!perms?.has(P.validate),
@@ -688,11 +757,13 @@ export class GradesService {
   /** Saisie : évaluation ouverte, et seul l'enseignant affecté saisit (même un rôle en droit complet). */
   async assertEnter(id: string): Promise<AssessmentRow> {
     const row = await this.visible(id);
-    if (!(await this.access.teacherCanAccess(row.classId, row.subjectId))) {
+    if (!(await this.canTeach(row))) {
       throw new ApiException(
         HttpStatus.FORBIDDEN,
         'NOT_ASSIGNED',
-        'Seul l’enseignant affecté à cette matière saisit les notes.',
+        row.teachingUnitId
+          ? 'Seul le responsable de l’UE saisit les notes d’une évaluation d’UE.'
+          : 'Seul l’enseignant affecté à cette matière saisit les notes.',
       );
     }
     if (row.status !== 'open') {
@@ -728,10 +799,7 @@ export class GradesService {
     const grade = await this.repository.findGrade(input.gradeId);
     if (!grade) throw notFound('Note introuvable.');
     const row = await this.visible(grade.assessmentId);
-    if (
-      !(await this.access.hasFull(P.request)) &&
-      !(await this.access.teacherCanAccess(row.classId, row.subjectId))
-    ) {
+    if (!(await this.access.hasFull(P.request)) && !(await this.canTeach(row))) {
       throw new ApiException(
         HttpStatus.FORBIDDEN,
         'NOT_ASSIGNED',
@@ -865,7 +933,7 @@ export class GradesService {
         tx,
       );
     });
-    if (input.status === 'approved') await this.recompute(assessment.classId, assessment.subjectId);
+    if (input.status === 'approved') await this.recomputeTarget(assessment);
     return (await this.correctionDtos([(await this.repository.findCorrection(id))!]))[0]!;
   }
 
@@ -921,7 +989,16 @@ export class GradesService {
           data: {
             institutionId,
             academicYearId: klass.academicYearId,
-            components: { marks: computed.marks, retake: computed.retake } as never,
+            components: {
+              marks: Object.fromEntries(
+                Object.entries(computed.marks).filter(([key]) =>
+                  config.assessments.some(
+                    (c) => c.key === key && (c.level ?? 'subject') === 'subject',
+                  ),
+                ),
+              ),
+              retake: config.retake.level === 'unit' ? null : computed.retake,
+            } as never,
             average: computed.result.average === null ? null : String(computed.result.average),
             status: computed.result.status,
             gradingRuleId: rule.id,
@@ -953,14 +1030,145 @@ export class GradesService {
     return results.length;
   }
 
+  /** Recalcul de la cible d'une évaluation : moyennes de la matière ou notes de l'UE. */
+  recomputeTarget(t: Target): Promise<number> {
+    return t.teachingUnitId
+      ? this.recomputeUnit(t.classId, t.teachingUnitId)
+      : this.recompute(t.classId, t.subjectId!);
+  }
+
+  /**
+   * Notes des composantes d'UE (examen d'UE, rattrapage d'UE) d'une classe, à partir des évaluations d'UE
+   * validées, au barème de la règle. Le calcul de la moyenne de l'UE est fait par le moteur aux délibérations.
+   */
+  async recomputeUnit(classId: string, teachingUnitId: string): Promise<number> {
+    const klass = await this.structure.getClass(classId);
+    const rule = await this.ruleFor(klass);
+    if (!rule) return 0;
+    const config = rule.config as GradingConfig;
+    const unitKeys = new Set(
+      config.assessments.filter((c) => c.level === 'unit').map((c) => c.key),
+    );
+    const roster = await this.students.classRoster(classId);
+    const assessments = await this.repository.assessmentsOf({
+      classId,
+      teachingUnitId,
+      academicYearId: klass.academicYearId,
+      status: 'validated',
+    });
+    if (assessments.length === 0) return 0;
+    const grades = await this.repository.gradesFor(assessments.map((a) => a.id));
+    const byKey = new Map(grades.map((g) => [`${g.assessmentId}:${g.studentId}`, g]));
+    const studentIds = new Set([...roster.map((s) => s.id), ...grades.map((g) => g.studentId)]);
+    const institutionId = currentInstitutionId();
+    const results: { studentId: string; components: unknown }[] = [];
+    for (const studentId of studentIds) {
+      const marks: AssessmentMarks[] = assessments.map((a) => {
+        const g = byKey.get(`${a.id}:${studentId}`);
+        return {
+          component: a.component,
+          coefficient: a.coefficient.toString(),
+          scale: scaleSpec(a.gradeScale),
+          retake: a.examSession?.kind === 'retake',
+          grade: g
+            ? { state: g.state, value: g.value?.toString() ?? null, levelCode: g.levelCode }
+            : undefined,
+        };
+      });
+      const computed = componentMarks(config, marks);
+      const marksOfUnit = Object.fromEntries(
+        Object.entries(computed.marks).filter(([key]) => unitKeys.has(key)),
+      );
+      results.push({ studentId, components: { marks: marksOfUnit, retake: computed.retake } });
+    }
+    await this.repository.tx(async (tx) => {
+      for (const r of results) {
+        await this.repository.upsertUnitMark(
+          tx,
+          { studentId: r.studentId, classId, teachingUnitId },
+          {
+            institutionId,
+            academicYearId: klass.academicYearId,
+            components: r.components as never,
+            gradingRuleId: rule.id,
+            ruleVersion: rule.version,
+          },
+        );
+      }
+      await this.events.publish(tx, E.averagesComputed, {
+        classId,
+        teachingUnitId,
+        academicYearId: klass.academicYearId,
+        ruleId: rule.id,
+        ruleVersion: rule.version,
+        students: results.length,
+      });
+    });
+    return results.length;
+  }
+
+  async unitMarks(query: UnitMarksQuery): Promise<UnitMarkDto[]> {
+    const scope = await this.scope();
+    if (
+      scope.kind !== 'full' &&
+      !(scope.kind === 'teacher' && inScope(scope, { ...query, subjectId: null }))
+    ) {
+      throw notFound('Classe introuvable.');
+    }
+    return this.unitMarkDtos(await this.repository.unitMarks(query));
+  }
+
+  private async unitMarkDtos(
+    rows: Awaited<ReturnType<GradesRepository['unitMarks']>>,
+  ): Promise<UnitMarkDto[]> {
+    const unitNames = await this.unitNames(rows);
+    const ruleNames = new Map<string, string>();
+    for (const id of new Set(rows.map((r) => r.gradingRuleId))) {
+      ruleNames.set(id, (await this.rules.get(id).catch(() => null))?.name ?? 'Règle');
+    }
+    return rows.map((r) => {
+      const comp = r.components as {
+        marks?: Record<string, string | number | null>;
+        retake?: string | number | null;
+      };
+      return {
+        studentId: r.studentId,
+        studentName: `${r.student.lastName} ${r.student.firstName}`,
+        matricule: r.student.matricule,
+        teachingUnitId: r.teachingUnitId,
+        unitName: unitNames.get(`${r.classId}:${r.teachingUnitId}`) ?? '',
+        classId: r.classId,
+        components: Object.fromEntries(
+          Object.entries(comp.marks ?? {}).map(([k, v]) => [k, normMark(v)]),
+        ),
+        retake: normMark(comp.retake),
+        ruleName: ruleNames.get(r.gradingRuleId) ?? 'Règle',
+        ruleVersion: r.ruleVersion,
+        computedAt: r.computedAt.toISOString(),
+      };
+    });
+  }
+
+  /** « code — intitulé » des UE, par « classe:UE ». */
+  private async unitNames(
+    rows: { classId: string; teachingUnitId: string | null }[],
+  ): Promise<Map<string, string>> {
+    const names = new Map<string, string>();
+    for (const classId of new Set(rows.filter((r) => r.teachingUnitId).map((r) => r.classId))) {
+      const klass = await this.structure.getClass(classId).catch(() => null);
+      const structure = klass ? await this.curricula.classStructure(klass) : null;
+      for (const u of structure?.periods.flatMap((p) => p.units) ?? []) {
+        names.set(`${classId}:${u.id}`, `${u.code} — ${u.name}`);
+      }
+    }
+    return names;
+  }
+
   async averages(query: SubjectAveragesQuery): Promise<SubjectAverageDto[]> {
     const scope = await this.scope();
     if (
       scope.kind !== 'full' &&
-      !(
-        scope.kind === 'teacher' &&
-        scope.pairs.some((p) => p.classId === query.classId && p.subjectId === query.subjectId)
-      )
+      !(scope.kind === 'teacher' && inScope(scope, { ...query, teachingUnitId: null }))
     ) {
       throw notFound('Classe introuvable.');
     }
@@ -984,12 +1192,7 @@ export class GradesService {
         marks?: Record<string, string | number | null>;
         retake?: string | number | null;
       };
-      const norm = (v: string | number | null | undefined) =>
-        v === null || v === undefined
-          ? null
-          : v === 'ABS'
-            ? 'ABS'
-            : String(Math.round(Number(v) * 100) / 100);
+      const norm = normMark;
       return {
         studentId: r.studentId,
         studentName: `${r.student.lastName} ${r.student.firstName}`,
@@ -1027,7 +1230,7 @@ export class GradesService {
       enrollment?.academicYearId ??
       (await this.years.resolveActive())?.id ??
       null;
-    if (!academicYearId) return { academicYearId: null, subjects: [] };
+    if (!academicYearId) return { academicYearId: null, subjects: [], units: [] };
     const classIds =
       enrollment?.classId && enrollment.academicYearId === academicYearId
         ? [enrollment.classId]
@@ -1051,12 +1254,29 @@ export class GradesService {
     const averages = await this.averageDtos(
       await this.repository.averages({ studentId, academicYearId }),
     );
+    const unitMarks = await this.unitMarkDtos(
+      await this.repository.unitMarks({ studentId, academicYearId }),
+    );
     const groups = new Map<string, StudentGradesDto['subjects'][number]>();
+    const unitGroups = new Map<string, StudentGradesDto['units'][number]>();
     for (const a of dtos) {
-      const key = `${a.classId}:${a.subjectId}`;
-      if (!groups.has(key)) {
+      const key = `${a.classId}:${a.subjectId ?? a.teachingUnitId}`;
+      if (a.teachingUnitId) {
+        if (!unitGroups.has(key)) {
+          unitGroups.set(key, {
+            teachingUnitId: a.teachingUnitId,
+            unitName: a.subjectName,
+            className: a.className,
+            grades: [],
+            marks:
+              unitMarks.find(
+                (m) => m.classId === a.classId && m.teachingUnitId === a.teachingUnitId,
+              ) ?? null,
+          });
+        }
+      } else if (!groups.has(key)) {
         groups.set(key, {
-          subjectId: a.subjectId,
+          subjectId: a.subjectId!,
           subjectName: a.subjectName,
           className: a.className,
           grades: [],
@@ -1066,7 +1286,7 @@ export class GradesService {
       }
       const g = grades.get(a.id);
       const showValue = scope.kind !== 'student' || a.status === 'validated';
-      groups.get(key)!.grades.push({
+      (a.teachingUnitId ? unitGroups.get(key)! : groups.get(key)!).grades.push({
         assessmentId: a.id,
         title: a.title,
         type: a.type,
@@ -1087,6 +1307,7 @@ export class GradesService {
       subjects: [...groups.values()].sort((x, y) =>
         x.subjectName.localeCompare(y.subjectName, 'fr'),
       ),
+      units: [...unitGroups.values()].sort((x, y) => x.unitName.localeCompare(y.unitName, 'fr')),
     };
   }
 
@@ -1097,7 +1318,10 @@ export class GradesService {
     const classIds = [...new Set(rows.map((r) => r.classId))];
     const classes = new Map<string, ClassDto>();
     for (const id of classIds) classes.set(id, await this.structure.getClass(id));
-    const subjects = await this.structure.subjectNames([...new Set(rows.map((r) => r.subjectId))]);
+    const subjects = await this.structure.subjectNames([
+      ...new Set(rows.flatMap((r) => (r.subjectId ? [r.subjectId] : []))),
+    ]);
+    const unitNames = await this.unitNames(rows);
     const headcounts = new Map<string, number>();
     for (const id of classIds) headcounts.set(id, (await this.students.classRoster(id)).length);
     const periodNames = new Map<string, string>();
@@ -1123,8 +1347,12 @@ export class GradesService {
       academicPeriodName: r.academicPeriodId ? (periodNames.get(r.academicPeriodId) ?? null) : null,
       classId: r.classId,
       className: classes.get(r.classId)?.name ?? '',
+      level: r.teachingUnitId ? ('unit' as const) : ('subject' as const),
       subjectId: r.subjectId,
-      subjectName: subjects.get(r.subjectId) ?? '',
+      teachingUnitId: r.teachingUnitId,
+      subjectName: r.teachingUnitId
+        ? (unitNames.get(`${r.classId}:${r.teachingUnitId}`) ?? 'UE')
+        : (subjects.get(r.subjectId!) ?? ''),
       examSessionId: r.examSessionId,
       examSessionName: r.examSession?.name ?? null,
       retake: r.examSession?.kind === 'retake',
@@ -1151,8 +1379,11 @@ export class GradesService {
       rows.flatMap((r) => [r.requestedById, r.reviewedById]),
     );
     const subjects = await this.structure.subjectNames([
-      ...new Set(rows.map((r) => r.grade.assessment.subjectId)),
+      ...new Set(
+        rows.flatMap((r) => (r.grade.assessment.subjectId ? [r.grade.assessment.subjectId] : [])),
+      ),
     ]);
+    const unitNames = await this.unitNames(rows.map((r) => r.grade.assessment));
     const classNames = new Map<string, string>();
     for (const id of new Set(rows.map((r) => r.grade.assessment.classId))) {
       classNames.set(id, (await this.structure.getClass(id).catch(() => null))?.name ?? '');
@@ -1163,7 +1394,10 @@ export class GradesService {
       assessmentId: r.grade.assessmentId,
       assessmentTitle: r.grade.assessment.title,
       className: classNames.get(r.grade.assessment.classId) ?? '',
-      subjectName: subjects.get(r.grade.assessment.subjectId) ?? '',
+      subjectName: r.grade.assessment.teachingUnitId
+        ? (unitNames.get(`${r.grade.assessment.classId}:${r.grade.assessment.teachingUnitId}`) ??
+          'UE')
+        : (subjects.get(r.grade.assessment.subjectId!) ?? ''),
       studentId: r.grade.studentId,
       studentName: `${r.grade.student.lastName} ${r.grade.student.firstName}`,
       matricule: r.grade.student.matricule,

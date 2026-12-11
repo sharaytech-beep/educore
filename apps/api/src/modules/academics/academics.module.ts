@@ -50,6 +50,6 @@ import { StructureService } from './structure.service';
     GradingRulesService,
     AcademicsWorkspace,
   ],
-  exports: [StructureService, GradingRulesService],
+  exports: [StructureService, GradingRulesService, CurriculaService],
 })
 export class AcademicsModule {}

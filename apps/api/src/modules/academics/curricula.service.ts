@@ -37,6 +37,34 @@ import {
 } from './curricula.repository';
 import { levelDto, mismatch, StructureService } from './structure.service';
 
+/** Maquette d'une classe au format des notes et des délibérations (voir `classStructure`). */
+export interface ClassStructureUnit {
+  id: string;
+  code: string;
+  name: string;
+  credits: number;
+  coefficient: number;
+  periodIndex: number;
+  subjects: {
+    lineId: string;
+    subjectId: string;
+    code: string;
+    name: string;
+    coefficient: number;
+    credits: number;
+  }[];
+}
+export interface ClassStructure {
+  curriculumId: string;
+  system: string;
+  degreeName: string;
+  degreeCode: string;
+  programName: string;
+  levelName: string;
+  levelRank: number;
+  periods: { index: number; label: string; units: ClassStructureUnit[] }[];
+}
+
 type SummaryRow = Prisma.CurriculumGetPayload<{ include: typeof curriculumSummaryInclude }>;
 type DetailRow = Prisma.CurriculumGetPayload<{ include: typeof curriculumDetailInclude }>;
 
@@ -382,6 +410,64 @@ export class CurriculaService {
           })),
         })),
     }));
+  }
+
+  /**
+   * Maquette d'une classe (formation, année, spécialité ; à défaut la maquette sans spécialité), au niveau de la
+   * classe : périodes, UE et matières avec leurs coefficients et crédits figés pour l'année. Contrat public utilisé
+   * par les notes (évaluations d'UE, module 12) et les délibérations (module 13). null : aucune maquette.
+   */
+  async classStructure(klass: {
+    programId: string;
+    academicYearId: string;
+    levelId: string;
+    specializationId: string | null;
+  }): Promise<ClassStructure | null> {
+    const found =
+      (klass.specializationId
+        ? await this.repository.findExisting(
+            klass.programId,
+            klass.academicYearId,
+            klass.specializationId,
+          )
+        : null) ??
+      (await this.repository.findExisting(klass.programId, klass.academicYearId, null));
+    if (!found) return null;
+    const row = await this.curriculum(found.id);
+    const level = row.program.levels.find((l) => l.id === klass.levelId);
+    if (!level) return null;
+    const { periodKind, periodsPerLevel, system, name, code } = row.program.degree;
+    return {
+      curriculumId: row.id,
+      system,
+      degreeName: name,
+      degreeCode: code,
+      programName: row.program.name,
+      levelName: level.name,
+      levelRank: level.rank,
+      periods: Array.from({ length: periodsPerLevel }, (_, i) => i + 1).map((index) => ({
+        index,
+        label: periodLabel(periodKind as PeriodKind, periodsPerLevel, level.rank, index),
+        units: row.units
+          .filter((u) => u.levelId === klass.levelId && u.periodIndex === index)
+          .map((u) => ({
+            id: u.id,
+            code: u.code,
+            name: u.name,
+            credits: u.credits,
+            coefficient: num(u.coefficient),
+            periodIndex: index,
+            subjects: u.subjects.map((l) => ({
+              lineId: l.id,
+              subjectId: l.subjectId,
+              code: l.code,
+              name: l.name,
+              coefficient: num(l.coefficient),
+              credits: l.credits,
+            })),
+          })),
+      })),
+    };
   }
 
   // ─── Outils ───

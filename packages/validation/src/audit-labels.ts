@@ -45,6 +45,7 @@ const RESOURCES: Record<string, string> = {
   availability: 'Disponibilités',
   unavailability: 'Indisponibilité',
   teaching_assignment: 'Affectation pédagogique',
+  unit_responsible: 'Responsable d’UE',
   hours: 'Heures d’enseignement',
   vacation: 'État de vacation',
   schedule: 'Emploi du temps',

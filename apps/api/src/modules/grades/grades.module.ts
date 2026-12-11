@@ -14,6 +14,7 @@ import {
   GradeScalesController,
   StudentGradesController,
   SubjectAveragesController,
+  UnitMarksController,
 } from './grades.controller';
 import { GradesImport } from './grades.import';
 import { GradesRepository } from './grades.repository';
@@ -31,6 +32,7 @@ import { GradesService } from './grades.service';
     GradeScalesController,
     AssessmentsController,
     SubjectAveragesController,
+    UnitMarksController,
     GradeCorrectionsController,
     ExamSessionsController,
     ExamPapersController,

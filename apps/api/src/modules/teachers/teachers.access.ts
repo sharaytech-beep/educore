@@ -39,6 +39,24 @@ export class TeachersAccess {
     return found !== null;
   }
 
+  /** Vrai si l'utilisateur courant est le responsable de cette UE dans cette classe (D-52). */
+  async isUnitResponsible(
+    classId: string,
+    teachingUnitId: string,
+    userId = currentUserId(),
+  ): Promise<boolean> {
+    const teacherId = await this.ownTeacherId(userId);
+    if (!teacherId) return false;
+    const row = await this.repository.findUnitResponsible(classId, teachingUnitId);
+    return row?.teacherId === teacherId;
+  }
+
+  /** UE dont l'utilisateur courant est responsable. */
+  async ownUnits(userId = currentUserId()): Promise<{ classId: string; teachingUnitId: string }[]> {
+    const teacherId = await this.ownTeacherId(userId);
+    return teacherId ? this.repository.unitsOf(teacherId) : [];
+  }
+
   async assignedClassIds(userId = currentUserId()): Promise<string[]> {
     const teacherId = await this.ownTeacherId(userId);
     return teacherId ? this.repository.assignedClassIds(teacherId) : [];

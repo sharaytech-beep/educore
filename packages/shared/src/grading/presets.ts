@@ -26,6 +26,27 @@ export const GRADING_PRESETS = {
       retake: { policy: 'best', cap: null },
     },
   },
+  lmd_unit_exam: {
+    label: 'LMD avec examen d’UE',
+    description:
+      'Évaluation formative par matière (40 %), examen et rattrapage notés une fois par UE (60 %) ; UE compensées dans le semestre.',
+    config: {
+      version: 1,
+      system: 'lmd',
+      scale: { max: 20, decimals: 2, rounding: 'half_up' },
+      assessments: [
+        { key: 'ef', label: 'Évaluation formative', weight: 40, level: 'subject' },
+        { key: 'es', label: 'Évaluation sommative', weight: 60, level: 'unit' },
+      ],
+      missingAssessment: 'zero',
+      subject: { passMark: 10, eliminatoryMark: null },
+      unit: { average: 'coefficient', passMark: 10, compensation: true },
+      period: { average: 'credits', passMark: 10, compensation: true, compensationFloor: null },
+      year: { passMark: 10, compensation: true, conditionalCreditsPercent: null },
+      capitalizeUnits: true,
+      retake: { policy: 'best', cap: null, level: 'unit' },
+    },
+  },
   lmd_strict: {
     label: 'LMD sans compensation',
     description: 'Chaque matière doit être acquise ; ni compensation entre UE ni entre semestres.',

@@ -338,6 +338,7 @@ export const gradingConfigSchema = z
             .regex(/^[a-z][a-z0-9_]{0,19}$/, 'Clé : minuscules, chiffres et soulignés.'),
           label: required(60),
           weight: z.number().positive('Le poids doit être positif.').max(1000),
+          level: z.enum(['subject', 'unit']).optional(),
         }),
       )
       .min(1, 'Au moins une composante de note.')
@@ -371,6 +372,7 @@ export const gradingConfigSchema = z
     retake: z.object({
       policy: z.enum(['best', 'replace', 'capped']),
       cap: mark('Plafond du rattrapage').nullable(),
+      level: z.enum(['subject', 'unit']).optional(),
     }),
   })
   .superRefine((c, ctx) => {

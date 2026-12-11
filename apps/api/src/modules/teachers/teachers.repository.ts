@@ -249,6 +249,54 @@ export class TeachersRepository {
     });
   }
 
+  // ─── Responsables d'UE (D-52) ───
+
+  unitResponsibles(classId: string) {
+    return this.prisma.db.unitResponsible.findMany({ where: { classId } });
+  }
+
+  findUnitResponsible(classId: string, teachingUnitId: string) {
+    return this.prisma.db.unitResponsible.findFirst({ where: { classId, teachingUnitId } });
+  }
+
+  /** UE dont l'enseignant est responsable (classe, UE). */
+  unitsOf(teacherId: string) {
+    return this.prisma.db.unitResponsible.findMany({
+      where: { teacherId },
+      select: { classId: true, teachingUnitId: true },
+    });
+  }
+
+  classAssignmentsWithTeacher(classId: string) {
+    return this.prisma.db.teachingAssignment.findMany({
+      where: { classId, endedAt: null },
+      select: { teacherId: true, subjectId: true },
+    });
+  }
+
+  teacherNames(ids: string[]) {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) return Promise.resolve(new Map<string, string>());
+    return this.prisma.db.teacher
+      .findMany({
+        where: { id: { in: unique } },
+        select: { id: true, title: true, firstName: true, lastName: true },
+      })
+      .then(
+        (rows) =>
+          new Map(
+            rows.map((t) => [t.id, [t.title, t.firstName, t.lastName].filter(Boolean).join(' ')]),
+          ),
+      );
+  }
+
+  findTeacherBasic(id: string) {
+    return this.prisma.db.teacher.findFirst({
+      where: { id },
+      select: { id: true, archivedAt: true },
+    });
+  }
+
   assignedClassIds(teacherId: string) {
     return this.prisma.db.teachingAssignment
       .findMany({

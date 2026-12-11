@@ -22,7 +22,16 @@ export const correctionInclude = {
 export type CorrectionRow = Prisma.GradeCorrectionGetPayload<{ include: typeof correctionInclude }>;
 
 export const paperInclude = {
-  assessment: { select: { id: true, title: true, classId: true, subjectId: true, status: true } },
+  assessment: {
+    select: {
+      id: true,
+      title: true,
+      classId: true,
+      subjectId: true,
+      teachingUnitId: true,
+      status: true,
+    },
+  },
   supervisors: { select: { teacherId: true } },
 } satisfies Prisma.ExamPaperInclude;
 export type PaperRow = Prisma.ExamPaperGetPayload<{ include: typeof paperInclude }>;
@@ -261,6 +270,26 @@ export class GradesRepository {
 
   averages(where: Prisma.SubjectAverageWhereInput) {
     return this.prisma.db.subjectAverage.findMany({
+      where,
+      include: { student: { select: { firstName: true, lastName: true, matricule: true } } },
+      orderBy: [{ student: { lastName: 'asc' } }, { student: { firstName: 'asc' } }],
+    });
+  }
+
+  upsertUnitMark(
+    tx: TenantTransactionClient,
+    key: { studentId: string; classId: string; teachingUnitId: string },
+    data: Omit<Prisma.UnitMarkUncheckedCreateInput, 'studentId' | 'classId' | 'teachingUnitId'>,
+  ) {
+    return tx.unitMark.upsert({
+      where: { studentId_classId_teachingUnitId: key },
+      create: { ...key, ...data },
+      update: { ...data, computedAt: new Date() },
+    });
+  }
+
+  unitMarks(where: Prisma.UnitMarkWhereInput) {
+    return this.prisma.db.unitMark.findMany({
       where,
       include: { student: { select: { firstName: true, lastName: true, matricule: true } } },
       orderBy: [{ student: { lastName: 'asc' } }, { student: { firstName: 'asc' } }],

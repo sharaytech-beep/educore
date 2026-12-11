@@ -124,9 +124,19 @@ export const ASSESSMENT_STATUS_LABELS: Record<AssessmentStatus, string> = {
   validated: 'Validée',
 };
 
-export const assessmentSchema = z.object({
+const oneTarget = (v: { subjectId?: string | null; teachingUnitId?: string | null }) =>
+  !!v.subjectId !== !!v.teachingUnitId;
+const oneTargetMessage = {
+  path: ['subjectId'],
+  message: 'Choisissez une matière ou une UE (évaluation d’UE), pas les deux.',
+};
+
+const assessmentBase = z.object({
   classId: uuidSchema,
-  subjectId: uuidSchema,
+  /** Matière évaluée, ou… */
+  subjectId: uuidSchema.nullish(),
+  /** …UE évaluée (composante d'UE de la règle : examen d'UE, saisi par le responsable de l'UE). */
+  teachingUnitId: uuidSchema.nullish(),
   academicPeriodId: uuidSchema.nullish(),
   title: required(150),
   type: z.enum(ASSESSMENT_TYPES, { error: 'Type invalide.' }),
@@ -139,15 +149,17 @@ export const assessmentSchema = z.object({
   date: isoDateSchema.nullish(),
   notes: optionalText(1000),
 });
+export const assessmentSchema = assessmentBase.refine(oneTarget, oneTargetMessage);
 export type AssessmentInput = z.infer<typeof assessmentSchema>;
-export const updateAssessmentSchema = assessmentSchema
-  .omit({ classId: true, subjectId: true })
+export const updateAssessmentSchema = assessmentBase
+  .omit({ classId: true, subjectId: true, teachingUnitId: true })
   .partial();
 export type UpdateAssessmentInput = z.infer<typeof updateAssessmentSchema>;
 
 export const assessmentListQuerySchema = listQuerySchema.extend({
   classId: uuidSchema.optional(),
   subjectId: uuidSchema.optional(),
+  teachingUnitId: uuidSchema.optional(),
   academicYearId: uuidSchema.optional(),
   examSessionId: uuidSchema.optional(),
   status: z.enum(ASSESSMENT_STATUSES).optional(),
@@ -163,7 +175,11 @@ export interface AssessmentDto {
   academicPeriodName: string | null;
   classId: string;
   className: string;
-  subjectId: string;
+  /** Évaluation de matière (subjectId) ou d'UE (teachingUnitId). */
+  level: 'subject' | 'unit';
+  subjectId: string | null;
+  teachingUnitId: string | null;
+  /** Nom de la matière, ou « code — intitulé » de l'UE. */
   subjectName: string;
   examSessionId: string | null;
   examSessionName: string | null;
@@ -189,7 +205,9 @@ export interface AssessmentDto {
 export interface AssessmentComponentsDto {
   ruleName: string | null;
   ruleVersion: number | null;
-  components: { key: string; label: string; weight: number }[];
+  components: { key: string; label: string; weight: number; level: 'subject' | 'unit' }[];
+  /** UE de la maquette de la classe (pour les composantes d'UE). */
+  units: { id: string; code: string; name: string; periodIndex: number }[];
 }
 
 // ─── Notes ─────────────────────────────────────────────────────────────────────
@@ -358,7 +376,8 @@ const wallTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Heure invalide (
 export const examPaperSchema = z
   .object({
     classId: uuidSchema,
-    subjectId: uuidSchema,
+    subjectId: uuidSchema.nullish(),
+    teachingUnitId: uuidSchema.nullish(),
     component: z.string().trim().min(1).max(30),
     gradeScaleId: uuidSchema,
     coefficient: decimalText.default('1'),
@@ -372,7 +391,8 @@ export const examPaperSchema = z
   .refine((v) => v.startTime < v.endTime, {
     path: ['endTime'],
     message: 'La fin doit suivre le début.',
-  });
+  })
+  .refine(oneTarget, oneTargetMessage);
 export type ExamPaperInput = z.infer<typeof examPaperSchema>;
 
 export const updateExamPaperSchema = z
@@ -393,7 +413,8 @@ export interface ExamPaperDto {
   title: string;
   classId: string;
   className: string;
-  subjectId: string;
+  subjectId: string | null;
+  teachingUnitId: string | null;
   subjectName: string;
   date: string;
   startTime: string;
@@ -442,6 +463,27 @@ export interface SubjectAverageDto {
   computedAt: string;
 }
 
+/** Notes des composantes d'UE d'un étudiant (examen d'UE, rattrapage d'UE). */
+export interface UnitMarkDto {
+  studentId: string;
+  studentName: string;
+  matricule: string;
+  teachingUnitId: string;
+  unitName: string;
+  classId: string;
+  components: Record<string, string | null>;
+  retake: string | null;
+  ruleName: string;
+  ruleVersion: number;
+  computedAt: string;
+}
+
+export const unitMarksQuerySchema = z.object({
+  classId: uuidSchema,
+  teachingUnitId: uuidSchema,
+});
+export type UnitMarksQuery = z.infer<typeof unitMarksQuerySchema>;
+
 export interface StudentGradeLine {
   assessmentId: string;
   title: string;
@@ -466,6 +508,14 @@ export interface StudentGradesDto {
     className: string;
     grades: StudentGradeLine[];
     average: SubjectAverageDto | null;
+  }[];
+  /** Évaluations d'UE (examen d'UE). */
+  units: {
+    teachingUnitId: string;
+    unitName: string;
+    className: string;
+    grades: StudentGradeLine[];
+    marks: UnitMarkDto | null;
   }[];
 }
 

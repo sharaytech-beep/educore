@@ -29,6 +29,7 @@ import {
   saveGradesSchema,
   studentGradesQuerySchema,
   subjectAveragesQuerySchema,
+  unitMarksQuerySchema,
   updateAssessmentSchema,
   updateExamPaperSchema,
   uuidSchema,
@@ -44,6 +45,7 @@ import {
   type SaveGradesInput,
   type StudentGradesQuery,
   type SubjectAveragesQuery,
+  type UnitMarksQuery,
   type UpdateAssessmentInput,
   type UpdateExamPaperInput,
 } from '@educore/validation';
@@ -214,6 +216,25 @@ export class SubjectAveragesController {
     @Body(new ZodValidationPipe(subjectAveragesQuerySchema)) body: SubjectAveragesQuery,
   ) {
     return { students: await this.grades.recompute(body.classId, body.subjectId) };
+  }
+}
+
+/** Notes des composantes d'UE (examen d'UE, rattrapage d'UE ; D-52). */
+@Controller('unit-marks')
+export class UnitMarksController {
+  constructor(private readonly grades: GradesService) {}
+
+  @RequirePermission(P.read)
+  @Get()
+  list(@Query(new ZodValidationPipe(unitMarksQuerySchema)) query: UnitMarksQuery) {
+    return this.grades.unitMarks(query);
+  }
+
+  @RequirePermission(P.validate)
+  @Post('recompute')
+  @HttpCode(HttpStatus.OK)
+  async recompute(@Body(new ZodValidationPipe(unitMarksQuerySchema)) body: UnitMarksQuery) {
+    return { students: await this.grades.recomputeUnit(body.classId, body.teachingUnitId) };
   }
 }
 

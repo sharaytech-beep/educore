@@ -18,7 +18,9 @@ export const curriculumDetailInclude = {
   program: {
     select: {
       name: true,
-      degree: { select: { system: true, periodKind: true, periodsPerLevel: true } },
+      degree: {
+        select: { name: true, code: true, system: true, periodKind: true, periodsPerLevel: true },
+      },
       levels: { where: alive, orderBy: [{ rank: 'asc' as const }] },
     },
   },

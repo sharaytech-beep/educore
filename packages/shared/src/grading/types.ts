@@ -6,6 +6,7 @@
 export type GradingSystem = 'lmd' | 'classic';
 export type RoundingMode = 'half_up' | 'truncate' | 'none';
 export type WeightBasis = 'coefficient' | 'credits';
+export type ComponentLevel = 'subject' | 'unit';
 
 export interface GradingConfig {
   version: 1;
@@ -19,8 +20,12 @@ export interface GradingConfig {
     /** Arrondi appliqué à chaque moyenne calculée (matière, UE, période, année). */
     rounding: RoundingMode;
   };
-  /** Composantes d'une note de matière (contrôle continu, examen…) et leur poids. */
-  assessments: { key: string; label: string; weight: number }[];
+  /**
+   * Composantes de la note (contrôle continu, examen…) et leur poids. `level` : notée dans chaque matière (défaut)
+   * ou une seule fois pour l'UE (examen d'UE). Avec au moins une composante d'UE, la moyenne de l'UE est
+   * Σ poids × note / Σ poids, où la part « matières » est la moyenne des matières (pondérée selon `unit.average`).
+   */
+  assessments: { key: string; label: string; weight: number; level?: ComponentLevel }[];
   /** Composante non saisie : comptée 0, ignorée (les autres sont repondérées) ou matière incomplète. */
   missingAssessment: 'zero' | 'ignore' | 'incomplete';
   subject: {
@@ -60,7 +65,12 @@ export interface GradingConfig {
   /** Les UE validées restent acquises en cas de redoublement (LMD). */
   capitalizeUnits: boolean;
   /** Seconde session (rattrapage) : meilleure note, remplacement, ou note de rattrapage plafonnée. */
-  retake: { policy: 'best' | 'replace' | 'capped'; cap: number | null };
+  retake: {
+    policy: 'best' | 'replace' | 'capped';
+    cap: number | null;
+    /** Rattrapage par matière (défaut) ou une note par UE, appliquée à la moyenne de l'UE. */
+    level?: ComponentLevel;
+  };
 }
 
 /** Une note saisie : nombre ou décimal en texte ; 'ABS' = absent (compte 0) ; null = non saisie. */
@@ -95,6 +105,10 @@ export interface GradingInput {
   marks: Record<string, Record<string, MarkValue> | undefined>;
   /** Notes de seconde session, par matière. */
   retakeMarks?: Record<string, MarkValue | undefined>;
+  /** Notes des composantes d'UE, par UE puis par composante. */
+  unitMarks?: Record<string, Record<string, MarkValue> | undefined>;
+  /** Notes de seconde session par UE (rattrapage d'UE). */
+  unitRetakeMarks?: Record<string, MarkValue | undefined>;
 }
 
 export type SubjectStatus = 'validated' | 'failed' | 'incomplete';
@@ -112,6 +126,20 @@ export interface SubjectResult {
   retakeApplied: boolean;
   eliminatory: boolean;
   status: SubjectStatus;
+  /** Notes des composantes de matière (barème de la règle ; ABS compté 0). */
+  marks: Record<string, number | null>;
+}
+
+/** Composante dans le calcul d'une UE : note (moyenne des matières pour une composante de matière) et part. */
+export interface UnitComponentResult {
+  key: string;
+  label: string;
+  level: ComponentLevel;
+  /** Part de la composante dans la note de l'UE, en pourcentage. */
+  share: number;
+  mark: number | null;
+  /** Note × part (ex. 12 × 40 % = 4,80). */
+  weighted: number | null;
 }
 
 export interface UnitResult {
@@ -122,6 +150,13 @@ export interface UnitResult {
   creditsEarned: number;
   status: UnitStatus;
   subjects: SubjectResult[];
+  /** Moyenne de première session de l'UE. */
+  firstSessionAverage: number | null;
+  /** Note de rattrapage d'UE retenue, et si elle a été appliquée. */
+  retakeMark: number | null;
+  retakeApplied: boolean;
+  /** Détail par composante (présent quand la règle a des composantes ou un rattrapage d'UE). */
+  components: UnitComponentResult[] | null;
 }
 
 export interface PeriodResult {

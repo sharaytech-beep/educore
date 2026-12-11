@@ -163,6 +163,14 @@ model Institution {
   examSupervisors         ExamSupervisor[]
   examCandidates          ExamCandidate[]
   subjectAverages         SubjectAverage[]
+  unitMarks               UnitMark[]
+  unitResponsibles        UnitResponsible[]
+  deliberationSettings    DeliberationSettings?
+  deliberations           Deliberation[]
+  deliberationJury        DeliberationJuryMember[]
+  deliberationResults     DeliberationResult[]
+  deliberationChanges     DeliberationResultChange[]
+  deliberationTransitions DeliberationTransition[]
 
   @@map("institutions")
 }
@@ -1547,6 +1555,8 @@ model Student {
   grades                Grade[]
   examCandidates        ExamCandidate[]
   subjectAverages       SubjectAverage[]
+  unitMarks             UnitMark[]
+  deliberationResults   DeliberationResult[]
 
   @@unique([institutionId, matricule])
   @@index([institutionId])
@@ -1974,6 +1984,26 @@ model TeachingAssignment {
 /// Heures réalisées : saisies (déclaration) ou issues d'une séance faite (module 10, `schedule_session_id`).
 /// Validées par la direction des études ; une heure validée est verrouillée et rattachée au plus à un état de
 /// vacation (`vacation_id`), jamais deux fois.
+/// Responsable d'une UE dans une classe (module 09) : saisit les évaluations d'UE (examen, rattrapage d'UE).
+model UnitResponsible {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String   @map("institution_id") @db.Uuid
+  classId        String   @map("class_id") @db.Uuid
+  teachingUnitId String   @map("teaching_unit_id") @db.Uuid
+  teacherId      String   @map("teacher_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById    String?  @map("created_by_id") @db.Uuid
+  updatedById    String?  @map("updated_by_id") @db.Uuid
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+
+  @@unique([classId, teachingUnitId])
+  @@index([institutionId])
+  @@index([teacherId])
+  @@map("unit_responsibles")
+}
+
 model TeachingHours {
   id                String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   institutionId     String              @map("institution_id") @db.Uuid
@@ -2453,14 +2483,17 @@ model GradeScale {
   @@map("grade_scales")
 }
 
-/// Évaluation d'une matière dans une classe. `component` = clé de composante de la règle de calcul (cc, exam…).
+/// Évaluation d'une matière, ou d'une UE (composante d'UE de la règle : examen d'UE), dans une classe.
+/// `component` = clé de composante de la règle de calcul (cc, exam…). Exactement une cible (CHECK).
 model Assessment {
   id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   institutionId    String           @map("institution_id") @db.Uuid
   academicYearId   String           @map("academic_year_id") @db.Uuid
   academicPeriodId String?          @map("academic_period_id") @db.Uuid
   classId          String           @map("class_id") @db.Uuid
-  subjectId        String           @map("subject_id") @db.Uuid
+  subjectId        String?          @map("subject_id") @db.Uuid
+  /// UE de la maquette de la classe (évaluation d'UE, saisie par le responsable de l'UE).
+  teachingUnitId   String?          @map("teaching_unit_id") @db.Uuid
   examSessionId    String?          @map("exam_session_id") @db.Uuid
   title            String
   type             AssessmentType
@@ -2488,6 +2521,7 @@ model Assessment {
 
   @@index([institutionId])
   @@index([classId, subjectId, academicYearId])
+  @@index([classId, teachingUnitId])
   @@index([examSessionId])
   @@map("assessments")
 }
@@ -2654,4 +2688,235 @@ model SubjectAverage {
   @@index([institutionId])
   @@index([classId, subjectId])
   @@map("subject_averages")
+}
+
+/// Notes des composantes d'UE d'un étudiant (examen d'UE, rattrapage d'UE), au barème de la règle, calculées à
+/// partir des évaluations d'UE validées. Utilisées par les délibérations avec les moyennes de matière.
+model UnitMark {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String   @map("institution_id") @db.Uuid
+  studentId      String   @map("student_id") @db.Uuid
+  classId        String   @map("class_id") @db.Uuid
+  teachingUnitId String   @map("teaching_unit_id") @db.Uuid
+  academicYearId String   @map("academic_year_id") @db.Uuid
+  /// { marks: { es: "12.5" }, retake: "10" | null } tels que donnés au moteur.
+  components     Json
+  gradingRuleId  String   @map("grading_rule_id") @db.Uuid
+  ruleVersion    Int      @map("rule_version")
+  computedAt     DateTime @default(now()) @map("computed_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  student     Student     @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, classId, teachingUnitId])
+  @@index([institutionId])
+  @@index([classId, teachingUnitId])
+  @@map("unit_marks")
+}
+
+// ─── Module 13 — Délibérations, résultats, bulletins ──────────────────────────
+
+/// Délibération d'une période (semestre, trimestre) ou de l'année, en session normale ou de rattrapage.
+enum DeliberationKind {
+  period
+  year
+}
+
+/// Étapes du PRD §8.5, dans l'ordre.
+enum DeliberationStatus {
+  entry
+  verification
+  entry_closed
+  computed
+  prepared
+  jury
+  decided
+  validated
+  published
+}
+
+/// Décision : admis (avec mention éventuelle), validation conditionnelle (dettes), rattrapage, ajourné,
+/// redoublement ; « en attente » tant que les notes sont incomplètes.
+enum DeliberationDecision {
+  pending
+  admitted
+  conditional
+  retake
+  adjourned
+  repeat
+}
+
+/// Réglages des délibérations (un par établissement) : mentions, marge des cas limites, rattrapage.
+model DeliberationSettings {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId    String   @unique @map("institution_id") @db.Uuid
+  /// [{ label, minAverage }] du plus bas au plus haut (« Passable » 10, « Assez bien » 12…).
+  mentions         Json
+  /// Écart sous le seuil d'admission en dessous duquel un étudiant est signalé « cas limite ».
+  borderlineMargin Decimal  @default(0.5) @map("borderline_margin") @db.Decimal(5, 2)
+  /// Une session de rattrapage est organisée : un échec en session normale propose « rattrapage ».
+  retakeEnabled    Boolean  @default(true) @map("retake_enabled")
+  /// Appréciations proposées au jury (Félicitations, Encouragements, Tableau d'honneur, Avertissement, Blâme…).
+  appreciations    Json
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById      String?  @map("updated_by_id") @db.Uuid
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+
+  @@map("deliberation_settings")
+}
+
+/// Délibération d'une classe. Une seule délibération vivante par classe, portée et session (index unique partiel).
+model Deliberation {
+  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId     String             @map("institution_id") @db.Uuid
+  academicYearId    String             @map("academic_year_id") @db.Uuid
+  classId           String             @map("class_id") @db.Uuid
+  kind              DeliberationKind
+  /// Rang de la période dans le niveau (1, 2…) pour une délibération de période.
+  periodIndex       Int?               @map("period_index")
+  session           ExamSessionKind    @default(normal)
+  title             String
+  status            DeliberationStatus @default(entry)
+  meetingAt         DateTime?          @map("meeting_at") @db.Timestamptz(3)
+  location          String?
+  /// Règle et version utilisées au dernier calcul.
+  gradingRuleId     String?            @map("grading_rule_id") @db.Uuid
+  ruleVersion       Int?               @map("rule_version")
+  computedAt        DateTime?          @map("computed_at") @db.Timestamptz(3)
+  /// Statistiques de la classe au dernier calcul : effectif, moyenne, min, max (générale, par UE et par matière).
+  stats             Json?
+  validatedAt       DateTime?          @map("validated_at") @db.Timestamptz(3)
+  validatedById     String?            @map("validated_by_id") @db.Uuid
+  publishedAt       DateTime?          @map("published_at") @db.Timestamptz(3)
+  publishedById     String?            @map("published_by_id") @db.Uuid
+  reopenCount       Int                @default(0) @map("reopen_count")
+  /// Procès-verbal émis (registre des documents, module 08).
+  minutesDocumentId String?            @map("minutes_document_id") @db.Uuid
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById       String?            @map("created_by_id") @db.Uuid
+  updatedById       String?            @map("updated_by_id") @db.Uuid
+  deletedAt         DateTime?          @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution              @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  jury        DeliberationJuryMember[]
+  results     DeliberationResult[]
+  transitions DeliberationTransition[]
+
+  @@index([institutionId])
+  @@index([classId])
+  @@index([academicYearId])
+  @@map("deliberations")
+}
+
+/// Membre du jury : président, membre ou secrétaire ; enseignant de l'établissement ou personne extérieure.
+model DeliberationJuryMember {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String   @map("institution_id") @db.Uuid
+  deliberationId String   @map("deliberation_id") @db.Uuid
+  name           String
+  /// president | member | secretary
+  role           String
+  teacherId      String?  @map("teacher_id") @db.Uuid
+  sortOrder      Int      @default(0) @map("sort_order")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  institution  Institution  @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  deliberation Deliberation @relation(fields: [deliberationId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([deliberationId])
+  @@map("deliberation_jury_members")
+}
+
+/// Résultat d'un étudiant : calcul du moteur (figé dans `details`), proposition, décision du jury. Verrouillé à la
+/// validation officielle (déclencheur) ; seule une réouverture exceptionnelle le déverrouille.
+model DeliberationResult {
+  id                    String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId         String               @map("institution_id") @db.Uuid
+  deliberationId        String               @map("deliberation_id") @db.Uuid
+  studentId             String               @map("student_id") @db.Uuid
+  average               Decimal?             @db.Decimal(7, 3)
+  credits               Int                  @default(0)
+  creditsEarned         Int                  @default(0) @map("credits_earned")
+  rank                  Int?
+  /// Statut de période ou décision d'année donnés par le moteur.
+  engineStatus          String               @map("engine_status")
+  borderline            Boolean              @default(false)
+  proposedDecision      DeliberationDecision @map("proposed_decision")
+  proposedMention       String?              @map("proposed_mention")
+  decision              DeliberationDecision
+  mention               String?
+  /// Points de jury ajoutés à la moyenne (motif obligatoire, tracé).
+  juryPoints            Decimal?             @map("jury_points") @db.Decimal(5, 2)
+  finalAverage          Decimal?             @map("final_average") @db.Decimal(7, 3)
+  juryNote              String?              @map("jury_note")
+  /// Appréciation du jury (liste des réglages) et observation libre, imprimées sur le bulletin.
+  appreciation          String?
+  observation           String?
+  /// Absences sur la période, relevées au calcul (module 11).
+  absences              Int?
+  /// Résultat complet du moteur (périodes, UE, matières), tel que calculé.
+  details               Json
+  lockedAt              DateTime?            @map("locked_at") @db.Timestamptz(3)
+  bulletinDocumentId    String?              @map("bulletin_document_id") @db.Uuid
+  transcriptDocumentId  String?              @map("transcript_document_id") @db.Uuid
+  attestationDocumentId String?              @map("attestation_document_id") @db.Uuid
+  createdAt             DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById           String?              @map("updated_by_id") @db.Uuid
+
+  institution  Institution                @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  deliberation Deliberation               @relation(fields: [deliberationId], references: [id], onDelete: Restrict)
+  student      Student                    @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  changes      DeliberationResultChange[]
+
+  @@unique([deliberationId, studentId])
+  @@index([institutionId])
+  @@index([studentId])
+  @@map("deliberation_results")
+}
+
+/// Historique des décisions du jury (ajout seul) : avant, après, motif, auteur.
+model DeliberationResultChange {
+  id             String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String               @map("institution_id") @db.Uuid
+  resultId       String               @map("result_id") @db.Uuid
+  beforeDecision DeliberationDecision @map("before_decision")
+  afterDecision  DeliberationDecision @map("after_decision")
+  beforeMention  String?              @map("before_mention")
+  afterMention   String?              @map("after_mention")
+  beforePoints   Decimal?             @map("before_points") @db.Decimal(5, 2)
+  afterPoints    Decimal?             @map("after_points") @db.Decimal(5, 2)
+  reason         String
+  changedById    String?              @map("changed_by_id") @db.Uuid
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  institution Institution        @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  result      DeliberationResult @relation(fields: [resultId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([resultId])
+  @@map("deliberation_result_changes")
+}
+
+/// Historique des étapes (ajout seul) : de, vers, motif (obligatoire pour une réouverture), auteur.
+model DeliberationTransition {
+  id             String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String             @map("institution_id") @db.Uuid
+  deliberationId String             @map("deliberation_id") @db.Uuid
+  fromStatus     DeliberationStatus @map("from_status")
+  toStatus       DeliberationStatus @map("to_status")
+  reason         String?
+  byId           String?            @map("by_id") @db.Uuid
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  institution  Institution  @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  deliberation Deliberation @relation(fields: [deliberationId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([deliberationId])
+  @@map("deliberation_transitions")
 }
