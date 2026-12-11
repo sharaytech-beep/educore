@@ -706,3 +706,60 @@ EC2LT, ESMT ont été fournis).
   cas échéant, de l'attestation. Un résultat dépublié par une réouverture disparaît de leur espace.
 - Passage proposé après validation (niveau suivant pour les admis, même niveau pour les redoublants) : une liste
   pour la réinscription en masse du module 07, jamais une inscription automatique.
+
+## D-58 — Statuts d'une facture, « en retard » calculé (Proposée le 11/12/2026, module 14 — à valider)
+
+**Décision.**
+
+- Statuts enregistrés : brouillon, émise, partiellement payée, payée, annulée. « En retard » n'est pas stocké : une
+  facture émise ou partiellement payée est en retard dès qu'une échéance dont la date est passée n'est pas réglée.
+  Aucun traitement de nuit n'est donc nécessaire pour faire passer les factures en retard.
+- Imputation : les avoirs (et remises sur facture émise) allègent les **dernières** échéances ; les paiements
+  (module 15) règlent les **premières**. Un avoir qui solde une facture sans paiement la fait passer « annulée ».
+- Un brouillon n'a pas de numéro ; le numéro (séquence `invoice` ou `credit_note`, sans trou, attribué dans la
+  transaction d'émission) est donné à l'émission. Un brouillon annulé ne consomme aucun numéro.
+
+## D-59 — Facture émise immuable, avoirs et annulations (Proposée le 11/12/2026, module 14 — à valider)
+
+**Décision.**
+
+- Une facture émise ne se modifie plus (API et déclencheur PostgreSQL) ; elle ne se supprime jamais (même brouillon :
+  on l'annule avec un motif). Lignes et échéances ne changent que tant que la facture est un brouillon.
+- Correction : **avoir** (document distinct, numéroté, motif obligatoire) dans la limite du reste dû ; ce qui est déjà
+  payé ne se « crédite » pas, il se rembourse (module 15). Puis, si besoin, nouvelle facture.
+- Annuler une facture émise = avoir du reste dû ; refusé si des paiements y sont affectés (les annuler d'abord).
+  Une facture payée est donc définitive. Un avoir émis est définitif.
+
+## D-60 — Choix de la grille tarifaire et facturation automatique (Proposée le 11/12/2026, module 14 — à valider)
+
+**Décision.**
+
+- Une grille s'applique à une année et, au choix, à une formation, un niveau, une catégorie d'étudiant et des types
+  d'inscription (vide = tous). À l'inscription, la grille active **la plus précise** l'emporte (niveau > formation >
+  catégorie > type d'inscription ; à égalité, la plus ancienne), avec son plan d'échéances par défaut.
+- Le module 07 publie `students.enrollment_created` ; le module 14 facture à sa réception (une seule facture
+  automatique vivante par inscription, garantie par un index unique). Pas de facture automatique pour une suspension
+  ou une réintégration, ni sans grille correspondante (la facturation reste alors manuelle).
+- Réglages : facturation automatique (oui par défaut) et émission immédiate (oui par défaut ; sinon brouillon à
+  vérifier).
+- Frais « non échelonnés » (dossier, inscription) : exigés en entier à la première échéance ; les autres sont
+  répartis selon les parts du plan (points de base), le reste de la division allant à la dernière échéance : aucun
+  arrondi ne perd ni ne crée de franc.
+- La **catégorie tarifaire** de l'étudiant (nationale, étrangère…) est un champ du dossier, choisi dans une liste
+  définie dans les réglages financiers.
+
+## D-61 — Remises, bourses et seuil de validation (Proposée le 11/12/2026, module 14 — à valider)
+
+**Décision.**
+
+- Une seule table pour les remises, bourses, exonérations, remises commerciales et prises en charge (le type les
+  distingue) ; chaque remise vise **une facture** (et éventuellement un type de frais), en montant ou en pourcentage
+  (arrondi au franc inférieur), avec une justification obligatoire et une pièce jointe facultative.
+- Sous le seuil des réglages (100 000 FCFA par défaut), la remise s'applique dès sa saisie ; à partir du seuil, elle
+  attend la validation d'un responsable habilité (`finance.discount.approve`) **autre que le demandeur**. Refus et
+  annulation motivés. Les demandes en attente réservent leur montant sur le reste dû.
+- Appliquée : ligne négative sur un brouillon, **avoir** sur une facture émise.
+- Prise en charge par un tiers payeur : avoir pour l'étudiant **et** facture du même montant adressée au tiers payeur
+  (l'étudiant reste le bénéficiaire). Les tiers payeurs (entreprises, organismes, État) sont gérés par la comptabilité.
+- Question ouverte : faut-il réserver la validation au DG au-delà d'un second seuil ? (aujourd'hui : tout détenteur
+  de la permission, sauf le demandeur).

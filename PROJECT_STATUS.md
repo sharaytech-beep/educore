@@ -3,8 +3,8 @@
 > À mettre à jour par Claude Code à chaque étape importante. C'est le point de reprise de chaque nouvelle session.
 
 **Dernière mise à jour :** 11 décembre 2026
-**Module en cours :** 14 — Finances : frais, facturation, remises (module 13 développé et testé sur PostgreSQL local ; décisions D-30 à D-57 à valider ; règlement d'IUP-Santé attendu, question 4)
-**Prochain prompt à lancer :** `docs/prompts/14-finances-facturation.md`
+**Module en cours :** 15 — Finances : paiements, échéanciers, impayés, caisse, reçus (module 14 développé et testé sur PostgreSQL local ; décisions D-30 à D-61 à valider ; règlement d'IUP-Santé attendu, question 4)
+**Prochain prompt à lancer :** `docs/prompts/15-finances-paiements-caisse.md`
 **Dépôt :** https://github.com/sharaytech-beep/educore (branche `main`)
 
 ## Avancement des modules
@@ -25,7 +25,7 @@
 | 11  | Présences et absences                                                 | 🟡 développé    | 24 ✅ + e2e                 | Fait : appel de l'enseignant depuis ses cours du jour (téléphone, photos), surveillance et corrections motivées après verrouillage (D-43), pointage QR tournant toutes les 30 s (D-44), justificatifs avec pièce et examen (absences excusées et tracées), seuils par défaut et par formation avec alerte unique (D-45), fiche étudiant (onglet Absences), statistiques et export Excel. Reste : notifications (16), biométrie                                                                                                                                                               |
 | 12  | Évaluations et notes                                                  | 🟡 développé    | 11 + 7 moteur ✅ + e2e      | Fait : barèmes numériques et par niveaux (D-48), évaluations rattachées aux composantes de la règle, grille de saisie au clavier avec sauvegarde automatique, ABS / DISP, import et export Excel, validation et verrouillage en base, corrections demandées et approuvées (D-47), moyennes de matière en cache avec la version de la règle (D-50), sessions d'examen avec épreuves, salles, surveillants, candidats, émargement et convocations (D-49), onglet Notes de la fiche. Reste : exclusion des impayés (finances), contrôle des salles d'examen contre l'emploi du temps            |
 | 13  | Délibérations, bulletins, relevés                                     | 🟡 développé    | 5 + 4 moteur + 14 ✅ + e2e  | Fait : examen et rattrapage d'UE saisis par le responsable d'UE (D-52), délibérations en 9 étapes avec contrôle des notes, calcul par le moteur, propositions, cas limites, rangs, jury, décisions motivées et points de jury, validation qui verrouille en base, publication, réouverture motivée (D-54, D-55), relevés page entière au modèle de l'établissement (3 au choix, D-53), attestation de réussite, PV, listes, relevé dans « Mes notes » (D-56, D-57). Reste : format de numéro de l'attestation (question 13), écart de moyenne de bloc ESMT (question 14), notifications (16) |
-| 14  | Finances : frais, facturation, remises                                | ⬜              | —                           |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 14  | Finances : frais, facturation, remises                                | 🟡 développé    | 14 + 16 ✅ + e2e            | Fait : grilles tarifaires et plans d’échéances, types de frais, facturation automatique à l’inscription (grille la plus précise, D-60), manuelle et depuis la fiche, émission sans trou, « en retard » calculé (D-58), facture émise immuable et avoirs (D-59), remises/bourses/prises en charge avec seuil et second validateur, tiers payeurs (D-61), catégorie tarifaire, onglet Finances, PDF et exports. Reste : paiements (module 15), relances (16), portail (17).                                                                                                                    |
 | 15  | Finances : paiements, échéanciers, impayés, caisse, reçus             | ⬜              | —                           |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | 16  | Communication et notifications                                        | ⬜              | —                           |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | 17  | Portails étudiant, enseignant, parent                                 | ⬜              | —                           |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -44,7 +44,7 @@ Légende : ⬜ non commencé · 🟡 en cours · ✅ terminé (selon la « Défi
 | --- | ------------------------------------------------------ | ------------------------------ |
 | 1   | Admission → conversion en étudiant sans ressaisie      | ⬜                             |
 | 2   | Inscription → matricule + dossier                      | ⬜                             |
-| 3   | Facture 500 000 / payé 200 000 / solde 300 000 + reçu  | ⬜                             |
+| 3   | Facture 500 000 / payé 200 000 / solde 300 000 + reçu  | 🟡 (facturation, module 14)    |
 | 4   | Appel → absences dans le dossier                       | ⬜                             |
 | 5   | Notes → moyennes configurées → publication             | 🟡 (API testée, module 13)     |
 | 6   | Bulletin PDF depuis le portail étudiant                | 🟡 (« Mes notes », portail 17) |
@@ -64,7 +64,7 @@ D-09 (outbox + BullMQ), D-11 (worker PDF séparé) et D-13 (déploiement k8s com
 - Version de pnpm fixée à 10.34.9 (celle installée sur les postes), au lieu de 9.15.0 prévue dans le kit.
 - Domaine provisoire : `educore.sharay.tech` (à confirmer, question 3).
 
-**À valider au retour (prises en autonomie, modules 05 et 08 à 12)** :
+**À valider au retour (prises en autonomie, modules 05 et 08 à 14)** :
 
 - D-30 : modèles de documents personnalisables (défaut dans le code, personnalisation versionnée, langage `{{ }}` minimal).
 - D-31 : vérification publique (code de 20 caractères, nom masqué, motif de révocation jamais public, 30 vérifications/min/IP).
@@ -94,6 +94,10 @@ D-09 (outbox + BullMQ), D-11 (worker PDF séparé) et D-13 (déploiement k8s com
 - D-55 : calcul par le moteur, propositions (rattrapage ou ajourné selon les réglages), mentions et marge des cas limites réglables, points de jury (5 au plus) et écarts motivés et historisés.
 - D-56 : documents après validation seulement, émis une fois ; attestation pour la délibération annuelle ; numérotation générale des documents en attendant le format d'IUP-Santé.
 - D-57 : enseignant en lecture sur ses classes ; étudiant et parent voient les résultats publiés ; passages proposés pour la réinscription, jamais automatiques.
+- D-58 : statuts de facture, « en retard » calculé (pas de traitement de nuit) ; avoirs imputés sur les dernières échéances, paiements sur les premières ; numéro attribué à l'émission.
+- D-59 : facture émise immuable et jamais supprimée ; correction par avoir dans la limite du reste dû ; annulation = avoir du reste dû, refusée s'il y a des paiements.
+- D-60 : grille la plus précise (niveau > formation > catégorie > type d'inscription) ; facturation et émission automatiques à l'inscription (réglables) ; frais non échelonnés à la 1re échéance ; catégorie tarifaire dans le dossier.
+- D-61 : une table pour toutes les remises, chacune sur une facture ; seuil (100 000 FCFA par défaut) puis second validateur autre que le demandeur ; prise en charge = avoir + facture au tiers payeur. Question : second seuil réservé au DG ?
 
 ### Questions ouvertes (à poser au client ou à trancher)
 
@@ -111,6 +115,7 @@ D-09 (outbox + BullMQ), D-11 (worker PDF séparé) et D-13 (déploiement k8s com
 12. **Projet test** mentionné par le client : à récupérer pour le comparer avec ce plan.
 13. **Numéro de l'attestation d'IUP-Santé** (`AA2425LSIO-I_A081`) : format exact (année, code de la formation, lettre, compteur par formation ou global) ?
 14. **Bulletin ESMT** : la moyenne du bloc (16,36) ne correspond pas à la moyenne des modules pondérée par les coefficients (15,88) ; quelle règle applique l'école ?
+15. **Tarifs d'IUP-Santé** : grilles par formation et niveau, catégories (nationaux, étrangers…), nombre et dates des tranches, seuil de validation des remises (100 000 FCFA proposé), modèle de facture de l'école à reproduire ?
 
 ### Risques techniques
 

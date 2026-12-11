@@ -15,6 +15,21 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Module 14, finances — frais, facturation, remises :
+  - grilles tarifaires par année, formation, niveau, catégorie d'étudiant et type d'inscription ; types de frais
+    (usuels créés d'office, personnalisables) ; frais échelonnés ou exigés à la 1re échéance ; plans d'échéances
+    (intégral, 2, 3 tranches, personnalisé) ;
+  - facturation automatique à l'inscription (événement `students.enrollment_created`, grille la plus précise, D-60),
+    depuis la fiche ou manuelle ; émission numérotée sans trou ; « en retard » calculé (D-58) ; PDF ; export
+    Excel/PDF de la liste ;
+  - facture émise immuable (API et déclencheurs), jamais supprimée ; avoirs motivés dans la limite du reste dû ;
+    annulation par avoir (D-59) ;
+  - remises, bourses, exonérations, remises commerciales et prises en charge par un tiers payeur : justificatif,
+    application immédiate sous le seuil, second validateur au-delà, facture au tiers payeur (D-61) ;
+  - catégorie tarifaire du dossier étudiant ; onglet « Finances » de la fiche ; menu Finances (factures, remises,
+    grilles, tiers payeurs, réglages) ;
+  - 10 tables avec RLS ; 30 tests (14 règles, 16 intégration dont numérotation concurrente, isolation et
+    permissions) ; e2e `finances.spec.ts`.
 - Module 13, délibérations, bulletins, relevés :
   - examen et rattrapage notés par UE, saisis par le responsable d'UE désigné par classe ; préréglage « LMD —
     examen d'UE » (EF 40 % par matière, ES 60 % par UE) (D-52) ;

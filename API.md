@@ -526,4 +526,39 @@ contrôle des notes), `JURY_INCOMPLETE`, `ONE_PRESIDENT`, `DECISIONS_PENDING`, `
 
 Événements émis : `deliberations.validated`, `results.published`, `deliberations.reopened`.
 
+### Module 14 : finances — grilles, facturation, remises
+
+Permissions : `finance.fee_structure.manage` (grilles, réglages, types de frais), `finance.invoice.read` (lecture ;
+étudiant et parent : leurs factures émises seulement), `finance.invoice.create` (factures, tiers payeurs, exports),
+`finance.invoice.cancel` (avoirs, annulations), `finance.discount.request`, `finance.discount.approve`. Montants en
+FCFA entiers (nombres JSON).
+
+Erreurs : `400 INSTALLMENTS_MISMATCH`, `LEVEL_MISMATCH`, `UNKNOWN_CATEGORY`, `FEE_TYPE_ARCHIVED`,
+`FEE_TYPE_NOT_ON_INVOICE`, `DISCOUNT_ZERO`, `EXPORT_TOO_LARGE` ; `403 SELF_APPROVAL` ; `409 INVOICE_LOCKED`,
+`INVOICE_NOT_EDITABLE`, `INVOICE_HAS_DISCOUNTS`, `ALREADY_ISSUED`, `INVOICE_EMPTY`, `ALREADY_INVOICED`,
+`NO_FEE_STRUCTURE`, `NOTHING_TO_CREDIT`, `CREDIT_EXCEEDS_BALANCE`, `INVOICE_HAS_PAYMENTS`, `ALREADY_CANCELLED`,
+`CREDIT_NOTE_FINAL`, `INVOICE_NOT_DISCOUNTABLE`, `DISCOUNT_EXCEEDS_BALANCE`, `DISCOUNT_DECIDED`, `FEE_TYPE_EXISTS`.
+
+| Méthode     | Chemin                                                               | Accès                | Corps / réponse                                                                                                             |
+| ----------- | -------------------------------------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| GET / PUT   | `/finance/settings`                                                  | lecture · grilles    | `{ discountApprovalThreshold, autoInvoice, autoIssue, studentCategories, paymentTermDays, invoiceFooter }`                  |
+| GET / POST  | `/finance/fee-types` · PATCH `/finance/fee-types/:id`                | lecture · grilles    | `{ name, category, archived? }` (types usuels créés d'office)                                                               |
+| GET / POST  | `/finance/fee-structures` (`?academicYearId&programId&q`)            | création · grilles   | `{ academicYearId, name, programId?, levelId?, studentCategory?, enrollmentTypes, active, items, plans }`                   |
+| GET/PUT/DEL | `/finance/fee-structures/:id`                                        | création · grilles   | `items: [{ feeTypeId, label, amount, inInstallments }]`, `plans: [{ name, isDefault, steps: [{ label, dueDate, share }] }]` |
+| GET / POST  | `/finance/third-parties` · PUT `/finance/third-parties/:id`          | création             | `{ name, kind, contactName?, email?, phone?, address?, archived? }`                                                         |
+| GET / POST  | `/invoices` (`?status&kind&studentId&academicYearId&thirdPartyId&q`) | lecture · création   | `{ studentId, enrollmentId?, academicYearId?, thirdPartyId?, label?, notes?, lines, installments?, issue }`                 |
+| GET         | `/invoices/export` · `/invoices/export.pdf`                          | création             | liste filtrée en Excel · PDF                                                                                                |
+| POST        | `/invoices/from-structure`                                           | création             | `{ enrollmentId, structureId?, planId?, issue }` → facture selon la grille                                                  |
+| GET / PUT   | `/invoices/:id`                                                      | lecture · création   | `InvoiceDetail` ; modification d'un brouillon                                                                               |
+| GET         | `/invoices/:id/pdf`                                                  | lecture              | PDF de la facture ou de l'avoir                                                                                             |
+| POST        | `/invoices/:id/issue`                                                | création             | émission (numéro définitif)                                                                                                 |
+| POST        | `/invoices/:id/credit-notes` · `/invoices/:id/cancel`                | annulation           | `{ amount, reason }` → avoir · `{ reason }`                                                                                 |
+| GET / POST  | `/discounts` (`?status&kind&studentId&q`)                            | demande              | multipart : `invoiceId, kind, mode, rate? \| amount?, feeTypeId?, thirdPartyId?, label?, justification, file?`              |
+| GET         | `/discounts/:id` · `/discounts/:id/file`                             | demande              | `DiscountDto` · justificatif                                                                                                |
+| POST        | `/discounts/:id/approve` · `/reject` · `/cancel`                     | validation · demande | `{ note }` (obligatoire pour refuser ou annuler)                                                                            |
+| GET         | `/students/:id/finances`                                             | lecture              | → `StudentFinanceDto` (soldes, factures, échéances, remises)                                                                |
+
+Événements consommés : `students.enrollment_created` (facturation automatique). Émis : `finance.invoice_issued`,
+`finance.invoice_cancelled`, `finance.credit_note_issued`.
+
 <!-- Les modules suivants ajoutent ici leurs routes : méthode, chemin, permission requise, corps, réponses. -->

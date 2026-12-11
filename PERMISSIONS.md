@@ -246,6 +246,11 @@ L'étudiant et le parent lisent leurs résultats **publiés** et téléchargent 
 | `finance.debt.read` / `finance.reminder.send`                 | ✅  | —   | ✅  | ✅  | —   | —   | —                        |
 | `finance.report.read`                                         | ✅  | —   | —   | ✅  | —   | —   | —                        |
 
+Portée et règles (module 14) : l'étudiant et le parent ne voient que leurs factures **émises** (jamais les brouillons
+ni les remises). Une remise d'un montant au moins égal au seuil des réglages est validée par un détenteur de
+`finance.discount.approve` **autre que le demandeur** (D-61). Lecture des grilles : `finance.invoice.create` ; leur
+modification : `finance.fee_structure.manage`.
+
 ### 3.12 Communication (module 16)
 
 | Permission                           | DG  | DE  | SCO | CPT | ENS            | ETU | PAR |
