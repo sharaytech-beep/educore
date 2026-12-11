@@ -15,6 +15,15 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Module 08, documents, cartes et vérification :
+  - moteur de documents : modèles personnalisables par l'établissement (texte HTML à variables, aperçu « spécimen », versions, retour au défaut, D-30) ;
+  - registre des documents officiels : numéro unique, données figées, empreinte SHA-256 recontrôlée à chaque lecture, révocation motivée ; suppression et modification interdites par la base ;
+  - QR et page publique `/verifier/<code>` : code non devinable, nom masqué, aucune donnée confidentielle, débit limité (D-31) ;
+  - certificat de scolarité, attestation d'inscription et carte d'étudiant CR80 depuis la fiche ; planche A4 des cartes d'une classe (D-32) ;
+  - demandes de documents (étudiant ou agent), délivrance ou refus motivé par la scolarité ;
+  - lettres d'admission et de refus du module 06 émises comme documents officiels (D-33) ;
+  - écrans Scolarité → Documents (documents émis, demandes, cartes, modèles), onglet « Documents émis » de la fiche étudiant ;
+  - 22 tests (unitaires et intégration) et un e2e ; nouveaux e2e de passage sur tous les écrans et tous les formulaires.
 - Module 07, étudiants et inscriptions :
   - dossiers étudiants avec matricule unique, détection des doublons avant création, photo, statuts tracés avec motif ;
   - inscriptions annuelles : une principale par année, double cursus en inscription secondaire, changement de filière et transfert liés, capacité des classes, affectation et annulation motivée ; réinscription en masse tout ou rien ;

@@ -3,8 +3,8 @@
 > À mettre à jour par Claude Code à chaque étape importante. C'est le point de reprise de chaque nouvelle session.
 
 **Dernière mise à jour :** 11 décembre 2026
-**Module en cours :** 08 — Documents, cartes et vérification (module 07 développé et testé sur PostgreSQL local)
-**Prochain prompt à lancer :** `docs/prompts/08-documents-cartes-verification.md`
+**Module en cours :** 09 — Enseignants et affectations (module 08 développé et testé sur PostgreSQL local ; décisions D-30 à D-33 à valider)
+**Prochain prompt à lancer :** `docs/prompts/09-enseignants.md`
 **Dépôt :** https://github.com/sharaytech-beep/educore (branche `main`)
 
 ## Avancement des modules
@@ -19,7 +19,7 @@
 | 05  | Layout, navigation dynamique, tableau de bord v1                      | 🟡 développé    | 13 ✅                       | Fait : registre des modules, recherche Ctrl+K, notifications, DataTable + export Excel, `/dashboard/summary`. Export PDF des tableaux fait (module 07). Reste : sélecteur de campus                                                                                               |
 | 06  | Admissions et candidatures                                            | 🟡 développé    | 18 ✅ + e2e                 | Fait : campagnes, pièces exigées, espace candidat `/candidater/<slug>`, machine à états, évaluation confidentielle, décision validée, lettres PDF, conversion idempotente (`admission.accepted`). Reste : paiement en ligne (module 15), antivirus                                |
 | 07  | Étudiants et inscriptions                                             | 🟡 développé    | 20 ✅ + e2e                 | Fait : dossiers et matricules, doublons, inscriptions (double cursus, changement de filière, capacité), statuts tracés, tuteurs, pièces, photo, import, réinscription en masse, exports Excel/PDF, portée de lecture, création depuis `admission.accepted`. Reste : portails (17) |
-| 08  | Moteur de documents, cartes étudiantes, vérification QR               | ⬜              | —                           |                                                                                                                                                                                                                                                                                   |
+| 08  | Moteur de documents, cartes étudiantes, vérification QR               | 🟡 développé    | 22 ✅ + e2e                 | Fait : modèles personnalisables (D-30), registre numéroté avec empreinte, QR et page publique `/verifier` (D-31), certificats, attestations, cartes CR80 et planches, demandes, lettres de décision officielles (D-33). Reste : file BullMQ (D-32), notifications (16)            |
 | 09  | Enseignants et affectations                                           | ⬜              | —                           |                                                                                                                                                                                                                                                                                   |
 | 10  | Emplois du temps                                                      | ⬜              | —                           |                                                                                                                                                                                                                                                                                   |
 | 11  | Présences et absences                                                 | ⬜              | —                           |                                                                                                                                                                                                                                                                                   |
@@ -63,6 +63,13 @@ D-09 (outbox + BullMQ), D-11 (worker PDF séparé) et D-13 (déploiement k8s com
 
 - Version de pnpm fixée à 10.34.9 (celle installée sur les postes), au lieu de 9.15.0 prévue dans le kit.
 - Domaine provisoire : `educore.sharay.tech` (à confirmer, question 3).
+
+**À valider au retour (prises en autonomie, modules 08 à 11)** :
+
+- D-30 : modèles de documents personnalisables (défaut dans le code, personnalisation versionnée, langage `{{ }}` minimal).
+- D-31 : vérification publique (code de 20 caractères, nom masqué, motif de révocation jamais public, 30 vérifications/min/IP).
+- D-32 : cartes d'une classe générées sans file BullMQ tant que Redis n'est pas déployé (200 par lot).
+- D-33 : découpage `documents` / `student-documents` ; lettres d'admission et de refus devenues documents officiels.
 
 ### Questions ouvertes (à poser au client ou à trancher)
 

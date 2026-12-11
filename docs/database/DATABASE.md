@@ -119,12 +119,15 @@ Les transferts et changements de filière sont des types d'inscription liés par
 
 ### Documents (module 08)
 
-| Table                    | Type | Rôle                            | Relations et contraintes clés                                           |
-| ------------------------ | ---- | ------------------------------- | ----------------------------------------------------------------------- |
-| `document_templates`     | T·S  | Modèles HTML/CSS avec variables | type ; format A4 ou carte CR80                                          |
-| `generated_documents`    | T·H  | Documents produits              | numéro unique ; données figées (jsonb) ; hash SHA-256 ; → files         |
-| `document_verifications` | T    | Code de vérification public     | code aléatoire non devinable, unique ; statut (valide, révoqué) + motif |
-| `document_requests`      | T    | Demandes de documents           | demandeur, validateur, statut                                           |
+| Table                 | Type | Rôle                                  | Relations et contraintes clés                                                                                                                                                                                                     |
+| --------------------- | ---- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `document_templates`  | T    | Personnalisation d'un modèle (D-30)   | `UNIQUE (institution_id, key)` ; titre, corps HTML à variables, CSS ; `version` incrémentée ; sans ligne, le modèle par défaut du code s'applique                                                                                 |
+| `generated_documents` | T·H  | Registre des documents officiels émis | numéro unique par établissement ; données figées (jsonb, sans image) ; SHA-256 du PDF ; → files ; code de vérification unique (D-31) ; validité ; révocation (motif obligatoire) ; lot ; jamais supprimé ni modifié (déclencheur) |
+| `document_requests`   | T    | Demandes de documents                 | → student ; statut en attente / délivrée / refusée / annulée ; demandeur, validateur, motif ; → generated_documents (unique) ; 1 à 10 exemplaires                                                                                 |
+
+La table `document_verifications` n'est pas créée : le code de vérification est une colonne de `generated_documents`,
+et la fonction `educore_document_institution(code)` (SECURITY DEFINER) donne à la page publique l'établissement du code,
+sans rien d'autre (D-31).
 
 ### Enseignants (module 09)
 

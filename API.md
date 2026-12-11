@@ -314,4 +314,31 @@ exports `students.export.run`.
 
 Événement consommé : `admission.accepted` (création de l'étudiant, D-28).
 
+### Module 08 : documents, cartes, vérification
+
+Permissions : modèles `documents.template.manage` ; émission depuis la fiche `documents.document.generate` (carte :
+`documents.card.generate` en plus) ; lecture du registre `documents.document.read` (limitée à la portée des dossiers,
+hors portée → `404`) ; révocation `documents.document.revoke` ; demandes `documents.request.create` ; traitement
+`documents.request.approve` ; cartes `documents.card.generate`.
+
+| Méthode    | Chemin                                                | Accès      | Corps / réponse                                                                                                                                                                         |
+| ---------- | ----------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET        | `/document-templates`                                 | modèles    | → `DocumentTemplateSummary[]` (personnalisé ou défaut, version)                                                                                                                         |
+| GET/PUT    | `/document-templates/:key`                            | modèles    | → `DocumentTemplateDetail` (texte par défaut, texte actuel, variables) · `{ title, body, css? }` ; `400 TEMPLATE_INVALID` (variable inconnue, `{{#if}}` non fermé, script, CSS externe) |
+| DELETE     | `/document-templates/:key`                            | modèles    | retire la personnalisation → `DocumentTemplateDetail` (défaut)                                                                                                                          |
+| GET / POST | `/document-templates/:key/preview`                    | modèles    | PDF « SPÉCIMEN » du modèle enregistré · du texte envoyé `{ title, body, css? }`                                                                                                         |
+| GET        | `/documents` (`?studentId&templateKey&status&q&sort`) | lecture    | → `GeneratedDocumentDto[]` paginés (numéro, titulaire, état valide / expiré / révoqué, lien de vérification)                                                                            |
+| GET        | `/documents/:id` · `/documents/:id/file`              | lecture    | → `GeneratedDocumentDto` · PDF tel qu'émis ; empreinte différente → `500 DOCUMENT_ALTERED`                                                                                              |
+| POST       | `/documents/:id/revoke`                               | révocation | `{ reason }` → `GeneratedDocumentDto` ; `409 ALREADY_REVOKED`                                                                                                                           |
+| POST       | `/students/:id/issued-documents`                      | émission   | `{ templateKey, purpose? }` → `GeneratedDocumentDto` ; `409 STUDENT_NOT_ACTIVE`, `409 NOT_ENROLLED`                                                                                     |
+| POST       | `/students/:id/card`                                  | cartes     | → `GeneratedDocumentDto` (carte CR80 recto-verso)                                                                                                                                       |
+| POST       | `/cards/batch`                                        | cartes     | `{ classId }` → planche PDF A4 (en-tête `X-Cards-Count`) ; `409 EMPTY_CLASS`, `400 BATCH_TOO_LARGE` (200 au plus)                                                                       |
+| GET / POST | `/document-requests` (`?status&studentId&q&sort`)     | demandes   | → `DocumentRequestDto[]` paginés · `{ studentId, templateKey, purpose?, copies }` ; `409 REQUEST_PENDING`                                                                               |
+| POST       | `/document-requests/:id/review`                       | traitement | `{ decision: approve\|reject, note? }` (motif obligatoire pour un refus) ; la validation émet le document ; `409 REQUEST_CLOSED`                                                        |
+| POST       | `/document-requests/:id/cancel`                       | demandes   | auteur de la demande ou traitement ; `409 REQUEST_CLOSED`                                                                                                                               |
+| GET        | `/public/verify/:code`                                | public     | → `PublicVerificationDto` (type, numéro, établissement, dates, état, nom masqué) ; inconnu ou mal formé → `404` ; 30 appels par minute et par IP (`429`)                                |
+
+Les lettres d'admission et de refus (`/applications/:id/letters/admission|refusal`, module 06) sont émises comme
+documents officiels (D-33).
+
 <!-- Les modules suivants ajoutent ici leurs routes : méthode, chemin, permission requise, corps, réponses. -->

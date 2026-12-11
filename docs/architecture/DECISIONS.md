@@ -278,3 +278,58 @@ de l'année académique concernée (2026-2027 → 26). Un dossier créé sans in
 aucune année académique, la création est refusée (`409 NO_ACADEMIC_YEAR`).
 **Conséquence.** Les numéros restent uniques et lisibles (« ETU26… » = promotion 2026-2027). Les séquences remises à zéro
 par année civile ne changent pas.
+
+## D-30 — Modèles de documents personnalisables (Proposée le 11/12/2026, module 08 — à valider)
+
+**Contexte.** Le prompt 08 demande des modèles HTML/CSS à variables, fournis par défaut et personnalisables par
+l'établissement, avec aperçu. Les lettres du module 06 sont produites par du code (conditions, listes).
+**Décision.** Le texte par défaut d'un modèle reste dans le code du module qui le déclare ; une personnalisation est une
+ligne `document_templates` (une par modèle et par établissement, `version` incrémentée à chaque enregistrement) qui le
+remplace. Retirer la personnalisation rétablit le défaut. Langage volontairement minimal : `{{variable}}` (toujours
+échappée) et `{{#if variable}} … {{else}} … {{/if}}`. Les variables autorisées sont déclarées par le modèle ; une
+variable inconnue, un bloc non fermé, un `<script>` ou un CSS qui charge une ressource externe sont refusés
+(`400 TEMPLATE_INVALID`). L'en-tête, le logo, la signature, le pied de page et le QR sont ajoutés par le moteur, hors du
+texte personnalisable. Sont personnalisables : certificat de scolarité, attestation d'inscription, carte d'étudiant.
+Les lettres d'admission restent produites par le code (personnalisables plus tard si besoin).
+**Conséquence.** Un établissement ne peut pas casser la mise en page officielle ni injecter de script ; le rendu se fait
+de toute façon dans Chromium sans JavaScript ni réseau. Chaque document émis garde la version du modèle utilisée.
+
+## D-31 — Vérification publique des documents (Proposée le 11/12/2026, module 08 — à valider)
+
+**Contexte.** Chaque document officiel porte un QR vers `/verifier/<code>` ; la page ne doit rien révéler de
+confidentiel et le code ne doit pas être devinable.
+**Décision.** Code de 20 caractères tirés au hasard (`crypto.randomInt`) dans un alphabet de 31 signes sans
+ambiguïté (sans 0/O, 1/I/L) : environ 99 bits. Il est stocké dans `generated_documents.verification_code` (unique) : la
+table `document_verifications` prévue dans `DATABASE.md` n'est pas créée. La page publique trouve l'établissement par la
+fonction `educore_document_institution(code)` (SECURITY DEFINER, ne renvoie que l'identifiant), puis lit le document
+dans le contexte de cet établissement (RLS). Elle n'affiche que : type, numéro, établissement, date d'émission, date de
+validité, état (valide, expiré, révoqué, avec la date de révocation) et le nom masqué (« A****** N***** »). Le motif de
+révocation n'est jamais public. Code inconnu ou mal formé : même réponse `404`. Débit limité à 30 vérifications par
+minute et par adresse IP.
+**Conséquence.** Énumérer les codes est impraticable ; une personne qui scanne le QR peut confirmer l'authenticité en
+comparant le nom masqué au document présenté.
+
+## D-32 — Génération des lots de cartes sans file d'attente, pour l'instant (Proposée le 11/12/2026, module 08 — à valider)
+
+**Contexte.** CLAUDE.md prévoit BullMQ + Redis pour les PDF lourds. Redis n'est pas encore déployé (il manque sur le
+poste de développement et n'est pas branché au serveur) ; une file sans Redis bloquerait la fonction.
+**Décision.** Les cartes d'une classe sont émises dans la requête (une carte numérotée et vérifiable par étudiant actif,
+puis une planche A4 de 10 cartes par page), avec un plafond de 200 cartes par lot (`400 BATCH_TOO_LARGE` au-delà). Une classe de 40 étudiants prend une dizaine de secondes.
+**Conséquence.** Quand Redis sera en place (au plus tard au module 16, notifications), la même méthode sera appelée par
+un travailleur BullMQ et l'écran recevra le PDF à la fin du traitement.
+
+## D-33 — Découpage du module 08 et documents officiels du module 06 (Proposée le 11/12/2026, module 08 — à valider)
+
+**Contexte.** Le moteur de documents est utilisé par les modules 06 et 07, et les certificats ou cartes ont besoin des
+données du module 07 : un seul module créerait une dépendance circulaire (interdite par CLAUDE.md §4).
+**Décision.** Deux modules Nest :
+
+- `documents` : moteur (rendu, modèles, émission numérotée, registre, vérification publique), sans dépendance métier ;
+- `student-documents` : certificats, attestations, cartes, demandes, et consultation du registre limitée à la portée des
+  dossiers étudiants (un utilisateur à portée restreinte ne voit que les documents de ses étudiants ; les documents sans
+  étudiant, comme les lettres de décision, restent réservés aux portées complètes).
+
+Les lettres d'admission et de refus du module 06 deviennent des documents officiels (numéro, empreinte, QR) ; l'accusé
+de réception, la convocation et la liste des admis restent de simples PDF non enregistrés.
+**Conséquence.** Aucun cycle entre modules ; chaque nouveau module qui délivre un document officiel (relevés,
+attestations de réussite, reçus) appelle `DocumentsService.issue`.

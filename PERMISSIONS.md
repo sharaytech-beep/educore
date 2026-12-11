@@ -144,7 +144,12 @@ module 09). Un dossier hors portée répond `404`. Les exports suivent la même 
 | `documents.request.approve`   | ✅  | —   | ✅  | —   | —   | —   | —   |
 | `documents.card.generate`     | ✅  | —   | ✅  | —   | —   | —   | —   |
 
-La page publique `/verifier/[code]` ne demande aucune permission. Elle n'affiche aucune donnée confidentielle et son débit est limité.
+La page publique `/verifier/[code]` ne demande aucune permission. Elle n'affiche aucune donnée confidentielle et son débit est limité (30 par minute et par adresse IP, D-31).
+
+Portée (module 08) : la lecture du registre et des demandes suit la portée des dossiers étudiants (§3.5) — l'étudiant
+voit ses documents et ses demandes, le parent ceux de ses enfants ; un document sans étudiant (lettre de décision) n'est
+visible qu'avec une portée complète. Délivrer une carte depuis la fiche demande en plus `documents.card.generate`.
+Annuler une demande : son auteur, ou un titulaire de `documents.request.approve`.
 
 ### 3.7 Enseignants (module 09)
 
