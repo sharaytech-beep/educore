@@ -15,6 +15,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Module 05 : registre des 21 modules (activation par établissement, dépendances, `403 MODULE_DISABLED`, onglet « Modules »), recherche globale Ctrl+K, cloche de notifications branchée, `DataTable` (tri, filtres, sélection, export Excel), `FormStepper`, `StatusBadge`, `MoneyDisplay`, `DateDisplay`, tableau de bord sur `GET /dashboard/summary` alimenté par les modules, dernières opérations du journal en français ; 13 nouveaux tests et un test e2e connexion → tableau de bord.
 - Emblème de l'établissement (version carrée du logo, `POST/GET/DELETE /institution/emblem`) affiché en haut de la barre latérale à la place de l'icône EDUCORE ; emblème IUP-Santé découpé du logo pour l'Institut A de démonstration.
 - Couleurs propres à chaque établissement (D-18) : couleur principale et d'accent réglables à l'étape « Charte graphique » des paramètres, appliquées à toute l'interface après connexion ; Institut A de démonstration réglé aux couleurs du logo IUP-Santé (violet `#670CD7`, vert `#0ABA00`).
 - Police de l'interface : Calibri, charte d'IUP-Santé (Carlito en repli quand Calibri n'est pas installée, D-17). Logo de l'établissement actif affiché en haut de la sidebar (`logoUrl` ajouté aux établissements de `/auth/me`).

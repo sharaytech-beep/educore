@@ -1,14 +1,20 @@
-import type {
-  AcademicYearDto,
-  AcademicYearOption,
-  CampusDto,
-  PaginatedResult,
-} from '@educore/validation';
+import type { DashboardSummary } from '@educore/validation';
 import { ACADEMIC_PERIOD_TYPE_LABELS } from '@educore/validation';
-import { Building2, CalendarDays, DoorOpen, Network } from 'lucide-react';
+import {
+  Activity,
+  BookOpen,
+  Building2,
+  CalendarDays,
+  DoorOpen,
+  GraduationCap,
+  Layers,
+  Users,
+} from 'lucide-react';
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { KpiCard } from '@/components/ui/kpi-card';
 import { PageHeader } from '@/components/ui/page-header';
+import { DateDisplay } from '@/components/ui/display';
 import { Card } from '@/components/ui/states';
 import { getPlatformHealth, type ServiceStatus } from '@/lib/api';
 import { requireMe, serverApi } from '@/lib/session';
@@ -36,8 +42,15 @@ function greeting(): string {
   return hour < 18 ? 'Bonjour' : 'Bonsoir';
 }
 
-const total = <T,>(r: { ok: boolean; data?: PaginatedResult<T> } & Record<string, unknown>) =>
-  r.ok && r.data ? r.data.meta.total : null;
+const KPI_ICONS: Record<string, ReactNode> = {
+  campuses: <Building2 className="size-5" />,
+  rooms: <DoorOpen className="size-5" />,
+  users: <Users className="size-5" />,
+  programs: <GraduationCap className="size-5" />,
+  classes: <Layers className="size-5" />,
+  subjects: <BookOpen className="size-5" />,
+};
+const KPI_TONES = ['navy', 'success', 'warning', 'primary'] as const;
 
 /**
  * Tableau de bord v1 : uniquement des indicateurs dont les données existent (CLAUDE.md §5.3).
@@ -45,25 +58,16 @@ const total = <T,>(r: { ok: boolean; data?: PaginatedResult<T> } & Record<string
  */
 export default async function DashboardPage() {
   const me = await requireMe();
-  const canRead = me.permissions.includes('institution.settings.read');
-  const hasInstitution = me.activeInstitution !== null;
 
-  const [health, campuses, departments, rooms, options] = await Promise.all([
+  const canSummary = me.permissions.includes('dashboard.director.read');
+  const [health, summaryResult] = await Promise.all([
     getPlatformHealth(),
-    canRead ? serverApi<PaginatedResult<CampusDto>>('/campuses?pageSize=1') : null,
-    canRead ? serverApi<PaginatedResult<unknown>>('/departments?pageSize=1') : null,
-    canRead ? serverApi<PaginatedResult<unknown>>('/rooms?pageSize=1') : null,
-    hasInstitution
-      ? serverApi<{ selected: AcademicYearOption | null; years: AcademicYearOption[] }>(
-          '/academic-years/options',
-        )
-      : null,
+    canSummary ? serverApi<DashboardSummary>('/dashboard/summary') : null,
   ]);
-  const selected = options?.ok ? options.data.selected : null;
-  const year =
-    canRead && selected ? await serverApi<AcademicYearDto>(`/academic-years/${selected.id}`) : null;
+  const summary = summaryResult?.ok ? summaryResult.data : null;
+  const year = summary?.academicYear ?? null;
   const today = new Date().toISOString().slice(0, 10);
-  const periods = year?.ok ? year.data.periods.filter((p) => p.endDate >= today).slice(0, 4) : [];
+  const periods = year ? year.periods.filter((p) => p.endDate >= today).slice(0, 4) : [];
 
   const dateLabel = new Intl.DateTimeFormat('fr-FR', {
     timeZone: 'Africa/Dakar',
@@ -86,14 +90,14 @@ export default async function DashboardPage() {
         }
       />
 
-      {canRead && (
+      {summary && (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <KpiCard
             label="Année académique"
-            value={selected?.name ?? '—'}
+            value={year?.name ?? '—'}
             hint={
-              selected
-                ? selected.isCurrent
+              year
+                ? year.isCurrent
                   ? 'Année courante'
                   : 'Année sélectionnée'
                 : 'Aucune année créée'
@@ -101,40 +105,27 @@ export default async function DashboardPage() {
             icon={<CalendarDays className="size-5" />}
             href="/etablissement/annees"
           />
-          <KpiCard
-            label="Campus"
-            value={campuses ? (total(campuses) ?? '—') : '—'}
-            hint="actifs"
-            tone="navy"
-            icon={<Building2 className="size-5" />}
-            href="/etablissement/campus"
-          />
-          <KpiCard
-            label="Départements"
-            value={departments ? (total(departments) ?? '—') : '—'}
-            hint="actifs"
-            tone="success"
-            icon={<Network className="size-5" />}
-            href="/etablissement/campus"
-          />
-          <KpiCard
-            label="Salles"
-            value={rooms ? (total(rooms) ?? '—') : '—'}
-            hint="disponibles"
-            tone="warning"
-            icon={<DoorOpen className="size-5" />}
-            href="/etablissement/salles"
-          />
+          {summary.kpis.map((kpi, i) => (
+            <KpiCard
+              key={kpi.key}
+              label={kpi.label}
+              value={kpi.value.toLocaleString('fr-SN')}
+              hint={kpi.hint ?? undefined}
+              tone={KPI_TONES[i % KPI_TONES.length]}
+              icon={KPI_ICONS[kpi.key] ?? <Activity className="size-5" />}
+              href={kpi.href ?? undefined}
+            />
+          ))}
         </div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-3">
-        {canRead && (
+        {summary && (
           <Card
             title="Calendrier de l’année"
             description={
-              year?.ok
-                ? `${year.data.name} · du ${frDate(year.data.startDate)} au ${frDate(year.data.endDate)}`
+              year
+                ? `${year.name} · du ${frDate(year.startDate)} au ${frDate(year.endDate)}`
                 : undefined
             }
             className="lg:col-span-2"
@@ -189,7 +180,7 @@ export default async function DashboardPage() {
           </Card>
         )}
 
-        <Card title="État de la plateforme" className={canRead ? '' : 'lg:col-span-3'}>
+        <Card title="État de la plateforme" className={summary ? '' : 'lg:col-span-3'}>
           <ul className="divide-y divide-line text-sm">
             {(
               [
@@ -209,6 +200,65 @@ export default async function DashboardPage() {
           </ul>
         </Card>
       </div>
+
+      {summary && (summary.breakdowns.length > 0 || summary.recentActivity.length > 0) && (
+        <div className="grid gap-6 lg:grid-cols-3">
+          {summary.breakdowns.map((b) => {
+            const max = Math.max(...b.rows.map((r) => r.value), 1);
+            return (
+              <Card key={b.key} title={b.label}>
+                <ul className="space-y-2.5">
+                  {b.rows.map((r) => (
+                    <li key={r.label}>
+                      <div className="flex justify-between text-sm">
+                        <span className="truncate text-navy">{r.label}</span>
+                        <span className="font-medium tabular-nums text-navy">
+                          {r.value.toLocaleString('fr-SN')}
+                        </span>
+                      </div>
+                      <div className="mt-1 h-1.5 rounded-full bg-surface">
+                        <div
+                          className="h-1.5 rounded-full bg-primary"
+                          style={{ width: `${(r.value / max) * 100}%` }}
+                        />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            );
+          })}
+          {summary.recentActivity.length > 0 && (
+            <Card
+              title="Dernières opérations"
+              className="lg:col-span-2"
+              actions={
+                <Link
+                  href="/journal-audit"
+                  className="text-sm font-medium text-primary hover:underline"
+                >
+                  Tout le journal
+                </Link>
+              }
+            >
+              <ul className="divide-y divide-line">
+                {summary.recentActivity.map((a) => (
+                  <li key={a.id} className="flex items-center gap-3 py-2.5 text-sm">
+                    <span className="size-2 shrink-0 rounded-full bg-accent" aria-hidden />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-navy">{a.label}</span>
+                      <span className="block text-xs text-muted">{a.actor ?? 'Système'}</span>
+                    </span>
+                    <span className="shrink-0 text-xs text-muted">
+                      <DateDisplay value={a.createdAt} withTime />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+        </div>
+      )}
     </div>
   );
 }

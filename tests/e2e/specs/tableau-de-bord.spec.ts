@@ -1,0 +1,30 @@
+import { expect, test } from '@playwright/test';
+
+/**
+ * Module 05 (prompt 05, « Tests ») : connexion → tableau de bord, sur les données du seed de développement
+ * (`pnpm db:seed`). Compte : E2E_DIRECTOR_EMAIL / E2E_DIRECTOR_PASSWORD, par défaut le directeur de l'Institut A.
+ */
+const email = process.env.E2E_DIRECTOR_EMAIL ?? 'directeur@institut-a.test';
+const password = process.env.E2E_DIRECTOR_PASSWORD ?? 'Demo-Dev-2026!';
+
+test('le directeur se connecte et voit son tableau de bord réel', async ({ page }) => {
+  await page.goto('/connexion');
+  await page.getByLabel('Adresse e-mail').fill(email);
+  await page.getByLabel('Mot de passe').fill(password);
+  await page.getByRole('button', { name: 'Se connecter' }).click();
+
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(/Bonjour|Bonsoir/);
+  await expect(page.getByText('Année académique', { exact: true })).toBeVisible();
+  await expect(page.getByText('Campus', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Calendrier de l’année' })).toBeVisible();
+
+  // Menu généré selon les permissions, recherche globale et cloche branchées.
+  const nav = page.getByRole('navigation', { name: 'Navigation principale' });
+  await expect(nav.getByRole('link', { name: 'Établissement' })).toBeVisible();
+  await page.keyboard.press('Control+k');
+  await page.getByRole('textbox', { name: 'Rechercher' }).fill('salles');
+  await expect(page.getByRole('option', { name: /Salles/ }).first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: /^Notifications/ })).toBeVisible();
+});

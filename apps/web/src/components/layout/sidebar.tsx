@@ -35,7 +35,7 @@ export function Sidebar({
 }) {
   const me = useMe();
   const pathname = usePathname();
-  const groups = visibleNav(me.permissions);
+  const groups = visibleNav(me.permissions, me.disabledModules);
   const institution = me.activeInstitution;
   const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
 

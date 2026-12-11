@@ -1,4 +1,5 @@
 import type { PermissionCode } from '@educore/permissions';
+import type { ModuleCode } from '@educore/shared';
 import { visibleTabs } from './institution-tabs';
 
 export type NavIcon = 'dashboard' | 'institution' | 'audit' | 'account';
@@ -9,6 +10,8 @@ export interface NavItem {
   icon: NavIcon;
   /** Visible si l'utilisateur a au moins une de ces permissions (absent : visible par tout membre). */
   any?: PermissionCode[];
+  /** Module métier de l'entrée : masquée si l'établissement l'a désactivé (absent : fonction transverse). */
+  module?: ModuleCode;
   /** Règle particulière (ex. au moins un onglet visible). */
   visible?: (permissions: readonly string[]) => boolean;
 }
@@ -16,7 +19,7 @@ export interface NavItem {
 /**
  * Registre du menu (PRD §9.2). Chaque module ajoute ses entrées ici quand ses écrans existent :
  * aucune entrée ne mène à un écran vide ou factice (CLAUDE.md §5.3).
- * Le filtrage selon les modules activés de l'établissement arrivera avec le registre des modules (module 05).
+ * Une entrée liée à un module disparaît quand l'établissement le désactive (registre des modules, module 05).
  */
 export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
   {
@@ -41,12 +44,18 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
   },
 ];
 
-export function visibleNav(permissions: readonly string[]) {
+export function visibleNav(
+  permissions: readonly string[],
+  disabledModules: readonly string[] = [],
+) {
   const set = new Set(permissions);
+  const disabled = new Set(disabledModules);
   return NAV_GROUPS.map((group) => ({
     ...group,
-    items: group.items.filter((item) =>
-      item.visible ? item.visible(permissions) : !item.any || item.any.some((p) => set.has(p)),
+    items: group.items.filter(
+      (item) =>
+        !(item.module && disabled.has(item.module)) &&
+        (item.visible ? item.visible(permissions) : !item.any || item.any.some((p) => set.has(p))),
     ),
   })).filter((group) => group.items.length > 0);
 }

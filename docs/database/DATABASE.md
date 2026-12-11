@@ -5,19 +5,19 @@
 
 ## 1. Conventions (CLAUDE.md §6)
 
-| Élément | Règle |
-|---|---|
-| Tables | `snake_case` au pluriel (`student_enrollments`) ; modèles Prisma en `PascalCase` avec `@@map` |
-| Clé primaire | `id uuid DEFAULT gen_random_uuid()` |
-| Tenant | `institution_id uuid NOT NULL` + index, sur **toute** table marquée **T** ci-dessous ; RLS activée |
-| Traçabilité | `created_at`, `updated_at` (timestamptz), `created_by_id`, `updated_by_id` (si pertinent) |
-| Archivage | `deleted_at` (soft delete) sur les entités marquées **S** |
-| Argent | `bigint` (FCFA entiers). **Jamais** `float` ni `numeric` à décimales |
-| Notes | `numeric(7,3)` (`Decimal` Prisma) |
-| Dates | `timestamptz` (UTC) pour les instants ; `date` pour les dates civiles |
-| Suppression | `ON DELETE RESTRICT` par défaut ; `CASCADE` seulement pour les lignes purement techniques (jetons, sessions) ; **jamais** sur les données financières ou académiques officielles |
-| Unicité | Toujours préfixée par `institution_id`, par exemple `UNIQUE (institution_id, matricule)` |
-| Recherche | Index `pg_trgm` sur les noms, matricules et e-mails des grandes tables |
+| Élément      | Règle                                                                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tables       | `snake_case` au pluriel (`student_enrollments`) ; modèles Prisma en `PascalCase` avec `@@map`                                                                                    |
+| Clé primaire | `id uuid DEFAULT gen_random_uuid()`                                                                                                                                              |
+| Tenant       | `institution_id uuid NOT NULL` + index, sur **toute** table marquée **T** ci-dessous ; RLS activée                                                                               |
+| Traçabilité  | `created_at`, `updated_at` (timestamptz), `created_by_id`, `updated_by_id` (si pertinent)                                                                                        |
+| Archivage    | `deleted_at` (soft delete) sur les entités marquées **S**                                                                                                                        |
+| Argent       | `bigint` (FCFA entiers). **Jamais** `float` ni `numeric` à décimales                                                                                                             |
+| Notes        | `numeric(7,3)` (`Decimal` Prisma)                                                                                                                                                |
+| Dates        | `timestamptz` (UTC) pour les instants ; `date` pour les dates civiles                                                                                                            |
+| Suppression  | `ON DELETE RESTRICT` par défaut ; `CASCADE` seulement pour les lignes purement techniques (jetons, sessions) ; **jamais** sur les données financières ou académiques officielles |
+| Unicité      | Toujours préfixée par `institution_id`, par exemple `UNIQUE (institution_id, matricule)`                                                                                         |
+| Recherche    | Index `pg_trgm` sur les noms, matricules et e-mails des grandes tables                                                                                                           |
 
 Légende des tableaux : **T** = table tenant (RLS) · **G** = table globale (plateforme) · **S** = soft delete · **H** = historique en ajout seul (jamais modifié)
 
@@ -25,181 +25,181 @@ Légende des tableaux : **T** = table tenant (RLS) · **G** = table globale (pla
 
 ### Socle : plateforme, utilisateurs, sécurité (modules 01, 03, 05, 19)
 
-| Table | Type | Rôle | Relations et contraintes clés |
-|---|---|---|---|
-| `institutions` | G·S | Établissement (tenant racine) | `slug` unique ; statut (actif, suspendu) ; devise `XOF`, fuseau `Africa/Dakar`, langue `fr` |
-| `users` | G·S | Compte de personne, unique sur la plateforme | `email` unique (insensible à la casse) ; `password_hash` (argon2id) ; `mfa_secret` chiffré ; `is_platform_admin` |
-| `user_institutions` | T | Appartenance d'un utilisateur à un établissement | `UNIQUE (institution_id, user_id)` ; statut (invité, actif, désactivé) |
-| `user_sessions` | G | Sessions | `token_hash` unique ; `active_institution_id` ; expirations ; `revoked_at` ; IP et agent tronqués |
-| `invitations` | T | Invitations par e-mail | jeton hashé, rôle et portée proposés, expiration |
-| `password_reset_tokens` | G | Mot de passe oublié | jeton hashé, à usage unique, expire en 30 min |
-| `email_verification_tokens` | G | Vérification d'e-mail | jeton hashé |
-| `mfa_recovery_codes` | G | Codes de secours MFA | hashés, à usage unique |
-| `login_attempts` | G·H | Verrouillage progressif | e-mail ou IP, horodatage, succès |
-| `permissions` | G | Catalogue (synchronisé depuis `packages/permissions`) | `code` unique (`finance.invoice.create`) |
-| `roles` | T | Rôles par défaut (copiés à la création de l'établissement) et personnalisés | `is_system` (non supprimable) ; `is_sensitive` (MFA obligatoire) |
-| `role_permissions` | T | Permissions d'un rôle | `UNIQUE (role_id, permission_id)` |
-| `user_roles` | T | Rôle attribué avec une **portée** | `scope_type` (institution, campus, department, class) + `scope_id` |
-| `exceptional_access_grants` | T·H | Accès exceptionnel du Super Admin (PRD §3.1) | motif, début et fin, approbateur, journal |
-| `audit_logs` | T·H | Opérations sensibles | acteur, action, entité, id, `before`/`after` (jsonb), IP, horodatage |
-| `activity_logs` | T·H | Activité courante (connexions, consultations) | conservation limitée et paramétrable |
-| `domain_events` | T | Outbox des événements métier (DECISIONS D-09) | type, charge utile, statut de publication |
-| `system_settings` | T | Paramètres par établissement | `UNIQUE (institution_id, key)` |
-| `files` | T·S | Métadonnées des fichiers S3 | clé S3, type MIME vérifié, taille, hash, propriétaire |
-| `modules` | G | Registre des modules (PRD §6.4) | code, nom, version, statut |
-| `module_dependencies` | G | Dépendances entre modules | ex. `deliberations` → `grades` |
-| `institution_modules` | T | Activation par établissement | `UNIQUE (institution_id, module_id)` ; état ; date |
-| `subscription_plans` | G | Offres Starter, Pro, Enterprise | modules inclus, limites (jsonb) |
-| `subscriptions` | T | Abonnement d'un établissement | période, statut |
-| `subscription_payments` | T | Paiements d'abonnement | montant `bigint` |
+| Table                       | Type | Rôle                                                                        | Relations et contraintes clés                                                                                    |
+| --------------------------- | ---- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `institutions`              | G·S  | Établissement (tenant racine)                                               | `slug` unique ; statut (actif, suspendu) ; devise `XOF`, fuseau `Africa/Dakar`, langue `fr`                      |
+| `users`                     | G·S  | Compte de personne, unique sur la plateforme                                | `email` unique (insensible à la casse) ; `password_hash` (argon2id) ; `mfa_secret` chiffré ; `is_platform_admin` |
+| `user_institutions`         | T    | Appartenance d'un utilisateur à un établissement                            | `UNIQUE (institution_id, user_id)` ; statut (invité, actif, désactivé)                                           |
+| `user_sessions`             | G    | Sessions                                                                    | `token_hash` unique ; `active_institution_id` ; expirations ; `revoked_at` ; IP et agent tronqués                |
+| `invitations`               | T    | Invitations par e-mail                                                      | jeton hashé, rôle et portée proposés, expiration                                                                 |
+| `password_reset_tokens`     | G    | Mot de passe oublié                                                         | jeton hashé, à usage unique, expire en 30 min                                                                    |
+| `email_verification_tokens` | G    | Vérification d'e-mail                                                       | jeton hashé                                                                                                      |
+| `mfa_recovery_codes`        | G    | Codes de secours MFA                                                        | hashés, à usage unique                                                                                           |
+| `login_attempts`            | G·H  | Verrouillage progressif                                                     | e-mail ou IP, horodatage, succès                                                                                 |
+| `permissions`               | G    | Catalogue (synchronisé depuis `packages/permissions`)                       | `code` unique (`finance.invoice.create`)                                                                         |
+| `roles`                     | T    | Rôles par défaut (copiés à la création de l'établissement) et personnalisés | `is_system` (non supprimable) ; `is_sensitive` (MFA obligatoire)                                                 |
+| `role_permissions`          | T    | Permissions d'un rôle                                                       | `UNIQUE (role_id, permission_id)`                                                                                |
+| `user_roles`                | T    | Rôle attribué avec une **portée**                                           | `scope_type` (institution, campus, department, class) + `scope_id`                                               |
+| `exceptional_access_grants` | T·H  | Accès exceptionnel du Super Admin (PRD §3.1)                                | motif, début et fin, approbateur, journal                                                                        |
+| `audit_logs`                | T·H  | Opérations sensibles                                                        | acteur, action, entité, id, `before`/`after` (jsonb), IP, horodatage                                             |
+| `activity_logs`             | T·H  | Activité courante (connexions, consultations)                               | conservation limitée et paramétrable                                                                             |
+| `domain_events`             | T    | Outbox des événements métier (DECISIONS D-09)                               | type, charge utile, statut de publication                                                                        |
+| `system_settings`           | T    | Paramètres par établissement                                                | `UNIQUE (institution_id, key)`                                                                                   |
+| `files`                     | T·S  | Métadonnées des fichiers S3                                                 | clé S3, type MIME vérifié, taille, hash, propriétaire                                                            |
+| `modules`                   | G    | Registre des modules (PRD §6.4)                                             | code, nom, version, statut                                                                                       |
+| `module_dependencies`       | G    | Dépendances entre modules                                                   | ex. `deliberations` → `grades`                                                                                   |
+| `institution_modules`       | T    | Activation par établissement                                                | `UNIQUE (institution_id, module_id)` ; état ; date                                                               |
+| `subscription_plans`        | G    | Offres Starter, Pro, Enterprise                                             | modules inclus, limites (jsonb)                                                                                  |
+| `subscriptions`             | T    | Abonnement d'un établissement                                               | période, statut                                                                                                  |
+| `subscription_payments`     | T    | Paiements d'abonnement                                                      | montant `bigint`                                                                                                 |
 
 ### Établissement et organisation (module 02)
 
-| Table | Type | Rôle | Relations et contraintes clés |
-|---|---|---|---|
-| `campuses` | T·S | Campus | → institution |
-| `departments` | T·S | Départements | → campus |
-| `rooms` | T·S | Salles, amphis, labos | → campus ; capacité ; type |
-| `academic_years` | T | Années académiques | dates sans chevauchement (contrainte d'exclusion) ; une seule `is_current` par établissement (index unique partiel) ; statut (préparation, ouverte, clôturée) |
-| `academic_periods` | T | Semestres, trimestres, périodes d'inscription, d'examens, de vacances | incluses dans leur année (`CHECK` + service) |
-| `institution_signatories` | T·S | Signataires et cachets pour les documents | image de signature (fichier) |
-| `numbering_sequences` | T | Matricules, factures, reçus, documents | `UNIQUE (institution_id, type, period_key)` ; compteur incrémenté par `UPDATE … RETURNING` |
+| Table                     | Type | Rôle                                                                  | Relations et contraintes clés                                                                                                                                 |
+| ------------------------- | ---- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `campuses`                | T·S  | Campus                                                                | → institution                                                                                                                                                 |
+| `departments`             | T·S  | Départements                                                          | → campus                                                                                                                                                      |
+| `rooms`                   | T·S  | Salles, amphis, labos                                                 | → campus ; capacité ; type                                                                                                                                    |
+| `academic_years`          | T    | Années académiques                                                    | dates sans chevauchement (contrainte d'exclusion) ; une seule `is_current` par établissement (index unique partiel) ; statut (préparation, ouverte, clôturée) |
+| `academic_periods`        | T    | Semestres, trimestres, périodes d'inscription, d'examens, de vacances | incluses dans leur année (`CHECK` + service)                                                                                                                  |
+| `institution_signatories` | T·S  | Signataires et cachets pour les documents                             | image de signature (fichier)                                                                                                                                  |
+| `numbering_sequences`     | T    | Matricules, factures, reçus, documents                                | `UNIQUE (institution_id, type, period_key)` ; compteur incrémenté par `UPDATE … RETURNING`                                                                    |
 
 Note : le PRD §7 cite `classrooms` et `rooms`. On garde une seule table, `rooms`, pour les salles physiques, et `classes` pour les groupes d'étudiants (pédagogie), afin d'éviter l'ambiguïté.
 
 ### Structure académique (module 04)
 
-| Table | Type | Rôle | Relations et contraintes clés |
-|---|---|---|---|
-| `degrees` | T·S | Diplômes (BTS, Licence, Master, certificat…) | système : LMD, classique, modulaire |
-| `programs` | T·S | Formations | → department, → degree ; type (universitaire, pro, continue, alternance…) |
-| `specializations` | T·S | Spécialités | → program |
-| `levels` | T·S | Niveaux (L1, 1re année…) | → program ; ordre |
-| `classes` | T·S | Classes ou cohortes | → level, → academic_year, (→ campus) ; capacité |
-| `teaching_units` | T·S | UE | → level, → academic_period ; crédits |
-| `subjects` | T·S | Matières ou éléments constitutifs | code unique par établissement ; volume horaire ; types de cours |
-| `course_components` | T | Répartition CM, TD, TP, stage d'une matière | → subject ; heures |
-| `program_subjects` | T | Maquette **versionnée par année** | `UNIQUE (academic_year_id, level_id, subject_id)` ; coefficient et crédits figés pour l'année |
-| `grading_rules` | T | Règles de calcul (JSON validé par Zod) | portée : diplôme, formation ou année ; `version` |
+| Table               | Type | Rôle                                         | Relations et contraintes clés                                                                 |
+| ------------------- | ---- | -------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `degrees`           | T·S  | Diplômes (BTS, Licence, Master, certificat…) | système : LMD, classique, modulaire                                                           |
+| `programs`          | T·S  | Formations                                   | → department, → degree ; type (universitaire, pro, continue, alternance…)                     |
+| `specializations`   | T·S  | Spécialités                                  | → program                                                                                     |
+| `levels`            | T·S  | Niveaux (L1, 1re année…)                     | → program ; ordre                                                                             |
+| `classes`           | T·S  | Classes ou cohortes                          | → level, → academic_year, (→ campus) ; capacité                                               |
+| `teaching_units`    | T·S  | UE                                           | → level, → academic_period ; crédits                                                          |
+| `subjects`          | T·S  | Matières ou éléments constitutifs            | code unique par établissement ; volume horaire ; types de cours                               |
+| `course_components` | T    | Répartition CM, TD, TP, stage d'une matière  | → subject ; heures                                                                            |
+| `program_subjects`  | T    | Maquette **versionnée par année**            | `UNIQUE (academic_year_id, level_id, subject_id)` ; coefficient et crédits figés pour l'année |
+| `grading_rules`     | T    | Règles de calcul (JSON validé par Zod)       | portée : diplôme, formation ou année ; `version`                                              |
 
 ### Admissions (module 06)
 
-| Table | Type | Rôle | Relations et contraintes clés |
-|---|---|---|---|
-| `admission_campaigns` | T·S | Campagnes | → academic_year ; formations concernées ; dates ; frais `bigint` |
-| `required_documents` | T | Pièces exigées par formation | format, taille maximale, obligatoire |
-| `applications` | T | Candidatures | machine à états (10 statuts du PRD §2.3) ; numéro de dossier |
-| `application_status_history` | T·H | Transitions de statut | auteur, motif |
-| `application_documents` | T | Pièces déposées | → files |
-| `application_reviews` | T | Évaluations de la commission | évaluateur ; grille ; commentaire interne (jamais visible du candidat) |
-| `admission_decisions` | T·H | Décision finale | validée par une personne habilitée ; `converted_student_id` (idempotence) |
+| Table                        | Type | Rôle                         | Relations et contraintes clés                                             |
+| ---------------------------- | ---- | ---------------------------- | ------------------------------------------------------------------------- |
+| `admission_campaigns`        | T·S  | Campagnes                    | → academic_year ; formations concernées ; dates ; frais `bigint`          |
+| `required_documents`         | T    | Pièces exigées par formation | format, taille maximale, obligatoire                                      |
+| `applications`               | T    | Candidatures                 | machine à états (10 statuts du PRD §2.3) ; numéro de dossier              |
+| `application_status_history` | T·H  | Transitions de statut        | auteur, motif                                                             |
+| `application_documents`      | T    | Pièces déposées              | → files                                                                   |
+| `application_reviews`        | T    | Évaluations de la commission | évaluateur ; grille ; commentaire interne (jamais visible du candidat)    |
+| `admission_decisions`        | T·H  | Décision finale              | validée par une personne habilitée ; `converted_student_id` (idempotence) |
 
 ### Étudiants (module 07)
 
-| Table | Type | Rôle | Relations et contraintes clés |
-|---|---|---|---|
-| `students` | T·S | Dossier unique par établissement (PRD §8 règle 1) | `UNIQUE (institution_id, matricule)` ; détection des doublons (nom + naissance + contact) ; → user (compte du portail) |
-| `guardians` | T·S | Parents et tuteurs | → user (compte du portail parent) |
-| `student_guardians` | T | Lien étudiant ↔ tuteur | parenté ; droits par lien (résultats, absences, finances) |
-| `student_enrollments` | T | Inscriptions (historique) | → academic_year (obligatoire), program, level, class ; type ; une seule active par étudiant et par année (index unique partiel) |
-| `student_status_history` | T·H | Statuts (actif, suspendu, diplômé…) | motif, auteur |
-| `student_transfers` | T | Transferts et changements de filière | origine, destination |
-| `student_documents` | T·S | Pièces du dossier | → files ; statut de validation |
+| Table                    | Type | Rôle                                              | Relations et contraintes clés                                                                                                   |
+| ------------------------ | ---- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `students`               | T·S  | Dossier unique par établissement (PRD §8 règle 1) | `UNIQUE (institution_id, matricule)` ; détection des doublons (nom + naissance + contact) ; → user (compte du portail)          |
+| `guardians`              | T·S  | Parents et tuteurs                                | → user (compte du portail parent)                                                                                               |
+| `student_guardians`      | T    | Lien étudiant ↔ tuteur                            | parenté ; droits par lien (résultats, absences, finances)                                                                       |
+| `student_enrollments`    | T    | Inscriptions (historique)                         | → academic_year (obligatoire), program, level, class ; type ; une seule active par étudiant et par année (index unique partiel) |
+| `student_status_history` | T·H  | Statuts (actif, suspendu, diplômé…)               | motif, auteur                                                                                                                   |
+| `student_transfers`      | T    | Transferts et changements de filière              | origine, destination                                                                                                            |
+| `student_documents`      | T·S  | Pièces du dossier                                 | → files ; statut de validation                                                                                                  |
 
 ### Documents (module 08)
 
-| Table | Type | Rôle | Relations et contraintes clés |
-|---|---|---|---|
-| `document_templates` | T·S | Modèles HTML/CSS avec variables | type ; format A4 ou carte CR80 |
-| `generated_documents` | T·H | Documents produits | numéro unique ; données figées (jsonb) ; hash SHA-256 ; → files |
-| `document_verifications` | T | Code de vérification public | code aléatoire non devinable, unique ; statut (valide, révoqué) + motif |
-| `document_requests` | T | Demandes de documents | demandeur, validateur, statut |
+| Table                    | Type | Rôle                            | Relations et contraintes clés                                           |
+| ------------------------ | ---- | ------------------------------- | ----------------------------------------------------------------------- |
+| `document_templates`     | T·S  | Modèles HTML/CSS avec variables | type ; format A4 ou carte CR80                                          |
+| `generated_documents`    | T·H  | Documents produits              | numéro unique ; données figées (jsonb) ; hash SHA-256 ; → files         |
+| `document_verifications` | T    | Code de vérification public     | code aléatoire non devinable, unique ; statut (valide, révoqué) + motif |
+| `document_requests`      | T    | Demandes de documents           | demandeur, validateur, statut                                           |
 
 ### Enseignants (module 09)
 
-| Table | Type | Rôle | Relations et contraintes clés |
-|---|---|---|---|
-| `teachers` | T·S | Profils enseignants | → user ; statut (permanent, vacataire) |
-| `teacher_documents` | T·S | Diplômes, pièces | → files |
-| `teacher_contracts` | T | Contrats | taux horaire `bigint` ; dates |
-| `teacher_availability` | T | Disponibilités et indisponibilités | créneaux |
-| `teaching_assignments` | T | Enseignant × matière × classe × année × type | volume prévu ; base de la policy `teacherCanAccess` |
-| `teaching_hours` | T | Heures réalisées et validées | → schedule_session ; validation |
+| Table                  | Type | Rôle                                         | Relations et contraintes clés                       |
+| ---------------------- | ---- | -------------------------------------------- | --------------------------------------------------- |
+| `teachers`             | T·S  | Profils enseignants                          | → user ; statut (permanent, vacataire)              |
+| `teacher_documents`    | T·S  | Diplômes, pièces                             | → files                                             |
+| `teacher_contracts`    | T    | Contrats                                     | taux horaire `bigint` ; dates                       |
+| `teacher_availability` | T    | Disponibilités et indisponibilités           | créneaux                                            |
+| `teaching_assignments` | T    | Enseignant × matière × classe × année × type | volume prévu ; base de la policy `teacherCanAccess` |
+| `teaching_hours`       | T    | Heures réalisées et validées                 | → schedule_session ; validation                     |
 
 ### Emplois du temps (module 10)
 
-| Table | Type | Rôle | Relations et contraintes clés |
-|---|---|---|---|
-| `schedules` | T | Emploi du temps d'une classe pour une période | → class, academic_period |
-| `schedule_sessions` | T | Séances | → teaching_assignment, room ; `tstzrange` ; récurrence et exceptions ; statut (prévue, faite, annulée) |
-| `room_bookings` | T | Réservations de salles | contrainte d'exclusion GiST : pas deux réservations qui se chevauchent sur une même salle |
+| Table               | Type | Rôle                                          | Relations et contraintes clés                                                                          |
+| ------------------- | ---- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `schedules`         | T    | Emploi du temps d'une classe pour une période | → class, academic_period                                                                               |
+| `schedule_sessions` | T    | Séances                                       | → teaching_assignment, room ; `tstzrange` ; récurrence et exceptions ; statut (prévue, faite, annulée) |
+| `room_bookings`     | T    | Réservations de salles                        | contrainte d'exclusion GiST : pas deux réservations qui se chevauchent sur une même salle              |
 
 ### Présences (module 11)
 
-| Table | Type | Rôle | Relations et contraintes clés |
-|---|---|---|---|
-| `attendance_sessions` | T | Appel d'une séance | → schedule_session ; verrouillage |
-| `attendance_records` | T | Présent, absent, retard, excusé | `UNIQUE (attendance_session_id, student_id)` |
-| `attendance_corrections` | T·H | Corrections après verrouillage | ancienne et nouvelle valeur, auteur, motif |
-| `absence_justifications` | T | Justificatifs | → files ; statut ; validateur |
-| `attendance_thresholds` | T | Seuils d'alerte par formation | — |
+| Table                    | Type | Rôle                            | Relations et contraintes clés                |
+| ------------------------ | ---- | ------------------------------- | -------------------------------------------- |
+| `attendance_sessions`    | T    | Appel d'une séance              | → schedule_session ; verrouillage            |
+| `attendance_records`     | T    | Présent, absent, retard, excusé | `UNIQUE (attendance_session_id, student_id)` |
+| `attendance_corrections` | T·H  | Corrections après verrouillage  | ancienne et nouvelle valeur, auteur, motif   |
+| `absence_justifications` | T    | Justificatifs                   | → files ; statut ; validateur                |
+| `attendance_thresholds`  | T    | Seuils d'alerte par formation   | —                                            |
 
 ### Évaluations, notes, délibérations (modules 12, 13)
 
-| Table | Type | Rôle | Relations et contraintes clés |
-|---|---|---|---|
-| `grade_scales` | T | Barèmes (/10, /20, /100, %, échelles non numériques) | — |
-| `exam_sessions` | T | Sessions normale et rattrapage | → academic_period |
-| `assessments` | T | Évaluations | → subject, class, grade_scale ; coefficient `numeric` ; statut |
-| `exam_candidates` | T | Candidats d'une session | → student |
-| `grades` | T | Notes | `numeric(7,3)` ; `UNIQUE (assessment_id, student_id)` ; absent ou dispensé distinct de 0 ; `locked_at` |
-| `grade_corrections` | T·H | Corrections de notes validées (PRD §8 règle 8) | ancienne et nouvelle note, motif, auteur, validateur |
-| `computed_results` | T | Moyennes calculées (cache) | version de la règle utilisée |
-| `deliberations` | T | Délibérations (machine à états) | → class ou level, academic_period |
-| `deliberation_results` | T·H | Décisions du jury | décision, mention, points de jury tracés ; verrouillées après validation |
+| Table                  | Type | Rôle                                                 | Relations et contraintes clés                                                                          |
+| ---------------------- | ---- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `grade_scales`         | T    | Barèmes (/10, /20, /100, %, échelles non numériques) | —                                                                                                      |
+| `exam_sessions`        | T    | Sessions normale et rattrapage                       | → academic_period                                                                                      |
+| `assessments`          | T    | Évaluations                                          | → subject, class, grade_scale ; coefficient `numeric` ; statut                                         |
+| `exam_candidates`      | T    | Candidats d'une session                              | → student                                                                                              |
+| `grades`               | T    | Notes                                                | `numeric(7,3)` ; `UNIQUE (assessment_id, student_id)` ; absent ou dispensé distinct de 0 ; `locked_at` |
+| `grade_corrections`    | T·H  | Corrections de notes validées (PRD §8 règle 8)       | ancienne et nouvelle note, motif, auteur, validateur                                                   |
+| `computed_results`     | T    | Moyennes calculées (cache)                           | version de la règle utilisée                                                                           |
+| `deliberations`        | T    | Délibérations (machine à états)                      | → class ou level, academic_period                                                                      |
+| `deliberation_results` | T·H  | Décisions du jury                                    | décision, mention, points de jury tracés ; verrouillées après validation                               |
 
 ### Finances (modules 14, 15)
 
-| Table | Type | Rôle | Relations et contraintes clés |
-|---|---|---|---|
-| `fee_structures` | T·S | Grilles tarifaires | formation, niveau, année, catégorie, type d'inscription |
-| `fee_items` | T | Lignes de grille | type de frais ; montant `bigint` |
-| `installment_plans` | T | Échéanciers par défaut (1, 2, 3 tranches, personnalisé) | dates et parts |
-| `invoices` | T | Factures et avoirs | numéro unique (séquence) ; `type` (facture, avoir) ; → student, enrollment ; statut ; **jamais supprimées** |
-| `invoice_lines` | T | Lignes | montant `bigint` |
-| `invoice_installments` | T | Échéances d'une facture | montant, date |
-| `discounts` | T | Remises, exonérations, prises en charge | justificatif ; workflow de validation |
-| `scholarships` | T | Bourses | organisme ; tiers payeur |
-| `payment_methods` | T | Modes de paiement configurables | espèces, virement, chèque, Wave, Orange Money, Free Money… |
-| `payments` | T | Paiements | référence unique ; montant `bigint` ; statut (valide, annulé + motif) ; **jamais supprimés** |
-| `payment_allocations` | T | Affectation paiement → facture ou échéance | `CHECK (amount > 0)` ; somme ≤ reste dû (contrôle en transaction avec verrou) |
-| `student_credits` | T | Trop-perçus | — |
-| `refunds` | T | Remboursements | motif ; validation |
-| `payment_provider_events` | T·H | Webhooks mobile money | `UNIQUE (provider, provider_transaction_id)` (idempotence) |
-| `payment_reminders` | T·H | Historique des relances | canal, date |
-| `cash_registers` | T | Caisses et sessions de caisse | ouverture, clôture, fond, écart |
-| `cash_transactions` | T | Mouvements de caisse | → payment (recette) ou dépense autorisée |
+| Table                     | Type | Rôle                                                    | Relations et contraintes clés                                                                               |
+| ------------------------- | ---- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `fee_structures`          | T·S  | Grilles tarifaires                                      | formation, niveau, année, catégorie, type d'inscription                                                     |
+| `fee_items`               | T    | Lignes de grille                                        | type de frais ; montant `bigint`                                                                            |
+| `installment_plans`       | T    | Échéanciers par défaut (1, 2, 3 tranches, personnalisé) | dates et parts                                                                                              |
+| `invoices`                | T    | Factures et avoirs                                      | numéro unique (séquence) ; `type` (facture, avoir) ; → student, enrollment ; statut ; **jamais supprimées** |
+| `invoice_lines`           | T    | Lignes                                                  | montant `bigint`                                                                                            |
+| `invoice_installments`    | T    | Échéances d'une facture                                 | montant, date                                                                                               |
+| `discounts`               | T    | Remises, exonérations, prises en charge                 | justificatif ; workflow de validation                                                                       |
+| `scholarships`            | T    | Bourses                                                 | organisme ; tiers payeur                                                                                    |
+| `payment_methods`         | T    | Modes de paiement configurables                         | espèces, virement, chèque, Wave, Orange Money, Free Money…                                                  |
+| `payments`                | T    | Paiements                                               | référence unique ; montant `bigint` ; statut (valide, annulé + motif) ; **jamais supprimés**                |
+| `payment_allocations`     | T    | Affectation paiement → facture ou échéance              | `CHECK (amount > 0)` ; somme ≤ reste dû (contrôle en transaction avec verrou)                               |
+| `student_credits`         | T    | Trop-perçus                                             | —                                                                                                           |
+| `refunds`                 | T    | Remboursements                                          | motif ; validation                                                                                          |
+| `payment_provider_events` | T·H  | Webhooks mobile money                                   | `UNIQUE (provider, provider_transaction_id)` (idempotence)                                                  |
+| `payment_reminders`       | T·H  | Historique des relances                                 | canal, date                                                                                                 |
+| `cash_registers`          | T    | Caisses et sessions de caisse                           | ouverture, clôture, fond, écart                                                                             |
+| `cash_transactions`       | T    | Mouvements de caisse                                    | → payment (recette) ou dépense autorisée                                                                    |
 
 ### Communication (module 16)
 
-| Table | Type | Rôle |
-|---|---|---|
-| `notification_templates` | T | Modèles par événement et par canal, avec variables |
-| `notifications` | T | Notifications envoyées et leur statut de livraison |
-| `notification_preferences` | T | Préférences par utilisateur et par canal |
-| `announcements` | T·S | Annonces ciblées |
-| `messages` | T | Messagerie interne |
+| Table                      | Type | Rôle                                               |
+| -------------------------- | ---- | -------------------------------------------------- |
+| `notification_templates`   | T    | Modèles par événement et par canal, avec variables |
+| `notifications`            | T    | Notifications envoyées et leur statut de livraison |
+| `notification_preferences` | T    | Préférences par utilisateur et par canal           |
+| `announcements`            | T·S  | Annonces ciblées                                   |
+| `messages`                 | T    | Messagerie interne                                 |
 
 ### Extensions (modules 20 à 23)
 
-| Module | Tables (toutes **T**) |
-|---|---|
-| 21 Stages | `partner_companies`, `internship_offers`, `internships`, `internship_supervisors`, `internship_evaluations`, `internship_documents`, `defenses` |
-| 20 Santé | `health_facilities`, `facility_services` (capacité), `rotations`, `rotation_assignments`, `competency_frameworks`, `competencies`, `logbook_entries` (sans donnée de patient), `external_supervisors` |
-| 22 Bibliothèque | `library_categories`, `books`, `book_copies`, `loans`, `library_penalties`, `digital_resources` |
-| 23 RH | `employees`, `employee_contracts`, `positions`, `leave_requests`, `payroll_records` |
-| 23 Infrastructures | `buildings`, `floors` (réutilise `rooms`), `equipment`, `equipment_assignments`, `maintenance_records`, `incidents` |
-| 23 Alumni | `alumni_profiles` (consentement explicite), `job_offers` |
+| Module             | Tables (toutes **T**)                                                                                                                                                                                 |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 21 Stages          | `partner_companies`, `internship_offers`, `internships`, `internship_supervisors`, `internship_evaluations`, `internship_documents`, `defenses`                                                       |
+| 20 Santé           | `health_facilities`, `facility_services` (capacité), `rotations`, `rotation_assignments`, `competency_frameworks`, `competencies`, `logbook_entries` (sans donnée de patient), `external_supervisors` |
+| 22 Bibliothèque    | `library_categories`, `books`, `book_copies`, `loans`, `library_penalties`, `digital_resources`                                                                                                       |
+| 23 RH              | `employees`, `employee_contracts`, `positions`, `leave_requests`, `payroll_records`                                                                                                                   |
+| 23 Infrastructures | `buildings`, `floors` (réutilise `rooms`), `equipment`, `equipment_assignments`, `maintenance_records`, `incidents`                                                                                   |
+| 23 Alumni          | `alumni_profiles` (consentement explicite), `job_offers`                                                                                                                                              |
 
 ## 3. Diagramme du socle
 

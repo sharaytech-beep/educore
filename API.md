@@ -134,4 +134,20 @@ Codes métier :
 | 413  | `FILE_TOO_LARGE` (ou `PAYLOAD_TOO_LARGE`)                  | Fichier de plus de 2 Mo                                                 |
 | 415  | `FILE_TYPE_NOT_ALLOWED`                                    | Le contenu n'est pas une image PNG, JPEG ou WebP                        |
 
+### Module 05 : modules, recherche, notifications, tableau de bord
+
+| Méthode | Chemin                                               | Accès                       | Corps / réponse                                                                     |
+| ------- | ---------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------- |
+| GET     | `/institution/modules`                               | `institution.settings.read` | → `InstitutionModuleDto[]` (21 modules, activés par défaut)                         |
+| PATCH   | `/institution/modules/:code`                         | `institution.module.toggle` | `{ enabled }` → `InstitutionModuleDto` ; dépendances vérifiées, action auditée      |
+| GET     | `/search?q=`                                         | Connecté (membre)           | → `SearchGroup[]` : seulement les données que l'utilisateur a le droit de voir      |
+| GET     | `/dashboard/summary`                                 | `dashboard.director.read`   | → `DashboardSummary` : année de travail, indicateurs des modules, dernières actions |
+| GET     | `/notifications/summary`                             | Connecté (membre)           | → `{ unread, latest }` (ses notifications seulement)                                |
+| GET     | `/notifications` (`?unread=true`)                    | Connecté (membre)           | → liste paginée                                                                     |
+| POST    | `/notifications/:id/read`, `/notifications/read-all` | Connecté (membre)           | → `204`                                                                             |
+
+Toute route d'un module désactivé (ou en maintenance) répond `403 MODULE_DISABLED`. Codes : `409 MODULE_DEPENDENCY_DISABLED`
+(activer un module sans ses prérequis), `409 MODULE_REQUIRED_BY_OTHERS` (désactiver un module dont un autre dépend).
+Exports Excel : `GET <liste>/export` avec les mêmes filtres que la liste (10 000 lignes au plus, `413 EXPORT_TOO_LARGE` au-delà).
+
 <!-- Les modules suivants ajoutent ici leurs routes : méthode, chemin, permission requise, corps, réponses. -->

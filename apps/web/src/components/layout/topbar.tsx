@@ -16,6 +16,8 @@ import { Menu, MenuItem } from '@/components/ui/menu';
 import { useToast } from '@/components/ui/toast';
 import { apiFetch } from '@/lib/api-client';
 import { AcademicYearSelect } from './academic-year-select';
+import { GlobalSearch } from './global-search';
+import { NotificationBell } from './notification-bell';
 
 function initials(first: string, last: string): string {
   return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase();
@@ -124,7 +126,9 @@ export function Topbar({ onOpenMobile }: { onOpenMobile: () => void }) {
       {switching && <span className="text-xs text-muted">Changement…</span>}
 
       <div className="ml-auto flex items-center gap-3">
+        {institution && <GlobalSearch />}
         {institution && <AcademicYearSelect />}
+        {institution && <NotificationBell />}
         <div className="h-6 w-px bg-line" aria-hidden />
         <Menu
           label="Menu du profil"

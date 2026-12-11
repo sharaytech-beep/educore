@@ -137,6 +137,21 @@ police libre aux mêmes dimensions, servie par `next/font` (aucune requête vers
 (PRD §9.1 : « Inter ou équivalent »).
 **Conséquence.** Même rendu et même mise en page sur tous les postes ; aucune licence de police à acheter.
 
+## D-19 — Registre des modules et composants d'interface (Acceptée le 11/12/2026)
+
+**Décision.** Le registre des 20 modules métier du PRD (et de l'extension santé) est écrit dans
+`packages/shared/src/modules.ts` et recopié dans la table `modules` au démarrage de l'API. Un module regroupe les
+permissions de même préfixe (`finance.*`). Les fonctions transverses (établissement, utilisateurs, rôles, audit, tableau
+de bord) ne sont pas des modules : toujours actives. **Un module est activé tant que l'établissement ne l'a pas
+désactivé** (pas de ligne dans `institution_modules` = activé) : la création d'un établissement n'a rien à initialiser
+et aucun écran ne disparaît par oubli. Un module désactivé ou en maintenance perd ses permissions (menus et boutons
+disparaissent) et ses routes répondent `403 MODULE_DISABLED` ; ses données restent intactes.
+Les composants d'interface (`DataTable`, `KpiCard`, `FormStepper`…) restent dans `apps/web/src/components/ui` tant
+qu'il n'existe qu'une application web ; ils passeront dans `packages/ui` si une deuxième application en a besoin.
+La recherche globale et les indicateurs du tableau de bord passent par un registre (`core/workspace`) que chaque module
+remplit : le socle n'importe aucun module.
+**Conséquence.** L'offre commerciale (module 19) pourra restreindre les modules activables sans changer ce mécanisme.
+
 ## D-18 — Couleurs propres à chaque établissement (Acceptée le 10/12/2026)
 
 **Décision.** Chaque établissement peut régler sa **couleur principale** et sa **couleur d'accent** (`#rrggbb`, champs

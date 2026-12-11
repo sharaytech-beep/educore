@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { ColorField } from '@/components/ui/color-field';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
+import { FormStepper } from '@/components/ui/form-stepper';
 import { SelectField } from '@/components/ui/select';
 import { Card, LoadError, Loading } from '@/components/ui/states';
 import { useToast } from '@/components/ui/toast';
@@ -129,26 +130,15 @@ export function SettingsForm() {
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_280px]">
       <Card>
-        <ol className="mb-5 flex flex-wrap gap-2" aria-label="Étapes">
-          {STEPS.map((s, i) => (
-            <li key={s.title}>
-              <button
-                type="button"
-                onClick={() => {
-                  setStep(i);
-                  setSaveError(null);
-                }}
-                aria-current={i === step ? 'step' : undefined}
-                className={cn(
-                  'flex items-center gap-2 rounded-full px-3 py-1.5 text-sm',
-                  i === step ? 'bg-primary text-white' : 'bg-surface text-muted hover:text-navy',
-                )}
-              >
-                <span className="font-semibold">{i + 1}</span> {s.title}
-              </button>
-            </li>
-          ))}
-        </ol>
+        <FormStepper
+          steps={STEPS.map((s) => s.title)}
+          current={step}
+          free
+          onSelect={(i) => {
+            setStep(i);
+            setSaveError(null);
+          }}
+        />
 
         <form onSubmit={save} className="space-y-4" noValidate>
           <fieldset disabled={!canEdit || saving} className="grid gap-4 sm:grid-cols-2">

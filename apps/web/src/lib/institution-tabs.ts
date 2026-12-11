@@ -36,6 +36,11 @@ export const INSTITUTION_TABS: Array<{ href: string; label: string; any: Permiss
     label: 'Numérotation',
     any: ['institution.numbering.manage'],
   },
+  {
+    href: '/etablissement/modules',
+    label: 'Modules',
+    any: ['institution.settings.read', 'institution.module.toggle'],
+  },
 ];
 
 /** Onglets visibles selon les permissions (affichage seulement : l'API vérifie chaque accès). */
