@@ -1,4 +1,8 @@
-import type { InstitutionSettings, SignatoryDto } from '@educore/validation';
+import type {
+  DocumentTemplateVariable,
+  InstitutionSettings,
+  SignatoryDto,
+} from '@educore/validation';
 import type { PageFormat } from './pdf-renderer';
 
 /** Contexte commun à tous les modèles : établissement (en-tête), signataire, date d'émission. */
@@ -9,13 +13,38 @@ export interface DocumentContext {
   signatory:
     (Pick<SignatoryDto, 'fullName' | 'title'> & { signatureDataUri: string | null }) | null;
   issuedOn: Date;
+  /** Document officiel émis : numéro, lien de vérification et QR (absent pour un simple export). */
+  verification?: DocumentVerification | null;
 }
 
-/** Modèle de document : produit le corps HTML (échappé) à partir des données. */
+export interface DocumentVerification {
+  number: string;
+  url: string;
+  qrDataUri: string;
+}
+
+/** Texte d'un modèle personnalisable (D-30) : HTML avec variables {{…}} (voir template-language.ts). */
+export interface TemplateSource {
+  title: string;
+  body: string;
+  css?: string;
+}
+
+/**
+ * Modèle de document. Deux formes :
+ *  - `body` : corps HTML produit par le code du module (lettres d'admission, exports…) ;
+ *  - `source` : texte par défaut personnalisable par l'établissement (certificats, cartes), avec ses `variables`
+ *    et un jeu de données d'exemple pour l'aperçu.
+ */
 export interface DocumentTemplate<D = Record<string, unknown>> {
   key: string;
+  /** Nom affiché dans l'écran des modèles. */
+  label?: string;
   title: (data: D) => string;
-  body: (data: D, context: DocumentContext) => string;
+  body?: (data: D, context: DocumentContext) => string;
+  source?: TemplateSource;
+  variables?: DocumentTemplateVariable[];
+  sample?: () => D;
   /** Signature du signataire principal en bas de page. */
   signed?: boolean;
   format?: PageFormat;
@@ -33,14 +62,33 @@ export interface GeneratedDocument {
   mimeType: 'application/pdf';
 }
 
+/** Demande d'émission d'un document officiel (registre, numéro, empreinte, QR). */
+export interface IssueRequest<D = Record<string, unknown>> extends DocumentRequest<D> {
+  studentId?: string | null;
+  holderName: string;
+  /** Date de fin de validité (AAAA-MM-JJ), ex. fin de l'année académique pour une carte. */
+  validUntil?: string | null;
+  batchId?: string | null;
+}
+
+export interface IssuedDocument {
+  id: string;
+  number: string;
+  verificationCode: string;
+  verificationUrl: string;
+  sha256: string;
+  file: GeneratedDocument;
+}
+
 /**
- * Générateur de documents (prompt 06) : les modules demandent un document par la clé de son modèle. Aujourd'hui,
- * modèles déclarés en code par chaque module ; le module 08 ajoute les modèles personnalisables en base, la
- * numérotation, l'empreinte et le QR de vérification sans changer les appelants.
+ * Générateur de documents (contrat public du module 08) : les modules déclarent leurs modèles par une clé, puis
+ *  - `generate` produit un PDF non enregistré (accusé de réception, export…) ;
+ *  - `issue` émet un document officiel : numéro unique, données figées, empreinte SHA-256, QR de vérification.
  */
 export interface DocumentGenerator {
   register(template: DocumentTemplate<never>): void;
   generate<D>(request: DocumentRequest<D>): Promise<GeneratedDocument>;
+  issue<D>(request: IssueRequest<D>): Promise<IssuedDocument>;
 }
 
 /** Échappe une valeur insérée dans un modèle HTML. */
