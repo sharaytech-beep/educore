@@ -344,8 +344,8 @@ export class DocumentsService implements DocumentGenerator {
         website: i.website,
         legalStatus: i.legalStatus,
         approvalRef: i.approvalRef,
-        color: i.brandPrimaryColor ?? '#142B4A',
-        accentColor: i.brandAccentColor ?? '#2563EB',
+        color: i.brandPrimaryColor ?? '#1E0B3D',
+        accentColor: i.brandAccentColor ?? '#670CD7',
       },
       images: {
         logo: ctx.logoDataUri ?? '',
@@ -476,7 +476,7 @@ function layout(
   specimen: boolean,
 ): string {
   const i = ctx.institution;
-  const primary = i.brandPrimaryColor ?? '#142B4A';
+  const primary = i.brandPrimaryColor ?? '#1E0B3D';
   const address = [i.addressLine, i.city].filter(Boolean).join(', ');
   const contacts = [i.phone, i.email, i.website].filter(Boolean).join(' · ');
   const legal = [
@@ -517,7 +517,7 @@ function layout(
   p { line-height: 1.5; margin: 0 0 10px; }
   table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 10pt; }
   th, td { border: 1px solid #cbd5e1; padding: 5px 7px; text-align: left; vertical-align: top; }
-  th { background: #f3f5f9; color: #142b4a; }
+  th { background: #f3f5f9; color: #1E0B3D; }
   dl { display: grid; grid-template-columns: 52mm 1fr; gap: 4px 10px; margin: 8px 0 14px; }
   dt { color: #64748b; } dd { margin: 0; font-weight: 600; }
   .ref { text-align: right; font-size: 9.5pt; color: #64748b; margin-top: 8px; }
@@ -552,7 +552,7 @@ function layout(
 
 /** Styles d'une carte CR80 (85,6 × 54 mm). */
 function cardCss(brand: string | null): string {
-  const primary = esc(brand ?? '#142B4A');
+  const primary = esc(brand ?? '#1E0B3D');
   return `
   .card, .card-back { width: 85.6mm; height: 54mm; box-sizing: border-box; overflow: hidden; position: relative;
     font-family: Calibri, Carlito, 'Segoe UI', Arial, sans-serif; color: #1f2937; background: #fff; }

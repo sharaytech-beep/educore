@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 
 /** Couleurs EDUCORE (PRD §9.1), utilisées quand l'établissement n'a pas de charte. */
-export const DEFAULT_BRAND = { primary: '#2563eb', accent: '#2563eb', navy: '#142b4a' } as const;
+export const DEFAULT_BRAND = { primary: '#670CD7', accent: '#670CD7', navy: '#1E0B3D' } as const;
 
 const HEX = /^#[0-9a-f]{6}$/i;
 

@@ -956,3 +956,11 @@ montants affectés aux factures de ce périmètre ; impayés = restant dû des f
 échéances dépassées non couvertes (même règle que le module 15) ; taux de recouvrement = réglé sur les factures de
 l'année ÷ facturé net des avoirs. Taux d'admission = admis ÷ candidatures décidées (les dossiers en cours ne comptent
 pas). Taux d'abandon = inscrits de l'année passés au statut « abandon » ÷ inscrits de l'année.
+
+## D-83 — Palette EDUCORE en violet (Acceptée le 12/12/2026)
+
+**Décision.** La marque EDUCORE passe du bleu au violet, partout (application, PDF, e-mails, exports Excel, icônes) :
+violet nuit `#1E0B3D` (barre latérale, titres, texte), violet principal `#670CD7` (boutons, liens, graphiques ;
+contraste d'environ 8:1 sur blanc), violet clair `#F4EEFD` (fonds, survols), violet nuit clair `#2E1460`. Vert, orange
+et rouge restent les couleurs d'état. Remplace la palette bleue du PRD (§ Design) et de CLAUDE.md §8. Les couleurs
+propres à chaque établissement (D-18) s'appliquent toujours par-dessus une fois connecté.

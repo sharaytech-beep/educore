@@ -69,9 +69,9 @@ function invoiceBody(d: InvoicePdfData): string {
     .box{border:1px solid #CBD5E1;border-radius:2mm;padding:3mm 4mm;min-width:70mm}
     .num{text-align:right;white-space:nowrap}
     .totals{width:80mm;margin-left:auto;margin-top:4mm}
-    .totals th{text-align:left;background:none;color:#142B4A}
+    .totals th{text-align:left;background:none;color:#1E0B3D}
     .draft{color:#DC2626;font-weight:700;font-size:12pt}
-    h3{color:#142B4A;font-size:11pt;margin:6mm 0 2mm}
+    h3{color:#1E0B3D;font-size:11pt;margin:6mm 0 2mm}
   </style>
   <div class="inv-head">
     <div>

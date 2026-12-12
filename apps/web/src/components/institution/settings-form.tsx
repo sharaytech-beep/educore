@@ -157,7 +157,7 @@ export function SettingsForm() {
                     key={key}
                     {...common}
                     placeholder={
-                      key === 'brandPrimaryColor' ? '#2563EB' : form.brandPrimaryColor || '#2563EB'
+                      key === 'brandPrimaryColor' ? '#670CD7' : form.brandPrimaryColor || '#670CD7'
                     }
                     disabled={!canEdit || saving}
                     onChange={set}

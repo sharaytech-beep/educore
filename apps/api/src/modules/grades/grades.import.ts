@@ -41,7 +41,7 @@ export class GradesImport {
     const ws = workbook.addWorksheet('Notes', { views: [{ state: 'frozen', ySplit: 1 }] });
     ws.columns = HEADERS.map((header, i) => ({ header, width: i === 4 ? 40 : i === 3 ? 10 : 22 }));
     ws.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
-    ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF142B4A' } };
+    ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E0B3D' } };
     for (const s of sheet.students) {
       ws.addRow([
         s.matricule,

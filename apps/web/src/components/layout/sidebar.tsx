@@ -26,6 +26,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useMe } from '@/components/providers/me-provider';
 import { visibleNav, type NavIcon } from '@/lib/nav';
+import { EducoreMark } from '@/components/ui/educore-mark';
 import { cn } from '@/lib/utils';
 
 const ICONS: Record<NavIcon, typeof LayoutDashboard> = {
@@ -101,9 +102,7 @@ export function Sidebar({
               className="size-10 shrink-0 rounded-lg bg-white object-contain p-0.5 shadow-lg shadow-black/30"
             />
           ) : (
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary shadow-lg shadow-primary/30">
-              <GraduationCap className="size-5" aria-hidden />
-            </div>
+            <EducoreMark className="size-9 shrink-0" />
           )}
           <div className={cn('min-w-0 flex-1', collapsed && 'lg:hidden')}>
             <p className="text-sm font-bold tracking-[0.2em]">EDUCORE</p>

@@ -15,6 +15,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Marque EDUCORE en violet (D-83) : palette de l'application, des PDF, des e-mails et des exports Excel ; nouveau
+  logo « E » et icônes de l'application ; page de connexion redessinée (lumière violette, cartes flottantes
+  abstraites, animations coupées si l'appareil le demande).
+
 - Page de connexion redessinée (et cadre des pages d'authentification) : panneau de marque avec aperçu abstrait du
   produit, champs avec icônes, affichage du mot de passe, alerte majuscules, carte sur téléphone, lien vers la
   vérification des documents ; `Field` accepte une icône à gauche et un élément à droite.

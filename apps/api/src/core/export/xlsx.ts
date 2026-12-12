@@ -75,7 +75,7 @@ export async function buildWorkbook(sheets: PreparedSheet[]): Promise<Buffer> {
     for (const row of rows) ws.addRow(row);
     const header = ws.getRow(1);
     header.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-    header.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF142B4A' } };
+    header.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E0B3D' } };
     if (columns.length > 0) {
       ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: columns.length } };
     }

@@ -96,11 +96,11 @@ export function emailHtml(input: {
     ? `<img src="cid:${input.logoCid}" alt="${escapeHtml(input.institutionName)}" style="max-height:56px;max-width:220px">`
     : `<strong style="font-size:16px">${escapeHtml(input.institutionName)}</strong>`;
   const button = input.url
-    ? `<p style="margin:20px 0"><a href="${escapeHtml(input.url)}" style="background:#2563EB;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Ouvrir dans EDUCORE</a></p>`
+    ? `<p style="margin:20px 0"><a href="${escapeHtml(input.url)}" style="background:#670CD7;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Ouvrir dans EDUCORE</a></p>`
     : '';
   return (
-    `<div style="font-family:Calibri,Carlito,Arial,sans-serif;color:#142B4A;max-width:600px;font-size:15px;line-height:1.5">` +
-    `<div style="padding:16px 0;border-bottom:3px solid #142B4A;margin-bottom:20px">${logo}</div>` +
+    `<div style="font-family:Calibri,Carlito,Arial,sans-serif;color:#1E0B3D;max-width:600px;font-size:15px;line-height:1.5">` +
+    `<div style="padding:16px 0;border-bottom:3px solid #1E0B3D;margin-bottom:20px">${logo}</div>` +
     `<h2 style="font-size:18px;margin:0 0 16px">${escapeHtml(input.subject)}</h2>${paragraphs}${button}` +
     `<p style="color:#64748B;font-size:12px;margin-top:24px">${escapeHtml(input.institutionName)} · message envoyé par EDUCORE</p></div>`
   );

@@ -6,7 +6,7 @@ import type {
   PublicAdmissionsDto,
   PublicCampaignDto,
 } from '@educore/validation';
-import { CalendarDays, GraduationCap, LogOut, MailWarning, Plus } from 'lucide-react';
+import { CalendarDays, LogOut, MailWarning, Plus } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ApplicationStatusBadge, fcfa, frDate } from '@/components/admissions/shared';
 import { Alert } from '@/components/ui/alert';
@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Card, EmptyState, LoadError, Loading } from '@/components/ui/states';
 import { useToast } from '@/components/ui/toast';
+import { EducoreMark } from '@/components/ui/educore-mark';
 import { apiFetch, fieldError, type ApiError } from '@/lib/api-client';
 import { useApi } from '@/lib/use-api';
 import { ApplicationWizard } from './wizard';
@@ -107,9 +108,7 @@ function Shell({
             // eslint-disable-next-line @next/next/no-img-element -- logo servi par l'API
             <img src={institution.logoUrl} alt="" className="h-12 max-w-40 object-contain" />
           ) : (
-            <div className="flex size-11 items-center justify-center rounded-xl bg-primary text-white">
-              <GraduationCap className="size-5" aria-hidden />
-            </div>
+            <EducoreMark className="size-11" />
           )}
           <div className="min-w-0 flex-1">
             <p className="truncate text-lg font-semibold text-navy">

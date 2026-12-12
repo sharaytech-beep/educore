@@ -85,7 +85,7 @@ export class StudentsImportService {
     const sheet = workbook.addWorksheet('Étudiants', { views: [{ state: 'frozen', ySplit: 1 }] });
     sheet.columns = STUDENT_IMPORT_COLUMNS.map((c) => ({ header: c.header, width: 24 }));
     sheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
-    sheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF142B4A' } };
+    sheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E0B3D' } };
     sheet.addRow([
       'DIOP',
       'Awa',

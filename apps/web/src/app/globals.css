@@ -7,9 +7,9 @@
 @theme {
   --font-sans: Calibri, var(--font-carlito), 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
 
-  --color-navy: #142b4a;
-  --color-primary: #2563eb;
-  --color-primary-light: #eff6ff;
+  --color-navy: #1e0b3d;
+  --color-primary: #670cd7;
+  --color-primary-light: #f4eefd;
   --color-surface: #f3f5f9;
   --color-muted: #64748b;
   --color-success: #16a34a;
@@ -22,9 +22,9 @@
   --color-ring: var(--ring);
   --color-primary-foreground: var(--primary-foreground);
 
-  --color-navy-light: #1e3a5f;
-  --color-accent: #2563eb;
-  --color-accent-light: #eff6ff;
+  --color-navy-light: #2e1460;
+  --color-accent: #670cd7;
+  --color-accent-light: #f4eefd;
   --color-line: #e2e8f0;
 
   --shadow-card: 0 1px 2px rgb(20 43 74 / 0.04), 0 1px 3px rgb(20 43 74 / 0.06);
@@ -38,10 +38,10 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #142b4a;
+  --foreground: #1e0b3d;
   --primary-foreground: #ffffff;
   --border: #e2e8f0;
-  --ring: #2563eb;
+  --ring: #670cd7;
 }
 
 @layer base {
@@ -71,5 +71,57 @@
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+/* ─── Pages de connexion (D-83) : lumière violette mouvante, grain, cartes flottantes ─── */
+.auth-aurora {
+  background-color: #1e0b3d;
+  background-image:
+    radial-gradient(60% 50% at 85% 10%, rgb(139 61 255 / 0.55), transparent 70%),
+    radial-gradient(50% 45% at 10% 95%, rgb(103 12 215 / 0.55), transparent 70%),
+    radial-gradient(40% 35% at 50% 55%, rgb(201 166 255 / 0.18), transparent 70%);
+  background-size: 140% 140%;
+  animation: auth-aurora 18s ease-in-out infinite alternate;
+}
+.auth-grain {
+  opacity: 0.12;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.auth-float {
+  animation: auth-float 7s ease-in-out infinite;
+}
+.auth-float-slow {
+  animation: auth-float 9s ease-in-out infinite;
+  animation-delay: -3s;
+}
+.auth-float-late {
+  animation: auth-float 8s ease-in-out infinite;
+  animation-delay: -5s;
+}
+@keyframes auth-aurora {
+  from {
+    background-position: 0% 0%;
+  }
+  to {
+    background-position: 100% 100%;
+  }
+}
+@keyframes auth-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-aurora,
+  .auth-float,
+  .auth-float-slow,
+  .auth-float-late {
+    animation: none;
   }
 }

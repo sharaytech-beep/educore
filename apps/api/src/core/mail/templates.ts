@@ -11,9 +11,9 @@ function layout(
 ): string {
   const body = paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('');
   const button = action
-    ? `<p><a href="${escapeHtml(action.url)}" style="background:#2563EB;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">${escapeHtml(action.label)}</a></p><p style="color:#64748B;font-size:12px">Si le bouton ne fonctionne pas, copiez ce lien : ${escapeHtml(action.url)}</p>`
+    ? `<p><a href="${escapeHtml(action.url)}" style="background:#670CD7;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">${escapeHtml(action.label)}</a></p><p style="color:#64748B;font-size:12px">Si le bouton ne fonctionne pas, copiez ce lien : ${escapeHtml(action.url)}</p>`
     : '';
-  return `<div style="font-family:Inter,Arial,sans-serif;color:#142B4A;max-width:560px"><h2>${escapeHtml(title)}</h2>${body}${button}<p style="color:#64748B;font-size:12px">EDUCORE</p></div>`;
+  return `<div style="font-family:Inter,Arial,sans-serif;color:#1E0B3D;max-width:560px"><h2>${escapeHtml(title)}</h2>${body}${button}<p style="color:#64748B;font-size:12px">EDUCORE</p></div>`;
 }
 
 export function message(

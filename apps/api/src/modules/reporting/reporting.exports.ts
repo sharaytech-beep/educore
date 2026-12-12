@@ -109,7 +109,7 @@ export class ReportingExports implements OnModuleInit {
           .map((s) => {
             const max = Math.max(...(s.bars ?? [0]), 1);
             return `
-            <h3 style="margin:14pt 0 4pt;font-size:11pt;color:#142B4A">${esc(s.title)}</h3>
+            <h3 style="margin:14pt 0 4pt;font-size:11pt;color:#1E0B3D">${esc(s.title)}</h3>
             ${s.note ? `<p class="ref" style="text-align:left">${esc(s.note)}</p>` : ''}
             <table style="font-size:${s.columns.length > 6 ? '8.5pt' : '9.5pt'}">
               <thead><tr>${s.columns.map((c) => `<th>${esc(c)}</th>`).join('')}${s.bars ? '<th style="width:30%"></th>' : ''}</tr></thead>
@@ -121,7 +121,7 @@ export class ReportingExports implements OnModuleInit {
                         (r, k) =>
                           `<tr>${r.map((v) => `<td>${esc(v)}</td>`).join('')}${
                             s.bars
-                              ? `<td><div style="height:7pt;background:#2563EB;border-radius:2pt;width:${Math.max(0, (s.bars[k]! / max) * 100).toFixed(1)}%"></div></td>`
+                              ? `<td><div style="height:7pt;background:#670CD7;border-radius:2pt;width:${Math.max(0, (s.bars[k]! / max) * 100).toFixed(1)}%"></div></td>`
                               : ''
                           }</tr>`,
                       )

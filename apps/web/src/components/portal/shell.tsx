@@ -27,6 +27,7 @@ import { Menu, MenuItem } from '@/components/ui/menu';
 import { ToastProvider } from '@/components/ui/toast';
 import { apiFetch } from '@/lib/api-client';
 import { brandStyle } from '@/lib/theme';
+import { EducoreMark } from '@/components/ui/educore-mark';
 import { cn } from '@/lib/utils';
 
 export type PortalKind = 'student' | 'teacher' | 'guardian';
@@ -154,9 +155,7 @@ export function PortalShell({
                     className="size-9 shrink-0 rounded-lg object-contain"
                   />
                 ) : (
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-white">
-                    <GraduationCap className="size-5" aria-hidden />
-                  </span>
+                  <EducoreMark className="size-9 shrink-0" />
                 )}
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-semibold">

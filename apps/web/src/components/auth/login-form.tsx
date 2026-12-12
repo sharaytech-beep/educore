@@ -52,7 +52,7 @@ export function LoginForm({ next }: { next?: string }) {
         onChange={(e) => setEmail(e.target.value)}
         error={fieldError(error, 'email')}
         leading={<Mail className="size-4" />}
-        className="h-11"
+        className="h-12 rounded-xl bg-surface/60 focus:bg-white"
       />
       <div className="space-y-2">
         <Field
@@ -68,7 +68,7 @@ export function LoginForm({ next }: { next?: string }) {
           error={fieldError(error, 'password')}
           hint={capsLock ? 'Majuscules activées.' : undefined}
           leading={<Lock className="size-4" />}
-          className="h-11"
+          className="h-12 rounded-xl bg-surface/60 focus:bg-white"
           trailing={
             <button
               type="button"
@@ -90,7 +90,11 @@ export function LoginForm({ next }: { next?: string }) {
           </Link>
         </div>
       </div>
-      <Button type="submit" className="h-11 w-full text-[0.95rem]" loading={loading}>
+      <Button
+        type="submit"
+        className="h-12 w-full rounded-xl bg-gradient-to-r from-[#8B3DFF] to-primary text-[0.95rem] shadow-lg shadow-primary/30 hover:brightness-110"
+        loading={loading}
+      >
         Se connecter
         {!loading && <ArrowRight className="size-4" aria-hidden />}
       </Button>

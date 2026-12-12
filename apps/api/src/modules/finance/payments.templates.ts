@@ -56,11 +56,11 @@ const STYLE = `<style>
   .num{text-align:right;white-space:nowrap}
   .rc-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:5mm}
   .box{border:1px solid #CBD5E1;border-radius:2mm;padding:3mm 4mm;min-width:70mm}
-  .amount{border:2px solid #142B4A;border-radius:2mm;padding:4mm 5mm;margin:4mm 0 5mm;display:flex;justify-content:space-between;align-items:center}
-  .amount .fig{font-size:16pt;font-weight:700;color:#142B4A;white-space:nowrap}
+  .amount{border:2px solid #1E0B3D;border-radius:2mm;padding:4mm 5mm;margin:4mm 0 5mm;display:flex;justify-content:space-between;align-items:center}
+  .amount .fig{font-size:16pt;font-weight:700;color:#1E0B3D;white-space:nowrap}
   .amount .words{font-style:italic;max-width:110mm}
   .totals{width:90mm;margin-left:auto}
-  .totals th{text-align:left;background:none;color:#142B4A}
+  .totals th{text-align:left;background:none;color:#1E0B3D}
   .neg{color:#DC2626}
 </style>`;
 

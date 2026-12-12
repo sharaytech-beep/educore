@@ -537,7 +537,7 @@ const ATTESTATION_BODY = `<style>
   .at .head { display: flex; justify-content: space-between; align-items: flex-start; }
   .at .head img { max-height: 28mm; max-width: 80mm; object-fit: contain; }
   .at .num { text-align: right; font-weight: 700; margin-top: 2mm; }
-  .at h1 { text-align: center; font-size: 26pt; color: #142b4a; margin: 6mm 0 6mm; letter-spacing: .02em; }
+  .at h1 { text-align: center; font-size: 26pt; color: #1E0B3D; margin: 6mm 0 6mm; letter-spacing: .02em; }
   .at p { font-size: 12pt; line-height: 1.7; text-align: justify; margin: 0 0 4mm; }
   .at .b { font-weight: 700; }
   .at .foot { display: flex; justify-content: space-between; margin-top: 8mm; font-size: 12pt; }

@@ -1,13 +1,7 @@
-import {
-  BookOpenCheck,
-  CalendarCheck2,
-  GraduationCap,
-  ShieldCheck,
-  Users,
-  Wallet,
-} from 'lucide-react';
+import { BookOpenCheck, CalendarCheck2, ShieldCheck, Users, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { EducoreMark } from '@/components/ui/educore-mark';
 
 const MODULES = [
   { icon: Users, label: 'Admissions et inscriptions' },
@@ -19,21 +13,9 @@ const MODULES = [
 function Logo({ inverse = false }: { inverse?: boolean }) {
   return (
     <div className="flex items-center gap-3">
-      <div
-        className={
-          inverse
-            ? 'flex size-10 items-center justify-center rounded-xl bg-primary text-white shadow-lg shadow-primary/40 ring-1 ring-white/20'
-            : 'flex size-10 items-center justify-center rounded-xl bg-primary text-white shadow-md shadow-primary/30'
-        }
-      >
-        <GraduationCap className="size-5" aria-hidden />
-      </div>
+      <EducoreMark />
       <span
-        className={
-          inverse
-            ? 'text-lg font-bold tracking-[0.25em] text-white'
-            : 'text-lg font-bold tracking-[0.25em] text-navy'
-        }
+        className={`text-lg font-bold tracking-[0.22em] ${inverse ? 'text-white' : 'text-navy'}`}
       >
         EDUCORE
       </span>
@@ -41,54 +23,103 @@ function Logo({ inverse = false }: { inverse?: boolean }) {
   );
 }
 
-/**
- * Aperçu décoratif du produit (formes abstraites, aucune donnée) : suggère le tableau de bord sans
- * afficher de chiffres inventés.
- */
-function ProductGlimpse() {
-  const bars = [38, 56, 44, 70, 62, 84, 76];
+/** Carte translucide du décor. */
+function Glass({ className, children }: { className: string; children: ReactNode }) {
   return (
-    <div className="relative mx-auto w-full max-w-md" aria-hidden>
-      <div className="absolute -inset-x-6 -bottom-6 top-10 rounded-3xl bg-white/5 ring-1 ring-white/10" />
-      <div className="relative rounded-2xl bg-white/95 p-5 shadow-2xl shadow-black/30 ring-1 ring-white/40">
-        <div className="flex items-center justify-between">
-          <div className="space-y-1.5">
-            <div className="h-2 w-24 rounded-full bg-navy/80" />
-            <div className="h-1.5 w-16 rounded-full bg-muted/40" />
-          </div>
-          <div className="flex gap-1.5">
-            <span className="size-2 rounded-full bg-primary" />
-            <span className="size-2 rounded-full bg-primary/40" />
-            <span className="size-2 rounded-full bg-primary/20" />
-          </div>
+    <div
+      className={`absolute rounded-2xl bg-white/10 shadow-2xl shadow-black/20 ring-1 ring-white/20 backdrop-blur-xl ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Décor du panneau de marque : cartes flottantes abstraites (aucune donnée, aucun chiffre) qui évoquent
+ * le tableau de bord, l'emploi du temps et les résultats.
+ */
+function Showcase() {
+  const bars = [42, 64, 50, 78, 70, 92, 84];
+  return (
+    <div className="relative mx-auto h-[23rem] w-full max-w-[30rem]" aria-hidden>
+      {/* Tableau de bord */}
+      <Glass className="auth-float left-0 top-0 w-[68%] p-5">
+        <div className="flex items-center gap-2">
+          <span className="size-2.5 rounded-full bg-[#C9A6FF]" />
+          <div className="h-2 w-24 rounded-full bg-white/70" />
         </div>
-        <div className="mt-5 grid grid-cols-3 gap-3">
+        <div className="mt-4 grid grid-cols-3 gap-2.5">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="rounded-lg bg-surface p-3">
-              <div className="h-1.5 w-10 rounded-full bg-muted/40" />
-              <div className="mt-2 h-3 w-14 rounded-full bg-navy/70" />
+            <div key={i} className="rounded-xl bg-white/10 p-2.5">
+              <div className="h-1.5 w-8 rounded-full bg-white/40" />
+              <div className="mt-2 h-2.5 w-12 rounded-full bg-white/80" />
             </div>
           ))}
         </div>
-        <div className="mt-5 flex h-24 items-end gap-2 border-b border-line pb-px">
+        <div className="mt-4 flex h-24 items-end gap-1.5">
           {bars.map((h, i) => (
             <div
               key={i}
-              className={
-                i === bars.length - 2
-                  ? 'flex-1 rounded-t bg-primary'
-                  : 'flex-1 rounded-t bg-primary/25'
-              }
+              className={`flex-1 rounded-t-md ${i === 5 ? 'bg-gradient-to-t from-[#8B3DFF] to-[#D4B8FF]' : 'bg-white/25'}`}
               style={{ height: `${h}%` }}
             />
           ))}
         </div>
-      </div>
-      <div className="absolute -right-4 -top-5 flex items-center gap-2 rounded-xl bg-navy-light/95 px-3 py-2 shadow-xl ring-1 ring-white/15">
-        <ShieldCheck className="size-4 text-success" />
+      </Glass>
+
+      {/* Résultats */}
+      <Glass className="auth-float-slow right-0 top-12 w-[36%] p-4">
+        <svg viewBox="0 0 64 64" className="mx-auto size-20">
+          <circle
+            cx="32"
+            cy="32"
+            r="24"
+            fill="none"
+            stroke="rgba(255,255,255,.18)"
+            strokeWidth="8"
+          />
+          <circle
+            cx="32"
+            cy="32"
+            r="24"
+            fill="none"
+            stroke="#C9A6FF"
+            strokeWidth="8"
+            strokeLinecap="round"
+            strokeDasharray="110 151"
+            transform="rotate(-90 32 32)"
+          />
+        </svg>
+        <div className="mx-auto mt-3 h-1.5 w-14 rounded-full bg-white/60" />
+        <div className="mx-auto mt-1.5 h-1.5 w-9 rounded-full bg-white/30" />
+      </Glass>
+
+      {/* Emploi du temps */}
+      <Glass className="auth-float-late bottom-0 right-4 w-[48%] p-4">
+        <div className="flex items-center justify-between">
+          <div className="h-2 w-16 rounded-full bg-white/70" />
+          <CalendarCheck2 className="size-4 text-white/70" />
+        </div>
+        <div className="mt-3 grid grid-cols-7 gap-1.5">
+          {Array.from({ length: 21 }, (_, i) => (
+            <span
+              key={i}
+              className={`aspect-square rounded-md ${
+                [3, 9, 10, 16].includes(i) ? 'bg-[#C9A6FF]' : i === 12 ? 'bg-white' : 'bg-white/15'
+              }`}
+            />
+          ))}
+        </div>
+      </Glass>
+
+      {/* Sécurité */}
+      <div className="auth-float-slow absolute bottom-6 left-6 flex items-center gap-2.5 rounded-full bg-white px-3.5 py-2 shadow-xl shadow-black/25">
+        <span className="flex size-6 items-center justify-center rounded-full bg-success/15">
+          <ShieldCheck className="size-3.5 text-success" />
+        </span>
         <div className="space-y-1">
-          <div className="h-1.5 w-16 rounded-full bg-white/70" />
-          <div className="h-1.5 w-10 rounded-full bg-white/30" />
+          <div className="h-1.5 w-16 rounded-full bg-navy/70" />
+          <div className="h-1.5 w-10 rounded-full bg-navy/25" />
         </div>
       </div>
     </div>
@@ -106,49 +137,42 @@ export function AuthCard({
   children: ReactNode;
 }) {
   return (
-    <main className="min-h-screen bg-surface lg:grid lg:bg-white lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:p-3">
-      <aside className="relative hidden overflow-hidden rounded-2xl bg-navy px-12 py-10 text-white lg:flex lg:flex-col">
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.15] [background-image:radial-gradient(rgba(255,255,255,0.7)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent_75%)]"
-          aria-hidden
-        />
-        <div
-          className="pointer-events-none absolute -right-40 -top-40 size-[28rem] rounded-full bg-primary/35 blur-3xl"
-          aria-hidden
-        />
-        <div
-          className="pointer-events-none absolute -bottom-48 -left-32 size-[26rem] rounded-full bg-primary/20 blur-3xl"
-          aria-hidden
-        />
+    <main className="min-h-screen bg-surface lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:bg-white lg:p-3">
+      <aside className="auth-aurora relative hidden overflow-hidden rounded-[1.75rem] px-12 py-10 text-white lg:flex lg:flex-col">
+        <div className="auth-grain pointer-events-none absolute inset-0" aria-hidden />
 
         <div className="relative">
           <Logo inverse />
         </div>
 
-        <div className="relative my-auto py-12">
-          <ProductGlimpse />
+        <div className="relative my-auto py-10">
+          <Showcase />
         </div>
 
-        <div className="relative max-w-lg">
-          <h2 className="text-[2rem] font-semibold leading-tight tracking-tight">
-            La gestion de votre établissement, de l’admission au diplôme.
-          </h2>
-          <p className="mt-3 text-[0.95rem] leading-relaxed text-white/65">
-            Scolarité, pédagogie et finances réunies dans un seul espace, pour l’administration, les
-            enseignants, les étudiants et leurs familles.
+        <div className="relative max-w-xl">
+          <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white/80 ring-1 ring-white/15">
+            <span className="size-1.5 rounded-full bg-[#C9A6FF]" />
+            ERP de l’enseignement supérieur
           </p>
+          <h2 className="mt-4 text-[2.4rem] font-bold leading-[1.1] tracking-tight">
+            De l’admission au diplôme,{' '}
+            <span className="bg-gradient-to-r from-[#D4B8FF] to-[#9F6BFF] bg-clip-text text-transparent">
+              tout votre établissement
+            </span>{' '}
+            au même endroit.
+          </h2>
           <ul className="mt-6 flex flex-wrap gap-2">
             {MODULES.map(({ icon: Icon, label }) => (
               <li
                 key={label}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-white/85 ring-1 ring-white/10"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1.5 text-xs font-medium text-white/85 ring-1 ring-white/10"
               >
                 <Icon className="size-3.5" aria-hidden />
                 {label}
               </li>
             ))}
           </ul>
-          <p className="mt-8 text-xs text-white/40">
+          <p className="mt-8 text-xs text-white/45">
             Universités, instituts et écoles professionnelles d’Afrique francophone · données de
             chaque établissement isolées.
           </p>
@@ -156,13 +180,24 @@ export function AuthCard({
       </aside>
 
       <div className="flex min-h-screen flex-col lg:min-h-0">
-        <div className="bg-navy px-6 pb-16 pt-8 lg:hidden">
-          <Logo inverse />
+        <div className="auth-aurora relative overflow-hidden px-6 pb-20 pt-8 lg:hidden">
+          <div className="auth-grain pointer-events-none absolute inset-0" aria-hidden />
+          <div className="relative">
+            <Logo inverse />
+            <p className="mt-5 max-w-xs text-[1.35rem] font-bold leading-snug text-white">
+              De l’admission au diplôme, tout votre établissement au même endroit.
+            </p>
+          </div>
         </div>
-        <div className="-mt-10 flex flex-1 items-start justify-center px-4 pb-8 sm:px-6 lg:mt-0 lg:items-center lg:p-12">
-          <div className="w-full max-w-[26rem] rounded-2xl bg-white p-6 shadow-card ring-1 ring-line sm:p-8 lg:bg-transparent lg:p-0 lg:shadow-none lg:ring-0">
-            <h1 className="text-[1.75rem] font-semibold tracking-tight text-navy">{title}</h1>
-            {description && <div className="mt-1.5 text-[0.95rem] text-muted">{description}</div>}
+        <div className="-mt-12 flex flex-1 items-start justify-center px-4 pb-8 sm:px-6 lg:mt-0 lg:items-center lg:p-12">
+          <div className="relative w-full max-w-[26rem] rounded-3xl bg-white p-6 shadow-xl shadow-navy/10 ring-1 ring-line sm:p-8 lg:bg-transparent lg:p-0 lg:shadow-none lg:ring-0">
+            <div className="mb-8 hidden lg:block">
+              <EducoreMark className="size-11" />
+            </div>
+            <h1 className="text-[2rem] font-bold leading-tight tracking-tight text-navy">
+              {title}
+            </h1>
+            {description && <div className="mt-2 text-[0.95rem] text-muted">{description}</div>}
             <div className="mt-8">{children}</div>
           </div>
         </div>

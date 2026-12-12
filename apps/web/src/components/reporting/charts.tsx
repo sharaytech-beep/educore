@@ -21,7 +21,7 @@ import {
 import { compactValue, formatValue } from './format';
 
 /** Teinte unique des séries et des répartitions (bleu principal de la charte). */
-const SERIES = '#2563EB';
+const SERIES = 'var(--color-primary)';
 /**
  * Couleurs catégorielles, dans un ordre fixe (palette validée daltonisme, référence du guide de visualisation) :
  * réservées aux anneaux, toujours accompagnés d'une légende chiffrée.
@@ -86,18 +86,22 @@ export function BarList({
             type="category"
             dataKey="label"
             width={labelWidth}
-            tick={{ ...AXIS, fill: '#142B4A' }}
+            tick={{ ...AXIS, fill: 'var(--color-navy)' }}
             tickLine={false}
             axisLine={false}
             interval={0}
           />
-          <Tooltip cursor={{ fill: '#EFF6FF' }} content={tooltip(unit)} isAnimationActive={false} />
+          <Tooltip
+            cursor={{ fill: 'var(--color-primary-light)' }}
+            content={tooltip(unit)}
+            isAnimationActive={false}
+          />
           <Bar dataKey="value" fill={SERIES} radius={[0, 4, 4, 0]} maxBarSize={22}>
             <LabelList
               dataKey="value"
               position="right"
               formatter={(v: unknown) => formatValue(Number(v), unit)}
-              style={{ fontSize: 12, fill: '#142B4A', fontWeight: 600 }}
+              style={{ fontSize: 12, fill: 'var(--color-navy)', fontWeight: 600 }}
             />
           </Bar>
         </BarChart>
@@ -260,13 +264,17 @@ export function YearBars({
             width={56}
             tickFormatter={(v: number) => compactValue(v, unit)}
           />
-          <Tooltip content={tooltip(unit)} cursor={{ fill: '#EFF6FF' }} isAnimationActive={false} />
+          <Tooltip
+            content={tooltip(unit)}
+            cursor={{ fill: 'var(--color-primary-light)' }}
+            isAnimationActive={false}
+          />
           <Bar dataKey="value" fill={SERIES} radius={[4, 4, 0, 0]} maxBarSize={48}>
             <LabelList
               dataKey="value"
               position="top"
               formatter={(v: unknown) => formatValue(Number(v), unit)}
-              style={{ fontSize: 12, fill: '#142B4A', fontWeight: 600 }}
+              style={{ fontSize: 12, fill: 'var(--color-navy)', fontWeight: 600 }}
             />
           </Bar>
         </BarChart>
