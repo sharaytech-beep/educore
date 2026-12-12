@@ -230,6 +230,13 @@ matricule enseignant uniques par établissement.
 | `conversation_participants` | T    | Participants et dernière lecture                                        |
 | `messages`                  | T    | Messages, en ajout seul                                                 |
 
+### Portails (module 17)
+
+| Table              | Type | Rôle                                                                                                    |
+| ------------------ | ---- | ------------------------------------------------------------------------------------------------------- |
+| `portal_settings`  | T    | Confidentialité de l'étudiant majeur (activée, âge de la majorité) ; une ligne par établissement (D-76) |
+| `course_materials` | T·S  | Supports de cours par classe (et matière), fichier dans `files` ; retrait logique (D-77)                |
+
 ### Extensions (modules 20 à 23)
 
 | Module             | Tables (toutes **T**)                                                                                                                                                                                 |

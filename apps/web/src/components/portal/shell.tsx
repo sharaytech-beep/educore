@@ -1,0 +1,361 @@
+'use client';
+
+import { PORTAL_HOMES, type PortalChildDto, type PortalMeDto } from '@educore/validation';
+import {
+  BookOpen,
+  CalendarDays,
+  ClipboardCheck,
+  FileText,
+  GraduationCap,
+  Home,
+  LayoutDashboard,
+  LogOut,
+  Mail,
+  Megaphone,
+  MoreHorizontal,
+  UserCircle,
+  UserRound,
+  Users,
+  Wallet,
+} from 'lucide-react';
+import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { createContext, useContext, useState, type ReactNode } from 'react';
+import { NotificationBell } from '@/components/layout/notification-bell';
+import { useMe } from '@/components/providers/me-provider';
+import { Menu, MenuItem } from '@/components/ui/menu';
+import { ToastProvider } from '@/components/ui/toast';
+import { apiFetch } from '@/lib/api-client';
+import { brandStyle } from '@/lib/theme';
+import { cn } from '@/lib/utils';
+
+export type PortalKind = 'student' | 'teacher' | 'guardian';
+
+const PORTAL_HOME: Record<PortalKind, string> = PORTAL_HOMES;
+
+const PORTAL_LABELS: Record<PortalKind, string> = {
+  student: 'Espace étudiant',
+  teacher: 'Espace enseignant',
+  guardian: 'Espace parent',
+};
+
+interface Tab {
+  label: string;
+  href: string;
+  icon: ReactNode;
+  /** Onglet principal : dans la barre du bas sur mobile (les autres vont dans « Plus »). */
+  primary?: boolean;
+}
+
+const icon = (Icon: typeof Home) => <Icon className="size-5" aria-hidden />;
+
+const TABS: Record<PortalKind, Tab[]> = {
+  student: [
+    { label: 'Accueil', href: '/etudiant', icon: icon(Home), primary: true },
+    {
+      label: 'Emploi du temps',
+      href: '/etudiant/emploi-du-temps',
+      icon: icon(CalendarDays),
+      primary: true,
+    },
+    { label: 'Notes', href: '/etudiant/notes', icon: icon(GraduationCap), primary: true },
+    { label: 'Finances', href: '/etudiant/finances', icon: icon(Wallet), primary: true },
+    { label: 'Cours', href: '/etudiant/cours', icon: icon(BookOpen) },
+    { label: 'Absences', href: '/etudiant/absences', icon: icon(ClipboardCheck) },
+    { label: 'Documents', href: '/etudiant/documents', icon: icon(FileText) },
+    { label: 'Mon profil', href: '/etudiant/profil', icon: icon(UserRound) },
+  ],
+  teacher: [
+    { label: 'Accueil', href: '/enseignant', icon: icon(Home), primary: true },
+    {
+      label: 'Emploi du temps',
+      href: '/enseignant/emploi-du-temps',
+      icon: icon(CalendarDays),
+      primary: true,
+    },
+    { label: 'Classes', href: '/enseignant/classes', icon: icon(Users), primary: true },
+    { label: 'Supports', href: '/enseignant/cours', icon: icon(BookOpen), primary: true },
+  ],
+  guardian: [
+    { label: 'Accueil', href: '/parent', icon: icon(Home), primary: true },
+    { label: 'Notes', href: '/parent/notes', icon: icon(GraduationCap), primary: true },
+    { label: 'Absences', href: '/parent/absences', icon: icon(ClipboardCheck), primary: true },
+    { label: 'Finances', href: '/parent/finances', icon: icon(Wallet), primary: true },
+    { label: 'Documents', href: '/parent/documents', icon: icon(FileText) },
+  ],
+};
+
+/** Liens communs à tous les portails (écrans partagés avec le back-office). */
+const COMMON: Tab[] = [
+  { label: 'Messages', href: '/communication/messages', icon: icon(Mail) },
+  { label: 'Annonces', href: '/communication', icon: icon(Megaphone) },
+  { label: 'Mon compte', href: '/mon-compte', icon: icon(UserCircle) },
+];
+
+const PortalContext = createContext<{ kind: PortalKind; me: PortalMeDto } | null>(null);
+
+export function usePortal(): { kind: PortalKind; me: PortalMeDto } {
+  const value = useContext(PortalContext);
+  if (!value) throw new Error('usePortal() doit être utilisé sous <PortalShell>.');
+  return value;
+}
+
+/**
+ * Cadre des portails (prompt 17) : pensé d'abord pour le téléphone. En-tête compact (établissement, notifications,
+ * compte), barre d'onglets fixée en bas sur mobile, onglets en haut sur grand écran.
+ */
+export function PortalShell({
+  kind,
+  portal,
+  children,
+}: {
+  kind: PortalKind;
+  portal: PortalMeDto;
+  children: ReactNode;
+}) {
+  const me = useMe();
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const institution = me.activeInstitution;
+  const staff = portal.staff;
+  const [moreOpen, setMoreOpen] = useState(false);
+  const tabs = TABS[kind];
+  // Parent : l'enfant choisi suit la navigation d'un onglet à l'autre.
+  const child = kind === 'guardian' ? params.get('enfant') : null;
+  const withChild = (href: string) =>
+    child && href.startsWith('/parent') ? `${href}?enfant=${child}` : href;
+  const active = (href: string) =>
+    href === PORTAL_HOME[kind] ? pathname === href : pathname.startsWith(href);
+  const secondary = [...tabs.filter((t) => !t.primary), ...COMMON];
+
+  async function logout() {
+    await apiFetch('/auth/logout', { method: 'POST' });
+    router.replace('/connexion');
+    router.refresh();
+  }
+
+  return (
+    <div style={brandStyle(institution?.brand)} className="min-h-screen bg-surface text-navy">
+      <ToastProvider>
+        <PortalContext.Provider value={{ kind, me: portal }}>
+          <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
+            <span
+              className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-primary to-accent"
+              aria-hidden
+            />
+            <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4">
+              <Link href={PORTAL_HOME[kind]} className="flex min-w-0 flex-1 items-center gap-2.5">
+                {institution?.emblemUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={institution.emblemUrl}
+                    alt=""
+                    className="size-9 shrink-0 rounded-lg object-contain"
+                  />
+                ) : (
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-white">
+                    <GraduationCap className="size-5" aria-hidden />
+                  </span>
+                )}
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold">
+                    {institution?.name ?? 'EDUCORE'}
+                  </span>
+                  <span className="block truncate text-xs text-muted">{PORTAL_LABELS[kind]}</span>
+                </span>
+              </Link>
+              <NotificationBell />
+              <Menu
+                label="Mon compte"
+                trigger={() => (
+                  <span className="flex size-9 items-center justify-center rounded-full bg-primary-light text-xs font-semibold text-primary">
+                    {`${me.user.firstName.charAt(0)}${me.user.lastName.charAt(0)}`.toUpperCase()}
+                  </span>
+                )}
+              >
+                {(close) => (
+                  <>
+                    <p className="px-2.5 pb-1.5 pt-1 text-xs text-muted">
+                      {me.user.firstName} {me.user.lastName}
+                    </p>
+                    {portal.portals
+                      .filter((p) => p !== kind)
+                      .map((p) => (
+                        <MenuItem
+                          key={p}
+                          icon={<Users className="size-4" />}
+                          onClick={() => {
+                            close();
+                            router.push(PORTAL_HOME[p]);
+                          }}
+                        >
+                          {PORTAL_LABELS[p]}
+                        </MenuItem>
+                      ))}
+                    {staff && (
+                      <MenuItem
+                        icon={<LayoutDashboard className="size-4" />}
+                        onClick={() => {
+                          close();
+                          router.push('/');
+                        }}
+                      >
+                        Back-office
+                      </MenuItem>
+                    )}
+                    <MenuItem
+                      icon={<UserCircle className="size-4" />}
+                      onClick={() => {
+                        close();
+                        router.push('/mon-compte');
+                      }}
+                    >
+                      Mon compte
+                    </MenuItem>
+                    <MenuItem
+                      icon={<LogOut className="size-4" />}
+                      onClick={() => {
+                        close();
+                        void logout();
+                      }}
+                    >
+                      Se déconnecter
+                    </MenuItem>
+                  </>
+                )}
+              </Menu>
+            </div>
+            {/* Grand écran : tous les onglets en haut. */}
+            <nav
+              className="mx-auto hidden max-w-5xl gap-1 overflow-x-auto px-4 md:flex"
+              aria-label={PORTAL_LABELS[kind]}
+            >
+              {[...tabs, ...COMMON].map((t) => (
+                <Link
+                  key={t.href}
+                  href={withChild(t.href)}
+                  aria-current={active(t.href) ? 'page' : undefined}
+                  className={cn(
+                    'whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors',
+                    active(t.href)
+                      ? 'border-primary text-primary'
+                      : 'border-transparent text-muted hover:text-navy',
+                  )}
+                >
+                  {t.label}
+                </Link>
+              ))}
+            </nav>
+          </header>
+
+          <main className="mx-auto max-w-5xl px-4 pb-28 pt-5 md:pb-10">{children}</main>
+
+          {/* Mobile : barre d'onglets fixée en bas, « Plus » pour le reste. */}
+          <nav
+            className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+            aria-label={`${PORTAL_LABELS[kind]} (mobile)`}
+          >
+            {moreOpen && (
+              <div className="grid grid-cols-3 gap-2 border-b border-line p-3">
+                {secondary.map((t) => (
+                  <Link
+                    key={t.href}
+                    href={withChild(t.href)}
+                    onClick={() => setMoreOpen(false)}
+                    className={cn(
+                      'flex flex-col items-center gap-1 rounded-lg p-2 text-xs',
+                      active(t.href) ? 'bg-primary-light text-primary' : 'text-navy',
+                    )}
+                  >
+                    {t.icon}
+                    {t.label}
+                  </Link>
+                ))}
+              </div>
+            )}
+            <div className="flex">
+              {tabs
+                .filter((t) => t.primary)
+                .map((t) => (
+                  <Link
+                    key={t.href}
+                    href={withChild(t.href)}
+                    onClick={() => setMoreOpen(false)}
+                    aria-current={active(t.href) ? 'page' : undefined}
+                    className={cn(
+                      'flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium',
+                      active(t.href) ? 'text-primary' : 'text-muted',
+                    )}
+                  >
+                    {t.icon}
+                    {t.label}
+                  </Link>
+                ))}
+              <button
+                type="button"
+                onClick={() => setMoreOpen((o) => !o)}
+                aria-expanded={moreOpen}
+                className={cn(
+                  'flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium',
+                  moreOpen ? 'text-primary' : 'text-muted',
+                )}
+              >
+                <MoreHorizontal className="size-5" aria-hidden />
+                Plus
+              </button>
+            </div>
+          </nav>
+        </PortalContext.Provider>
+      </ToastProvider>
+    </div>
+  );
+}
+
+/** Titre de page des portails. */
+export function PortalTitle({ title, description }: { title: string; description?: ReactNode }) {
+  return (
+    <div className="mb-5">
+      <h1 className="text-xl font-semibold tracking-tight text-navy sm:text-2xl">{title}</h1>
+      {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+    </div>
+  );
+}
+
+/**
+ * Parent : enfant affiché (paramètre `?enfant=`, sinon le premier). Les rubriques sans droit sur le lien affichent
+ * un message au lieu d'appeler l'API (qui répondrait 404).
+ */
+export function useChild(): PortalChildDto | null {
+  const { me } = usePortal();
+  const params = useSearchParams();
+  const id = params.get('enfant');
+  return me.children.find((c) => c.id === id) ?? me.children[0] ?? null;
+}
+
+export function ChildPicker() {
+  const { me } = usePortal();
+  const child = useChild();
+  const pathname = usePathname();
+  if (me.children.length < 2 || !child) return null;
+  return (
+    <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4" role="tablist" aria-label="Enfant">
+      {me.children.map((c) => (
+        <Link
+          key={c.id}
+          href={`${pathname}?enfant=${c.id}`}
+          role="tab"
+          aria-selected={c.id === child.id}
+          className={cn(
+            'whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium ring-1 transition-colors',
+            c.id === child.id
+              ? 'bg-primary text-white ring-primary'
+              : 'bg-white text-navy ring-line hover:bg-primary-light',
+          )}
+        >
+          {c.firstName} {c.lastName}
+        </Link>
+      ))}
+    </div>
+  );
+}

@@ -26,8 +26,12 @@ export async function downloadFile(
         },
       };
     }
+    const disposition = res.headers.get('content-disposition') ?? '';
+    const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
     const name =
-      /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'export.xlsx';
+      (encoded ? decodeURIComponent(encoded) : undefined) ??
+      /filename="([^"]+)"/.exec(disposition)?.[1] ??
+      'export.xlsx';
     const url = URL.createObjectURL(await res.blob());
     const link = document.createElement('a');
     link.href = url;

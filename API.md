@@ -631,4 +631,26 @@ Consommés : `students.enrollment_created`, `finance.payment_received`, `finance
 `schedule.changed`, `documents.request_ready` (nouveau, émis à la validation d'une demande de document). Les relances
 financières et le suivi de candidature passent par le module.
 
+### Module 17 : portails
+
+Permissions : « connecté » = tout membre ; `institution.settings.read` / `update` (réglages) ;
+`students.student.update_self` (étudiant) ; `academics.material.read` / `publish`.
+
+Erreurs : `400 VALIDATION_ERROR` (classe ou matière inconnue, champ non modifiable) ; `403 PRIVACY_NOT_ALLOWED`
+(mineur ou réglage fermé), `NOT_ASSIGNED` (classe ou matière hors de ses affectations), `NOT_AUTHOR` ;
+`404` (support ou lien hors portée) ; `413 FILE_TOO_LARGE`, `415 FILE_TYPE_NOT_ALLOWED`.
+
+| Méthode      | Chemin                                                 | Accès          | Corps / réponse                                                                                                                |
+| ------------ | ------------------------------------------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| GET          | `/portal/me`                                           | connecté       | `{ portals, staff, student, children (avec droits), teacher }`                                                                 |
+| GET / PUT    | `/portal/settings`                                     | réglages       | `{ adultPrivacy, majorityAge }`                                                                                                |
+| GET / PATCH  | `/portal/profile`                                      | update_self    | coordonnées, tuteurs et `canRestrictGuardians` · `{ address?, phone?, email?, emergencyContactName?, emergencyContactPhone? }` |
+| PATCH        | `/portal/profile/guardians/:linkId`                    | update_self    | `{ results?, attendance?, finance? }` (étudiant majeur, D-76)                                                                  |
+| GET / POST   | `/course-materials` (`?classId&subjectId&q`)           | read · publish | supports visibles · multipart `classId, subjectId?, title, description?, file`                                                 |
+| GET / DELETE | `/course-materials/:id` · `/course-materials/:id/file` | read · publish | détail · fichier (pièce jointe) · retrait (auteur ou droit complet)                                                            |
+
+Les écrans des portails utilisent par ailleurs les routes des modules 07 à 16 (notes, résultats et relevés, présences
+et justificatifs, finances et paiement en ligne, documents, séances, appel, saisie des notes, messagerie), qui
+appliquent les droits des liens tuteurs (D-75).
+
 <!-- Les modules suivants ajoutent ici leurs routes : méthode, chemin, permission requise, corps, réponses. -->

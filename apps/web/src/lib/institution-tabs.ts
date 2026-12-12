@@ -37,6 +37,11 @@ export const INSTITUTION_TABS: Array<{ href: string; label: string; any: Permiss
     any: ['institution.numbering.manage'],
   },
   {
+    href: '/etablissement/portails',
+    label: 'Portails',
+    any: ['institution.settings.read', 'institution.settings.update'],
+  },
+  {
     href: '/etablissement/modules',
     label: 'Modules',
     any: ['institution.settings.read', 'institution.module.toggle'],

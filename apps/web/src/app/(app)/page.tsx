@@ -1,5 +1,6 @@
 import type { DashboardSummary } from '@educore/validation';
-import { ACADEMIC_PERIOD_TYPE_LABELS } from '@educore/validation';
+import { ACADEMIC_PERIOD_TYPE_LABELS, PORTAL_HOMES, type PortalMeDto } from '@educore/validation';
+import { redirect } from 'next/navigation';
 import {
   Activity,
   AlarmClock,
@@ -65,6 +66,12 @@ const KPI_TONES = ['navy', 'success', 'warning', 'primary'] as const;
  */
 export default async function DashboardPage() {
   const me = await requireMe();
+  // Étudiant, enseignant ou parent sans rôle de personnel : son portail est son accueil (module 17).
+  if (me.activeInstitution?.access === 'member') {
+    const portal = await serverApi<PortalMeDto>('/portal/me');
+    const first = portal.ok ? portal.data.portals[0] : undefined;
+    if (portal.ok && first && !portal.data.staff) redirect(PORTAL_HOMES[first]);
+  }
 
   const canSummary = me.permissions.includes('dashboard.director.read');
   const [health, summaryResult] = await Promise.all([

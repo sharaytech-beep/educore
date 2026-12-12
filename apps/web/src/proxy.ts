@@ -32,5 +32,8 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // Ni l'API, ni les fichiers statiques et images.
-  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|svg|ico|webp)$).*)'],
+  // Ni l'application installable : manifeste, service worker, page hors ligne.
+  matcher: [
+    '/((?!api|_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|hors-ligne.html|.*\\.(?:png|jpg|svg|ico|webp)$).*)',
+  ],
 };

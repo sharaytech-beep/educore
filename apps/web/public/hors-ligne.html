@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#142B4A" />
+    <title>Hors ligne · EDUCORE</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f3f5f9;
+        color: #142b4a;
+        font-family: Calibri, Carlito, 'Segoe UI', sans-serif;
+        text-align: center;
+        padding: 24px;
+      }
+      main { max-width: 360px; }
+      img { width: 72px; height: 72px; border-radius: 16px; }
+      h1 { font-size: 22px; margin: 20px 0 8px; }
+      p { color: #64748b; font-size: 15px; line-height: 1.5; margin: 0 0 24px; }
+      button {
+        background: #2563eb;
+        color: #fff;
+        border: 0;
+        border-radius: 10px;
+        padding: 12px 20px;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/icon-192.png" alt="" />
+      <h1>Vous êtes hors ligne</h1>
+      <p>EDUCORE a besoin d’une connexion pour afficher vos informations à jour. Vérifiez votre réseau puis réessayez.</p>
+      <button type="button" onclick="location.reload()">Réessayer</button>
+    </main>
+  </body>
+</html>

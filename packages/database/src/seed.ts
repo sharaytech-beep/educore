@@ -12,7 +12,9 @@
  *  - pour chacun (une seule fois) : une licence LMD, une formation et ses niveaux, des matières, la maquette de L1
  *    pour l'année courante, une classe et la règle de calcul de l'établissement (module 04) ;
  *  - pour chacun (une seule fois) : une campagne d'admission ouverte et un compte candidat (module 06), une douzaine
- *    d'étudiants inscrits en GL L1 avec leurs tuteurs (module 07).
+ *    d'étudiants inscrits en GL L1 avec leurs tuteurs (module 07) ;
+ *  - des comptes de démonstration des portails (module 17) : etudiant@… (Aminata Ndiaye), parent@… (sa mère,
+ *    tutrice d'Aminata et de Pape) ; l'enseignant prof@… est créé avec les enseignants (module 09).
  */
 import {
   DEFAULT_NUMBERING,
@@ -142,9 +144,75 @@ async function main(): Promise<void> {
       await seedSchedules(prisma, institution.id, demo);
       await seedAttendance(prisma, institution.id);
       await seedGradeScales(prisma, institution.id);
+      await seedPortalAccounts(prisma, institution.id, demo, demoHash, roleIds);
     }
   } finally {
     await prisma.$disconnect();
+  }
+}
+
+/**
+ * Comptes de démonstration des portails (module 17), au mot de passe SEED_DEMO_PASSWORD : l'étudiante Aminata Ndiaye
+ * et sa mère Seynabou Ndiaye (tutrice de deux enfants). Rattachés une seule fois (dossier ou tuteur sans compte).
+ */
+async function seedPortalAccounts(
+  prisma: PrismaClient,
+  institutionId: string,
+  demo: (typeof DEMO_INSTITUTIONS)[number],
+  demoHash: string,
+  roleIds: Record<string, string>,
+): Promise<void> {
+  const mother = await prisma.guardian.findFirst({
+    where: { institutionId, firstName: 'Seynabou', lastName: 'Ndiaye', deletedAt: null },
+  });
+  const student = await prisma.student.findFirst({
+    where: { institutionId, firstName: 'Aminata', lastName: 'Ndiaye', deletedAt: null },
+    orderBy: { createdAt: 'asc' },
+  });
+  const account = async (
+    email: string,
+    firstName: string,
+    lastName: string,
+    role: string,
+  ): Promise<string> => {
+    const user = await prisma.user.upsert({
+      where: { email },
+      update: {},
+      create: { email, firstName, lastName, passwordHash: demoHash, emailVerifiedAt: new Date() },
+    });
+    await prisma.userInstitution.upsert({
+      where: { institutionId_userId: { institutionId, userId: user.id } },
+      update: {},
+      create: { institutionId, userId: user.id, status: 'active' },
+    });
+    const roleId = roleIds[role];
+    if (
+      roleId &&
+      !(await prisma.userRole.findFirst({ where: { institutionId, userId: user.id, roleId } }))
+    ) {
+      await prisma.userRole.create({
+        data: { institutionId, userId: user.id, roleId, scopeType: 'institution' },
+      });
+    }
+    return user.id;
+  };
+  const domain = demo.director.split('@')[1]!;
+  if (student && !student.userId) {
+    const userId = await account(
+      `etudiant@${domain}`,
+      student.firstName,
+      student.lastName,
+      'student',
+    );
+    if (!(await prisma.student.findFirst({ where: { institutionId, userId } }))) {
+      await prisma.student.update({ where: { id: student.id }, data: { userId } });
+      console.log(`${demo.name} : compte étudiant etudiant@${domain}.`);
+    }
+  }
+  if (mother && !mother.userId) {
+    const userId = await account(`parent@${domain}`, mother.firstName, mother.lastName, 'guardian');
+    await prisma.guardian.update({ where: { id: mother.id }, data: { userId } });
+    console.log(`${demo.name} : compte parent parent@${domain}.`);
   }
 }
 

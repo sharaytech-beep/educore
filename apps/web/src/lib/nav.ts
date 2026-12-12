@@ -146,6 +146,24 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
     ],
   },
   {
+    // Portails (module 17) pour un membre du personnel qui est aussi enseignant ou étudiant.
+    label: 'Mes espaces',
+    items: [
+      {
+        label: 'Espace enseignant',
+        href: '/enseignant',
+        icon: 'teachers',
+        any: ['grades.grade.enter'],
+      },
+      {
+        label: 'Espace étudiant',
+        href: '/etudiant',
+        icon: 'students',
+        any: ['students.student.update_self'],
+      },
+    ],
+  },
+  {
     label: 'Administration',
     items: [
       {

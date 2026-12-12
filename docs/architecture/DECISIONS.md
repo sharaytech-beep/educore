@@ -885,3 +885,41 @@ privée) ; un non-participant reçoit 404. Chaque message notifie les autres par
 notification créée par cette instance (signal en mémoire) et toutes les 30 s (autres instances). Le navigateur repasse
 au rafraîchissement chaque minute si le flux est coupé. Les liens vers les écrans de l'étudiant et du parent restent
 vides jusqu'au portail (module 17).
+
+## D-75 — Droits des liens tuteurs appliqués partout (Proposée le 12/12/2026, module 17 — à valider)
+
+**Constat.** Avant le module 17, les autorisations d'un lien parent/tuteur (résultats, présences, finances) ne
+filtraient que les notifications (D-72) : un parent sans droit « finances » pouvait lire les factures par l'API.
+**Décision.** La portée des dossiers prend un sujet (`results`, `attendance`, `finance`) : notes, résultats et
+relevés, présences et justificatifs, factures, paiements, paiement en ligne, remises, remboursements et relances ne
+portent, pour un tuteur, que sur les enfants dont le lien autorise ce sujet ; sinon `404`. Le dossier lui-même
+(identité, classe) et les documents délivrés restent visibles de tout tuteur lié.
+
+## D-76 — Confidentialité de l'étudiant majeur (Proposée le 12/12/2026, module 17 — à valider, question 8)
+
+**Décision.** Réglage par établissement (`portal_settings`) : « l'étudiant majeur peut restreindre l'accès de ses
+tuteurs » (activé par défaut) et âge de la majorité (18 ans par défaut, 15 à 25). L'étudiant qui a atteint cet âge
+(date de naissance, jour civil à Dakar) active ou coupe, pour chaque tuteur, les droits résultats / présences /
+finances : ce sont les mêmes autorisations que celles réglées par la scolarité (D-75), tracées dans l'audit
+(`students.guardian.rights_restricted`). Sans date de naissance, ou mineur, ou réglage fermé : lecture seule. Par
+défaut l'accès des parents reste donc **ouvert** tant que l'étudiant ne le restreint pas.
+
+## D-77 — Supports de cours (Proposée le 12/12/2026, module 17 — à valider)
+
+**Décision.** Table `course_materials` (classe, matière facultative, titre, description, fichier). Formats : PDF,
+images, Word, PowerPoint, Excel (signature ZIP et dossier `word/`, `ppt/` ou `xl/` vérifiés), 25 Mo au plus,
+analyse antivirus si branchée. Nouvelles permissions `academics.material.read` / `publish` (enseignant et étudiant
+en policy). Le fichier est servi en pièce jointe après contrôle des droits. Retrait = suppression logique tracée.
+
+## D-78 — Portails et application installable (Proposée le 12/12/2026, module 17 — à valider)
+
+**Décision.** Trois portails `/etudiant`, `/enseignant`, `/parent`, pensés d'abord pour le téléphone (barre
+d'onglets en bas, onglets en haut sur grand écran), qui réutilisent les API et écrans des modules (notes, présences,
+finances, documents) : aucune règle métier côté web. `GET /portal/me` dit quels portails ouvre le compte (dossier
+étudiant lié, profil enseignant, enfants liés) et s'il a un rôle de personnel ; après connexion, un compte sans rôle
+de personnel arrive sur son portail, les autres gardent le back-office (entrées « Mes espaces »). Le parent choisit
+l'enfant (`?enfant=`), qui suit la navigation ; une rubrique sans droit affiche un message au lieu d'appeler l'API.
+Les notifications portent le lien du portail de chaque destinataire (`/etudiant/notes`,
+`/parent/finances?enfant=…`, `/enseignant/emploi-du-temps`). PWA : manifeste, icônes, service worker minimal
+(ressources statiques et page hors ligne ; aucune donnée de l'API en cache). Messagerie, annonces et « Mon compte »
+restent les écrans communs.

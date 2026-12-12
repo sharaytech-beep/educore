@@ -15,6 +15,15 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Module 17, portails étudiant, enseignant et parent :
+  - portails `/etudiant`, `/enseignant`, `/parent` pour téléphone (barre d'onglets en bas), tableaux de bord lus en
+    base, sélecteur d'enfant, redirection après connexion selon le profil (D-78) ;
+  - droits des liens tuteurs (résultats, présences, finances) appliqués à toutes les routes concernées (D-75) ;
+  - coordonnées modifiables par l'étudiant (tracées) et confidentialité de l'étudiant majeur, réglable dans
+    Établissement → Portails (D-76) ;
+  - supports de cours par classe et matière, formats Office reconnus, permissions `academics.material.*` (D-77) ;
+  - liens des notifications vers le portail de chaque destinataire ; application installable (manifeste, icônes,
+    service worker, page hors ligne) ; comptes de démonstration étudiant et parent dans le seed.
 - Module 16, communication et notifications :
   - événements notifiés (inscription, paiement reçu, retard, relance, note, résultats, absence, seuil d'absences,
     emploi du temps, document prêt, candidature) avec destinataires calculés : tuteurs filtrés par les autorisations

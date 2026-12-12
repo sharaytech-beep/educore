@@ -97,6 +97,12 @@ Chaque utilisateur connecté peut toujours gérer son **propre profil** : mot de
 | `academics.structure.manage`                                                      | ✅  | ✅  | —   | —   | —   | —   | —   |
 | `academics.curriculum.manage` (maquettes par année, duplication)                  | ✅  | ✅  | —   | —   | —   | —   | —   |
 | `academics.grading_rule.manage`                                                   | ✅  | ✅  | —   | —   | —   | —   | —   |
+| `academics.material.read` (supports de cours)                                     | ✅  | ✅  | —   | —   | 🎯  | 🎯  | —   |
+| `academics.material.publish`                                                      | ✅  | ✅  | —   | —   | 🎯  | —   | —   |
+
+Supports de cours (module 17, D-77) : l'enseignant (🎯) lit et publie pour les classes de ses affectations en cours,
+dans ses matières ; l'étudiant (🎯) lit ceux de sa classe d'inscription active ; un support hors portée répond `404`. Le
+retrait (jamais une suppression) est réservé à l'auteur ou au droit complet.
 
 ### 3.4 Admissions (module 06)
 
@@ -131,6 +137,12 @@ Application (module 07, `StudentsScope`) : un droit complet attribué sur tout l
 attribué sur un campus, un département ou une classe, il donne les étudiants inscrits dans ce périmètre. Les policies :
 étudiant → son dossier, parent → les étudiants qui lui sont liés, enseignant → les classes de sa portée (affectations au
 module 09). Un dossier hors portée répond `404`. Les exports suivent la même portée.
+
+Droits des liens tuteurs (module 17, D-75) : pour le parent, les notes et résultats, les présences et justificatifs,
+les factures, paiements et remises ne portent que sur les enfants dont le lien autorise ce sujet (`canViewResults`,
+`canViewAttendance`, `canViewFinance`) ; sinon `404`. `students.student.update_self` (🎯 étudiant) : ses coordonnées
+(adresse, téléphone, e-mail, personne à prévenir) et, s'il est majeur et que l'établissement l'autorise, les droits
+de ses tuteurs (D-76).
 
 ### 3.6 Documents et cartes (module 08)
 
