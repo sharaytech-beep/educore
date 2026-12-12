@@ -15,6 +15,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Établissement de démonstration en production (D-86) : commande `seed-demo-institution.js` qui crée « IUP-Santé — Démo » avec des données fictives, séparé du vrai établissement ; les données du seed sont regroupées dans `packages/database/src/demo-data.ts`.
 - Démo : activité pour les tableaux de bord (`demo-activity.ts` : formations de santé, inscriptions de juillet à décembre, candidatures, factures, paiements, impayés, résultats du semestre 1) ; la commande accepte plusieurs comptes et complète une démo existante.
 - Site public d'IUP-Santé repris de iupsante.sn (D-87) : accueil, institut, gouvernance, mot du directeur, mission-vision-valeurs, formations et 8 fiches (présentation, admission, débouchés, frais), recherche, campus, actualités ; « Demande d'admission » branchée sur la candidature en ligne d'EDUCORE ; l'adresse principale montre le site aux visiteurs.
+- Demande d'admission rapide sur le site (D-88) : formulaire unique comme sur iupsante.sn, compte candidat créé avec l'e-mail et lien pour choisir le mot de passe, dossier déposé aussitôt (pièces ajoutées ensuite) ; choix du campus et consentement dans la candidature.
+- Bibliothèque numérique (module 22, première partie, D-89) : documents, vidéos et liens par matière, accès par formation, ajout par la direction et les enseignants (leurs ressources), dans EDUCORE, les espaces étudiant et enseignant, et sur la page « Bibliothèque numérique » du site.
 
 ### Modifié
 

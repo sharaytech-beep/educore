@@ -998,3 +998,27 @@ de candidature d'EDUCORE dans la page du site, et les candidatures arrivent dans
 images dans `public/site/iup`. La page de présentation d'EDUCORE reste sur `/decouvrir`. La newsletter ouvre un e-mail
 prérempli vers contact@iupsante.sn (pas de liste de diffusion simulée). **Conséquence** : le domaine iupsante.sn
 basculera vers EDUCORE plus tard (DNS chez LWS) ; d'ici là le site est visible sur l'adresse d'EDUCORE.
+
+## D-88 — Demande d'admission rapide depuis le site (Acceptée le 12/12/2026)
+
+**Décision.** À la demande d'IUP-Santé, la page « Demande d'admission » du site reprend le formulaire unique de
+iupsante.sn (identité, filière, diplôme, campus, consentement). À l'envoi, EDUCORE crée le compte candidat avec
+l'e-mail, sans mot de passe utilisable : le candidat reçoit un lien (7 jours) pour choisir son mot de passe, qui
+confirme aussi son adresse ; aucun mot de passe n'est envoyé par e-mail. Adresse déjà connue : la candidature est
+rattachée au compte existant, sans le révéler dans la réponse. Le dossier est déposé aussitôt avec son numéro ; s'il
+manque des pièces obligatoires, il est « à compléter » et le candidat les dépose depuis son espace. Champ piège et
+5 envois par heure et par adresse IP contre les robots. Le campus (exigé quand l'établissement en a plusieurs) et le
+consentement horodaté (toujours exigé) s'appliquent aussi à l'assistant de candidature. Un candidat non admis garde un
+compte « candidat » sans accès aux données de l'école. **Conséquence** : durée de conservation des dossiers refusés à
+fixer avec l'établissement (loi 2008-12).
+
+## D-89 — Bibliothèque numérique avant la bibliothèque physique (Acceptée le 12/12/2026)
+
+**Décision.** Le module 22 commence par la bibliothèque numérique demandée par IUP-Santé (celle de l'ancien site
+ne fonctionnait plus) : documents (PDF lus en ligne, Word, PowerPoint…), vidéos et liens, classés par matière, ouverts à
+tout l'établissement ou à certaines formations (`library_resources.program_ids`). Fichiers servis par l'API après
+contrôle des droits. La direction et le directeur des études gèrent tout le catalogue ; un enseignant ajoute des
+ressources et ne modifie que les siennes (`library.catalog.manage` en « policy ») ; l'étudiant voit les ressources
+générales et celles de ses formations en cours. La page « Bibliothèque numérique » du site affiche ce catalogue après
+connexion. Le catalogue physique (ISBN, exemplaires, prêts, retards, pénalités) viendra ensuite. **Limite** : un PDF
+lisible à l'écran peut toujours être enregistré ; le téléchargement n'est pas mis en avant, sans être impossible.

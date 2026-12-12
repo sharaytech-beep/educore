@@ -24,6 +24,7 @@ import { FinanceModule } from './modules/finance/finance.module';
 import { GradesModule } from './modules/grades/grades.module';
 import { SchedulesModule } from './modules/schedules/schedules.module';
 import { TeachersModule } from './modules/teachers/teachers.module';
+import { LibraryModule } from './modules/library/library.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { CommunicationModule } from './modules/communication/communication.module';
 import { PortalModule } from './modules/portal/portal.module';
@@ -68,6 +69,7 @@ export class AppModule {
         CommunicationModule,
         PortalModule,
         ReportingModule,
+        LibraryModule,
       ],
     };
   }

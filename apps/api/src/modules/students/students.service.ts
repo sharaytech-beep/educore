@@ -268,6 +268,11 @@ export class StudentsService implements OnModuleInit {
     });
   }
 
+  /** Formations suivies (inscriptions actives) par l'étudiant lié au compte (bibliothèque numérique, module 22). */
+  ownProgramIds(userId: string): Promise<string[]> {
+    return this.repository.activeProgramIds({ userId });
+  }
+
   /**
    * Liste d'appel d'une classe (contrat public, module 11) : l'appelant a déjà vérifié l'accès à la classe
    * (enseignant affecté ou droit complet).

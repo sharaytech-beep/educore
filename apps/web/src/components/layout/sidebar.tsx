@@ -14,6 +14,7 @@ import {
   Presentation,
   GraduationCap,
   LayoutDashboard,
+  Library,
   Megaphone,
   ScrollText,
   ShieldCheck,
@@ -48,6 +49,7 @@ const ICONS: Record<NavIcon, typeof LayoutDashboard> = {
   finance: Wallet,
   communication: Megaphone,
   reports: BarChart3,
+  library: Library,
 };
 
 export function Sidebar({

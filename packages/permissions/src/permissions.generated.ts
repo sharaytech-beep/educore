@@ -507,7 +507,11 @@ export const PERMISSIONS = [
     description: 'encadreur, compte externe limité à ses stagiaires',
     roles: { academic_director: 'full', teacher: 'policy' },
   },
-  { code: 'library.catalog.manage', roles: { institution_admin: 'full' } },
+  {
+    code: 'library.catalog.manage',
+    description: 'enseignant : ses ressources',
+    roles: { institution_admin: 'full', academic_director: 'full', teacher: 'policy' },
+  },
   { code: 'library.loan.manage', roles: { institution_admin: 'full' } },
   {
     code: 'library.resource.read',

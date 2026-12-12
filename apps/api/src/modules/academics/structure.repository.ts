@@ -277,6 +277,13 @@ export class StructureRepository {
     });
   }
 
+  programNames(ids: string[]) {
+    return this.prisma.db.program.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, name: true },
+    });
+  }
+
   subjectNames(ids: string[]) {
     return this.prisma.db.subject.findMany({
       where: { id: { in: ids } },

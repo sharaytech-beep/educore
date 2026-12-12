@@ -20,7 +20,8 @@ export type NavIcon =
   | 'deliberations'
   | 'finance'
   | 'communication'
-  | 'reports';
+  | 'reports'
+  | 'library';
 
 export interface NavItem {
   label: string;
@@ -128,6 +129,13 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
         icon: 'deliberations',
         any: ['deliberations.deliberation.read'],
         module: 'deliberations',
+      },
+      {
+        label: 'Bibliothèque numérique',
+        href: '/bibliotheque',
+        icon: 'library',
+        any: ['library.resource.read', 'library.catalog.manage'],
+        module: 'library',
       },
     ],
   },

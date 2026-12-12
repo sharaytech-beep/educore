@@ -302,7 +302,8 @@ notification ; le contenu des messages n'est visible que des participants.
 | `health.facility.manage` / `.rotation.manage`                                 | ✅  | ✅  | —   | —   | —            | —          | —   |
 | `health.logbook.declare`                                                      | —   | —   | —   | —   | —            | 🎯         | —   |
 | `health.logbook.validate` (encadreur, compte externe limité à ses stagiaires) | —   | ✅  | —   | —   | 🎯           | —          | —   |
-| `library.catalog.manage` / `.loan.manage`                                     | ✅  | —   | —   | —   | —            | —          | —   |
+| `library.catalog.manage` (enseignant : ses ressources)                        | ✅  | ✅  | —   | —   | 🎯           | —          | —   |
+| `library.loan.manage`                                                         | ✅  | —   | —   | —   | —            | —          | —   |
 | `library.resource.read`                                                       | ✅  | ✅  | ✅  | —   | ✅           | 🎯         | —   |
 | `hr.employee.manage` / `.leave.approve`                                       | ✅  | —   | —   | —   | —            | —          | —   |
 | `facilities.equipment.manage`                                                 | ✅  | —   | —   | —   | —            | —          | —   |

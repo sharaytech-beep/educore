@@ -116,6 +116,16 @@ export class StudentsRepository {
       .then((rows) => rows.map((r) => r.classId).filter((id): id is string => id !== null));
   }
 
+  activeProgramIds(where: Prisma.StudentWhereInput) {
+    return this.prisma.db.studentEnrollment
+      .findMany({
+        where: { status: 'active', student: { AND: [{ deletedAt: null }, where] } },
+        select: { programId: true },
+        distinct: ['programId'],
+      })
+      .then((rows) => rows.map((r) => r.programId));
+  }
+
   /** Liste d'appel : étudiants actifs à inscription active dans la classe, par nom. */
   classRoster(classId: string) {
     return this.prisma.db.studentEnrollment.findMany({

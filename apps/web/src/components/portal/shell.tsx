@@ -9,6 +9,7 @@ import {
   GraduationCap,
   Home,
   LayoutDashboard,
+  Library,
   LogOut,
   Mail,
   Megaphone,
@@ -62,6 +63,7 @@ const TABS: Record<PortalKind, Tab[]> = {
     { label: 'Notes', href: '/etudiant/notes', icon: icon(GraduationCap), primary: true },
     { label: 'Finances', href: '/etudiant/finances', icon: icon(Wallet), primary: true },
     { label: 'Cours', href: '/etudiant/cours', icon: icon(BookOpen) },
+    { label: 'Bibliothèque', href: '/etudiant/bibliotheque', icon: icon(Library) },
     { label: 'Absences', href: '/etudiant/absences', icon: icon(ClipboardCheck) },
     { label: 'Documents', href: '/etudiant/documents', icon: icon(FileText) },
     { label: 'Mon profil', href: '/etudiant/profil', icon: icon(UserRound) },
@@ -76,6 +78,7 @@ const TABS: Record<PortalKind, Tab[]> = {
     },
     { label: 'Classes', href: '/enseignant/classes', icon: icon(Users), primary: true },
     { label: 'Supports', href: '/enseignant/cours', icon: icon(BookOpen), primary: true },
+    { label: 'Bibliothèque', href: '/enseignant/bibliotheque', icon: icon(Library) },
   ],
   guardian: [
     { label: 'Accueil', href: '/parent', icon: icon(Home), primary: true },

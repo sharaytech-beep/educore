@@ -658,6 +658,13 @@ export class StructureService {
     return new Map(rows.map((r) => [r.id, r.name]));
   }
 
+  /** Contrat public : noms des formations (bibliothèque numérique, module 22), archivées comprises. */
+  async programNames(ids: string[]): Promise<Map<string, string>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.repository.programNames([...new Set(ids)]);
+    return new Map(rows.map((r) => [r.id, r.name]));
+  }
+
   /** Contrat public : noms des matières (statistiques de présence, module 11), archivées comprises. */
   async subjectNames(ids: string[]): Promise<Map<string, string>> {
     if (ids.length === 0) return new Map();

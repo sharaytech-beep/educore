@@ -198,6 +198,7 @@ model Institution {
   communicationSettings   CommunicationSettings?
   portalSettings          PortalSettings?
   courseMaterials         CourseMaterial[]
+  libraryResources        LibraryResource[]
   reportCache             ReportCache[]
   dashboardLayouts        DashboardLayout[]
   notificationDeliveries  NotificationDelivery[]
@@ -4045,6 +4046,38 @@ model CourseMaterial {
 
   @@index([institutionId, classId, createdAt(sort: Desc)])
   @@map("course_materials")
+}
+
+/// Module 22 (première partie) : bibliothèque numérique. Ressource = fichier déposé (PDF, document…), vidéo ou lien
+/// externe. Public : tout l'établissement, ou seulement certaines formations (`programIds`). Fichiers servis par l'API
+/// après contrôle des droits, jamais par une URL publique. Retrait = suppression logique.
+model LibraryResource {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  title         String
+  author        String?
+  category      String
+  description   String?
+  /// file : fichier déposé ; video : lien vidéo (YouTube…) ; link : site ou document externe.
+  kind          String
+  fileId        String?   @map("file_id") @db.Uuid
+  fileName      String?   @map("file_name")
+  url           String?
+  coverFileId   String?   @map("cover_file_id") @db.Uuid
+  /// Formations autorisées ; vide = tout l'établissement.
+  programIds    String[]  @map("program_ids") @db.Uuid
+  createdById   String?   @map("created_by_id") @db.Uuid
+  updatedById   String?   @map("updated_by_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+  deletedById   String?   @map("deleted_by_id") @db.Uuid
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId, category])
+  @@index([institutionId, createdAt(sort: Desc)])
+  @@map("library_resources")
 }
 
 /// Module 18 : résultats d'indicateurs coûteux mis en cache (D-80). Seuls les calculs longs y sont gardés, pour
