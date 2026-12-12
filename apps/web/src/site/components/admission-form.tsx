@@ -48,12 +48,12 @@ const DIPLOMAS = [
 ];
 
 const line =
-  'w-full border-0 border-b border-[#c9c9c9] bg-transparent px-0 py-2 text-[15px] text-[#54595F] outline-none placeholder:text-[#9a9a9a] focus:border-[#670CD7]';
+  'w-full border-0 border-b border-[#c9c9c9] bg-transparent px-0 py-2 text-[15px] text-[#54595F] outline-none placeholder:text-[#9a9a9a] focus:border-[#561C96]';
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <fieldset className="mt-8">
-      <legend className="text-[13px] font-bold text-[#670CD7]">{title}</legend>
+      <legend className="text-[13px] font-bold text-[#561C96]">{title}</legend>
       <div className="mt-3 grid gap-x-8 gap-y-6 border-l-4 border-[#e7dcf8] py-4 pl-6 sm:grid-cols-2">
         {children}
       </div>
@@ -74,7 +74,7 @@ function Input({
 }) {
   return (
     <label className={`block ${wide ? 'sm:col-span-2' : ''}`}>
-      <span className="text-[13px] font-semibold text-[#670CD7]">
+      <span className="text-[13px] font-semibold text-[#561C96]">
         {label} <span className="text-[#DC2626]">*</span>
       </span>
       {children}
@@ -157,12 +157,12 @@ export function AdmissionForm({ slug }: { slug: string }) {
 
   if (done) {
     return (
-      <div className="mt-6 rounded-md border-l-4 border-[#0ABA00] bg-[#f1fbf0] p-6 text-[15px] text-[#54595F]">
-        <p className="font-bold text-[#23014E]">Merci, votre demande est envoyée.</p>
+      <div className="mt-6 rounded-md border-l-4 border-[#22A33A] bg-[#f1fbf0] p-6 text-[15px] text-[#54595F]">
+        <p className="font-bold text-[#2A0B52]">Merci, votre demande est envoyée.</p>
         <p className="mt-2">{done}</p>
         <p className="mt-2">
           Pensez à vérifier vos courriers indésirables. Déjà un mot de passe ?{' '}
-          <Link href={portal} className="font-semibold text-[#670CD7] underline">
+          <Link href={portal} className="font-semibold text-[#561C96] underline">
             Accéder à mon espace candidat
           </Link>
         </p>
@@ -194,7 +194,7 @@ export function AdmissionForm({ slug }: { slug: string }) {
     <form onSubmit={(ev) => void submit(ev)} noValidate className="text-[#54595F]">
       <p className="mt-2 text-[14px]">
         Vous avez déjà déposé une demande ?{' '}
-        <Link href={portal} className="font-semibold text-[#670CD7] underline">
+        <Link href={portal} className="font-semibold text-[#561C96] underline">
           Suivre mon dossier
         </Link>
       </p>
@@ -333,13 +333,13 @@ export function AdmissionForm({ slug }: { slug: string }) {
       />
 
       <div className="mt-8">
-        <p className="text-[13px] font-bold text-[#670CD7]">
+        <p className="text-[13px] font-bold text-[#561C96]">
           Consentement <span className="text-[#DC2626]">*</span>
         </p>
         <label className="mt-2 flex cursor-pointer items-start gap-3 text-[14px]">
           <input
             type="checkbox"
-            className="mt-0.5 size-4 accent-[#670CD7]"
+            className="mt-0.5 size-4 accent-[#561C96]"
             checked={consent}
             onChange={(ev) => setConsent(ev.target.checked)}
           />
@@ -362,7 +362,7 @@ export function AdmissionForm({ slug }: { slug: string }) {
       <button
         type="submit"
         disabled={busy || !consent}
-        className="mt-6 rounded-[3px] bg-[#670CD7] px-5 py-3 text-[14px] font-bold text-white transition hover:bg-[#23014E] disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-6 rounded-[3px] bg-[#561C96] px-5 py-3 text-[14px] font-bold text-white transition hover:bg-[#2A0B52] disabled:cursor-not-allowed disabled:opacity-60"
       >
         {busy ? 'Envoi en cours…' : 'Soumettre'}
       </button>

@@ -18,7 +18,7 @@ export function AboutSection() {
               </p>
             ))}
           </div>
-          <div className="mt-5 space-y-1 text-[15px] leading-6 text-[#670CD7] italic">
+          <div className="mt-5 space-y-1 text-[15px] leading-6 text-[#561C96] italic">
             {ABOUT.decrees.map((t) => (
               <p key={t}>{t}</p>
             ))}
@@ -49,13 +49,13 @@ export function GovernanceSection({ withIntro }: { withIntro?: boolean }) {
           { title: '+ Les organes exécutifs :', ...GOVERNANCE.executive },
         ].map((col) => (
           <div key={col.title}>
-            <h2 className="font-[Arial,Helvetica,sans-serif] text-[26px] text-[#670CD7]">
+            <h2 className="font-[Arial,Helvetica,sans-serif] text-[26px] text-[#561C96]">
               {col.title}
             </h2>
             <p className={`mt-5 ${p}`}>{col.intro}</p>
             <div className="mt-5 space-y-4">
               {col.items.map((t) => (
-                <p key={t} className={`${p} [&_strong]:font-semibold [&_strong]:text-[#670CD7]`}>
+                <p key={t} className={`${p} [&_strong]:font-semibold [&_strong]:text-[#561C96]`}>
                   <Html html={t} />
                 </p>
               ))}
@@ -63,7 +63,7 @@ export function GovernanceSection({ withIntro }: { withIntro?: boolean }) {
           </div>
         ))}
       </div>
-      <h2 className="mt-14 font-[Arial,Helvetica,sans-serif] text-[26px] text-[#670CD7]">
+      <h2 className="mt-14 font-[Arial,Helvetica,sans-serif] text-[26px] text-[#561C96]">
         + L’équipe de Direction :
       </h2>
       <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
@@ -79,11 +79,11 @@ export function GovernanceSection({ withIntro }: { withIntro?: boolean }) {
               )}
               {i === 0 && <RotatingBadge className="absolute -top-4 -right-6 size-[60px]" />}
             </div>
-            <p className="mt-5 border-b border-[#0ABA00] pb-2 text-[14px] font-medium text-[#670CD7]">
+            <p className="mt-5 border-b border-[#22A33A] pb-2 text-[14px] font-medium text-[#561C96]">
               {m.name}
             </p>
-            <p className="mt-3 text-[14px] text-[#670CD7]">{m.role}</p>
-            <p className="mt-2 text-[12px] text-[#670CD7] italic">{m.bio}</p>
+            <p className="mt-3 text-[14px] text-[#561C96]">{m.role}</p>
+            <p className="mt-2 text-[12px] text-[#561C96] italic">{m.bio}</p>
           </div>
         ))}
       </div>
@@ -95,7 +95,7 @@ export function DirectorWordSection({ withPhoto }: { withPhoto?: boolean }) {
   const d = DIRECTOR_WORD;
   return (
     <section className="mx-auto max-w-[1140px] px-4 py-12">
-      <p className="text-center text-[22px] text-[#0ABA00] italic">{d.quote}</p>
+      <p className="text-center text-[22px] text-[#22A33A] italic">{d.quote}</p>
       <div className={`mt-8 grid gap-10 ${withPhoto ? 'md:grid-cols-[1fr_2fr]' : ''}`}>
         {withPhoto && (
           <img
@@ -107,7 +107,7 @@ export function DirectorWordSection({ withPhoto }: { withPhoto?: boolean }) {
         <div className="grid gap-10 md:grid-cols-2">
           <div>
             <Title>Mot du Directeur</Title>
-            <p className="mt-4 font-semibold text-[#0ABA00]">{d.greeting}</p>
+            <p className="mt-4 font-semibold text-[#22A33A]">{d.greeting}</p>
             <div className="mt-4 space-y-3">
               {d.left.map((t) => (
                 <p key={t} className={`${p} [&_strong]:text-[#333]`}>
@@ -120,12 +120,12 @@ export function DirectorWordSection({ withPhoto }: { withPhoto?: boolean }) {
             <p className={p}>{d.commitment}</p>
             <ul className="mt-3 list-disc space-y-2 pl-6">
               {d.commitments.map((t) => (
-                <li key={t} className={`${p} [&_strong]:text-[#670CD7]`}>
+                <li key={t} className={`${p} [&_strong]:text-[#561C96]`}>
                   <Html html={t} />
                 </li>
               ))}
             </ul>
-            <p className="mt-4 font-[Segoe_Print,'Comic_Sans_MS',cursive] text-[14px] leading-6 tracking-wide text-[#23014E] uppercase">
+            <p className="mt-4 font-[Segoe_Print,'Comic_Sans_MS',cursive] text-[14px] leading-6 tracking-wide text-[#2A0B52] uppercase">
               {d.handwritten}
             </p>
             <div className="mt-4 space-y-3">
@@ -138,7 +138,7 @@ export function DirectorWordSection({ withPhoto }: { withPhoto?: boolean }) {
           </div>
         </div>
       </div>
-      <p className="mt-8 text-center font-[Segoe_Print,'Comic_Sans_MS',cursive] text-[18px] text-[#0ABA00] uppercase">
+      <p className="mt-8 text-center font-[Segoe_Print,'Comic_Sans_MS',cursive] text-[18px] text-[#22A33A] uppercase">
         {d.closing}
       </p>
       <img
@@ -159,11 +159,11 @@ export function MissionVisionSection() {
     <>
       <section className="mx-auto grid max-w-[1140px] items-center gap-10 px-4 py-12 md:grid-cols-[2fr_1fr]">
         <div>
-          <h2 className="border-b border-[#0ABA00] pb-2 font-[Arial,Helvetica,sans-serif] text-[28px] font-bold tracking-[3px] text-[#0ABA00]">
+          <h2 className="border-b border-[#22A33A] pb-2 font-[Arial,Helvetica,sans-serif] text-[28px] font-bold tracking-[3px] text-[#22A33A]">
             Mission
           </h2>
           <p className="mt-4 text-[15px] text-[#333]">{m.mission.lead}</p>
-          <p className="mt-4 text-[16px] leading-7 text-[#670CD7]">{m.mission.quote}</p>
+          <p className="mt-4 text-[16px] leading-7 text-[#561C96]">{m.mission.quote}</p>
         </div>
         <div className="relative">
           <img
@@ -185,20 +185,20 @@ export function MissionVisionSection() {
             <RotatingBadge className="absolute -top-2 -right-2 size-[70px]" />
           </div>
           <div>
-            <h2 className="border-b border-[#0ABA00] pb-2 font-[Arial,Helvetica,sans-serif] text-[28px] font-bold tracking-[3px] text-[#0ABA00]">
+            <h2 className="border-b border-[#22A33A] pb-2 font-[Arial,Helvetica,sans-serif] text-[28px] font-bold tracking-[3px] text-[#22A33A]">
               Vision
             </h2>
             <p className="mt-4 text-[15px] text-[#333]">{m.vision.lead}</p>
-            <p className="mt-4 text-[16px] leading-7 text-[#670CD7]">{m.vision.quote}</p>
+            <p className="mt-4 text-[16px] leading-7 text-[#561C96]">{m.vision.quote}</p>
           </div>
         </div>
       </section>
       <section className="mx-auto grid max-w-[1140px] gap-10 px-4 py-12 md:grid-cols-2">
         <div>
-          <h2 className="border-b border-[#670CD7] pb-2 font-[Arial,Helvetica,sans-serif] text-[28px] font-bold tracking-[3px] text-[#0ABA00]">
+          <h2 className="border-b border-[#561C96] pb-2 font-[Arial,Helvetica,sans-serif] text-[28px] font-bold tracking-[3px] text-[#22A33A]">
             Valeurs
           </h2>
-          <p className="mt-6 font-[Arial,Helvetica,sans-serif] text-[30px] leading-tight font-bold text-[#670CD7]">
+          <p className="mt-6 font-[Arial,Helvetica,sans-serif] text-[30px] leading-tight font-bold text-[#561C96]">
             {m.values.title}
           </p>
           <p className="mt-8 text-[15px] text-[#333]">{m.values.lead}</p>
@@ -217,7 +217,7 @@ export function MissionVisionSection() {
 function Value({ v }: { v: { name: string; text: string[] } }) {
   return (
     <div className="mt-6">
-      <h3 className="text-[18px] font-bold text-[#0ABA00]">{v.name}</h3>
+      <h3 className="text-[18px] font-bold text-[#22A33A]">{v.name}</h3>
       <div className="mt-2 space-y-1">
         {v.text.map((t) => (
           <p key={t} className={p}>

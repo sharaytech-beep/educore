@@ -13,9 +13,9 @@ const p = 'text-justify text-[15px] leading-6 text-[#7a7a7a]';
 function GreenRule() {
   return (
     <div className="mt-3 flex items-center gap-1.5" aria-hidden>
-      <span className="size-1 rounded-full bg-[#0ABA00]" />
-      <span className="size-1 rounded-full bg-[#0ABA00]" />
-      <span className="h-[3px] w-16 rounded bg-[#0ABA00]" />
+      <span className="size-1 rounded-full bg-[#22A33A]" />
+      <span className="size-1 rounded-full bg-[#22A33A]" />
+      <span className="h-[3px] w-16 rounded bg-[#22A33A]" />
     </div>
   );
 }
@@ -37,9 +37,9 @@ export function CampusContent() {
         {CAMPUS.sites.map((s) => (
           <article key={s.name}>
             <img src={s.image} alt={s.name} className="aspect-[5/3] w-full object-cover" />
-            <div className="bg-[#670CD7] px-6 py-8 text-white">
+            <div className="bg-[#561C96] px-6 py-8 text-white">
               <h3 className="text-center text-[24px] font-semibold">{s.name}</h3>
-              <span className="mx-auto mt-4 block h-[3px] w-40 bg-[#0ABA00]" />
+              <span className="mx-auto mt-4 block h-[3px] w-40 bg-[#22A33A]" />
               <div className="mt-6 space-y-4 text-justify text-[15px] leading-6">
                 {s.text.map((t) => (
                   <p key={t}>{t}</p>
@@ -64,14 +64,14 @@ export function CampusContent() {
         {CAMPUS.traits.map((t) => (
           <div
             key={t.name}
-            className="relative min-h-[392px] overflow-hidden border-b-4 border-[#0ABA00]"
+            className="relative min-h-[392px] overflow-hidden border-b-4 border-[#22A33A]"
           >
             <img src={t.image} alt="" className="absolute inset-0 size-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/55 to-transparent" />
             <div className="absolute inset-x-4 bottom-6 text-white">
               <div className="flex items-center justify-between">
                 <h3 className="text-[30px] font-bold">{t.name}</h3>
-                <ArrowRight className="size-10 stroke-[1.5] text-[#0ABA00]" />
+                <ArrowRight className="size-10 stroke-[1.5] text-[#22A33A]" />
               </div>
               <p className="mt-5 text-justify text-[15px] leading-6">{t.text}</p>
             </div>
@@ -91,7 +91,7 @@ export function ResearchPolicyContent() {
           <Title>Préambule</Title>
           <p className={`mt-4 ${p}`}>{r.preamble}</p>
           <Title className="mt-10">Thèmatique</Title>
-          <p className="mt-4 text-[17px] leading-7 text-[#670CD7] italic">{r.theme}</p>
+          <p className="mt-4 text-[17px] leading-7 text-[#561C96] italic">{r.theme}</p>
         </div>
         <img src={r.image} alt="" className="w-full object-cover" />
       </div>
@@ -122,7 +122,7 @@ export function NewsList() {
           <img src={img(a.cover)} alt="" className="aspect-[16/10] w-full object-cover" />
           <div className="p-10">
             <h2 className="text-[24px] leading-tight font-medium text-[#333]">
-              <Link href={`/actualites/${a.slug}`} className="hover:text-[#670CD7]">
+              <Link href={`/actualites/${a.slug}`} className="hover:text-[#561C96]">
                 {a.title}
               </Link>
             </h2>
@@ -132,7 +132,7 @@ export function NewsList() {
             <p className="mt-4 text-[16px] leading-6 text-[#333]">{a.excerpt.slice(0, 110)}…</p>
             <Link
               href={`/actualites/${a.slug}`}
-              className="mt-6 inline-block bg-[#0ABA00] px-6 py-3 text-[15px] text-white hover:bg-[#670CD7]"
+              className="mt-6 inline-block bg-[#22A33A] px-6 py-3 text-[15px] text-white hover:bg-[#561C96]"
             >
               En savoir plus
             </Link>

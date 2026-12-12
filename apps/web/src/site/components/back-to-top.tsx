@@ -17,7 +17,7 @@ export function BackToTop() {
       type="button"
       aria-label="Revenir en haut de la page"
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-      className="fixed right-5 bottom-5 z-40 grid size-[50px] place-items-center rounded-full bg-[#0ABA00] text-white shadow-lg transition hover:bg-[#670CD7]"
+      className="fixed right-5 bottom-5 z-40 grid size-[50px] place-items-center rounded-full bg-[#22A33A] text-white shadow-lg transition hover:bg-[#561C96]"
     >
       <ChevronUp className="size-7 stroke-[2.5]" />
     </button>

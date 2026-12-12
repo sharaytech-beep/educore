@@ -26,7 +26,7 @@ export function FormationTabs(panels: Record<(typeof TABS)[number]['key'], React
               aria-selected={tab === t.key}
               onClick={() => setTab(t.key)}
               className={`border-b-4 px-8 py-6 font-[family-name:var(--font-poppins)] text-[16px] font-semibold text-white transition ${
-                tab === t.key ? 'border-[#0ABA00]' : 'border-transparent hover:border-white/50'
+                tab === t.key ? 'border-[#22A33A]' : 'border-transparent hover:border-white/50'
               }`}
             >
               {t.label}

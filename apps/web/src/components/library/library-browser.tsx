@@ -11,7 +11,9 @@ import {
   type ProgramDto,
 } from '@educore/validation';
 import {
+  ArrowRight,
   BookOpen,
+  ChevronRight,
   ExternalLink,
   LogIn,
   Pencil,
@@ -75,7 +77,16 @@ function Cover({ r, base }: { r: LibraryResourceDto; base: string }) {
 export function LibraryBrowser({
   loginPath,
   publicSlug,
+  query,
+  kind,
+  variant = 'app',
 }: {
+  /** Recherche fournie par la page (site) : la barre de recherche interne est alors masquée. */
+  query?: string;
+  /** Filtre par type de ressource (site). */
+  kind?: LibraryKind | '';
+  /** Présentation : application EDUCORE ou site public (maquette du site). */
+  variant?: 'app' | 'site';
   /** Page à retrouver après la connexion (site). */
   loginPath?: string;
   /** Établissement du site : sans session, sa vitrine (titres et couvertures) s'affiche, « Lire » mène à la connexion. */
@@ -98,7 +109,9 @@ export function LibraryBrowser({
   const overview = showcase ? vitrine : member;
   const params = new URLSearchParams({ page: String(page), pageSize: '24' });
   if (category) params.set('category', category);
-  if (search) params.set('q', search);
+  const term = query ?? search;
+  if (term) params.set('q', term);
+  if (kind) params.set('kind', kind);
   const list = useApi<PaginatedResult<LibraryResourceDto>>(
     overview.data ? `${base}/resources?${params.toString()}` : null,
   );
@@ -127,10 +140,11 @@ export function LibraryBrowser({
       </div>
     );
   }
-  if (overview.loading && !overview.data) return <Loading />;
   if (overview.error)
     return <LoadError message={overview.error.message} onRetry={overview.reload} />;
-  const info = overview.data!;
+  // Pas encore de données (chargement, ou passage à la vitrine publique juste après le 401) : on attend.
+  if (!overview.data) return <Loading />;
+  const info = overview.data;
   const categories = [
     ...new Set([
       ...info.categories.map((c) => c.name),
@@ -174,30 +188,71 @@ export function LibraryBrowser({
   );
 
   return (
-    <div className="grid gap-6 md:grid-cols-[240px_1fr]">
-      <nav className="space-y-2" aria-label="Matières">
-        {tab('', 'Toutes les matières', info.total)}
-        {categories.map((c) => tab(c, c, count.get(c) ?? 0))}
-      </nav>
+    <div
+      className={`grid gap-6 ${variant === 'site' ? 'md:grid-cols-[260px_1fr]' : 'md:grid-cols-[240px_1fr]'}`}
+    >
+      {variant === 'site' ? (
+        <nav
+          aria-label="Matières"
+          className="self-start overflow-hidden rounded-2xl bg-white shadow-[0_12px_30px_rgba(42,11,82,0.1)] ring-1 ring-[#F1EAFB]"
+        >
+          <p className="flex items-center gap-2.5 bg-gradient-to-r from-[#561C96] to-[#3B0F73] px-5 py-4 font-[family-name:var(--font-poppins)] text-[16px] font-semibold text-white">
+            <BookOpen className="size-5" /> Parcourir par domaine
+          </p>
+          <ul className="divide-y divide-[#F1EAFB] px-3 py-2">
+            {[
+              ['', 'Tous les domaines', info.total] as const,
+              ...categories.map((c) => [c, c, count.get(c) ?? 0] as const),
+            ].map(([value, label, n]) => (
+              <li key={value || 'all'}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCategory(value);
+                    setPage(1);
+                  }}
+                  className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-3 text-left text-[14px] transition ${
+                    category === value
+                      ? 'bg-[#F1E8FD] font-semibold text-[#561C96]'
+                      : 'text-[#2A0B52] hover:bg-[#FBF8FF]'
+                  }`}
+                >
+                  <span>
+                    {label} <span className="text-[#8A84A0]">({n})</span>
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-[#561C96]" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ) : (
+        <nav className="space-y-2" aria-label="Matières">
+          {tab('', 'Toutes les matières', info.total)}
+          {categories.map((c) => tab(c, c, count.get(c) ?? 0))}
+        </nav>
+      )}
 
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <form
-            className="relative min-w-56 flex-1"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setSearch(q.trim());
-              setPage(1);
-            }}
-          >
-            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Rechercher un titre, un auteur…"
-              className="h-10 w-full rounded-md border border-line bg-white pr-3 pl-9 text-sm"
-            />
-          </form>
+          {query === undefined && (
+            <form
+              className="relative min-w-56 flex-1"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setSearch(q.trim());
+                setPage(1);
+              }}
+            >
+              <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Rechercher un titre, un auteur…"
+                className="h-10 w-full rounded-md border border-line bg-white pr-3 pl-9 text-sm"
+              />
+            </form>
+          )}
           {showcase && (
             <Link
               href={loginHref}
@@ -227,7 +282,7 @@ export function LibraryBrowser({
             <LoadError message={list.error.message} onRetry={list.reload} />
           ) : !list.data?.data.length ? (
             <EmptyState title="Aucun ouvrage" icon={<BookOpen className="size-6" />}>
-              {search || category
+              {term || category || kind
                 ? 'Aucun ouvrage ne correspond à votre recherche.'
                 : info.canManage
                   ? 'Ajoutez le premier livre de la bibliothèque.'
@@ -235,51 +290,121 @@ export function LibraryBrowser({
             </EmptyState>
           ) : (
             <>
-              <ul className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
-                {list.data.data.map((r) => (
-                  <li key={r.id} className="group">
-                    <button
-                      type="button"
-                      className="block w-full text-left"
-                      onClick={() => open(r)}
-                      title={showcase ? 'Connectez-vous pour lire cet ouvrage' : undefined}
+              {variant === 'site' ? (
+                <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                  {list.data.data.map((r) => (
+                    <li
+                      key={r.id}
+                      className="group relative overflow-hidden rounded-2xl bg-white shadow-[0_12px_30px_rgba(42,11,82,0.1)] ring-1 ring-[#F1EAFB]"
                     >
-                      <Cover r={r} base={base} />
-                      <span className="mt-2 line-clamp-2 block text-sm font-semibold text-navy group-hover:text-primary">
-                        {r.title}
-                      </span>
-                      <span className="block text-xs text-muted">
-                        {[r.author, LIBRARY_KIND_LABELS[r.kind]].filter(Boolean).join(' · ')}
-                      </span>
-                      {r.programs.length > 0 && (
-                        <span className="block truncate text-xs text-muted">
-                          {r.programs.map((p) => p.name).join(', ')}
+                      <button
+                        type="button"
+                        className="grid w-full grid-cols-[96px_1fr] gap-4 p-4 text-left"
+                        onClick={() => open(r)}
+                        title={showcase ? 'Connectez-vous pour lire cet ouvrage' : undefined}
+                      >
+                        <Cover r={r} base={base} />
+                        <span className="flex min-w-0 flex-col">
+                          <span className="w-fit rounded-full bg-[#E9F8E7] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#18862F]">
+                            {r.category}
+                          </span>
+                          <span className="mt-2 line-clamp-3 font-[family-name:var(--font-poppins)] text-[15px] leading-snug font-bold text-[#561C96]">
+                            {r.title}
+                          </span>
+                          {r.author && (
+                            <span className="mt-1.5 line-clamp-2 text-[12.5px] text-[#54595F]">
+                              {r.author}
+                            </span>
+                          )}
+                          <span className="mt-auto pt-3 text-[12px] text-[#8A84A0]">
+                            {LIBRARY_KIND_LABELS[r.kind]}
+                          </span>
                         </span>
-                      )}
-                    </button>
-                    {r.canManage && (
-                      <div className="mt-1 flex gap-1">
+                      </button>
+                      <div className="flex items-center justify-between gap-2 border-t border-[#F1EAFB] px-4 py-3">
                         <button
                           type="button"
-                          className="rounded p-1 text-muted hover:bg-primary-light hover:text-primary"
-                          aria-label={`Modifier ${r.title}`}
-                          onClick={() => setEditing(r)}
+                          onClick={() => open(r)}
+                          className="inline-flex items-center gap-2 font-[family-name:var(--font-poppins)] text-[13.5px] font-semibold text-[#18862F] hover:text-[#561C96]"
                         >
-                          <Pencil className="size-4" />
+                          {showcase ? 'Se connecter pour lire' : 'Consulter la ressource'}
+                          <ArrowRight className="size-4" />
                         </button>
-                        <button
-                          type="button"
-                          className="rounded p-1 text-muted hover:bg-red-50 hover:text-danger"
-                          aria-label={`Retirer ${r.title}`}
-                          onClick={() => setRemoving(r)}
-                        >
-                          <Trash2 className="size-4" />
-                        </button>
+                        {r.canManage && (
+                          <span className="flex gap-1">
+                            <button
+                              type="button"
+                              className="rounded p-1 text-muted hover:bg-primary-light hover:text-primary"
+                              aria-label={`Modifier ${r.title}`}
+                              onClick={() => setEditing(r)}
+                            >
+                              <Pencil className="size-4" />
+                            </button>
+                            <button
+                              type="button"
+                              className="rounded p-1 text-muted hover:bg-red-50 hover:text-danger"
+                              aria-label={`Retirer ${r.title}`}
+                              onClick={() => setRemoving(r)}
+                            >
+                              <Trash2 className="size-4" />
+                            </button>
+                          </span>
+                        )}
                       </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
+                      <span
+                        className="absolute right-0 bottom-0 size-10 bg-gradient-to-br from-[#8EE08A] to-[#22A33A] [clip-path:polygon(100%_0,100%_100%,0_100%)]"
+                        aria-hidden
+                      />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <ul className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
+                  {list.data.data.map((r) => (
+                    <li key={r.id} className="group">
+                      <button
+                        type="button"
+                        className="block w-full text-left"
+                        onClick={() => open(r)}
+                        title={showcase ? 'Connectez-vous pour lire cet ouvrage' : undefined}
+                      >
+                        <Cover r={r} base={base} />
+                        <span className="mt-2 line-clamp-2 block text-sm font-semibold text-navy group-hover:text-primary">
+                          {r.title}
+                        </span>
+                        <span className="block text-xs text-muted">
+                          {[r.author, LIBRARY_KIND_LABELS[r.kind]].filter(Boolean).join(' · ')}
+                        </span>
+                        {r.programs.length > 0 && (
+                          <span className="block truncate text-xs text-muted">
+                            {r.programs.map((p) => p.name).join(', ')}
+                          </span>
+                        )}
+                      </button>
+                      {r.canManage && (
+                        <div className="mt-1 flex gap-1">
+                          <button
+                            type="button"
+                            className="rounded p-1 text-muted hover:bg-primary-light hover:text-primary"
+                            aria-label={`Modifier ${r.title}`}
+                            onClick={() => setEditing(r)}
+                          >
+                            <Pencil className="size-4" />
+                          </button>
+                          <button
+                            type="button"
+                            className="rounded p-1 text-muted hover:bg-red-50 hover:text-danger"
+                            aria-label={`Retirer ${r.title}`}
+                            onClick={() => setRemoving(r)}
+                          >
+                            <Trash2 className="size-4" />
+                          </button>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
               <div className="mt-4">
                 <Pagination meta={list.data.meta} onPage={setPage} unit="ouvrages" />
               </div>

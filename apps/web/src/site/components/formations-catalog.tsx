@@ -1,0 +1,176 @@
+'use client';
+/* eslint-disable @next/next/no-img-element -- photos du site servies telles quelles depuis public */
+import { ArrowRight, ChevronDown, GraduationCap, Search, Stethoscope } from 'lucide-react';
+import Link from 'next/link';
+import { useMemo, useState } from 'react';
+
+export interface CatalogItem {
+  slug: string;
+  code: string;
+  title: string;
+  option: string | null;
+  kind: 'universitaire' | 'professionnel';
+  level: string;
+  years: string;
+  image: string;
+}
+
+const heading = 'font-[family-name:var(--font-poppins)]';
+const normalize = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+/** Catalogue des formations : onglets (ancres), recherche et filtre par niveau, appliqués aussitôt. */
+export function FormationsCatalog({ items }: { items: CatalogItem[] }) {
+  const [q, setQ] = useState('');
+  const [level, setLevel] = useState('');
+  const levels = [...new Set(items.map((i) => i.level))];
+  const shown = useMemo(
+    () =>
+      items.filter(
+        (i) =>
+          (!level || i.level === level) &&
+          (!q || normalize(`${i.code} ${i.title} ${i.option ?? ''}`).includes(normalize(q))),
+      ),
+    [items, q, level],
+  );
+  const groups = [
+    {
+      key: 'universitaire',
+      title: 'Formations universitaires',
+      icon: GraduationCap,
+      list: shown.filter((i) => i.kind === 'universitaire'),
+    },
+    {
+      key: 'professionnel',
+      title: 'Formations professionnelles',
+      icon: Stethoscope,
+      list: shown.filter((i) => i.kind === 'professionnel'),
+    },
+  ] as const;
+
+  return (
+    <div>
+      <div className="flex flex-wrap justify-center gap-4">
+        {groups.map((g, i) => (
+          <a
+            key={g.key}
+            href={`#${g.key}`}
+            className={`${heading} inline-flex items-center gap-3 rounded-xl px-7 py-3.5 text-[15px] font-semibold shadow-[0_10px_24px_rgba(42,11,82,0.12)] transition ${
+              i === 0
+                ? 'bg-gradient-to-r from-[#561C96] to-[#3B0F73] text-white'
+                : 'bg-white text-[#18862F] ring-1 ring-[#E2D6F7] hover:ring-[#22A33A]'
+            }`}
+          >
+            <g.icon className="size-6" /> {g.title}
+          </a>
+        ))}
+      </div>
+
+      <form
+        role="search"
+        onSubmit={(e) => e.preventDefault()}
+        className="mt-6 grid gap-3 rounded-2xl bg-[#F1E8FD] p-4 md:grid-cols-[1.4fr_1fr_auto]"
+      >
+        <label className="relative">
+          <span className="sr-only">Rechercher une formation</span>
+          <Search className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-[#18862F]" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Rechercher une formation…"
+            className="h-12 w-full rounded-xl border border-[#DCCBF7] bg-white pr-4 pl-12 text-[15px] outline-none focus:border-[#561C96]"
+          />
+        </label>
+        <label className="relative">
+          <span className="sr-only">Niveau</span>
+          <select
+            value={level}
+            onChange={(e) => setLevel(e.target.value)}
+            className="h-12 w-full appearance-none rounded-xl border border-[#DCCBF7] bg-white px-4 text-[15px] outline-none focus:border-[#561C96]"
+          >
+            <option value="">Tous les niveaux</option>
+            {levels.map((l) => (
+              <option key={l} value={l}>
+                {l}
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="pointer-events-none absolute top-1/2 right-4 size-5 -translate-y-1/2 text-[#2A0B52]" />
+        </label>
+        <button
+          type="submit"
+          className={`${heading} inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#22A33A] px-6 text-[15px] font-semibold text-white hover:bg-[#18862F]`}
+        >
+          Rechercher <ArrowRight className="size-4" />
+        </button>
+      </form>
+
+      {shown.length === 0 && (
+        <p className="mt-10 text-center text-[16px] text-[#54595F]">
+          Aucune formation ne correspond à votre recherche.
+        </p>
+      )}
+
+      {groups.map(
+        (g) =>
+          g.list.length > 0 && (
+            <section key={g.key} id={g.key} className="scroll-mt-32 pt-12">
+              <h2
+                className={`${heading} flex items-center gap-4 text-[28px] font-bold text-[#561C96]`}
+              >
+                <span className="h-[4px] w-10 rounded-full bg-[#22A33A]" aria-hidden />
+                {g.title}
+              </h2>
+              <ul className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {g.list.map((f) => (
+                  <li key={f.slug}>
+                    <Link
+                      href={`/${f.slug}`}
+                      className="group relative flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-[0_12px_30px_rgba(42,11,82,0.1)] ring-1 ring-[#F1EAFB] transition hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(42,11,82,0.16)]"
+                    >
+                      <div className="relative overflow-hidden">
+                        <img
+                          src={f.image}
+                          alt={f.title}
+                          loading="lazy"
+                          className="aspect-[16/9] w-full object-cover transition duration-500 group-hover:scale-105"
+                        />
+                        <span className="absolute top-3 right-3 rounded-full bg-[#E9F8E7] px-3 py-1 text-[13px] font-bold text-[#18862F] shadow">
+                          {f.code}
+                        </span>
+                      </div>
+                      <div className="flex flex-1 flex-col p-5 pb-6">
+                        <p
+                          className={`${heading} text-[17px] leading-snug font-bold text-[#561C96]`}
+                        >
+                          {f.title}
+                          {f.option && <span className="block">– {f.option}</span>}
+                        </p>
+                        <p className="mt-2 flex items-center gap-2 text-[13.5px] text-[#54595F]">
+                          {f.kind === 'universitaire' ? (
+                            <GraduationCap className="size-4 text-[#561C96]" />
+                          ) : (
+                            <Stethoscope className="size-4 text-[#561C96]" />
+                          )}
+                          {f.level} · {f.years}
+                        </p>
+                        <span
+                          className={`${heading} mt-auto inline-flex items-center gap-2 pt-5 text-[14px] font-semibold text-[#18862F]`}
+                        >
+                          Découvrir la formation
+                          <ArrowRight className="size-4 transition group-hover:translate-x-1" />
+                        </span>
+                      </div>
+                      <span
+                        className="absolute right-0 bottom-0 size-12 bg-gradient-to-br from-[#8EE08A] to-[#22A33A] [clip-path:polygon(100%_0,100%_100%,0_100%)]"
+                        aria-hidden
+                      />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ),
+      )}
+    </div>
+  );
+}

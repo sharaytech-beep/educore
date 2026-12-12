@@ -25,7 +25,7 @@ export function AnnouncementTicker() {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      <Megaphone className="size-4 shrink-0 text-[#0ABA00]" aria-hidden />
+      <Megaphone className="size-4 shrink-0 text-[#22A33A]" aria-hidden />
       <div className="relative h-6 min-w-0 flex-1 overflow-hidden" aria-live="polite">
         {ANNOUNCEMENTS.map((a, i) => {
           const position =

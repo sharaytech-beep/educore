@@ -1,225 +1,450 @@
-/* eslint-disable @next/next/no-img-element -- images du site servies telles quelles depuis public/site */
-import { ArrowRight } from 'lucide-react';
+/* eslint-disable @next/next/no-img-element -- images du site servies telles quelles depuis public */
+import {
+  Activity,
+  ArrowRight,
+  Award,
+  BookOpen,
+  CalendarDays,
+  FileText,
+  FlaskConical,
+  Globe2,
+  GraduationCap,
+  HandHeart,
+  HeartPulse,
+  Lightbulb,
+  MapPin,
+  Medal,
+  Music,
+  ShieldPlus,
+  Trophy,
+  Users,
+  UsersRound,
+  type LucideIcon,
+} from 'lucide-react';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { ARTICLES } from '../content/articles';
-import { CAMPUS_LIFE, COUNTERS, HOME_FORMATIONS, RESEARCH, img } from '../content/site';
-import { Eyebrow, RotatingBadge, Title } from './chrome';
+import { FORMATIONS } from '../content/formations';
+import { CAMPUS_LIFE, COUNTERS, FORMATION_PHOTOS, RESEARCH, img, photo } from '../content/site';
 import { articleDate } from './format';
-import { HomeSlider } from './slider';
 
-export function SloganBand() {
+const wrap = 'mx-auto max-w-[1200px] px-5';
+const heading = 'font-[family-name:var(--font-poppins)]';
+
+/** Titre de section : trait vert, titre violet, sous-titre et lien à droite. */
+function SectionHead({
+  title,
+  intro,
+  link,
+}: {
+  title: string;
+  intro?: string;
+  link?: { href: string; label: string };
+}) {
   return (
-    <div className="border-b-[14px] border-[#0ABA00] bg-[#670CD7] py-3 text-center">
-      <p className="font-[Impact,'Arial_Narrow',sans-serif] text-[26px] tracking-tight text-white md:text-[32px]">
-        Venez vite travailler pour la santé !
-      </p>
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+        <h2
+          className={`${heading} flex items-center gap-4 text-[28px] font-bold text-[#561C96] md:text-[32px]`}
+        >
+          <span className="h-[4px] w-10 rounded-full bg-[#22A33A]" aria-hidden />
+          {title}
+        </h2>
+        {intro && <p className="text-[15px] text-[#54595F]">{intro}</p>}
+      </div>
+      {link && <GreenLink href={link.href}>{link.label}</GreenLink>}
     </div>
   );
 }
 
+function GreenLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className={`${heading} group inline-flex items-center gap-2 border-b-2 border-[#22A33A] pb-0.5 text-[14px] font-semibold text-[#2A0B52] hover:text-[#561C96]`}
+    >
+      {children}
+      <ArrowRight className="size-4 transition group-hover:translate-x-1" />
+    </Link>
+  );
+}
+
+function OutlineButton({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className={`${heading} inline-flex items-center gap-2 rounded-full border-2 border-[#22A33A] bg-white px-6 py-3 text-[14px] font-semibold text-[#18862F] transition hover:bg-[#22A33A] hover:text-white`}
+    >
+      {children}
+    </Link>
+  );
+}
+
+function IconTile({ icon: Icon, light }: { icon: LucideIcon; light?: boolean }) {
+  return (
+    <span
+      className={`grid size-11 shrink-0 place-items-center rounded-xl ${
+        light ? 'bg-white/15 text-white' : 'bg-[#F1E8FD] text-[#561C96]'
+      }`}
+    >
+      <Icon className="size-5" />
+    </span>
+  );
+}
+
+const FEATURES: Array<[LucideIcon, string]> = [
+  [GraduationCap, 'Formation de qualité'],
+  [FlaskConical, 'Recherche et innovation'],
+  [UsersRound, 'Impact sur la santé'],
+  [Globe2, 'Ouverture internationale'],
+];
+
+const RESEARCH_ICONS: LucideIcon[] = [Award, Lightbulb, HeartPulse];
+
+const LIFE_ICONS: Record<string, LucideIcon> = {
+  'Vie étudiante': GraduationCap,
+  'Vie associative': HandHeart,
+  'Vie culturelle': Music,
+  Sport: Trophy,
+  'Santé et prévention': ShieldPlus,
+};
+
+const FIGURE_ICONS: Record<string, LucideIcon> = {
+  Etudiants: Users,
+  Enseignants: GraduationCap,
+  Diplômés: Medal,
+  Nationalités: Globe2,
+  Partenaires: HandHeart,
+  Insertion: Activity,
+};
+
 export function HomePage() {
-  const [lead, ...others] = ARTICLES;
+  const formations = FORMATIONS.filter((f) => f.kind === 'universitaire').slice(0, 4);
+  const life = [
+    { label: 'Vie étudiante', image: photo('campus-cours') },
+    ...CAMPUS_LIFE.map((c) => ({ label: c.label, image: c.image })),
+  ];
+  const news = ARTICLES.slice(0, 3);
+
   return (
     <>
-      <HomeSlider />
-      <SloganBand />
-
-      {/* Présentation */}
-      <section className="mx-auto grid max-w-[1140px] items-center gap-12 px-4 py-16 md:grid-cols-2">
-        <div>
-          <Eyebrow>Présentation</Eyebrow>
-          <p className="mt-5 font-[Arial_Black,Arial,sans-serif] text-[22px] leading-[1.4] font-black text-[#0ABA00]">
-            Avec + 10 ans d’expérience, IUP-Santé occupe aujourd’hui une place de leader dans la
-            formation des professionnels de la santé.
-          </p>
-          <div className="mt-6 space-y-1 text-justify text-[16px] leading-6 text-[#333]">
-            <p>
-              L’Institut Universitaire Professionnel en Santé (IUP-Santé) est un Établissement Privé
-              d’Enseignement Supérieur qui, par son engagement, s’impose comme un acteur majeur de
-              la sous-région ouest-africaine pour la formation, la recherche et l’innovation dans
-              les domaines de la santé.
+      {/* ─── Accueil ─── */}
+      <section className="relative overflow-hidden bg-gradient-to-r from-[#F7F2FE] via-[#FBF8FF] to-white">
+        <div className={`${wrap} grid items-center gap-10 py-12 lg:grid-cols-[1fr_1.05fr] lg:py-0`}>
+          <div className="lg:py-16">
+            <p
+              className={`${heading} text-[12px] font-semibold tracking-[4px] text-[#2A0B52] uppercase`}
+            >
+              Formation • Recherche • Innovation
             </p>
-            <p>
-              IUP-Santé contribue au mieux-être collectif, grâce à une ouverture sur le monde, un
-              environnement d’études propice et une culture de développement durable.
+            <h1
+              className={`${heading} mt-5 text-[38px] leading-[1.1] font-extrabold md:text-[52px]`}
+            >
+              <span className="text-[#561C96]">Venez vite travailler</span>
+              <br />
+              <span className="relative inline-block text-[#22A33A]">
+                pour la santé !
+                <svg
+                  viewBox="0 0 300 14"
+                  className="absolute -bottom-3 left-0 h-3 w-[70%] text-[#22A33A]"
+                  aria-hidden
+                  preserveAspectRatio="none"
+                >
+                  <path
+                    d="M2 10 C 80 2, 200 2, 298 8"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>
+            </h1>
+            <p className="mt-8 max-w-[480px] text-[17px] leading-7 text-[#333]">
+              Une formation universitaire de qualité, adossée à la recherche et à l’innovation, pour
+              répondre aux défis de santé en Afrique de l’Ouest.
             </p>
+            <div className="mt-8 flex flex-wrap gap-4">
+              <Link
+                href="/formations"
+                className={`${heading} inline-flex items-center gap-2 rounded-lg bg-[#561C96] px-6 py-3.5 text-[14px] font-semibold text-white shadow-[0_8px_20px_rgba(86,28,150,0.3)] transition hover:bg-[#2A0B52]`}
+              >
+                <GraduationCap className="size-5" /> Découvrir nos formations
+                <ArrowRight className="size-4" />
+              </Link>
+              <Link
+                href="/admission"
+                className={`${heading} inline-flex items-center gap-2 rounded-lg border-2 border-[#22A33A] bg-white px-6 py-3 text-[14px] font-semibold text-[#18862F] transition hover:bg-[#22A33A] hover:text-white`}
+              >
+                <FileText className="size-5" /> Demande d’admission
+              </Link>
+            </div>
           </div>
-          <Link
-            href="/institut"
-            className="mt-10 inline-flex items-center gap-3 text-[15px] text-[#670CD7]"
-          >
-            En savoir plus <ArrowRight className="size-5 stroke-[1.5]" />
-          </Link>
-        </div>
-        <div className="relative">
-          <img
-            src={img('2025-08-IUP-Sante-images-1-2-600x600.webp')}
-            alt="Étudiante de l'IUP-Santé"
-            className="mx-auto aspect-square w-full max-w-[440px] rounded-[50%_50%_48%_52%/55%_50%_50%_45%] object-cover"
-          />
-          <RotatingBadge className="absolute -top-2 right-2" />
+          <div className="relative -mx-5 h-[340px] sm:h-[420px] lg:mr-[calc(-1*max(20px,(100vw-1200px)/2+20px))] lg:ml-0 lg:h-[540px]">
+            <img
+              src={photo('hero-travaux-pratiques')}
+              alt="Étudiantes de l’IUP-Santé en travaux pratiques de soins"
+              fetchPriority="high"
+              className="absolute inset-0 size-full object-cover lg:[mask-image:linear-gradient(90deg,transparent_0%,black_22%)]"
+            />
+            {/* Bandes courbes vert et violet du bord droit (identité IUP). */}
+            <svg
+              viewBox="0 0 200 600"
+              preserveAspectRatio="none"
+              className="absolute top-0 right-0 h-full w-[120px] max-lg:hidden"
+              aria-hidden
+            >
+              <path d="M200 0 L130 0 C 170 180, 175 380, 95 600 L200 600 Z" fill="#22A33A" />
+              <path d="M200 120 C 205 330, 175 470, 120 600 L200 600 Z" fill="#561C96" />
+            </svg>
+            <div className="absolute right-6 bottom-6 flex items-center gap-3 rounded-2xl bg-white px-5 py-3.5 shadow-[0_12px_30px_rgba(35,1,78,0.18)] lg:right-[calc(max(20px,(100vw-1200px)/2+20px)+96px)]">
+              <MapPin className="size-7 fill-[#22A33A] text-white" />
+              <div className={heading}>
+                <p className="text-[14px] font-semibold text-[#561C96]">Nos campus</p>
+                <p className="text-[16px] font-bold text-[#18862F]">
+                  Dakar <span className="mx-1.5 font-normal text-[#ccc]">|</span> Thiès
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Formations */}
-      <section className="bg-[#F7F4FE] py-16">
-        <div className="mx-auto max-w-[1140px] px-4">
-          <div className="flex items-start justify-between gap-6">
+      {/* ─── Présentation ─── */}
+      <section className={`${wrap} grid items-center gap-14 py-20 lg:grid-cols-[0.95fr_1.05fr]`}>
+        <div className="relative pt-4 pl-4">
+          <span className="absolute top-0 left-0 h-24 w-24 rounded-xl bg-[#561C96]" aria-hidden />
+          <img
+            src={photo('institut-facade')}
+            alt="Bâtiment de l’IUP-Santé"
+            loading="lazy"
+            className="relative aspect-[4/3] w-full rounded-2xl object-cover shadow-[0_18px_40px_rgba(35,1,78,0.15)]"
+          />
+          <span
+            className="absolute right-0 -bottom-3 left-10 h-3 rounded-b-2xl bg-[#22A33A]"
+            aria-hidden
+          />
+          <div className="absolute -bottom-8 left-0 flex items-center gap-3 rounded-2xl bg-[#561C96] px-6 py-4 text-white shadow-[0_14px_30px_rgba(86,28,150,0.35)]">
+            <Award className="size-9 text-[#7BEA72]" />
+            <div className={heading}>
+              <p className="text-[14px]">Plus de</p>
+              <p className="text-[28px] leading-none font-bold">10 ans</p>
+              <p className="text-[14px]">d’expérience</p>
+            </div>
+          </div>
+        </div>
+        <div>
+          <p
+            className={`${heading} flex items-center gap-3 text-[13px] font-semibold tracking-[3px] text-[#18862F] uppercase`}
+          >
+            <span className="h-[3px] w-8 rounded-full bg-[#22A33A]" aria-hidden />
+            Présentation de l’IUP-Santé
+          </p>
+          <h2
+            className={`${heading} mt-4 text-[30px] leading-tight font-bold text-[#561C96] md:text-[36px]`}
+          >
+            Un institut de référence pour la formation en santé{' '}
+            <span className="text-[#22A33A]">en Afrique de l’Ouest</span>
+          </h2>
+          <p className="mt-5 text-[16px] leading-7 text-[#333]">
+            L’IUP-Santé est un établissement d’enseignement supérieur dédié à la formation, à la
+            recherche et à l’innovation dans le domaine de la santé. Il forme des professionnels
+            compétents, responsables et engagés pour des systèmes de santé plus performants.
+          </p>
+          <ul className="mt-7 grid grid-cols-2 gap-5 sm:grid-cols-4">
+            {FEATURES.map(([icon, label]) => (
+              <li key={label} className="flex items-center gap-3">
+                <IconTile icon={icon} />
+                <span className="text-[14px] leading-snug text-[#2A0B52]">{label}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-8">
+            <OutlineButton href="/institut">
+              En savoir plus sur l’Institut <ArrowRight className="size-4" />
+            </OutlineButton>
+          </div>
+        </div>
+      </section>
+
+      {/* ─── Formations ─── */}
+      <section className="bg-[#F7F2FE] py-16">
+        <div className={wrap}>
+          <SectionHead
+            title="Nos formations"
+            intro="Des parcours professionnalisants, adaptés aux besoins du système de santé."
+            link={{ href: '/formations', label: 'Voir toutes les formations' }}
+          />
+          <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {formations.map((f) => (
+              <li
+                key={f.slug}
+                className="group flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_10px_30px_rgba(35,1,78,0.08)] transition hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(35,1,78,0.14)]"
+              >
+                <div className="overflow-hidden">
+                  <img
+                    src={FORMATION_PHOTOS[f.slug] ?? img(f.card)}
+                    alt={f.name}
+                    loading="lazy"
+                    className="aspect-[16/10] w-full object-cover transition duration-500 group-hover:scale-105"
+                  />
+                </div>
+                <div className="flex flex-1 flex-col p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <p
+                      className={`${heading} text-[16px] leading-snug font-semibold text-[#561C96]`}
+                    >
+                      {f.name}
+                      {f.option && <span className="block text-[14px]">{f.option}</span>}
+                    </p>
+                    <span className="shrink-0 rounded-full bg-[#E6F9E4] px-2.5 py-1 text-[12px] font-bold text-[#18862F]">
+                      {f.code.replace(/\s+/g, '')}
+                    </span>
+                  </div>
+                  <Link
+                    href={`/${f.slug}`}
+                    className={`${heading} mt-auto inline-flex items-center gap-2 pt-5 text-[14px] font-semibold text-[#18862F] hover:text-[#561C96]`}
+                  >
+                    Découvrir la formation <ArrowRight className="size-4" />
+                  </Link>
+                </div>
+                <span className="h-1 bg-gradient-to-r from-[#561C96] to-[#22A33A]" aria-hidden />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* ─── Recherche & innovation ─── */}
+      <section className="relative overflow-hidden bg-gradient-to-r from-[#FBF8FF] to-[#F1E8FD]">
+        <div className="grid items-stretch lg:grid-cols-[0.7fr_1.3fr]">
+          <div className="relative min-h-[220px]">
+            <img
+              src={photo('formation-biologie')}
+              alt="Étudiante au microscope au laboratoire"
+              loading="lazy"
+              className="absolute inset-0 size-full object-cover lg:[clip-path:polygon(0_0,100%_0,82%_100%,0_100%)]"
+            />
+            <span
+              className="absolute inset-y-0 right-[6%] w-6 bg-[#22A33A] [clip-path:polygon(60%_0,100%_0,40%_100%,0_100%)] max-lg:hidden"
+              aria-hidden
+            />
+          </div>
+          <div className="grid items-center gap-8 px-5 py-12 lg:grid-cols-[1.1fr_1fr] lg:pr-[max(20px,calc((100vw-1200px)/2+20px))]">
             <div>
-              <Eyebrow>Programmes universitaires et professionnels</Eyebrow>
-              <Title className="mt-4">Formations</Title>
-              <p className="mt-5 text-[16px] text-[#23014E]">
-                L’institut Universitaire Professionnel en Santé (IUP-SANTE) offre les formations
-                diplomates suivantes :
+              <p
+                className={`${heading} text-[12px] font-semibold tracking-[3px] text-[#2A0B52] uppercase`}
+              >
+                Recherche & innovation
+              </p>
+              <h2 className={`${heading} mt-3 text-[26px] leading-tight font-bold text-[#561C96]`}>
+                Produire des connaissances pour une meilleure santé
+              </h2>
+              <p className="mt-3 text-[15px] leading-6 text-[#333]">
+                L’IUP-Santé développe des activités de recherche et d’innovation au service des
+                priorités de santé en Afrique.
               </p>
             </div>
-            <RotatingBadge className="hidden shrink-0 md:block" />
-          </div>
-          <div className="mt-10 grid gap-5 md:grid-cols-[1.9fr_1fr_1fr]">
-            <div className="relative min-h-[420px] overflow-hidden">
-              <img
-                src={img('2025-11-Iupsante-image.webp')}
-                alt=""
-                className="absolute inset-0 size-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-              <div className="absolute inset-x-7 bottom-7 text-white">
-                <p className="font-[Arial_Black,Arial,sans-serif] text-[26px] font-black">
-                  Venez vite travailler pour la santé.
-                </p>
-                <p className="mt-3 text-justify text-[15px] font-semibold">
-                  En devenant étudiant à l’IUP-Santé, vous sortez de votre zone de confort et entrez
-                  dans un environnement d’apprentissage rigoureux et actif.
-                </p>
+            <div className="lg:border-l lg:border-[#DCCBF7] lg:pl-8">
+              <ul className="grid grid-cols-3 gap-4">
+                {RESEARCH.map((r, i) => {
+                  const Icon = RESEARCH_ICONS[i] ?? Lightbulb;
+                  return (
+                    <li key={r.tag} className="flex items-start gap-2">
+                      <Icon className="size-6 shrink-0 text-[#561C96]" />
+                      <span className="text-[12.5px] leading-snug text-[#2A0B52]">
+                        <b className="block font-semibold">{r.tag}</b>
+                        {r.short}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="mt-6">
+                <OutlineButton href="/politique-de-recherche">
+                  Découvrir nos projets <ArrowRight className="size-4" />
+                </OutlineButton>
               </div>
             </div>
-            {HOME_FORMATIONS.slice(0, 2).map((f) => (
-              <HomeFormationCard key={f.code} {...f} />
-            ))}
-          </div>
-          <div className="mt-5 grid gap-5 md:grid-cols-2">
-            {HOME_FORMATIONS.slice(2).map((f) => (
-              <HomeFormationCard key={f.code} {...f} wide />
-            ))}
           </div>
         </div>
       </section>
 
-      {/* Recherche & Innovation */}
-      <section className="mx-auto max-w-[1140px] px-4 py-16">
-        <Eyebrow>Explorer</Eyebrow>
-        <h2 className="mt-4 font-[family-name:var(--font-roboto)] text-[34px] text-[#670CD7]">
-          Recherche <span className="text-[#0ABA00]">&amp;</span> Innovation
-        </h2>
-        <p className="mt-5 text-[16px] text-[#23014E]">
-          L’Institut Universitaire Professionnel en Santé (IUP-Santé) s’engage à promouvoir une
-          recherche scientifique de qualité, éthique et utile
-        </p>
-        <div className="mt-10 grid gap-10 md:grid-cols-3">
-          {RESEARCH.map((r) => (
-            <Link key={r.tag} href="/politique-de-recherche" className="group block">
-              <img src={r.image} alt={r.tag} className="aspect-square w-full object-cover" />
-              <div className="flex min-h-[120px] items-start justify-between gap-4 bg-[#670CD7] p-5 text-[16px] text-white">
-                <span>{r.label}</span>
-                <ArrowRight className="size-7 shrink-0 stroke-[1.5] transition group-hover:translate-x-1" />
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* Vie de campus */}
-      <section className="bg-gradient-to-r from-[#F0FFF0] via-[#F3F0FB] to-[#DCC8F7] py-16">
-        <div className="mx-auto max-w-[1140px] px-4">
-          <Eyebrow>Communauté</Eyebrow>
-          <Title className="mt-4">Vie de campus</Title>
-          <p className="mt-5 text-[16px] text-[#23014E]">
-            Un campus vivant où se mêlent activités sportives, culturelles, associatives et services
-            aux étudiants.
-          </p>
-          <div className="mt-8 grid gap-3 md:grid-cols-[1.95fr_1fr_1fr]">
-            <div className="relative min-h-[400px] overflow-hidden">
-              <img
-                src={img('2025-07-0J9A0710-1.webp')}
-                alt=""
-                className="absolute inset-0 size-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-r from-black/70 to-black/10" />
-              <div className="absolute bottom-10 left-[180px] text-white max-md:left-6">
-                <p className="text-[21px]">Communauté</p>
-                <p className="text-[40px] leading-tight font-semibold">Vie étudiante</p>
-                <p className="mt-3 text-[16px] font-semibold">
-                  Campus animé entre culture, sport et engagement.
-                </p>
+      {/* ─── Vie de campus ─── */}
+      <section className={`${wrap} py-16`}>
+        <SectionHead
+          title="Vie de campus"
+          intro="Un cadre d’études dynamique et épanouissant."
+          link={{ href: '/campus#vie-etudiante', label: 'Découvrir la vie étudiante' }}
+        />
+        <ul className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
+          {life.map((l) => {
+            const Icon = LIFE_ICONS[l.label] ?? BookOpen;
+            return (
+              <li key={l.label}>
                 <Link
                   href="/campus#vie-etudiante"
-                  className="mt-5 inline-block text-[16px] hover:underline"
+                  className="group block overflow-hidden rounded-2xl bg-white shadow-[0_10px_26px_rgba(35,1,78,0.08)] transition hover:-translate-y-1"
                 >
-                  En savoir plus
+                  <div className="overflow-hidden">
+                    <img
+                      src={l.image}
+                      alt=""
+                      loading="lazy"
+                      className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105"
+                    />
+                  </div>
+                  <p
+                    className={`${heading} flex items-center gap-2.5 px-4 py-3.5 text-[14px] font-semibold text-[#561C96]`}
+                  >
+                    <Icon className="size-5 shrink-0" />
+                    {l.label}
+                  </p>
                 </Link>
-              </div>
-            </div>
-            {CAMPUS_LIFE.slice(0, 2).map((c) => (
-              <div key={c.label} className="relative min-h-[400px] overflow-hidden">
-                <img src={c.image} alt="" className="absolute inset-0 size-full object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                <div className="absolute inset-x-5 bottom-6 text-white">
-                  <p className="text-[20px] font-semibold">{c.label}</p>
-                  <p className="text-[15px]">{c.text}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="mt-3 grid gap-3 md:grid-cols-2">
-            {CAMPUS_LIFE.slice(2).map((c) => (
-              <div key={c.label} className="relative min-h-[220px] overflow-hidden">
-                <img src={c.image} alt="" className="absolute inset-0 size-full object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                <div className="absolute inset-x-5 bottom-6 text-white">
-                  <p className="text-[20px] font-semibold">{c.label}</p>
-                  <p className="text-[15px]">{c.text}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+              </li>
+            );
+          })}
+        </ul>
       </section>
 
-      {/* Actualités */}
-      {lead && (
-        <section className="bg-[#F6F6F6] py-16">
-          <div className="mx-auto max-w-[1140px] px-4">
-            <Eyebrow>En savoir plus</Eyebrow>
-            <Title className="mt-4">Actualités</Title>
-            <div className="mt-6 grid gap-10 md:grid-cols-2">
-              <Link href={`/actualites/${lead.slug}`} className="group">
-                <img
-                  src={img(lead.cover)}
-                  alt=""
-                  className="aspect-[4/3] w-full rounded-[10px] border border-[#ddd] object-cover"
-                />
-                <p className="mt-6 text-[24px] leading-snug font-medium text-[#333] group-hover:text-[#670CD7]">
-                  {lead.title}
-                </p>
-                <p className="mt-3 text-[13px] text-[#999]">{articleDate(lead.date)}</p>
-              </Link>
-              <ul>
-                {others.map((a) => (
-                  <li key={a.slug} className="border-b border-[#670CD7] py-5 first:pt-0">
-                    <Link href={`/actualites/${a.slug}`} className="group flex gap-4">
-                      <img src={img(a.cover)} alt="" className="size-20 shrink-0 object-cover" />
-                      <div>
-                        <p className="text-[14px] leading-snug font-medium text-[#0ABA00] group-hover:underline">
-                          {a.title}
-                        </p>
-                        <p className="mt-2 text-[13px] text-[#999]">{articleDate(a.date)}</p>
-                      </div>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
+      {/* ─── Actualités ─── */}
+      {news.length > 0 && (
+        <section className={`${wrap} pb-16`}>
+          <SectionHead
+            title="Actualités"
+            intro="Suivez les temps forts, les innovations et les initiatives de l’IUP-Santé."
+            link={{ href: '/actualites', label: 'Voir toutes les actualités' }}
+          />
+          <ul className="mt-8 grid gap-5 lg:grid-cols-3">
+            {news.map((a) => (
+              <li key={a.slug}>
+                <Link
+                  href={`/actualites/${a.slug}`}
+                  className="group grid h-full grid-cols-[130px_1fr] gap-4 rounded-2xl bg-white p-3 shadow-[0_10px_26px_rgba(35,1,78,0.08)] transition hover:shadow-[0_16px_36px_rgba(35,1,78,0.14)]"
+                >
+                  <img
+                    src={img(a.cover)}
+                    alt=""
+                    loading="lazy"
+                    className="aspect-square w-full rounded-xl object-cover"
+                  />
+                  <div className="flex flex-col py-1 pr-1">
+                    <p className="flex items-center gap-1.5 text-[12px] text-[#18862F]">
+                      <CalendarDays className="size-4" /> {articleDate(a.date)}
+                    </p>
+                    <p
+                      className={`${heading} mt-2 line-clamp-3 text-[15px] leading-snug font-semibold text-[#561C96]`}
+                    >
+                      {a.title}
+                    </p>
+                    <span className="mt-auto grid size-8 place-items-center self-end rounded-full border border-[#22A33A] text-[#18862F] transition group-hover:bg-[#22A33A] group-hover:text-white">
+                      <ArrowRight className="size-4" />
+                    </span>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
@@ -228,70 +453,32 @@ export function HomePage() {
   );
 }
 
-function HomeFormationCard({
-  code,
-  label,
-  image,
-  f,
-  wide,
-}: (typeof HOME_FORMATIONS)[number] & { wide?: boolean }) {
-  return (
-    <div className={`group relative overflow-hidden ${wide ? 'min-h-[280px]' : 'min-h-[420px]'}`}>
-      <img
-        src={image}
-        alt=""
-        className="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105"
-      />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent" />
-      <div className="absolute inset-x-7 bottom-7 text-white">
-        <p className="font-[Arial_Black,Arial,sans-serif] text-[28px] font-black">{code}</p>
-        <p className="mt-2 text-[15px] font-semibold">{label}</p>
-        <div className="mt-6 flex flex-wrap items-center gap-5 text-[15px] font-semibold">
-          <Link href="/admission" className="flex items-center gap-2 hover:text-[#0ABA00]">
-            S’inscrire <ArrowRight className="size-5 stroke-[1.5]" />
-          </Link>
-          <Link href={`/${f.slug}`} className="text-white/85 hover:text-white">
-            En savoir plus
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** « Chiffres clés » (accueil, Qui sommes-nous, Mission – Vision – Valeurs). */
+/** Chiffres clés publiés par l'institut (accueil, Qui sommes-nous, Mission – Vision – Valeurs) ; rien d'inventé. */
 export function KeyFigures() {
+  const figures = COUNTERS.filter((c) => c.value && !/^0+%?$/.test(c.value));
+  if (figures.length === 0) return null;
   return (
-    <section className="overflow-hidden bg-[#670CD7] py-16 text-white">
-      <div className="mx-auto grid max-w-[1140px] items-center gap-12 px-4 md:grid-cols-2">
-        <div>
-          <Eyebrow light>Chiffres clés</Eyebrow>
-          <p className="mt-4 font-[Arial,Helvetica,sans-serif] text-[30px] leading-tight font-bold tracking-tight">
-            Venez vite travailler
-            <br />
-            pour la santé.
-          </p>
-          <dl className="mt-10 grid grid-cols-3 gap-y-10">
-            {COUNTERS.map((c) => (
-              <div key={c.label} className="border-l-[3px] border-[#0ABA00] text-center">
-                <dd className="font-[Arial,Helvetica,sans-serif] text-[40px] leading-none font-bold text-[#0ABA00] md:text-[50px]">
-                  {c.value}
-                </dd>
-                <dt className="mt-3 text-[18px]">{c.label}</dt>
+    <section className="bg-gradient-to-r from-[#4A1585] via-[#561C96] to-[#3B0F73] text-white">
+      <div className={`${wrap} flex flex-col gap-6 py-8 lg:flex-row lg:items-center`}>
+        <h2
+          className={`${heading} shrink-0 text-[26px] font-bold lg:border-r lg:border-white/25 lg:pr-10`}
+        >
+          Nos chiffres clés
+        </h2>
+        <dl className="grid flex-1 grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-6">
+          {figures.map((c) => {
+            const Icon = FIGURE_ICONS[c.label] ?? Activity;
+            return (
+              <div key={c.label} className="flex items-center gap-3">
+                <Icon className="size-8 shrink-0 text-[#7BEA72]" />
+                <div>
+                  <dd className={`${heading} text-[24px] leading-none font-bold`}>{c.value}</dd>
+                  <dt className="mt-1 text-[13px] text-white/80">{c.label.toLowerCase()}</dt>
+                </div>
               </div>
-            ))}
-          </dl>
-        </div>
-        <div className="relative mx-auto aspect-square w-full max-w-[480px]">
-          <div className="absolute inset-0 rounded-full bg-[#4A0AA3]" />
-          <div className="absolute inset-[14%] rounded-full bg-[#670CD7]" />
-          <img
-            src={img('2025-08-IUP-sante-3-600x600.webp')}
-            alt="Étudiantes de l'IUP-Santé"
-            className="absolute inset-[19%] size-[62%] rounded-full object-cover"
-          />
-          <RotatingBadge light className="absolute top-0 right-0" />
-        </div>
+            );
+          })}
+        </dl>
       </div>
     </section>
   );

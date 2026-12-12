@@ -717,7 +717,7 @@ export const FORMATIONS: Formation[] = [
     option: null,
     kind: 'universitaire',
     years: '02 ans',
-    color: '#670CD7',
+    color: '#561C96',
     card: '2025-09-ChatGPT-Image-29-aout-2025-15_12_30-1.webp',
     banner: '2025-09-ChatGPT-Image-29-aout-2025-15_12_30-1.webp',
     info: [
@@ -1097,7 +1097,7 @@ export const FORMATIONS: Formation[] = [
     option: null,
     kind: 'professionnel',
     years: '03 ans',
-    color: '#0ABA00',
+    color: '#22A33A',
     card: '2025-07-image00054.webp',
     banner: '2025-09-Signature-2.webp',
     info: [

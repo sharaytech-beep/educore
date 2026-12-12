@@ -141,34 +141,6 @@ export const ANNOUNCEMENTS: Array<{ text: string; href?: string }> = [
   },
 ];
 
-/** Photos qui défilent dans le méga-menu, par rubrique. */
-export const MEGA_PHOTOS: Record<string, Array<{ src: string; caption: string }>> = {
-  Institut: [
-    { src: photo('institut-facade'), caption: 'L’IUP-Santé' },
-    { src: photo('institut-promotion'), caption: 'Une promotion de l’IUP-Santé' },
-    { src: photo('campus-iup-vue-du-ciel'), caption: 'Les étudiants forment « IUP »' },
-  ],
-  Formations: [
-    { src: photo('formation-infirmier'), caption: 'Soins infirmiers' },
-    { src: photo('formation-sage-femme'), caption: 'Sage-femme' },
-    { src: photo('formation-biologie'), caption: 'Biologie médicale' },
-    { src: photo('formation-master'), caption: 'Masters' },
-  ],
-  Recherche: [
-    { src: photo('recherche-anatomie'), caption: 'Séance d’anatomie' },
-    { src: photo('recherche-numerique'), caption: 'Santé et numérique' },
-  ],
-  Campus: [
-    { src: photo('campus-tp-soins'), caption: 'Travaux pratiques de soins' },
-    { src: photo('campus-cours'), caption: 'En cours' },
-    { src: photo('campus-simulation-obstetrique'), caption: 'Simulation en obstétrique' },
-  ],
-  Actualités: [
-    { src: photo('admission-diplomee'), caption: 'Remise des diplômes' },
-    { src: photo('hero-simulation'), caption: 'La vie de l’institut' },
-  ],
-};
-
 export const FOOTER_HOME = [
   { label: 'Institut', href: '/institut' },
   { label: 'Formations', href: '/formations' },
@@ -288,16 +260,19 @@ export const RESEARCH = [
   {
     tag: 'Recherche',
     label: 'Sur le cancer du sein',
+    short: 'Cancer du sein',
     image: img('2025-08-IUP-Sante-images-_4_-e1755793483985.webp'),
   },
   {
     tag: 'Innovation',
     label: 'Innovation sur l’intelligence artificielle pour la santé',
+    short: 'IA pour la santé',
     image: img('2025-11-msp-768x768.webp'),
   },
   {
     tag: 'Développement',
     label: 'Santé des enfants',
+    short: 'Santé des enfants',
     image: img('2025-08-IUP-Sante-images-_7_-e1755793001913.webp'),
   },
 ];
