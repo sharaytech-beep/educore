@@ -21,7 +21,9 @@ export type NavIcon =
   | 'finance'
   | 'communication'
   | 'reports'
-  | 'library';
+  | 'library'
+  | 'internships'
+  | 'clinical';
 
 export interface NavItem {
   label: string;
@@ -129,6 +131,27 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
         icon: 'deliberations',
         any: ['deliberations.deliberation.read'],
         module: 'deliberations',
+      },
+      {
+        label: 'Stages',
+        href: '/stages',
+        icon: 'internships',
+        any: ['internships.internship.read', 'internships.internship.manage'],
+        module: 'internships',
+      },
+      {
+        label: 'Rotations hospitalières',
+        href: '/sante/rotations',
+        icon: 'clinical',
+        any: ['health.rotation.manage'],
+        module: 'health',
+      },
+      {
+        label: 'Référentiels de compétences',
+        href: '/sante/referentiels',
+        icon: 'clinical',
+        any: ['health.rotation.manage'],
+        module: 'health',
       },
       {
         label: 'Bibliothèque numérique',

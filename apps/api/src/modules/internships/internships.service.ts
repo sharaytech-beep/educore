@@ -337,7 +337,10 @@ export class InternshipsService {
   async linkSupervisorAccount(id: string, userId: string | null): Promise<SupervisorDto> {
     const before = await this.repository.supervisor(id);
     if (!before) throw notFound('Encadreur introuvable.');
-    const row = await this.repository.updateSupervisor(id, { userId });
+    const row = await this.repository.updateSupervisor(id, { userId }).catch((error: unknown) => {
+      if ((error as { code?: string }).code === 'P2003') throw notFound('Compte introuvable.');
+      throw error;
+    });
     await this.audit.log({
       action: A.supervisorSaved,
       entity: 'internship_supervisor',

@@ -2,6 +2,7 @@
 
 import { PORTAL_HOMES, type PortalChildDto, type PortalMeDto } from '@educore/validation';
 import {
+  Briefcase,
   BookOpen,
   CalendarDays,
   ClipboardCheck,
@@ -63,6 +64,7 @@ const TABS: Record<PortalKind, Tab[]> = {
     { label: 'Notes', href: '/etudiant/notes', icon: icon(GraduationCap), primary: true },
     { label: 'Finances', href: '/etudiant/finances', icon: icon(Wallet), primary: true },
     { label: 'Cours', href: '/etudiant/cours', icon: icon(BookOpen) },
+    { label: 'Stages', href: '/etudiant/stages', icon: icon(Briefcase) },
     { label: 'Bibliothèque', href: '/etudiant/bibliotheque', icon: icon(Library) },
     { label: 'Absences', href: '/etudiant/absences', icon: icon(ClipboardCheck) },
     { label: 'Documents', href: '/etudiant/documents', icon: icon(FileText) },
@@ -78,6 +80,7 @@ const TABS: Record<PortalKind, Tab[]> = {
     },
     { label: 'Classes', href: '/enseignant/classes', icon: icon(Users), primary: true },
     { label: 'Supports', href: '/enseignant/cours', icon: icon(BookOpen), primary: true },
+    { label: 'Stages', href: '/enseignant/stages', icon: icon(Briefcase) },
     { label: 'Bibliothèque', href: '/enseignant/bibliotheque', icon: icon(Library) },
   ],
   guardian: [

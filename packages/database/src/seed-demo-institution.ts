@@ -20,6 +20,7 @@ import { Prisma, PrismaClient } from '@prisma/client';
 import { seedDemoActivity } from './demo-activity';
 import { seedDemoData, type DemoProfile } from './demo-data';
 import { seedDemoGrades } from './demo-grades';
+import { seedDemoInternships } from './demo-internships';
 import { hashPassword } from './passwords';
 import { provisionDefaultRoles } from './provisioning';
 
@@ -134,6 +135,7 @@ async function main(): Promise<void> {
         }
         activityAdded = await seedDemoActivity(tx, institution.id, DEMO, demoHash);
         gradesAdded = await seedDemoGrades(tx, institution.id);
+        await seedDemoInternships(tx, institution.id);
       },
       { timeout: 600_000, maxWait: 30_000 },
     );

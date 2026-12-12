@@ -1,6 +1,8 @@
 'use client';
 
 import {
+  Briefcase,
+  Stethoscope,
   Wallet,
   BookOpen,
   ClipboardCheck,
@@ -50,6 +52,8 @@ const ICONS: Record<NavIcon, typeof LayoutDashboard> = {
   communication: Megaphone,
   reports: BarChart3,
   library: Library,
+  internships: Briefcase,
+  clinical: Stethoscope,
 };
 
 export function Sidebar({
