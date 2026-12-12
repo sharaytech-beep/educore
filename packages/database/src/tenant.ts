@@ -145,6 +145,15 @@ export const TENANT_MODELS: Readonly<Record<string, { platformRows?: boolean }>>
   ActivityLog: { platformRows: true },
 };
 
+/**
+ * Tables de plateforme qui désignent un établissement sans lui appartenir (abonnements, paiements d'abonnement,
+ * module 19) : réservées au Super Admin, non filtrées par établissement et sans RLS.
+ */
+export const PLATFORM_MODELS_WITH_INSTITUTION: readonly string[] = [
+  'Subscription',
+  'SubscriptionPayment',
+];
+
 export class MissingTenantContextError extends Error {
   constructor(model: string, operation: string) {
     super(`Accès à ${model}.${operation} sans établissement courant : refusé.`);

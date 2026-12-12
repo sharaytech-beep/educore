@@ -10,6 +10,7 @@ import {
   CrossTenantWriteError,
   MissingTenantContextError,
   runInTenantTransaction,
+  PLATFORM_MODELS_WITH_INSTITUTION,
   TENANT_MODELS,
   withInstitution,
   withTenantIsolation,
@@ -105,6 +106,7 @@ describe('extension Prisma (verrou 2)', () => {
   it('déclare comme modèle d’établissement chaque modèle ayant un champ institutionId', () => {
     const withField = Prisma.dmmf.datamodel.models
       .filter((m) => m.fields.some((f) => f.name === 'institutionId'))
+      .filter((m) => !PLATFORM_MODELS_WITH_INSTITUTION.includes(m.name))
       .map((m) => m.name)
       .sort();
     expect(withField).toEqual(Object.keys(TENANT_MODELS).sort());

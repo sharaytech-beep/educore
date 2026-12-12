@@ -82,35 +82,37 @@ model Institution {
   updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
 
-  memberships       UserInstitution[]
-  roles             Role[]
-  invitations       Invitation[]
-  exceptionalAccess ExceptionalAccessGrant[]
-  auditLogs         AuditLog[]
-  activityLogs      ActivityLog[]
-  rolePermissions   RolePermission[]
-  userRoles         UserRole[]
-  files             StoredFile[]
-  signatories       InstitutionSignatory[]
-  campuses          Campus[]
-  departments       Department[]
-  rooms             Room[]
-  academicYears     AcademicYear[]
-  academicPeriods   AcademicPeriod[]
-  numberingSeqs     NumberingSequence[]
-  numberingCounters NumberingCounter[]
-  modules           InstitutionModule[]
-  notifications     Notification[]
-  degrees           Degree[]
-  programs          Program[]
-  specializations   Specialization[]
-  levels            Level[]
-  subjects          Subject[]
-  curricula         Curriculum[]
-  teachingUnits     TeachingUnit[]
-  curriculumLines   CurriculumSubject[]
-  classes           AcademicClass[]
-  gradingRules      GradingRule[]
+  memberships          UserInstitution[]
+  roles                Role[]
+  invitations          Invitation[]
+  exceptionalAccess    ExceptionalAccessGrant[]
+  subscriptions        Subscription[]
+  subscriptionPayments SubscriptionPayment[]
+  auditLogs            AuditLog[]
+  activityLogs         ActivityLog[]
+  rolePermissions      RolePermission[]
+  userRoles            UserRole[]
+  files                StoredFile[]
+  signatories          InstitutionSignatory[]
+  campuses             Campus[]
+  departments          Department[]
+  rooms                Room[]
+  academicYears        AcademicYear[]
+  academicPeriods      AcademicPeriod[]
+  numberingSeqs        NumberingSequence[]
+  numberingCounters    NumberingCounter[]
+  modules              InstitutionModule[]
+  notifications        Notification[]
+  degrees              Degree[]
+  programs             Program[]
+  specializations      Specialization[]
+  levels               Level[]
+  subjects             Subject[]
+  curricula            Curriculum[]
+  teachingUnits        TeachingUnit[]
+  curriculumLines      CurriculumSubject[]
+  classes              AcademicClass[]
+  gradingRules         GradingRule[]
 
   domainEvents         DomainEvent[]
   eventDeliveries      DomainEventDelivery[]
@@ -244,7 +246,7 @@ model User {
   applications Application[]
 
   students         Student[]
-  guardianProfiles Guardian[] @relation("GuardianUser")
+  guardianProfiles Guardian[]        @relation("GuardianUser")
   teacherProfiles  Teacher[]
   dashboardLayouts DashboardLayout[]
 
@@ -837,6 +839,94 @@ model InstitutionModule {
   @@unique([institutionId, moduleCode])
   @@index([institutionId])
   @@map("institution_modules")
+}
+
+// ─── Module 19 : offres, abonnements, paiements d'abonnement (tables de plateforme, sans RLS) ────────────
+
+enum SubscriptionStatus {
+  trial
+  active
+  expired
+  cancelled
+}
+
+/// Offre commerciale (PRD §6.5) : modules inclus et limites. Limite nulle = illimitée. Prix en FCFA entiers,
+/// nuls tant que le Super Admin ne les a pas fixés.
+model SubscriptionPlan {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code         String   @unique
+  name         String
+  description  String?
+  monthlyPrice Int?     @map("monthly_price")
+  yearlyPrice  Int?     @map("yearly_price")
+  maxStudents  Int?     @map("max_students")
+  maxCampuses  Int?     @map("max_campuses")
+  maxUsers     Int?     @map("max_users")
+  maxStorageMb Int?     @map("max_storage_mb")
+  /// Codes des modules inclus (registre packages/shared/src/modules.ts).
+  modules      String[]
+  isActive     Boolean  @default(true) @map("is_active")
+  sortOrder    Int      @default(0) @map("sort_order")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedById  String?  @map("updated_by_id") @db.Uuid
+
+  subscriptions Subscription[]
+
+  @@map("subscription_plans")
+}
+
+/// Abonnement d'un établissement à une offre. Un seul abonnement en cours (essai ou actif) par établissement
+/// (index unique partiel). Sans abonnement en cours : aucune limite ni restriction de modules (D-85).
+model Subscription {
+  id            String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String             @map("institution_id") @db.Uuid
+  planId        String             @map("plan_id") @db.Uuid
+  status        SubscriptionStatus @default(active)
+  startsOn      DateTime           @map("starts_on") @db.Date
+  endsOn        DateTime?          @map("ends_on") @db.Date
+  /// Modules achetés à la carte, en plus de ceux de l'offre.
+  extraModules  String[]           @map("extra_modules")
+  notes         String?
+  createdById   String?            @map("created_by_id") @db.Uuid
+  updatedById   String?            @map("updated_by_id") @db.Uuid
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution Institution           @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  plan        SubscriptionPlan      @relation(fields: [planId], references: [id], onDelete: Restrict)
+  payments    SubscriptionPayment[]
+
+  @@index([institutionId])
+  @@map("subscriptions")
+}
+
+/// Paiement d'abonnement saisi par le Super Admin (virement, Wave…). Jamais supprimé : annulé avec un motif.
+model SubscriptionPayment {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String    @map("institution_id") @db.Uuid
+  subscriptionId String    @map("subscription_id") @db.Uuid
+  /// Référence unique EDUCORE (ABO-AAAA-000001).
+  reference      String    @unique
+  amount         Int
+  paidOn         DateTime  @map("paid_on") @db.Date
+  method         String
+  /// Référence du virement ou de la transaction chez le payeur.
+  externalRef    String?   @map("external_ref")
+  periodStart    DateTime? @map("period_start") @db.Date
+  periodEnd      DateTime? @map("period_end") @db.Date
+  cancelledAt    DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  cancelReason   String?   @map("cancel_reason")
+  cancelledById  String?   @map("cancelled_by_id") @db.Uuid
+  createdById    String?   @map("created_by_id") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  institution  Institution  @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([subscriptionId])
+  @@map("subscription_payments")
 }
 
 /// Notification adressée à un utilisateur dans un établissement (cloche du header). Les modules métier en
