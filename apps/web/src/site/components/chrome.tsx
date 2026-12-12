@@ -1,11 +1,12 @@
 /* eslint-disable @next/next/no-img-element -- images du site servies telles quelles depuis public/site */
-import { ArrowRight, Clock, House, Mail, MapPin } from 'lucide-react';
+import { ArrowRight, Clock, Mail, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { FOOTER_HOME, SITE } from '../content/site';
 import { AnnouncementTicker } from './announcements';
 import { BackToTop } from './back-to-top';
 import { SiteHeader } from './header';
+import { SiteHero } from './site-hero';
 import { Social } from './icons';
 
 export const VIOLET = '#561C96';
@@ -101,57 +102,17 @@ function SocialLinks({ dark }: { dark?: boolean }) {
   );
 }
 
-/** Bandeau d'une page intérieure : photo teintée de violet, titre, trait vert et fil d'Ariane. */
+/** Bandeau d'une page intérieure : celui des maquettes (panneau violet arrondi, titre, photo). */
 export function PageBanner({
   title,
   crumbs,
   image,
-  children,
 }: {
-  title: ReactNode;
+  title: string;
   crumbs: Array<{ label: string; href?: string }>;
   image: string;
-  children?: ReactNode;
 }) {
-  return (
-    <section className="relative overflow-hidden bg-[#561C96]">
-      <img src={image} alt="" className="absolute inset-0 size-full object-cover" />
-      <div className="absolute inset-0 bg-[#561C96]/75" />
-      <div className="relative mx-auto flex min-h-[300px] max-w-[1140px] items-center justify-between gap-6 px-4 py-14 text-white">
-        <div className="max-w-3xl">
-          <h1 className="font-[family-name:var(--font-poppins)] text-[32px] leading-tight font-semibold">
-            {title}
-          </h1>
-          <div className="mt-4 flex items-center gap-1.5" aria-hidden>
-            <span className="size-1 rounded-full bg-[#22A33A]" />
-            <span className="size-1 rounded-full bg-[#22A33A]" />
-            <span className="h-[3px] w-24 rounded bg-[#22A33A]" />
-          </div>
-          <nav
-            aria-label="Fil d'Ariane"
-            className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[17px]"
-          >
-            <Link href="/accueil" className="flex items-center gap-1.5 hover:underline">
-              <House className="size-4 fill-white" /> IUP-Santé
-            </Link>
-            {crumbs.map((c) => (
-              <span key={c.label} className="flex items-center gap-3">
-                <span>/</span>
-                {c.href ? (
-                  <Link href={c.href} className="hover:underline">
-                    {c.label}
-                  </Link>
-                ) : (
-                  <span>{c.label}</span>
-                )}
-              </span>
-            ))}
-          </nav>
-        </div>
-        {children}
-      </div>
-    </section>
-  );
+  return <SiteHero title={title} crumbs={crumbs} image={image} alt="" />;
 }
 
 /** Lettre d'information : l'inscription ouvre un e-mail prérempli vers l'institut. */

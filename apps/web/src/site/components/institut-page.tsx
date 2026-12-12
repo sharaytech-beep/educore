@@ -17,6 +17,7 @@ import {
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ABOUT, DIRECTOR_WORD, GOVERNANCE, MISSION, photo } from '../content/site';
+import { Html } from './chrome';
 import { SiteHero } from './site-hero';
 
 /**
@@ -48,21 +49,9 @@ function SectionTitle({ children, serif }: { children: ReactNode; serif?: boolea
 
 const VALUE_ICONS: LucideIcon[] = [Award, ShieldCheck, UsersRound, HeartHandshake];
 
-export function InstitutPage() {
-  const deliberative = strongNames(GOVERNANCE.deliberative.items);
-  const executive = strongNames(GOVERNANCE.executive.items);
-  const director = GOVERNANCE.team[0];
-
+export function AboutBlock() {
   return (
     <>
-      <SiteHero
-        title="L’Institut"
-        crumb="Institut"
-        subtitle={ABOUT.intro[0]}
-        image={photo('institut-promotion')}
-        alt="Une promotion d’étudiantes et d’étudiants de l’IUP-Santé"
-      />
-
       {/* ─── Qui sommes-nous ─── */}
       <section
         className={`${wrap} grid gap-10 py-14 lg:grid-cols-[0.85fr_1.3fr_0.85fr] lg:items-start`}
@@ -102,7 +91,15 @@ export function InstitutPage() {
           </ul>
         </aside>
       </section>
+    </>
+  );
+}
 
+export function GovernanceBlock() {
+  const deliberative = strongNames(GOVERNANCE.deliberative.items);
+  const executive = strongNames(GOVERNANCE.executive.items);
+  return (
+    <>
       {/* ─── Gouvernance ─── */}
       <section className="bg-gradient-to-r from-[#F7F2FE] to-[#FBF8FF] py-14">
         <div className={`${wrap} grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-center`}>
@@ -159,7 +156,13 @@ export function InstitutPage() {
           </div>
         </div>
       </section>
+    </>
+  );
+}
 
+export function TeamBlock() {
+  return (
+    <>
       {/* ─── Équipe de direction ─── */}
       <section className={`${wrap} py-14`}>
         <SectionTitle>L’équipe de direction</SectionTitle>
@@ -194,7 +197,14 @@ export function InstitutPage() {
           ))}
         </ul>
       </section>
+    </>
+  );
+}
 
+export function DirectorBlock() {
+  const director = GOVERNANCE.team[0];
+  return (
+    <>
       {/* ─── Mot du Directeur ─── */}
       <section className="bg-gradient-to-r from-[#F7F2FE] to-white py-14">
         <div className={`${wrap} grid items-center gap-10 md:grid-cols-[260px_1fr]`}>
@@ -236,7 +246,13 @@ export function InstitutPage() {
           </div>
         </div>
       </section>
+    </>
+  );
+}
 
+export function MissionVisionBlock() {
+  return (
+    <>
       {/* ─── Mission et vision ─── */}
       <section className={`${wrap} grid gap-6 pt-14 md:grid-cols-2`}>
         <div className="flex gap-5 rounded-2xl bg-gradient-to-br from-[#561C96] to-[#3B0F73] p-7 text-white shadow-[0_14px_34px_rgba(86,28,150,0.3)]">
@@ -258,7 +274,13 @@ export function InstitutPage() {
           </div>
         </div>
       </section>
+    </>
+  );
+}
 
+export function ValuesBlock() {
+  return (
+    <>
       {/* ─── Valeurs ─── */}
       <section className={`${wrap} py-14`}>
         <SectionTitle>Nos valeurs</SectionTitle>
@@ -290,6 +312,91 @@ export function InstitutPage() {
           </Link>
         </div>
       </section>
+    </>
+  );
+}
+
+/** Gouvernance en détail : rôle de chaque organe (textes complets du site). */
+export function GovernanceDetailBlock() {
+  return (
+    <section className={`${wrap} grid gap-6 py-14 md:grid-cols-2`}>
+      {(
+        [
+          ['Organes délibérants', Users, GOVERNANCE.deliberative, 'bg-[#E9F8E7] text-[#18862F]'],
+          ['Organes exécutifs', Network, GOVERNANCE.executive, 'bg-[#F1E8FD] text-[#561C96]'],
+        ] as const
+      ).map(([title, Icon, block, tint]) => (
+        <div
+          key={title}
+          className="overflow-hidden rounded-2xl bg-white shadow-[0_12px_30px_rgba(42,11,82,0.1)] ring-1 ring-[#F1EAFB]"
+        >
+          <p
+            className={`${heading} flex items-center gap-2.5 px-6 py-4 text-[18px] font-semibold ${tint}`}
+          >
+            <Icon className="size-5" /> {title}
+          </p>
+          <div className="space-y-4 px-6 py-5 text-[15px] leading-7 text-[#54595F]">
+            <p>{block.intro}</p>
+            {block.items.map((t) => (
+              <p key={t} className="[&_strong]:font-semibold [&_strong]:text-[#561C96]">
+                <Html html={t} />
+              </p>
+            ))}
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/** Valeurs en détail : définition et engagement de l'institut (textes complets du site). */
+export function ValuesDetailBlock() {
+  return (
+    <section className={`${wrap} py-14`}>
+      <SectionTitle>Nos valeurs</SectionTitle>
+      <p className="mt-4 text-[17px] font-medium text-[#2A0B52]">{MISSION.values.title}</p>
+      <ul className="mt-8 grid gap-6 md:grid-cols-2">
+        {MISSION.values.items.map((v, i) => {
+          const Icon = VALUE_ICONS[i] ?? Award;
+          return (
+            <li
+              key={v.name}
+              className="flex gap-5 rounded-2xl bg-white p-6 shadow-[0_12px_30px_rgba(42,11,82,0.08)] ring-1 ring-[#F1EAFB]"
+            >
+              <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-[#F1E8FD] text-[#561C96]">
+                <Icon className="size-7" strokeWidth={1.6} />
+              </span>
+              <div className="space-y-2 text-[14.5px] leading-7 text-[#54595F]">
+                <p className={`${heading} text-[19px] font-bold text-[#561C96]`}>{v.name}</p>
+                {v.text.map((t) => (
+                  <p key={t}>{t}</p>
+                ))}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+export function InstitutPage() {
+  return (
+    <>
+      <SiteHero
+        title="L’Institut"
+        crumb="Institut"
+        subtitle={ABOUT.intro[0]}
+        image={photo('institut-promotion')}
+        alt="Une promotion d’étudiantes et d’étudiants de l’IUP-Santé"
+      />
+
+      <AboutBlock />
+      <GovernanceBlock />
+      <TeamBlock />
+      <DirectorBlock />
+      <MissionVisionBlock />
+      <ValuesBlock />
     </>
   );
 }

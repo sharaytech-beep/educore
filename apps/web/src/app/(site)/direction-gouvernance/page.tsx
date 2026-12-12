@@ -1,19 +1,27 @@
 import type { Metadata } from 'next';
-import { PageBanner } from '@/site/components/chrome';
-import { GovernanceSection } from '@/site/components/institut';
-import { DEFAULT_BANNER } from '@/site/content/site';
 
-export const metadata: Metadata = { title: { absolute: 'Direction & Gouvernance – IUP-Santé' } };
+import { GovernanceBlock, GovernanceDetailBlock, TeamBlock } from '@/site/components/institut-page';
+import { SiteHero } from '@/site/components/site-hero';
+import { photo } from '@/site/content/site';
+
+export const metadata: Metadata = {
+  title: { absolute: 'Gouvernance – IUP-Santé' },
+  description:
+    'Gouvernance de l’IUP-Santé : organes délibérants, organes exécutifs et équipe de direction.',
+};
 
 export default function Page() {
   return (
     <>
-      <PageBanner
+      <SiteHero
         title="Gouvernance"
-        crumbs={[{ label: 'Direction & Gouvernance' }]}
-        image={DEFAULT_BANNER}
+        crumbs={[{ label: 'Institut', href: '/institut' }, { label: 'Gouvernance' }]}
+        image={photo('institut-promotion')}
+        alt="Une promotion de l’IUP-Santé"
       />
-      <GovernanceSection withIntro />
+      <GovernanceBlock />
+      <GovernanceDetailBlock />
+      <TeamBlock />
     </>
   );
 }
