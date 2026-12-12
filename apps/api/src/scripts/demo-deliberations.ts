@@ -66,20 +66,13 @@ async function main(): Promise<void> {
           },
           orderBy: { code: 'asc' },
         });
-        let done = 0;
-        for (const klass of classes) {
-          const exists = await prisma.db.deliberation.findFirst({
-            where: { classId: klass.id, kind: 'period', periodIndex: 1, deletedAt: null },
-          });
-          if (exists) continue;
-          let d = await service.create({
-            classId: klass.id,
-            kind: 'period',
-            periodIndex: 1,
-            session: 'normal',
-          });
-          while (d.status !== 'computed') d = await service.advance(d.id);
-          await service.setJury(d.id, {
+        const rule = await prisma.db.gradingRule.findFirst({
+          where: { scope: 'institution', supersededAt: null },
+          orderBy: { version: 'desc' },
+        });
+        /** Jury, décisions des étudiants « en attente », validation et publication. */
+        const finish = async (id: string) => {
+          await service.setJury(id, {
             meetingAt: '2026-12-04T09:00:00+00:00',
             location: 'Salle des délibérations',
             members: [
@@ -88,10 +81,10 @@ async function main(): Promise<void> {
               { name: 'Secrétariat pédagogique', role: 'secretary' },
             ],
           });
-          d = await service.advance(d.id); // préparée
-          d = await service.advance(d.id); // réunion du jury
+          await service.advance(id); // préparée
+          await service.advance(id); // réunion du jury
           const pending = await prisma.db.deliberationResult.findMany({
-            where: { deliberationId: d.id, decision: 'pending' },
+            where: { deliberationId: id, decision: 'pending' },
           });
           for (const r of pending) {
             await service.decide(r.id, {
@@ -99,9 +92,41 @@ async function main(): Promise<void> {
               reason: 'Résultats incomplets : ajourné par le jury.',
             });
           }
-          d = await service.advance(d.id); // décisions arrêtées
-          d = await service.validate(d.id);
-          d = await service.publish(d.id);
+          await service.advance(id); // décisions arrêtées
+          await service.validate(id);
+          return service.publish(id);
+        };
+        let done = 0;
+        for (const klass of classes) {
+          const exists = await prisma.db.deliberation.findFirst({
+            where: { classId: klass.id, kind: 'period', periodIndex: 1, deletedAt: null },
+          });
+          let d;
+          if (!exists) {
+            d = await service.create({
+              classId: klass.id,
+              kind: 'period',
+              periodIndex: 1,
+              session: 'normal',
+            });
+            while (d.status !== 'computed') d = await service.advance(d.id);
+          } else if (
+            exists.stats !== null &&
+            rule &&
+            exists.ruleVersion !== rule.version &&
+            ['validated', 'published'].includes(exists.status)
+          ) {
+            // Règle changée (format IUP-Santé) : réouverture tracée, puis nouveau calcul sur les nouvelles notes.
+            await service.reopen(
+              exists.id,
+              'Démonstration : recalcul selon le règlement IUP-Santé (examen d’UE).',
+            );
+            await service.back(exists.id); // préparée
+            await service.back(exists.id); // moyennes calculées
+            await service.recompute(exists.id);
+            d = exists;
+          } else continue;
+          d = await finish(d.id);
           const results = await prisma.db.deliberationResult.findMany({
             where: { deliberationId: d.id },
             select: { decision: true },
@@ -113,7 +138,7 @@ async function main(): Promise<void> {
         console.log(
           done > 0
             ? `${done} délibération(s) calculée(s), validée(s) et publiée(s).`
-            : 'Rien à faire : chaque classe a déjà sa délibération du semestre 1.',
+            : 'Rien à faire : chaque classe a déjà sa délibération du semestre 1, calculée avec la règle en vigueur.',
         );
       });
     });

@@ -4,8 +4,11 @@
  * (contrôle continu et examen) et notes de chaque étudiant inscrit, pour que les délibérations se calculent à partir
  * de vraies notes (relevés, procès-verbaux, listes d'admis). Les anciens résultats saisis sans notes sont retirés :
  * ils sont recalculés ensuite par le vrai workflow (script `demo-deliberations` de l'API).
- * Ajouté une seule fois (repère : maquette de la formation « SI » pour l'année en cours).
+ * Format d’IUP-Santé : évaluation formative par matière et examen par UE, comme sur leur relevé. Une démo
+ * remplie avec l'ancien format (contrôle continu et examen par matière) est convertie : nouvelle version de la règle,
+ * anciennes évaluations retirées. Ajouté une seule fois (repère : examen d'UE « es » de l'année en cours).
  */
+import { GRADING_PRESETS } from '@educore/shared';
 import { Prisma } from '@prisma/client';
 
 type Db = Prisma.TransactionClient;
@@ -145,6 +148,15 @@ const SPECIALTY: Record<string, Record<number, [string, [string, string], [strin
   },
 };
 
+/** Règlement proposé à IUP-Santé : EF par matière (40 %), ES par UE (60 %), compensation à partir de 7. */
+const IUP_UNIT_EXAM = {
+  ...GRADING_PRESETS.lmd_unit_exam.config,
+  missingAssessment: 'incomplete',
+  unit: { average: 'credits', passMark: 10, compensation: true },
+  period: { average: 'credits', passMark: 10, compensation: true, compensationFloor: 7 },
+  year: { passMark: 10, compensation: true, conditionalCreditsPercent: 75 },
+};
+
 const roundQuarter = (v: number) => Math.round(Math.min(20, Math.max(0, v)) * 4) / 4;
 
 export async function seedDemoGrades(db: Db, institutionId: string): Promise<boolean> {
@@ -154,9 +166,13 @@ export async function seedDemoGrades(db: Db, institutionId: string): Promise<boo
   });
   const si = await db.program.findFirst({ where: { institutionId, code: 'SI', deletedAt: null } });
   if (!year || !scale || !si) return false;
-  if (await db.curriculum.findFirst({ where: { programId: si.id, academicYearId: year.id } })) {
-    return false;
-  }
+  const hasCurricula = !!(await db.curriculum.findFirst({
+    where: { programId: si.id, academicYearId: year.id },
+  }));
+  const hasUnitExams = !!(await db.assessment.findFirst({
+    where: { institutionId, academicYearId: year.id, component: 'es', deletedAt: null },
+  }));
+  if (hasCurricula && hasUnitExams) return false;
   const period = await db.academicPeriod.findFirst({
     where: { academicYearId: year.id, deletedAt: null },
     orderBy: [{ sortOrder: 'asc' }, { startDate: 'asc' }],
@@ -181,7 +197,7 @@ export async function seedDemoGrades(db: Db, institutionId: string): Promise<boo
     subjects.set(line.code, row.id);
     return row.id;
   };
-  for (const [code, byLevel] of Object.entries(SPECIALTY)) {
+  for (const [code, byLevel] of hasCurricula ? [] : Object.entries(SPECIALTY)) {
     const program = await db.program.findFirst({ where: { institutionId, code, deletedAt: null } });
     if (!program) continue;
     const curriculum = await db.curriculum.create({
@@ -236,6 +252,41 @@ export async function seedDemoGrades(db: Db, institutionId: string): Promise<boo
     }
   }
 
+  // ─── Règle d'IUP-Santé : évaluation formative par matière (40 %), examen d'UE (60 %) ───
+  const current = await db.gradingRule.findFirst({
+    where: { institutionId, scope: 'institution', supersededAt: null },
+    orderBy: { version: 'desc' },
+  });
+  const currentKeys = (
+    (current?.config as { assessments?: { key: string }[] } | null)?.assessments ?? []
+  ).map((a) => a.key);
+  if (!currentKeys.includes('es')) {
+    await db.gradingRule.updateMany({
+      where: { institutionId, scope: 'institution', supersededAt: null },
+      data: { supersededAt: new Date() },
+    });
+    await db.gradingRule.create({
+      data: {
+        institutionId,
+        scope: 'institution',
+        name: 'Règlement IUP-Santé (examen d’UE)',
+        version: (current?.version ?? 0) + 1,
+        config: IUP_UNIT_EXAM as unknown as Prisma.InputJsonValue,
+        changeNote: 'Format IUP-Santé : évaluation formative par matière, examen par UE.',
+      },
+    });
+  }
+  // Anciennes évaluations « contrôle continu / examen » par matière : retirées (suppression logique).
+  const replaced = await db.assessment.updateMany({
+    where: {
+      institutionId,
+      academicYearId: year.id,
+      component: { in: ['cc', 'exam'] },
+      deletedAt: null,
+    },
+    data: { deletedAt: new Date() },
+  });
+
   // ─── Évaluations validées et notes, pour chaque classe qui a des matières au semestre 1 ───
   const rnd = random(20261205);
   const gauss = () => (rnd() + rnd() + rnd() + rnd() - 2) * 1.7;
@@ -254,6 +305,7 @@ export async function seedDemoGrades(db: Db, institutionId: string): Promise<boo
         curriculum: { programId: klass.programId, academicYearId: year.id, deletedAt: null },
         teachingUnit: { levelId: klass.levelId, periodIndex: 1, deletedAt: null },
       },
+      include: { teachingUnit: { select: { id: true, name: true } } },
     });
     const roster = await db.studentEnrollment.findMany({
       where: {
@@ -267,46 +319,61 @@ export async function seedDemoGrades(db: Db, institutionId: string): Promise<boo
     for (const { studentId } of roster) {
       if (!ability.has(studentId)) ability.set(studentId, 11.3 + gauss() * 1.6);
     }
-    for (const line of lines) {
+    const units = new Map(lines.map((x) => [x.teachingUnit.id, x.teachingUnit.name]));
+    const targets = [
+      ...lines.map((x) => ({
+        component: 'ef',
+        type: 'continuous' as const,
+        title: `Évaluation formative — ${x.name}`,
+        date: '2026-11-06',
+        subjectId: x.subjectId,
+        teachingUnitId: null,
+        spread: 1.3,
+      })),
+      ...[...units].map(([id, name]) => ({
+        component: 'es',
+        type: 'exam' as const,
+        title: `Examen d’UE — ${name}`,
+        date: '2026-11-27',
+        subjectId: null,
+        teachingUnitId: id,
+        spread: 1.8,
+      })),
+    ];
+    for (const t of targets) {
       const difficulty = gauss() * 0.6;
-      for (const [component, type, title, date] of [
-        ['cc', 'continuous', 'Contrôle continu', '2026-11-06'],
-        ['exam', 'exam', 'Examen du semestre 1', '2026-11-27'],
-      ] as const) {
-        const assessment = await db.assessment.create({
-          data: {
-            institutionId,
-            academicYearId: year.id,
-            academicPeriodId: period?.id ?? null,
-            classId: klass.id,
-            subjectId: line.subjectId,
-            title: `${title} — ${line.name}`,
-            type,
-            component,
-            gradeScaleId: scale.id,
-            coefficient: 1,
-            date: new Date(`${date}T00:00:00.000Z`),
-            status: 'validated',
-            openedAt: new Date(`${date}T08:00:00.000Z`),
-            closedAt: validatedAt,
-            validatedAt,
-          },
-        });
-        assessments++;
-        await db.grade.createMany({
-          data: roster.map(({ studentId }) => ({
-            institutionId,
-            assessmentId: assessment.id,
-            studentId,
-            state: 'graded' as const,
-            value: roundQuarter(
-              ability.get(studentId)! + difficulty + gauss() * (component === 'cc' ? 1.2 : 1.8),
-            ).toFixed(2),
-            lockedAt: validatedAt,
-          })),
-        });
-        grades += roster.length;
-      }
+      const assessment = await db.assessment.create({
+        data: {
+          institutionId,
+          academicYearId: year.id,
+          academicPeriodId: period?.id ?? null,
+          classId: klass.id,
+          subjectId: t.subjectId,
+          teachingUnitId: t.teachingUnitId,
+          title: t.title,
+          type: t.type,
+          component: t.component,
+          gradeScaleId: scale.id,
+          coefficient: 1,
+          date: new Date(`${t.date}T00:00:00.000Z`),
+          status: 'validated',
+          openedAt: new Date(`${t.date}T08:00:00.000Z`),
+          closedAt: validatedAt,
+          validatedAt,
+        },
+      });
+      assessments++;
+      await db.grade.createMany({
+        data: roster.map(({ studentId }) => ({
+          institutionId,
+          assessmentId: assessment.id,
+          studentId,
+          state: 'graded' as const,
+          value: roundQuarter(ability.get(studentId)! + difficulty + gauss() * t.spread).toFixed(2),
+          lockedAt: validatedAt,
+        })),
+      });
+      grades += roster.length;
     }
   }
 
@@ -334,8 +401,9 @@ export async function seedDemoGrades(db: Db, institutionId: string): Promise<boo
   await db.$executeRawUnsafe(`SELECT set_config('educore.deliberation_reopen', '', true)`);
 
   console.log(
-    `Notes de démonstration : ${subjects.size} matières de santé, ${assessments} évaluations validées, ` +
-      `${grades} notes ; ${ids.length} anciens résultats sans notes retirés.`,
+    `Notes de démonstration (format IUP-Santé) : ${subjects.size} matières de santé créées, ` +
+      `${assessments} évaluations validées, ${grades} notes ; ${replaced.count} anciennes évaluations et ` +
+      `${ids.length} anciens résultats sans notes retirés.`,
   );
   return true;
 }

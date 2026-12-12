@@ -152,13 +152,13 @@ kubectl -n educore exec -it deploy/educore-api -c api -- \
 
 Crée « IUP-Santé — Démo », séparé du vrai établissement, rempli de données fictives (campus, formation, classe, 12 étudiants, enseignants, emploi du temps, présences, campagne d'admission). Le compte donné en devient Directeur général (il y passe avec le sélecteur d'établissement). Les comptes `prof@`, `etudiant@`, `parent@`, `candidat@iup-demo.test` reçoivent un mot de passe aléatoire affiché **une seule fois**. On peut donner plusieurs adresses : chacune devient Directeur général de la démo (un compte qui n'existe pas encore est créé avec un mot de passe temporaire affiché une seule fois). Relancée sur une démo existante, la commande ajoute seulement les comptes donnés et, s'il manque, l'activité de démonstration : 4 formations de santé, 86 étudiants inscrits de juillet à décembre, 48 candidatures, factures avec échéances, paiements, impayés et résultats validés du semestre 1.
 
-Elle ajoute aussi, une seule fois, les **notes du semestre 1** (maquettes des formations de santé, contrôle continu et examen validés, notes de chaque étudiant) et retire les anciens résultats saisis sans notes. Les délibérations se calculent ensuite à partir de ces notes, par le vrai workflow (calcul, jury, validation, publication) :
+Elle ajoute aussi, une seule fois, les **notes du semestre 1** (maquettes des formations de santé ; au format IUP-Santé : évaluation formative par matière et examen par UE, validés ; notes de chaque étudiant) et retire les anciens résultats saisis sans notes. Les délibérations se calculent ensuite à partir de ces notes, par le vrai workflow (calcul, jury, validation, publication) :
 
 ```bash
 kubectl -n educore exec -it deploy/educore-api -c api -- node dist/scripts/demo-deliberations.js
 ```
 
-Relancée, elle ne refait rien pour une classe qui a déjà sa délibération du semestre 1.
+Relancée, elle ne refait rien pour une classe déjà délibérée avec la règle en vigueur ; si la règle a changé, la délibération est rouverte (motif tracé) et recalculée.
 
 **E-mails** (invitations, mot de passe oublié) : renseigner `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` (question ouverte 7 de `PROJECT_STATUS.md`). Sans SMTP, une invitation renvoie « e-mail non envoyé » et n'est pas créée : rien n'est simulé.
 
