@@ -83,3 +83,25 @@ export function exceptionalAccessMail(
     'Vous pouvez révoquer cet accès à tout moment depuis EDUCORE.',
   ]);
 }
+
+/** Code de connexion à usage unique (D-84). Le code est mis en avant dans le HTML, et seul en tête du texte brut. */
+export function loginCodeMail(to: string, code: string, minutes: number): MailMessage {
+  const subject = `${code} est votre code de connexion EDUCORE`;
+  const paragraphs = [
+    `Voici votre code de connexion. Il est valable ${minutes} minutes et ne sert qu’une fois.`,
+    'Si vous n’êtes pas à l’origine de cette connexion, ne communiquez ce code à personne et changez votre mot de passe : quelqu’un le connaît.',
+    'EDUCORE ne vous demandera jamais ce code par téléphone, SMS ou WhatsApp.',
+  ];
+  const text = [`Code de connexion : ${code}`, ...paragraphs, '', 'EDUCORE'].join('\n\n');
+  const html =
+    `<div style="font-family:Calibri,Carlito,Arial,sans-serif;color:#1E0B3D;max-width:560px">` +
+    `<h2 style="margin:0 0 12px">Votre code de connexion</h2>` +
+    `<p>${escapeHtml(paragraphs[0]!)}</p>` +
+    `<p style="margin:20px 0;font-size:34px;font-weight:700;letter-spacing:10px;color:#670CD7;background:#F4EEFD;border-radius:10px;padding:16px 20px;text-align:center">${escapeHtml(code)}</p>` +
+    paragraphs
+      .slice(1)
+      .map((p) => `<p style="color:#64748B;font-size:13px">${escapeHtml(p)}</p>`)
+      .join('') +
+    `<p style="color:#64748B;font-size:12px">EDUCORE</p></div>`;
+  return { to, subject, text, html };
+}

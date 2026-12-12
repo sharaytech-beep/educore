@@ -85,11 +85,11 @@ export function UsersList() {
     },
     {
       key: 'mfa',
-      header: 'Double auth.',
+      header: 'Code e-mail',
       render: (u) =>
         u.mfaEnabled ? (
           <span className="inline-flex items-center gap-1 text-success">
-            <ShieldCheck className="size-4" aria-hidden /> Activée
+            <ShieldCheck className="size-4" aria-hidden /> Demandé
           </span>
         ) : (
           <span className="text-muted">Non</span>

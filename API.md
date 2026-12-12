@@ -44,7 +44,7 @@ Chaque vérification est limitée à 2 secondes.
 ### Authentification et socle (module 01)
 
 Session : cookie `educore_session` (`__Host-educore_session` en HTTPS), `HttpOnly`, `SameSite=Lax`. Les requêtes d'écriture venant d'une autre origine que `APP_URL` sont refusées (`403 ORIGIN_REJECTED`).
-Accès : **Public** (sans session), **Connecté** (session complète, sans permission particulière), ou permission du catalogue. États de session : `mfa_setup_required`, `mfa_required`, `password_change_required`, `active`.
+Accès : **Public** (sans session), **Connecté** (session complète, sans permission particulière), ou permission du catalogue. États de session : `mfa_required`, `password_change_required`, `active`.
 
 | Méthode | Chemin                           | Accès                                  | Corps → réponse                                                                                   |
 | ------- | -------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -56,9 +56,8 @@ Accès : **Public** (sans session), **Connecté** (session complète, sans permi
 | DELETE  | `/auth/sessions/:id`             | Connecté                               | → `204` ; session d'un autre → `404` ; session courante → `409 CURRENT_SESSION`                   |
 | POST    | `/auth/sessions/revoke-others`   | Connecté                               | → `{ revoked }` : ferme toutes mes autres sessions                                                |
 | POST    | `/auth/institution`              | Connecté                               | `{ institutionId }` → `MeResponse` (404 si aucun accès)                                           |
-| POST    | `/auth/mfa/setup`                | `mfa_setup_required` ou `active`       | → `{ secret, otpauthUri, qrCodeDataUrl }`                                                         |
-| POST    | `/auth/mfa/activate`             | `mfa_setup_required` ou `active`       | `{ code }` → `{ recoveryCodes: string[10] }` + nouveau cookie                                     |
-| POST    | `/auth/mfa/verify`               | `mfa_required`                         | `{ code }` ou `{ recoveryCode }` → `204` + nouveau cookie                                         |
+| POST    | `/auth/mfa/send`                 | `mfa_required`                         | → `{ sentTo, expiresAt, resendAfter }` ; 429 `MFA_CODE_TOO_SOON` (1 min), 503 `MFA_CODE_NOT_SENT` |
+| POST    | `/auth/mfa/verify`               | `mfa_required`                         | `{ code }` (reçu par e-mail, D-84) → `204` + nouveau cookie                                       |
 | POST    | `/auth/password/forgot`          | Public                                 | `{ email }` → `204` (toujours, compte existant ou non)                                            |
 | POST    | `/auth/password/reset`           | Public                                 | `{ token, password }` → `204`, toutes les sessions fermées                                        |
 | POST    | `/auth/password/change`          | `password_change_required` ou `active` | `{ currentPassword, newPassword }` → `204` + nouveau cookie, autres sessions fermées              |

@@ -15,13 +15,13 @@ import {
   changePasswordSchema,
   forgotPasswordSchema,
   loginSchema,
-  mfaActivateSchema,
   mfaVerifySchema,
   resetPasswordSchema,
   selectInstitutionSchema,
   updateUserSchema,
   verifyEmailSchema,
   type MeResponse,
+  type MfaCodeSentDto,
   type MySessionDto,
   type UpdateUserInput,
 } from '@educore/validation';
@@ -35,12 +35,7 @@ import { AllowSessionStates, Authenticated, Public } from './decorators';
 import { MfaService } from './mfa.service';
 import { SessionService } from './session.service';
 
-const ALL_STATES = [
-  'mfa_setup_required',
-  'mfa_required',
-  'password_change_required',
-  'active',
-] as const;
+const ALL_STATES = ['mfa_required', 'password_change_required', 'active'] as const;
 
 /** Authentification : /api/v1/auth/… (voir API.md). */
 @Controller('auth')
@@ -64,6 +59,11 @@ export class AuthController {
   ): Promise<MeResponse> {
     const result = await this.auth.login(body);
     setSessionCookie(res, result.token, result.expires, this.sessions.secureCookies);
+    // Second facteur exigé : le code part aussitôt. Un échec d'envoi n'empêche pas la connexion :
+    // l'écran du code propose de le renvoyer et affiche alors l'erreur.
+    if (result.me.state === 'mfa_required') {
+      await this.mfa.sendCode(result.auth).catch(() => undefined);
+    }
     return result.me;
   }
 
@@ -133,26 +133,13 @@ export class AuthController {
 
   // ─── MFA ───
 
+  /** Envoie (ou renvoie) le code de connexion par e-mail (D-84). */
   @Authenticated()
-  @AllowSessionStates('mfa_setup_required', 'active')
-  @Post('mfa/setup')
+  @AllowSessionStates('mfa_required')
+  @Post('mfa/send')
   @HttpCode(HttpStatus.OK)
-  mfaSetup(@CurrentAuth() auth: AuthInfo) {
-    return this.mfa.setup(auth);
-  }
-
-  @Authenticated()
-  @AllowSessionStates('mfa_setup_required', 'active')
-  @Post('mfa/activate')
-  @HttpCode(HttpStatus.OK)
-  async mfaActivate(
-    @CurrentAuth() auth: AuthInfo,
-    @Body(new ZodValidationPipe(mfaActivateSchema)) body: z.infer<typeof mfaActivateSchema>,
-    @Res({ passthrough: true }) res: Response,
-  ): Promise<{ recoveryCodes: string[] }> {
-    const { token, recoveryCodes } = await this.mfa.activate(auth, body.code);
-    this.setCookie(res, token, auth);
-    return { recoveryCodes };
+  mfaSend(@CurrentAuth() auth: AuthInfo): Promise<MfaCodeSentDto> {
+    return this.mfa.sendCode(auth);
   }
 
   @Authenticated()

@@ -33,13 +33,9 @@ type AuthRequest = Request & { auth?: AuthInfo };
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 const STATE_ERRORS: Record<Exclude<SessionState, 'active'>, { code: string; message: string }> = {
-  mfa_setup_required: {
-    code: 'MFA_SETUP_REQUIRED',
-    message: 'Vous devez configurer la double authentification pour continuer.',
-  },
   mfa_required: {
     code: 'MFA_REQUIRED',
-    message: 'Saisissez votre code de double authentification pour continuer.',
+    message: 'Saisissez le code reçu par e-mail pour continuer.',
   },
   password_change_required: {
     code: 'PASSWORD_CHANGE_REQUIRED',

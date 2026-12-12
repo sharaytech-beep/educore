@@ -91,7 +91,7 @@ export class UsersRepository {
   rolesOf(userIds: string[], client: Client = this.prisma.db) {
     return client.userRole.findMany({
       where: { userId: { in: userIds }, role: { deletedAt: null } },
-      include: { role: { select: { id: true, name: true, code: true } } },
+      include: { role: { select: { id: true, name: true, code: true, isSensitive: true } } },
       orderBy: { createdAt: 'asc' },
     });
   }

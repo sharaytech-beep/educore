@@ -36,6 +36,8 @@ export interface LoginResult {
   token: string;
   expires: Date;
   me: MeResponse;
+  /** Session ouverte : sert à envoyer le code par e-mail quand le second facteur est exigé. */
+  auth: AuthInfo;
 }
 
 @Injectable()
@@ -103,10 +105,12 @@ export class AuthService {
     await this.audit.activity('auth.login.succeeded', { sessionId: session.id }, user.id);
 
     const state = await this.sessions.state(session, user);
+    const auth: AuthInfo = { session: { ...session, user }, user, state };
     return {
       token,
       expires: session.absoluteExpiresAt,
-      me: await this.buildMe({ session: { ...session, user }, user, state }, institutions),
+      me: await this.buildMe(auth, institutions),
+      auth,
     };
   }
 
@@ -209,7 +213,8 @@ export class AuthService {
         firstName: user.firstName,
         lastName: user.lastName,
         isPlatformAdmin: user.isPlatformAdmin,
-        mfaEnabled: Boolean(user.mfaEnabledAt),
+        // Code par e-mail exigé à chaque connexion (D-84) : session en attente du code, ou déjà validée par lui.
+        mfaEnabled: state === 'mfa_required' || session.mfaVerifiedAt !== null,
         emailVerified: Boolean(user.emailVerifiedAt),
       },
       state,

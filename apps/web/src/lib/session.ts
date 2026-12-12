@@ -32,8 +32,6 @@ export function nextStepFor(me: MeResponse): string | null {
   switch (me.state) {
     case 'mfa_required':
       return '/connexion/code';
-    case 'mfa_setup_required':
-      return '/connexion/configurer-mfa';
     case 'password_change_required':
       return '/changer-mot-de-passe';
     default:

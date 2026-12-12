@@ -28,24 +28,21 @@ export const loginSchema = z.object({
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
-export const totpCodeSchema = z
+/** Code de connexion reçu par e-mail (D-84) : 6 chiffres. */
+export const loginCodeSchema = z
   .string()
   .trim()
   .regex(/^\d{6}$/, 'Le code doit contenir 6 chiffres.');
 
-export const mfaVerifySchema = z.union([
-  z.object({ code: totpCodeSchema }),
-  z.object({
-    recoveryCode: z
-      .string()
-      .trim()
-      .toUpperCase()
-      .regex(/^[A-Z0-9]{5}-?[A-Z0-9]{5}$/, 'Le code de secours est invalide.'),
-  }),
-]);
+export const mfaVerifySchema = z.object({ code: loginCodeSchema });
 export type MfaVerifyInput = z.infer<typeof mfaVerifySchema>;
 
-export const mfaActivateSchema = z.object({ code: totpCodeSchema });
+/** Réponse de l'envoi du code : adresse masquée, fin de validité, date à partir de laquelle on peut en redemander un. */
+export interface MfaCodeSentDto {
+  sentTo: string;
+  expiresAt: string;
+  resendAfter: string;
+}
 
 export const forgotPasswordSchema = z.object({ email: emailSchema });
 
@@ -105,12 +102,7 @@ export const requestExceptionalAccessSchema = z.object({
 export type RequestExceptionalAccessInput = z.infer<typeof requestExceptionalAccessSchema>;
 
 /** États d'une session (renvoyés par GET /auth/me). */
-export const SESSION_STATES = [
-  'mfa_setup_required',
-  'mfa_required',
-  'password_change_required',
-  'active',
-] as const;
+export const SESSION_STATES = ['mfa_required', 'password_change_required', 'active'] as const;
 export type SessionState = (typeof SESSION_STATES)[number];
 
 export interface MeResponse {

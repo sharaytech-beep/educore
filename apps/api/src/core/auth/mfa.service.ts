@@ -1,25 +1,21 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import type { MfaVerifyInput } from '@educore/validation';
-import { toDataURL } from 'qrcode';
+import { randomInt, timingSafeEqual } from 'node:crypto';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import type { MfaCodeSentDto, MfaVerifyInput } from '@educore/validation';
 import { AuditService } from '../audit/audit.service';
-import { ENV } from '../config/config.module';
-import type { Env } from '../config/env';
 import { currentContext } from '../context/request-context';
 import { ApiException } from '../errors/api-exception';
+import { MailService } from '../mail/mail.service';
+import { loginCodeMail } from '../mail/templates';
 import { AuthRepository } from './auth.repository';
 import type { AuthInfo } from './auth.guard';
 import { AuthService } from './auth.service';
-import {
-  decryptSecret,
-  encryptSecret,
-  normalizeRecoveryCode,
-  randomRecoveryCode,
-  sha256,
-} from './crypto';
+import { sha256 } from './crypto';
 import { SessionService } from './session.service';
-import { generateTotpSecret, otpauthUri, verifyTotp } from './totp';
 
-const RECOVERY_CODE_COUNT = 10;
+/** Validité du code, délai avant d'en redemander un, essais permis sur un même code (D-84). */
+export const CODE_TTL_MINUTES = 10;
+export const RESEND_AFTER_SECONDS = 60;
+export const MAX_CODE_ATTEMPTS = 5;
 
 const INVALID_CODE = new ApiException(
   HttpStatus.BAD_REQUEST,
@@ -28,112 +24,93 @@ const INVALID_CODE = new ApiException(
   [{ path: 'code', message: 'Code incorrect ou expiré.' }],
 );
 
+/** Empreinte du code, liée à la session : un code volé ne sert pas dans une autre session. */
+export function codeHash(sessionId: string, code: string): string {
+  return sha256(`${sessionId}:${code}`);
+}
+
+/** « togbe@gmail.com » → « to***@gmail.com ». */
+export function maskEmail(email: string): string {
+  const [local = '', domain = ''] = email.split('@');
+  return `${local.slice(0, Math.min(2, local.length))}***@${domain}`;
+}
+
 /**
- * Double authentification TOTP (CLAUDE.md §3) : obligatoire pour le Super Admin et les rôles sensibles.
- * Le secret est chiffré en base (AES-256-GCM) ; dix codes de secours à usage unique sont remis à l'activation.
+ * Double authentification par code envoyé par e-mail (D-84, remplace l'application TOTP) : obligatoire pour le
+ * Super Admin et les rôles sensibles. Le code (6 chiffres) n'est jamais stocké en clair : seule son empreinte,
+ * liée à la session, est gardée 10 minutes, avec 5 essais au plus. Le verrouillage progressif du compte s'applique
+ * aussi aux codes faux.
  */
 @Injectable()
 export class MfaService {
-  private readonly key: Buffer;
+  private readonly logger = new Logger(MfaService.name);
 
   constructor(
-    @Inject(ENV) env: Env,
     private readonly repository: AuthRepository,
     private readonly sessions: SessionService,
     private readonly auth: AuthService,
     private readonly audit: AuditService,
-  ) {
-    this.key = Buffer.from(env.MFA_ENCRYPTION_KEY, 'base64');
-  }
+    private readonly mail: MailService,
+  ) {}
 
-  /** Prépare un nouveau secret (pas encore actif) et renvoie de quoi l'enregistrer dans l'application. */
-  async setup(
-    auth: AuthInfo,
-  ): Promise<{ secret: string; otpauthUri: string; qrCodeDataUrl: string }> {
-    if (auth.user.mfaEnabledAt) {
+  /** Envoie un nouveau code à l'adresse du compte (le précédent ne sert plus). */
+  async sendCode(auth: AuthInfo, now = new Date()): Promise<MfaCodeSentDto> {
+    const { user, session } = auth;
+    const sentAt = session.mfaCodeSentAt;
+    if (sentAt && now.getTime() - sentAt.getTime() < RESEND_AFTER_SECONDS * 1000) {
+      const resendAfter = new Date(sentAt.getTime() + RESEND_AFTER_SECONDS * 1000);
       throw new ApiException(
-        HttpStatus.CONFLICT,
-        'MFA_ALREADY_ENABLED',
-        'La double authentification est déjà activée.',
+        HttpStatus.TOO_MANY_REQUESTS,
+        'MFA_CODE_TOO_SOON',
+        'Un code vient d’être envoyé. Patientez une minute avant d’en demander un autre.',
+        [{ path: 'resendAfter', message: resendAfter.toISOString() }],
       );
     }
-    const secret = generateTotpSecret();
-    await this.repository.updateUser(auth.user.id, {
-      mfaSecretEnc: encryptSecret(secret, this.key),
-      mfaLastStep: null,
+    const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+    const expiresAt = new Date(now.getTime() + CODE_TTL_MINUTES * 60_000);
+    await this.repository.updateSession(session.id, {
+      mfaCodeHash: codeHash(session.id, code),
+      mfaCodeExpiresAt: expiresAt,
+      mfaCodeSentAt: now,
+      mfaCodeAttempts: 0,
     });
-    const uri = otpauthUri(secret, auth.user.email);
+    try {
+      await this.mail.send(loginCodeMail(user.email, code, CODE_TTL_MINUTES));
+    } catch (error) {
+      this.logger.error(`Code de connexion non envoyé : ${(error as Error).message}`);
+      await this.repository.updateSession(session.id, {
+        mfaCodeHash: null,
+        mfaCodeExpiresAt: null,
+        mfaCodeSentAt: null,
+      });
+      throw new ApiException(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        'MFA_CODE_NOT_SENT',
+        'Le code n’a pas pu être envoyé par e-mail. Réessayez dans quelques instants ou prévenez l’administrateur.',
+      );
+    }
+    await this.audit.activity('auth.mfa.code_sent', { sessionId: session.id });
     return {
-      secret,
-      otpauthUri: uri,
-      qrCodeDataUrl: await toDataURL(uri, { margin: 1, width: 220 }),
+      sentTo: maskEmail(user.email),
+      expiresAt: expiresAt.toISOString(),
+      resendAfter: new Date(now.getTime() + RESEND_AFTER_SECONDS * 1000).toISOString(),
     };
   }
 
-  /** Active le MFA après la saisie d'un premier code valide. Renvoie les codes de secours (affichés une seule fois). */
-  async activate(
-    auth: AuthInfo,
-    code: string,
-  ): Promise<{ token: string; recoveryCodes: string[] }> {
+  /** Valide le code saisi. Renvoie le nouveau jeton de session (le jeton change après le second facteur). */
+  async verify(auth: AuthInfo, input: MfaVerifyInput, now = new Date()): Promise<string> {
     const { user, session } = auth;
-    if (user.mfaEnabledAt) {
-      throw new ApiException(
-        HttpStatus.CONFLICT,
-        'MFA_ALREADY_ENABLED',
-        'La double authentification est déjà activée.',
-      );
-    }
-    if (!user.mfaSecretEnc) {
-      throw new ApiException(
-        HttpStatus.CONFLICT,
-        'MFA_SETUP_MISSING',
-        'Commencez par configurer la double authentification.',
-      );
-    }
-    const step = verifyTotp(decryptSecret(user.mfaSecretEnc, this.key), code, new Date(), null);
-    if (step === null || !(await this.repository.claimTotpStep(user.id, step))) throw INVALID_CODE;
-
-    const recoveryCodes = Array.from({ length: RECOVERY_CODE_COUNT }, randomRecoveryCode);
-    await this.repository.replaceRecoveryCodes(
-      user.id,
-      recoveryCodes.map((c) => sha256(normalizeRecoveryCode(c))),
-    );
-    await this.repository.updateUser(user.id, { mfaEnabledAt: new Date() });
-    const token = await this.sessions.rotate(session.id, { mfaVerifiedAt: new Date() });
-    await this.audit.log({ action: 'auth.mfa.enabled', entity: 'user', entityId: user.id });
-    return { token, recoveryCodes };
-  }
-
-  /** Valide le second facteur d'une session (code TOTP ou code de secours). Renvoie le nouveau jeton de session. */
-  async verify(auth: AuthInfo, input: MfaVerifyInput): Promise<string> {
-    const { user, session } = auth;
-    if (!user.mfaEnabledAt || !user.mfaSecretEnc) {
-      throw new ApiException(
-        HttpStatus.CONFLICT,
-        'MFA_NOT_ENABLED',
-        "La double authentification n'est pas encore configurée.",
-      );
-    }
-    await this.auth.assertNotLocked(user.email, 'mfa', new Date());
+    await this.auth.assertNotLocked(user.email, 'mfa', now);
     const ip = currentContext().ip ?? null;
 
-    let ok = false;
-    let usedRecoveryCode = false;
-    if ('code' in input) {
-      const step = verifyTotp(
-        decryptSecret(user.mfaSecretEnc, this.key),
-        input.code,
-        new Date(),
-        null,
-      );
-      ok = step !== null && (await this.repository.claimTotpStep(user.id, step));
-    } else {
-      ok = await this.repository.consumeRecoveryCode(
-        user.id,
-        sha256(normalizeRecoveryCode(input.recoveryCode)),
-      );
-      usedRecoveryCode = ok;
-    }
+    const live =
+      session.mfaCodeHash !== null &&
+      session.mfaCodeExpiresAt !== null &&
+      session.mfaCodeExpiresAt.getTime() > now.getTime() &&
+      session.mfaCodeAttempts < MAX_CODE_ATTEMPTS;
+    const expected = Buffer.from(session.mfaCodeHash ?? '', 'hex');
+    const given = Buffer.from(codeHash(session.id, input.code), 'hex');
+    const ok = live && expected.length === given.length && timingSafeEqual(expected, given);
 
     await this.repository.recordAttempt({
       email: user.email,
@@ -142,23 +119,28 @@ export class MfaService {
       reason: ok ? 'mfa_ok' : 'mfa_failed',
     });
     if (!ok) {
+      if (live) {
+        const attempts = session.mfaCodeAttempts + 1;
+        // Au cinquième essai faux, le code est détruit : il faut en demander un nouveau.
+        await this.repository.updateSession(
+          session.id,
+          attempts >= MAX_CODE_ATTEMPTS
+            ? { mfaCodeAttempts: attempts, mfaCodeHash: null, mfaCodeExpiresAt: null }
+            : { mfaCodeAttempts: attempts },
+        );
+      }
       await this.audit.activity('auth.mfa.failed', { sessionId: session.id });
       await this.auth.assertNotLocked(user.email, 'mfa', new Date());
       throw INVALID_CODE;
     }
 
-    const token = await this.sessions.rotate(session.id, { mfaVerifiedAt: new Date() });
-    if (usedRecoveryCode) {
-      const remaining = await this.repository.countUnusedRecoveryCodes(user.id);
-      await this.audit.log({
-        action: 'auth.mfa.recovery_code_used',
-        entity: 'user',
-        entityId: user.id,
-        after: { remaining },
-      });
-    } else {
-      await this.audit.activity('auth.mfa.verified', { sessionId: session.id });
-    }
+    await this.repository.updateSession(session.id, {
+      mfaCodeHash: null,
+      mfaCodeExpiresAt: null,
+      mfaCodeAttempts: 0,
+    });
+    const token = await this.sessions.rotate(session.id, { mfaVerifiedAt: now });
+    await this.audit.activity('auth.mfa.verified', { sessionId: session.id });
     return token;
   }
 }

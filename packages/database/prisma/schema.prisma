@@ -263,6 +263,11 @@ model UserSession {
   /// Campus choisi dans le header (module 05) ; null = tous les campus. Remis à null au changement d'établissement.
   activeCampusId       String?   @map("active_campus_id") @db.Uuid
   mfaVerifiedAt        DateTime? @map("mfa_verified_at") @db.Timestamptz(3)
+  /// Code de connexion envoyé par e-mail (D-84) : empreinte seulement (sha256 de « session:code »), 10 min, 5 essais.
+  mfaCodeHash          String?   @map("mfa_code_hash")
+  mfaCodeExpiresAt     DateTime? @map("mfa_code_expires_at") @db.Timestamptz(3)
+  mfaCodeSentAt        DateTime? @map("mfa_code_sent_at") @db.Timestamptz(3)
+  mfaCodeAttempts      Int       @default(0) @map("mfa_code_attempts")
   createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   lastSeenAt           DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
   idleExpiresAt        DateTime  @map("idle_expires_at") @db.Timestamptz(3)

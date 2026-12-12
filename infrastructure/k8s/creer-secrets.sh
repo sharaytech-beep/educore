@@ -92,6 +92,9 @@ fi
 
 kubectl get namespace "$NAMESPACE" >/dev/null 2>&1 || kubectl create namespace "$NAMESPACE" >/dev/null
 
+# Mot de passe SMTP déjà enregistré (posé à part, voir DEPLOYMENT.md) : conservé.
+SMTP_EXISTANT="$(existant SMTP_PASSWORD)"
+
 kubectl apply -f - >/dev/null <<YAML
 apiVersion: v1
 kind: Secret
@@ -104,6 +107,7 @@ stringData:
   DATABASE_URL_MIGRATIONS: "postgresql://${DB_COMPTE_OWNER}:${DB_MDP_OWNER}@${DB_HOTE}:${DB_PORT}/${DB_NOM}?schema=public"
   MFA_ENCRYPTION_KEY: "${MFA_ENCRYPTION_KEY}"
   FILES_ENCRYPTION_KEY: "${FILES_ENCRYPTION_KEY}"
+${SMTP_EXISTANT:+  SMTP_PASSWORD: "${SMTP_EXISTANT}"}
 YAML
 
 echo "✔ Secret ${NOM_SECRET} enregistré dans le namespace ${NAMESPACE} (valeurs non affichées)."

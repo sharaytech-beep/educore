@@ -197,6 +197,22 @@ spec:
                 secretKeyRef:
                   name: educore-secrets
                   key: FILES_ENCRYPTION_KEY
+            # E-mails (codes de connexion D-84, mots de passe, notifications) : même serveur que les autres
+            # projets Sharay. Le mot de passe est dans le Secret (clé facultative : sans elle, l'envoi échoue proprement).
+            - name: SMTP_HOST
+              value: 'srv200.arobase360.com'
+            - name: SMTP_PORT
+              value: '587'
+            - name: SMTP_USER
+              value: 'immo@sharay.tech'
+            - name: MAIL_FROM
+              value: 'EDUCORE <immo@sharay.tech>'
+            - name: SMTP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: educore-secrets
+                  key: SMTP_PASSWORD
+                  optional: true
           volumeMounts:
             - name: storage
               mountPath: /app/storage

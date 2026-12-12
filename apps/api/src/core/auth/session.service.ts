@@ -89,20 +89,17 @@ export class SessionService {
   }
 
   /**
-   * Le MFA est exigé si l'utilisateur l'a activé, est Super Admin ou a un rôle sensible.
-   * Avec MFA_ENFORCED=false (développement uniquement), il n'est exigé que de ceux qui l'ont activé eux-mêmes.
+   * Le code par e-mail (D-84) est exigé du Super Admin et des rôles sensibles.
+   * Avec MFA_ENFORCED=false (développement uniquement, interdit en production), il n'est exigé de personne.
    */
   async mfaRequired(user: User): Promise<boolean> {
-    if (user.mfaEnabledAt) return true;
     if (!this.env.MFA_ENFORCED) return false;
     if (user.isPlatformAdmin) return true;
     return this.access.hasSensitiveRole(user.id);
   }
 
   async state(session: UserSession, user: User): Promise<SessionState> {
-    if (!session.mfaVerifiedAt && (await this.mfaRequired(user))) {
-      return user.mfaEnabledAt ? 'mfa_required' : 'mfa_setup_required';
-    }
+    if (!session.mfaVerifiedAt && (await this.mfaRequired(user))) return 'mfa_required';
     if (user.mustChangePassword) return 'password_change_required';
     return 'active';
   }

@@ -42,15 +42,13 @@ export function AccountSecurity() {
           )}
         </li>
         <li className="flex items-center justify-between py-3">
-          <span className="text-navy">Double authentification</span>
+          <span className="text-navy">Code de connexion par e-mail</span>
           {me.user.mfaEnabled ? (
             <span className="rounded-full bg-success/10 px-2.5 py-0.5 text-xs font-medium text-success">
-              Activée
+              Demandé à chaque connexion
             </span>
           ) : (
-            <Link href="/connexion/configurer-mfa" className="text-primary hover:underline">
-              Activer
-            </Link>
+            <span className="text-xs text-muted">Non demandé pour votre rôle</span>
           )}
         </li>
         <li className="flex items-center justify-between py-3">

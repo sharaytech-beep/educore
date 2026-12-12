@@ -86,7 +86,7 @@ export class UsersController {
               .join(', '),
         },
         {
-          header: 'Double authentification',
+          header: 'Code de connexion par e-mail',
           width: 14,
           value: (u) => (u.mfaEnabled ? 'Oui' : 'Non'),
         },

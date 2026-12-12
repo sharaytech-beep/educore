@@ -142,7 +142,7 @@ export function UserDetail({ id }: { id: string }) {
           </div>
           <dl className="space-y-2.5 text-sm">
             <div className="flex justify-between gap-3">
-              <dt className="text-muted">Double authentification</dt>
+              <dt className="text-muted">Code de connexion par e-mail</dt>
               <dd
                 className={
                   user.mfaEnabled
@@ -155,7 +155,7 @@ export function UserDetail({ id }: { id: string }) {
                 ) : (
                   <ShieldOff className="size-4" />
                 )}
-                {user.mfaEnabled ? 'Activée' : 'Non activée'}
+                {user.mfaEnabled ? 'Demandé à chaque connexion' : 'Non demandé'}
               </dd>
             </div>
             <div className="flex justify-between gap-3">

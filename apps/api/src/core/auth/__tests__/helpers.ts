@@ -20,8 +20,7 @@ import { configureApp } from '../../../bootstrap';
 import { loadEnv, type Env } from '../../config/env';
 import { MailService, type MailMessage } from '../../mail/mail.service';
 import { RedisService } from '../../redis/redis.service';
-import { encryptSecret } from '../crypto';
-import { base32Decode, generateTotpSecret, timeStep, totpAt } from '../totp';
+import { codeHash } from '../mfa.service';
 
 export const PASSWORD = 'Motdepasse-2026';
 
@@ -52,8 +51,18 @@ export function testEnv(overrides: Record<string, string> = {}): Env {
 
 export class FakeMail {
   sent: MailMessage[] = [];
+  /** true : l'envoi échoue (serveur SMTP injoignable). */
+  failing = false;
   async send(message: MailMessage): Promise<void> {
+    if (this.failing) throw new Error('SMTP injoignable');
     this.sent.push(message);
+  }
+  /** Dernier code de connexion envoyé à cette adresse (D-84). */
+  lastCode(to: string): string {
+    const message = [...this.sent].reverse().find((m) => m.to === to);
+    const code = message?.text.match(/Code de connexion : (\d{6})/)?.[1];
+    if (!code) throw new Error(`Aucun code envoyé à ${to}.`);
+    return code;
   }
   /** Jeton du dernier lien envoyé à cette adresse. */
   lastToken(to: string): string {
@@ -120,8 +129,6 @@ export class Fixtures {
     } = {},
   ) {
     this.passwordHash ??= await hashPassword(PASSWORD);
-    const secret = options.mfa ? generateTotpSecret() : null;
-    const key = Buffer.from(this.env.MFA_ENCRYPTION_KEY, 'base64');
     const user = await this.owner.user.create({
       data: {
         email: this.email(label),
@@ -131,8 +138,6 @@ export class Fixtures {
         isPlatformAdmin: options.platformAdmin ?? false,
         mustChangePassword: options.mustChangePassword ?? false,
         emailVerifiedAt: options.emailVerified === false ? null : new Date(),
-        mfaSecretEnc: secret ? encryptSecret(secret, key) : null,
-        mfaEnabledAt: secret ? new Date() : null,
       },
     });
     for (const m of options.memberOf ?? []) {
@@ -143,14 +148,28 @@ export class Fixtures {
         data: { institutionId: m.institutionId, userId: user.id, roleId: m.roleId },
       });
     }
-    return { id: user.id, email: user.email, secret };
+    return { id: user.id, email: user.email, secret: null as string | null };
   }
 
-  /** Code TOTP valide ; remet à zéro l'anti-rejeu pour permettre plusieurs connexions dans la même minute. */
-  async totp(user: { id: string; secret: string | null }): Promise<string> {
-    if (!user.secret) throw new Error('Utilisateur sans MFA.');
-    await this.owner.user.update({ where: { id: user.id }, data: { mfaLastStep: null } });
-    return totpAt(base32Decode(user.secret), timeStep(new Date()));
+  /**
+   * Pose un code de connexion connu sur la dernière session ouverte de l'utilisateur (le vrai code part par e-mail,
+   * D-84) : permet aux tests de passer le second facteur sans lire la boîte de réception.
+   */
+  async loginCode(user: { id: string }, code = '424242'): Promise<string> {
+    const session = await this.owner.userSession.findFirst({
+      where: { userId: user.id, revokedAt: null },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!session) throw new Error('Aucune session ouverte.');
+    await this.owner.userSession.update({
+      where: { id: session.id },
+      data: {
+        mfaCodeHash: codeHash(session.id, code),
+        mfaCodeExpiresAt: new Date(Date.now() + 600_000),
+        mfaCodeAttempts: 0,
+      },
+    });
+    return code;
   }
 
   async close(): Promise<void> {
@@ -173,7 +192,7 @@ export async function signIn(
   if (login.body.state === 'mfa_required') {
     const verify = await agent
       .post('/api/v1/auth/mfa/verify')
-      .send({ code: await fixtures.totp(user) });
+      .send({ code: await fixtures.loginCode(user) });
     if (verify.status !== 204)
       throw new Error(`MFA refusé : ${verify.status} ${JSON.stringify(verify.body)}`);
   }

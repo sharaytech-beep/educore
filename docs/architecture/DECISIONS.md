@@ -11,7 +11,7 @@
 | D-04 | NestJS pour l'API REST `/api/v1`                                                                             | Acceptée              |
 | D-05 | PostgreSQL 16 + Prisma, migrations versionnées                                                               | Acceptée              |
 | D-06 | Isolation : `institution_id` + extension Prisma + RLS, deux comptes PostgreSQL                               | Acceptée              |
-| D-07 | Sessions en base + cookie httpOnly (pas de JWT), argon2id, MFA TOTP                                          | Acceptée              |
+| D-07 | Sessions en base + cookie httpOnly (pas de JWT), argon2id, MFA TOTP                                          | Acceptée (MFA : D-84) |
 | D-08 | Zod partagé front/back                                                                                       | Acceptée              |
 | D-09 | Événements métier via une outbox transactionnelle + BullMQ                                                   | Acceptée              |
 | D-10 | Stockage des fichiers sur disque (volume), derrière un service unique ; ~~S3~~                               | Modifiée (10/12/2026) |
@@ -964,3 +964,15 @@ violet nuit `#1E0B3D` (barre latérale, titres, texte), violet principal `#670CD
 contraste d'environ 8:1 sur blanc), violet clair `#F4EEFD` (fonds, survols), violet nuit clair `#2E1460`. Vert, orange
 et rouge restent les couleurs d'état. Remplace la palette bleue du PRD (§ Design) et de CLAUDE.md §8. Les couleurs
 propres à chaque établissement (D-18) s'appliquent toujours par-dessus une fois connecté.
+
+## D-84 — Code de connexion par e-mail au lieu d'une application d'authentification (Acceptée le 12/12/2026)
+
+**Décision.** Le client ne veut pas d'application d'authentification (TOTP). Le second facteur devient un code à
+6 chiffres envoyé par e-mail à chaque connexion, pour le Super Admin et les rôles sensibles (directeur, directeur des
+études, comptable…) ; étudiants, parents et enseignants se connectent avec l'e-mail et le mot de passe. Le code part
+dès la connexion ; il vaut 10 minutes, une seule fois, et seulement dans la session qui l'a demandé (empreinte
+sha256 « session:code », jamais le code en clair) ; on peut en redemander un après 1 minute ; 5 essais faux
+détruisent le code et verrouillent le compte (verrouillage progressif existant). Un e-mail non envoyé est signalé
+(503) sans simulation. Routes `mfa/setup` et `mfa/activate`, codes de secours et état `mfa_setup_required` retirés.
+Remplace la partie MFA de D-07. **Conséquence** : la connexion des rôles sensibles dépend du serveur d'e-mails
+(en production : celui des projets Sharay, `srv200.arobase360.com`, certificat vérifié).

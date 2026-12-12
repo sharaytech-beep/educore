@@ -289,21 +289,32 @@ describe('isolation entre établissements (scénario d’acceptation 7)', () => 
   });
 });
 
-describe('double authentification', () => {
-  it('impose le MFA à un rôle sensible avant tout accès', async () => {
+describe('double authentification par code e-mail (D-84)', () => {
+  it('envoie un code à la connexion d’un rôle sensible et bloque tout accès avant sa saisie', async () => {
     const agent = request.agent(app.getHttpServer());
     const login = await agent
       .post('/api/v1/auth/login')
       .send({ email: dgA.email, password: PASSWORD });
     expect(login.body.state).toBe('mfa_required');
+    const code = mail.lastCode(dgA.email);
+    const message = [...mail.sent].reverse().find((m) => m.to === dgA.email)!;
+    expect(message.subject).toContain(code);
+    expect(message.html).toContain(code);
+
     const blocked = await agent.get('/api/v1/audit-logs');
     expect(blocked.status).toBe(403);
     expect(blocked.body.error.code).toBe('MFA_REQUIRED');
-    const wrong = await agent.post('/api/v1/auth/mfa/verify').send({ code: '000000' });
+    const wrong = await agent
+      .post('/api/v1/auth/mfa/verify')
+      .send({ code: code === '000000' ? '111111' : '000000' });
     expect(wrong.status).toBe(400);
+    expect((await agent.post('/api/v1/auth/mfa/verify').send({ code })).status).toBe(204);
+    expect((await agent.get('/api/v1/audit-logs')).status).toBe(200);
+    // Un code sert une seule fois.
+    expect((await agent.get('/api/v1/auth/me')).body.state).toBe('active');
   });
 
-  it('change le jeton de session après le MFA : l’ancien cookie ne sert plus', async () => {
+  it('change le jeton de session après le code : l’ancien cookie ne sert plus', async () => {
     const login = await http()
       .post('/api/v1/auth/login')
       .send({ email: dgA.email, password: PASSWORD });
@@ -311,7 +322,7 @@ describe('double authentification', () => {
     const verify = await http()
       .post('/api/v1/auth/mfa/verify')
       .set('Cookie', before)
-      .send({ code: await fx.totp(dgA) });
+      .send({ code: mail.lastCode(dgA.email) });
     expect(verify.status).toBe(204);
     const after = sessionCookie(verify);
     expect(after).not.toBe(before);
@@ -319,38 +330,81 @@ describe('double authentification', () => {
     expect((await http().get('/api/v1/audit-logs').set('Cookie', after)).status).toBe(200);
   });
 
-  it('fait configurer le MFA à un rôle sensible qui ne l’a pas, puis accepte un code de secours une seule fois', async () => {
-    const newDg = await fx.user('newdg', {
-      memberOf: [{ institutionId: A.id, roleId: A.roles.institution_admin as string }],
+  it('un code d’une autre session ne sert pas ; renvoi limité à un par minute', async () => {
+    const first = request.agent(app.getHttpServer());
+    await first.post('/api/v1/auth/login').send({ email: dgA.email, password: PASSWORD });
+    const firstCode = mail.lastCode(dgA.email);
+    const second = request.agent(app.getHttpServer());
+    await second.post('/api/v1/auth/login').send({ email: dgA.email, password: PASSWORD });
+    const secondCode = mail.lastCode(dgA.email);
+    if (firstCode !== secondCode) {
+      expect((await second.post('/api/v1/auth/mfa/verify').send({ code: firstCode })).status).toBe(
+        400,
+      );
+    }
+    const resend = await second.post('/api/v1/auth/mfa/send');
+    expect(resend.status).toBe(429);
+    expect(resend.body.error.code).toBe('MFA_CODE_TOO_SOON');
+    expect((await second.post('/api/v1/auth/mfa/verify').send({ code: secondCode })).status).toBe(
+      204,
+    );
+  });
+
+  it('5 codes faux : compte verrouillé et code détruit ; un code expiré est refusé ; renvoi', async () => {
+    const user = await fx.user('codes', {
+      memberOf: [{ institutionId: A.id, roleId: A.roles.accountant as string }],
     });
     const agent = request.agent(app.getHttpServer());
-    const login = await agent
-      .post('/api/v1/auth/login')
-      .send({ email: newDg.email, password: PASSWORD });
-    expect(login.body.state).toBe('mfa_setup_required');
+    await agent.post('/api/v1/auth/login').send({ email: user.email, password: PASSWORD });
+    const code = mail.lastCode(user.email);
+    const wrong = code === '999999' ? '999998' : '999999';
+    for (let i = 0; i < 4; i++) {
+      expect((await agent.post('/api/v1/auth/mfa/verify').send({ code: wrong })).status).toBe(400);
+    }
+    const fifth = await agent.post('/api/v1/auth/mfa/verify').send({ code: wrong });
+    expect(fifth.status).toBe(429);
+    const session = await fx.owner.userSession.findFirst({
+      where: { userId: user.id },
+      orderBy: { createdAt: 'desc' },
+    });
+    expect(session?.mfaCodeHash).toBeNull();
 
-    const setup = await agent.post('/api/v1/auth/mfa/setup');
-    expect(setup.status).toBe(200);
-    expect(setup.body.otpauthUri).toMatch(/^otpauth:\/\/totp\//);
-    expect(setup.body.qrCodeDataUrl).toMatch(/^data:image\/png;base64,/);
-    const activate = await agent
-      .post('/api/v1/auth/mfa/activate')
-      .send({ code: await fx.totp({ id: newDg.id, secret: setup.body.secret }) });
-    expect(activate.status).toBe(200);
-    expect(activate.body.recoveryCodes).toHaveLength(10);
-    expect((await agent.get('/api/v1/auth/me')).body.state).toBe('active');
-
-    const recovery = activate.body.recoveryCodes[0] as string;
+    // Autre compte : nouveau code après le délai d'une minute, puis expiration.
+    const other = await fx.user('expire', {
+      memberOf: [{ institutionId: A.id, roleId: A.roles.accountant as string }],
+    });
     const second = request.agent(app.getHttpServer());
-    await second.post('/api/v1/auth/login').send({ email: newDg.email, password: PASSWORD });
-    expect(
-      (await second.post('/api/v1/auth/mfa/verify').send({ recoveryCode: recovery })).status,
-    ).toBe(204);
-    const third = request.agent(app.getHttpServer());
-    await third.post('/api/v1/auth/login').send({ email: newDg.email, password: PASSWORD });
-    expect(
-      (await third.post('/api/v1/auth/mfa/verify').send({ recoveryCode: recovery })).status,
-    ).toBe(400);
+    await second.post('/api/v1/auth/login').send({ email: other.email, password: PASSWORD });
+    await fx.owner.userSession.updateMany({
+      where: { userId: other.id },
+      data: { mfaCodeSentAt: new Date(Date.now() - 120_000) },
+    });
+    const resend = await second.post('/api/v1/auth/mfa/send');
+    expect(resend.status).toBe(200);
+    expect(resend.body.sentTo).toMatch(/^ex\*\*\*@test\.local$/);
+    const fresh = mail.lastCode(other.email);
+    await fx.owner.userSession.updateMany({
+      where: { userId: other.id },
+      data: { mfaCodeExpiresAt: new Date(Date.now() - 1000) },
+    });
+    expect((await second.post('/api/v1/auth/mfa/verify').send({ code: fresh })).status).toBe(400);
+  });
+
+  it('signale clairement un e-mail non envoyé, sans bloquer la connexion par mot de passe', async () => {
+    mail.failing = true;
+    try {
+      const agent = request.agent(app.getHttpServer());
+      const login = await agent
+        .post('/api/v1/auth/login')
+        .send({ email: dgA.email, password: PASSWORD });
+      expect(login.status).toBe(200);
+      expect(login.body.state).toBe('mfa_required');
+      const send = await agent.post('/api/v1/auth/mfa/send');
+      expect(send.status).toBe(503);
+      expect(send.body.error.code).toBe('MFA_CODE_NOT_SENT');
+    } finally {
+      mail.failing = false;
+    }
   });
 });
 

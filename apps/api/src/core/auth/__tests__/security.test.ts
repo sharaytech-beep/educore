@@ -9,7 +9,6 @@ import {
   sha256,
 } from '../crypto';
 import { computeLockout, formatWait } from '../lockout';
-import { base32Decode, base32Encode, otpauthUri, totpAt, verifyTotp } from '../totp';
 
 describe('jetons et chiffrement', () => {
   it('génère des jetons longs et uniques, stockés sous forme d’empreinte', () => {
@@ -34,42 +33,6 @@ describe('jetons et chiffrement', () => {
     const code = randomRecoveryCode();
     expect(code).toMatch(/^[A-Z2-9]{5}-[A-Z2-9]{5}$/);
     expect(normalizeRecoveryCode(code.toLowerCase())).toBe(code.replace('-', ''));
-  });
-});
-
-describe('TOTP (RFC 6238)', () => {
-  // Vecteurs de test de la RFC 6238, annexe B (SHA-1, secret ASCII « 12345678901234567890 »).
-  const rfcSecret = Buffer.from('12345678901234567890');
-  it.each([
-    [59, '94287082'],
-    [1111111109, '07081804'],
-    [1111111111, '14050471'],
-    [1234567890, '89005924'],
-    [2000000000, '69279037'],
-  ])('à t=%i donne %s', (seconds, expected) => {
-    expect(totpAt(rfcSecret, Math.floor(seconds / 30), 8)).toBe(expected);
-  });
-
-  it('encode et décode le base32', () => {
-    expect(base32Encode(Buffer.from('foobar'))).toBe('MZXW6YTBOI');
-    expect(base32Decode('MZXW6YTBOI').toString()).toBe('foobar');
-  });
-
-  it('accepte le code courant et ±30 s, refuse un code rejoué', () => {
-    const secret = base32Encode(rfcSecret);
-    const now = new Date(1234567890 * 1000);
-    const step = Math.floor(1234567890 / 30);
-    const code = totpAt(rfcSecret, step);
-    expect(verifyTotp(secret, code, now, null)).toBe(step);
-    expect(verifyTotp(secret, totpAt(rfcSecret, step - 1), now, null)).toBe(step - 1);
-    expect(verifyTotp(secret, totpAt(rfcSecret, step - 2), now, null)).toBeNull();
-    expect(verifyTotp(secret, code, now, step)).toBeNull();
-  });
-
-  it('construit une URI otpauth', () => {
-    expect(otpauthUri('ABC', 'awa@ecole.sn')).toBe(
-      'otpauth://totp/EDUCORE%3Aawa%40ecole.sn?secret=ABC&issuer=EDUCORE&algorithm=SHA1&digits=6&period=30',
-    );
   });
 });
 

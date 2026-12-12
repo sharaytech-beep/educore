@@ -30,7 +30,9 @@ import { UsersEvents } from './users.events';
 import { UsersRepository } from './users.repository';
 
 type Member = NonNullable<Awaited<ReturnType<UsersRepository['findMember']>>>;
-type Assignment = UserRole & { role: { id: string; name: string; code: string | null } };
+type Assignment = UserRole & {
+  role: { id: string; name: string; code: string | null; isSensitive: boolean };
+};
 
 const SORTS: Record<string, string> = {
   lastName: 'user.lastName',
@@ -376,6 +378,8 @@ export class UsersService {
     ]);
     const names = new Map([...siteNames, ...classNames]);
     const byUser = new Map<string, UserRoleDto[]>();
+    // Code par e-mail à chaque connexion (D-84) : comptes ayant au moins un rôle sensible.
+    const sensitive = new Set(assignments.filter((a) => a.role.isSensitive).map((a) => a.userId));
     for (const a of assignments) {
       const list = byUser.get(a.userId) ?? [];
       list.push({
@@ -396,7 +400,7 @@ export class UsersService {
       email: r.user.email,
       status: r.user.status === 'disabled' ? 'disabled' : r.status,
       roles: byUser.get(r.userId) ?? [],
-      mfaEnabled: r.user.mfaEnabledAt !== null,
+      mfaEnabled: sensitive.has(r.userId),
       lastLoginAt: r.user.lastLoginAt?.toISOString() ?? null,
       memberSince: r.createdAt.toISOString(),
     }));

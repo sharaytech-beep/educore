@@ -15,6 +15,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Double authentification par code envoyé par e-mail (D-84) au lieu de l'application d'authentification : code à
+  6 chiffres valable 10 minutes, renvoi après 1 minute, 5 essais ; nouvel écran « Vérifiez votre e-mail » ; e-mails
+  de production branchés sur le serveur des projets Sharay.
+
 - Page de présentation `/decouvrir` : modules disponibles et « Bientôt disponible », publics, sécurité ; l'adresse
   principale y mène les visiteurs sans session ; l'application installée s'ouvre sur la connexion ; bouton de
   démonstration affiché seulement si `CONTACT_EMAIL` ou `CONTACT_WHATSAPP` est renseigné.
