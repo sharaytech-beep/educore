@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
+import { MissingTenantContextError } from '@educore/database';
 import type { ApiErrorBody } from '@educore/validation';
 import type { Response } from 'express';
 import { ZodError } from 'zod';
@@ -60,6 +61,20 @@ export function toApiError(exception: unknown): { status: number; body: ApiError
             path: issue.path.join('.'),
             message: issue.message,
           })),
+        },
+      },
+    };
+  }
+
+  // Route d'un établissement appelée sans établissement courant (ex. Super Admin sans accès exceptionnel) :
+  // refus clair plutôt qu'une erreur interne. Aucune donnée n'a été lue.
+  if (exception instanceof MissingTenantContextError) {
+    return {
+      status: HttpStatus.FORBIDDEN,
+      body: {
+        error: {
+          code: 'NO_INSTITUTION',
+          message: 'Choisissez un établissement pour accéder à ces informations.',
         },
       },
     };

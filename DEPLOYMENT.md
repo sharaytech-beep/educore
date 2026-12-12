@@ -132,6 +132,17 @@ kubectl -n educore exec -it deploy/educore-api -c api -- \
 
 La commande affiche **une seule fois** un mot de passe temporaire aléatoire (à transmettre de vive voix ou par un canal sûr, jamais par e-mail en clair). À la première connexion, la double authentification puis un nouveau mot de passe sont exigés. Elle refuse si un compte existe déjà pour cette adresse.
 
+### Créer un établissement et son Directeur général
+
+En attendant la console du Super Admin (module 19) :
+
+```bash
+kubectl -n educore exec -it deploy/educore-api -c api -- \
+  node node_modules/@educore/database/dist/create-institution.js "<Nom de l'établissement>" <email-du-directeur> [Prénom] [Nom]
+```
+
+Crée l'établissement, ses rôles par défaut et le compte du Directeur général, et affiche **une seule fois** un mot de passe temporaire. À la première connexion : code reçu par e-mail, puis nouveau mot de passe. Refuse si l'établissement ou l'adresse existe déjà.
+
 **E-mails** (invitations, mot de passe oublié) : renseigner `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` (question ouverte 7 de `PROJECT_STATUS.md`). Sans SMTP, une invitation renvoie « e-mail non envoyé » et n'est pas créée : rien n'est simulé.
 
 ## Sauvegardes
