@@ -19,6 +19,13 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
   6 chiffres valable 10 minutes, renvoi après 1 minute, 5 essais ; nouvel écran « Vérifiez votre e-mail » ; e-mails
   de production branchés sur le serveur des projets Sharay.
 
+- Refonte de la page de présentation `/decouvrir` : barre de navigation fixe avec menus déroulants et menu mobile,
+  premier écran avec une vraie capture du tableau de bord et du portail étudiant, quatre piliers illustrés, section
+  « Pourquoi EDUCORE », publics, visite de l'interface par onglets (6 captures réelles) et portails sur téléphone,
+  liste complète des modules, sécurité, appel à l'action et pied de page. Captures prises sur les données de
+  démonstration du seed, logo du client masqué (`public/images/dashboard`) ; photographies sous licence Unsplash
+  (`public/images/campus`, photos KUzlAah2dog, Ad2TAPEhliE, HmX3neVpUPs, PCYPAmfyvvs). Aucune statistique ni
+  témoignage inventé.
 - Page de présentation `/decouvrir` : modules disponibles et « Bientôt disponible », publics, sécurité ; l'adresse
   principale y mène les visiteurs sans session ; l'application installée s'ouvre sur la connexion ; bouton de
   démonstration affiché seulement si `CONTACT_EMAIL` ou `CONTACT_WHATSAPP` est renseigné.

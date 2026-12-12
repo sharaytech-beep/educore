@@ -125,3 +125,46 @@
     animation: none;
   }
 }
+
+/* Page de présentation (/decouvrir) : grille de points, encarts flottants, transition des captures. */
+.lp-dots {
+  background-image: radial-gradient(rgb(103 12 215 / 0.13) 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 80% 70% at 70% 30%, #000 30%, transparent 75%);
+}
+.lp-dots-dark {
+  background-image: radial-gradient(rgb(255 255 255 / 0.08) 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+.lp-float {
+  animation: auth-float 7s ease-in-out infinite;
+}
+.lp-float-slow {
+  animation: auth-float 9s ease-in-out 1.5s infinite;
+}
+@keyframes tour-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.tour-in {
+  animation: tour-in 0.35s ease-out;
+}
+html:has(.lp-scroll) {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-float,
+  .lp-float-slow,
+  .tour-in {
+    animation: none;
+  }
+  html:has(.lp-scroll) {
+    scroll-behavior: auto;
+  }
+}
