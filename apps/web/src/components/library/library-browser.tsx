@@ -37,9 +37,13 @@ import { useApi } from '@/lib/use-api';
 const ACCEPT = '.pdf,.docx,.pptx,.xlsx,.jpg,.jpeg,.png,.webp';
 const fileUrl = (id: string) => `/api/v1/library/resources/${id}/file`;
 
-/** Ouvre la ressource : PDF lu en ligne, autres documents téléchargés, vidéos et liens dans un nouvel onglet. */
+/**
+ * Ouvre la ressource : PDF lu en flipbook (pages qui se tournent), autres documents téléchargés, vidéos et liens dans
+ * un nouvel onglet.
+ */
 function openResource(r: LibraryResourceDto) {
-  const url = r.kind === 'file' ? fileUrl(r.id) : r.url;
+  const pdf = r.kind === 'file' && /\.pdf$/i.test(r.fileName ?? '');
+  const url = pdf ? `/lire/${r.id}` : r.kind === 'file' ? fileUrl(r.id) : r.url;
   if (url) window.open(url, '_blank', 'noopener,noreferrer');
 }
 
