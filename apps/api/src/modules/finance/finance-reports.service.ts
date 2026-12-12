@@ -1,6 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { formatFcfa } from '@educore/shared';
-import type { DashboardKpi, FinanceReportDto, FinanceReportQuery } from '@educore/validation';
+import type { FinanceReportDto, FinanceReportQuery } from '@educore/validation';
 import type { Prisma } from '@educore/database';
 import { fromIsoDate } from '../../core/common';
 import { ApiException } from '../../core/errors/api-exception';
@@ -138,42 +138,6 @@ export class FinanceReportsService {
       ]),
       fileName: `situation-financiere-${r.from}-${r.to}.pdf`,
     });
-  }
-
-  /** Indicateurs du tableau de bord du directeur. */
-  async kpis(): Promise<DashboardKpi[]> {
-    const today = todayIso();
-    const month = `${today.slice(0, 7)}-01`;
-    const [year, current] = await Promise.all([
-      this.summary({ granularity: 'month' }),
-      this.summary({ from: month, to: today, granularity: 'day' }),
-    ]);
-    return [
-      {
-        key: 'finance-collected-month',
-        label: 'Encaissé ce mois',
-        value: current.collected,
-        unit: 'fcfa',
-        hint: `${current.series.reduce((s, p) => s + p.count, 0)} paiement(s)`,
-        href: '/finances/tableaux',
-      },
-      {
-        key: 'finance-outstanding',
-        label: 'Reste dû (factures de l’année)',
-        value: year.outstanding,
-        unit: 'fcfa',
-        hint: `dont ${formatFcfa(year.overdue)} en retard`,
-        href: '/finances/impayes',
-      },
-      {
-        key: 'finance-recovery',
-        label: 'Taux de recouvrement',
-        value: year.recoveryRate ?? 0,
-        unit: 'percent',
-        hint: `Facturé ${formatFcfa(year.invoiced - year.credited)} depuis le 1er janvier`,
-        href: '/finances/tableaux',
-      },
-    ];
   }
 }
 

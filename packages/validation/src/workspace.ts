@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import type { AcademicYearDto } from './institution';
 import { listQuerySchema } from './pagination';
 
 /** Module 05 : registre des modules, notifications, recherche globale, tableau de bord. */
@@ -58,34 +57,4 @@ export interface SearchGroup {
   /** Ex. « Campus », « Utilisateurs ». */
   label: string;
   hits: SearchHit[];
-}
-
-/** Indicateur du tableau de bord : seulement ceux dont les données existent (aucune valeur codée en dur). */
-export interface DashboardKpi {
-  key: string;
-  label: string;
-  value: number;
-  /** Unité d'affichage : nombre (défaut), montant FCFA ou pourcentage. */
-  unit?: 'fcfa' | 'percent';
-  hint: string | null;
-  href: string | null;
-}
-
-export interface DashboardBreakdown {
-  key: string;
-  label: string;
-  rows: Array<{ label: string; value: number }>;
-}
-
-export interface DashboardSummary {
-  academicYear: AcademicYearDto | null;
-  kpis: DashboardKpi[];
-  breakdowns: DashboardBreakdown[];
-  recentActivity: Array<{
-    id: string;
-    action: string;
-    label: string;
-    actor: string | null;
-    createdAt: string;
-  }>;
 }

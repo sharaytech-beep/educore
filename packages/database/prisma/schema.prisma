@@ -196,6 +196,8 @@ model Institution {
   communicationSettings   CommunicationSettings?
   portalSettings          PortalSettings?
   courseMaterials         CourseMaterial[]
+  reportCache             ReportCache[]
+  dashboardLayouts        DashboardLayout[]
   notificationDeliveries  NotificationDelivery[]
   notificationPreferences NotificationPreference[]
   announcements           Announcement[]
@@ -244,6 +246,7 @@ model User {
   students         Student[]
   guardianProfiles Guardian[] @relation("GuardianUser")
   teacherProfiles  Teacher[]
+  dashboardLayouts DashboardLayout[]
 
   @@map("users")
 }
@@ -1719,6 +1722,8 @@ model StudentStatusHistory {
 
   @@index([institutionId])
   @@index([studentId])
+  /// Diplômés et abandons d'une période (reporting, module 18).
+  @@index([institutionId, toStatus, createdAt])
   @@map("student_status_history")
 }
 
@@ -3938,4 +3943,40 @@ model CourseMaterial {
 
   @@index([institutionId, classId, createdAt(sort: Desc)])
   @@map("course_materials")
+}
+
+/// Module 18 : résultats d'indicateurs coûteux mis en cache (D-80). Seuls les calculs longs y sont gardés, pour
+/// une durée courte ; « Actualiser » recalcule. Jamais une source de vérité : on peut vider la table à tout moment.
+model ReportCache {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String   @map("institution_id") @db.Uuid
+  /// Code de l'indicateur suivi de l'empreinte des filtres résolus.
+  key           String
+  payload       Json
+  durationMs    Int      @map("duration_ms")
+  computedAt    DateTime @map("computed_at") @db.Timestamptz(3)
+  expiresAt     DateTime @map("expires_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+
+  @@unique([institutionId, key])
+  @@index([expiresAt])
+  @@map("report_cache")
+}
+
+/// Module 18 : cartes choisies et ordonnées par un utilisateur sur son tableau de bord (PRD §5).
+model DashboardLayout {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String   @map("institution_id") @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  /// Codes des indicateurs, dans l'ordre d'affichage.
+  widgets       String[]
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([institutionId, userId])
+  @@map("dashboard_layouts")
 }

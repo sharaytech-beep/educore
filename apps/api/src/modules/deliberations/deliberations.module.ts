@@ -13,6 +13,8 @@ import {
   StudentResultsController,
 } from './deliberations.controller';
 import { DeliberationDocumentsService } from './deliberations.documents';
+import { DeliberationsIndicators } from './deliberations.indicators';
+import { DeliberationsStatsRepository } from './deliberations-stats.repository';
 import { DeliberationsRepository } from './deliberations.repository';
 import { DeliberationsService } from './deliberations.service';
 
@@ -38,7 +40,13 @@ import { DeliberationsService } from './deliberations.service';
     DeliberationResultsController,
     StudentResultsController,
   ],
-  providers: [DeliberationsRepository, DeliberationsService, DeliberationDocumentsService],
+  providers: [
+    DeliberationsRepository,
+    DeliberationsService,
+    DeliberationDocumentsService,
+    DeliberationsStatsRepository,
+    DeliberationsIndicators,
+  ],
   exports: [DeliberationsService],
 })
 export class DeliberationsModule {}

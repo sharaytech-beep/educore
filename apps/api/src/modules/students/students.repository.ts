@@ -466,24 +466,4 @@ export class StudentsRepository {
       })
       .then((rows) => rows.map((r) => r.studentId));
   }
-
-  countsByStatus() {
-    return this.prisma.db.student.groupBy({
-      by: ['status'],
-      where: { deletedAt: null },
-      _count: { _all: true },
-    });
-  }
-
-  countNewEnrollments(academicYearId: string, since: Date) {
-    return this.prisma.db.studentEnrollment.count({
-      where: { academicYearId, status: 'active', type: 'first', createdAt: { gte: since } },
-    });
-  }
-
-  countActiveEnrollments(academicYearId: string) {
-    return this.prisma.db.studentEnrollment.count({
-      where: { academicYearId, status: 'active', isSecondary: false, student: { deletedAt: null } },
-    });
-  }
 }

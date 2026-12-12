@@ -13,6 +13,8 @@ import {
 import { StudentsImportService } from './students.import';
 import { StudentsRepository } from './students.repository';
 import { StudentsScope } from './students.scope';
+import { StudentsIndicators } from './students.indicators';
+import { StudentsStatsRepository } from './students-stats.repository';
 import { StudentsService } from './students.service';
 import { StudentsWorkspace } from './students.workspace';
 
@@ -30,6 +32,8 @@ import { StudentsWorkspace } from './students.workspace';
     EnrollmentsService,
     StudentsImportService,
     StudentsWorkspace,
+    StudentsStatsRepository,
+    StudentsIndicators,
   ],
   exports: [StudentsService, EnrollmentsService],
 })

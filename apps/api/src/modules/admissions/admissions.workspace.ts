@@ -2,16 +2,14 @@ import { Injectable, OnModuleInit } from '@nestjs/common';
 import { APPLICATION_STATUS_LABELS } from '@educore/validation';
 import { WorkspaceRegistry } from '../../core/workspace/workspace.registry';
 import { AdmissionsPermissions as P } from './admissions.permissions';
-import { AdmissionsRepository } from './admissions.repository';
 import { ApplicationsService } from './applications.service';
 
-/** Contributions du module 06 : recherche de candidatures et indicateurs du tableau de bord. */
+/** Contributions du module 06 : recherche de candidatures (indicateurs : admissions.indicators.ts). */
 @Injectable()
 export class AdmissionsWorkspace implements OnModuleInit {
   constructor(
     private readonly registry: WorkspaceRegistry,
     private readonly applications: ApplicationsService,
-    private readonly repository: AdmissionsRepository,
   ) {}
 
   onModuleInit(): void {
@@ -27,28 +25,6 @@ export class AdmissionsWorkspace implements OnModuleInit {
             .join(' · '),
           href: `/admissions/candidatures/${a.id}`,
         })),
-    });
-    this.registry.addDashboard({
-      permission: P.read,
-      kpis: async () => {
-        const k = await this.repository.kpis();
-        return [
-          {
-            key: 'applications-to-review',
-            label: 'Dossiers à étudier',
-            value: k.submitted,
-            hint: `${k.open} campagne(s) publiée(s)`,
-            href: '/admissions',
-          },
-          {
-            key: 'decisions-pending',
-            label: 'Décisions à valider',
-            value: k.toDecide,
-            hint: `${k.accepted} admis à inscrire`,
-            href: '/admissions?statut=under_review',
-          },
-        ];
-      },
     });
   }
 }

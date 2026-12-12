@@ -18,6 +18,7 @@ import {
   ScrollText,
   ShieldCheck,
   UserCircle,
+  BarChart3,
   Users,
   X,
 } from 'lucide-react';
@@ -45,6 +46,7 @@ const ICONS: Record<NavIcon, typeof LayoutDashboard> = {
   deliberations: Gavel,
   finance: Wallet,
   communication: Megaphone,
+  reports: BarChart3,
 };
 
 export function Sidebar({

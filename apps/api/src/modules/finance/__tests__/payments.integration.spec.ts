@@ -141,18 +141,16 @@ function waveWebhook(body: object, secret = WEBHOOK_SECRET, at = Math.floor(Date
 
 beforeAll(async () => {
   app = await createTestApp(env, mail);
-  app
-    .get(PaymentProviders)
-    .use(
-      new WaveProvider(
-        {
-          apiKey: 'wave_sn_prod_test',
-          webhookSecret: WEBHOOK_SECRET,
-          apiUrl: 'https://api.wave.test',
-        },
-        fakeWave,
-      ),
-    );
+  app.get(PaymentProviders).use(
+    new WaveProvider(
+      {
+        apiKey: 'wave_sn_prod_test',
+        webhookSecret: WEBHOOK_SECRET,
+        apiUrl: 'https://api.wave.test',
+      },
+      fakeWave,
+    ),
+  );
   A = await fx.institution('PayA');
   B = await fx.institution('PayB');
   dgA = await signIn(
@@ -556,13 +554,11 @@ describe('Remboursements', () => {
       .post('/api/v1/refunds')
       .send({ paymentId: ids.creditPayment, amount: 100_001, reason: 'Trop-perçu' });
     expect(over.body.error.code).toBe('REFUND_EXCEEDS_CREDIT');
-    const req = await accA
-      .post('/api/v1/refunds')
-      .send({
-        paymentId: ids.creditPayment,
-        amount: 60_000,
-        reason: 'Trop-perçu sur la scolarité',
-      });
+    const req = await accA.post('/api/v1/refunds').send({
+      paymentId: ids.creditPayment,
+      amount: 60_000,
+      reason: 'Trop-perçu sur la scolarité',
+    });
     expect(req.status).toBe(201);
     expect(req.body.status).toBe('pending');
     // Réservé : le trop-perçu disponible baisse aussitôt.
@@ -808,12 +804,12 @@ describe('Tableaux financiers', () => {
     expect((await dgA.get('/api/v1/finance/reports/summary.pdf')).status).toBe(200);
     expect((await dgA.get('/api/v1/finance/reports/summary/export')).status).toBe(200);
     expect((await accA.get('/api/v1/payments/export')).status).toBe(200);
-    const dashboard = await dgA.get('/api/v1/dashboard/summary');
-    expect(dashboard.body.kpis.map((k: { key: string }) => k.key)).toEqual(
+    const dashboard = await dgA.get('/api/v1/dashboard');
+    expect(dashboard.body.widgets.map((w: { code: string }) => w.code)).toEqual(
       expect.arrayContaining([
-        'finance-collected-month',
-        'finance-outstanding',
-        'finance-recovery',
+        'finance.collected_month',
+        'finance.outstanding',
+        'finance.recovery_rate',
       ]),
     );
   });

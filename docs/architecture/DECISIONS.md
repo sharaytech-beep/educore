@@ -923,3 +923,36 @@ Les notifications portent le lien du portail de chaque destinataire (`/etudiant/
 `/parent/finances?enfant=…`, `/enseignant/emploi-du-temps`). PWA : manifeste, icônes, service worker minimal
 (ressources statiques et page hors ligne ; aucune donnée de l'API en cache). Messagerie, annonces et « Mon compte »
 restent les écrans communs.
+
+## D-79 — Indicateurs déclarés par les modules (Proposée le 12/12/2026, module 18 — à valider)
+
+**Décision.** Chaque module déclare ses indicateurs (`<module>.indicators.ts`) dans le registre commun : code,
+libellé, catégorie (administratif, pédagogique, financier), permission, unité, forme (chiffre, répartition, série,
+tableau, liste), filtres acceptés, place par défaut sur le tableau de bord. Le calcul est une requête SQL agrégée
+dans `<module>-stats.repository.ts`, filtrée explicitement par `institution_id` (en plus de la RLS). Le module
+reporting ne lit aucune table métier : il assemble, met en cache et exporte. Exception à la règle de dépendance :
+les requêtes statistiques peuvent joindre en lecture seule les tables de structure (formations, niveaux, classes,
+campus, matières) pour les libellés et les filtres. Un indicateur n'est visible que si l'utilisateur a sa permission
+et que son module est activé. Un indicateur en erreur est journalisé et affiché vide, sans casser le rapport.
+
+## D-80 — Cache des indicateurs (Proposée le 12/12/2026, module 18 — à valider)
+
+**Décision.** Table `report_cache` : un résultat qui a coûté 300 ms ou plus est gardé 10 minutes pour le même
+périmètre (établissement, indicateur, année, campus, formation, niveau, période) ; « Actualiser » (`refresh=1`)
+recalcule. Pas de tâche BullMQ de précalcul : le test de charge (10 000 étudiants, plus de 100 000 opérations) tient
+sous 2 s sans cache. La date du calcul est affichée.
+
+## D-81 — Délibération de référence des taux de réussite (Proposée le 12/12/2026, module 18 — à valider)
+
+**Décision.** Pour chaque classe, on retient la délibération annuelle si elle existe, sinon la dernière période
+délibérée ; la session de rattrapage remplace la session normale. Seules les délibérations validées ou publiées
+comptent. Réussite = admis ÷ étudiants délibérés ; échec = ajournés et exclus ÷ délibérés.
+
+## D-82 — Définitions financières et d'admission (Proposée le 12/12/2026, module 18 — à valider)
+
+**Décision.** Chiffre d'affaires = factures émises de l'année, net des avoirs ; encaissé = paiements valides de la
+période, remboursements versés déduits, ou, dès qu'un filtre de structure est posé (campus, formation, niveau),
+montants affectés aux factures de ce périmètre ; impayés = restant dû des factures émises de l'année ; en retard =
+échéances dépassées non couvertes (même règle que le module 15) ; taux de recouvrement = réglé sur les factures de
+l'année ÷ facturé net des avoirs. Taux d'admission = admis ÷ candidatures décidées (les dossiers en cours ne comptent
+pas). Taux d'abandon = inscrits de l'année passés au statut « abandon » ÷ inscrits de l'année.

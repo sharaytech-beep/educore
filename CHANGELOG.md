@@ -15,6 +15,14 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Module 18, reporting et statistiques :
+  - indicateurs déclarés par chaque module (effectifs, admissions, réussite, moyennes, présence, finances), calculés
+    en SQL agrégé, visibles selon les permissions et les modules activés (D-79), cache des calculs coûteux (D-80) ;
+  - rapports `/rapports` administratif, pédagogique et financier, filtres dans l'adresse, écart avec l'année
+    précédente, exports Excel et PDF ; comparatifs annuels (2 à 6 années) ;
+  - tableau de bord du directeur personnalisable (cartes, ordre, retour par défaut) avec graphiques Recharts ;
+    `/dashboard/summary` remplacé par `/dashboard` et `/dashboard/layout` ;
+  - définitions des taux de réussite (D-81) et des indicateurs financiers et d'admission (D-82) ; test de charge.
 - Module 17, portails étudiant, enseignant et parent :
   - portails `/etudiant`, `/enseignant`, `/parent` pour téléphone (barre d'onglets en bas), tableaux de bord lus en
     base, sélecteur d'enfant, redirection après connexion selon le profil (D-78) ;

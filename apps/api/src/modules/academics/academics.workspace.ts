@@ -1,6 +1,5 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { WorkspaceRegistry } from '../../core/workspace/workspace.registry';
-import { AcademicYearsService } from '../institution/academic-years.service';
 import { StructureRepository } from './structure.repository';
 import { StructureService } from './structure.service';
 
@@ -11,7 +10,6 @@ export class AcademicsWorkspace implements OnModuleInit {
     private readonly registry: WorkspaceRegistry,
     private readonly structure: StructureService,
     private readonly repository: StructureRepository,
-    private readonly years: AcademicYearsService,
   ) {}
 
   onModuleInit(): void {
@@ -54,40 +52,63 @@ export class AcademicsWorkspace implements OnModuleInit {
           href: `/academique/classes?annee=${c.academicYearId}`,
         })),
     });
-    this.registry.addDashboard({
-      permission: 'academics.structure.read',
-      kpis: async () => {
-        const year = await this.years.activeWithPeriods();
-        const counts = await this.repository.counts(year?.id ?? null);
-        return [
-          {
-            key: 'programs',
-            label: 'Formations',
-            value: counts.programs,
-            hint: `${counts.subjects} matière(s) au catalogue`,
-            href: '/academique',
-          },
-          {
-            key: 'classes',
-            label: 'Classes',
-            value: counts.classes,
-            hint: year ? `Année ${year.name}` : 'Aucune année de travail',
-            href: '/academique/classes',
-          },
-        ];
+    const structure = {
+      category: 'admin',
+      module: 'academics',
+      permission: 'dashboard.director.read',
+      unit: 'count',
+      filters: [],
+      inReports: false,
+    } as const;
+    this.registry.addIndicator({
+      ...structure,
+      code: 'academics.programs',
+      label: 'Formations',
+      description: 'Formations ouvertes et matières au catalogue.',
+      kind: 'metric',
+      dashboard: { size: 'kpi' },
+      href: '/academique',
+      compute: async () => {
+        const counts = await this.repository.counts(null);
+        return {
+          kind: 'metric',
+          value: counts.programs,
+          hint: `${counts.subjects} matière(s) au catalogue`,
+        };
       },
-      breakdowns: async () => {
-        const rows = await this.repository.programsByDegree();
-        return [
-          {
-            key: 'programs-by-degree',
-            label: 'Formations par diplôme',
-            rows: rows
-              .map((r) => ({ label: r.name, value: r._count.programs }))
-              .filter((r) => r.value > 0),
-          },
-        ];
+    });
+    this.registry.addIndicator({
+      ...structure,
+      code: 'academics.classes',
+      label: 'Classes',
+      description: 'Classes de l’année.',
+      kind: 'metric',
+      filters: ['academicYearId'],
+      dashboard: { size: 'kpi' },
+      href: '/academique/classes',
+      compute: async (scope) => {
+        const counts = await this.repository.counts(scope.year?.id ?? null);
+        return {
+          kind: 'metric',
+          value: counts.classes,
+          hint: scope.year ? `Année ${scope.year.name}` : 'Aucune année de travail',
+        };
       },
+    });
+    this.registry.addIndicator({
+      ...structure,
+      code: 'academics.programs_by_degree',
+      label: 'Formations par diplôme',
+      description: 'Nombre de formations préparant chaque diplôme.',
+      kind: 'breakdown',
+      chart: 'bar',
+      dashboard: { size: 'chart' },
+      compute: async () => ({
+        kind: 'breakdown',
+        rows: (await this.repository.programsByDegree())
+          .map((r) => ({ key: r.id, label: r.name, value: r._count.programs }))
+          .filter((r) => r.value > 0),
+      }),
     });
   }
 }

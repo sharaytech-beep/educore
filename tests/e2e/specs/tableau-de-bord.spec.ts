@@ -15,8 +15,11 @@ test('le directeur se connecte et voit son tableau de bord réel', async ({ page
 
   await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
   await expect(page.getByRole('heading', { level: 1 })).toContainText(/Bonjour|Bonsoir/);
-  await expect(page.getByText('Année académique', { exact: true })).toBeVisible();
-  await expect(page.getByText('Campus', { exact: true }).first()).toBeVisible();
+  // Cartes du module 18, lues en base.
+  await expect(page.getByText('Effectif total', { exact: true }).first()).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByRole('button', { name: 'Personnaliser' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Calendrier de l’année' })).toBeVisible();
 
   // Menu généré selon les permissions, recherche globale et cloche branchées.

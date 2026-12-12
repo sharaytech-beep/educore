@@ -13,6 +13,8 @@ import {
 import { AdmissionsContract } from './admissions.contract';
 import { AdmissionsLetters } from './admissions.letters';
 import { AdmissionsNotifier } from './admissions.notifier';
+import { AdmissionsIndicators } from './admissions.indicators';
+import { AdmissionsStatsRepository } from './admissions-stats.repository';
 import { AdmissionsRepository } from './admissions.repository';
 import { AdmissionsWorkspace } from './admissions.workspace';
 import { ApplicantService } from './applicant.service';
@@ -41,6 +43,8 @@ import { CampaignsService } from './campaigns.service';
     AdmissionsLetters,
     AdmissionsWorkspace,
     AdmissionsContract,
+    AdmissionsStatsRepository,
+    AdmissionsIndicators,
   ],
   exports: [AdmissionsContract],
 })

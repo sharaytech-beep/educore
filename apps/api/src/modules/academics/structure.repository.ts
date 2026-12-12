@@ -300,7 +300,7 @@ export class StructureRepository {
   programsByDegree() {
     return this.prisma.db.degree.findMany({
       where: active,
-      select: { name: true, _count: { select: { programs: { where: active } } } },
+      select: { id: true, name: true, _count: { select: { programs: { where: active } } } },
       orderBy: [{ name: 'asc' }],
     });
   }

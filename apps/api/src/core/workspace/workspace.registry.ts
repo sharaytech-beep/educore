@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { PermissionCode } from '@educore/permissions';
-import type { DashboardBreakdown, DashboardKpi, SearchHit } from '@educore/validation';
+import type { SearchHit } from '@educore/validation';
+import type { IndicatorDefinition } from './indicators';
 
 /** Fournisseur de résultats pour la recherche globale (Ctrl+K), déclaré par un module. */
 export interface SearchProvider {
@@ -10,13 +11,6 @@ export interface SearchProvider {
   search(q: string, limit: number): Promise<SearchHit[]>;
 }
 
-/** Fournisseur d'indicateurs du tableau de bord, déclaré par un module : seulement des données réelles. */
-export interface DashboardProvider {
-  permission: PermissionCode;
-  kpis?(): Promise<DashboardKpi[]>;
-  breakdowns?(): Promise<DashboardBreakdown[]>;
-}
-
 /**
  * Registres communs de l'espace de travail : chaque module y inscrit ses fournisseurs au démarrage
  * (onModuleInit). Le socle n'importe ainsi aucun module métier (CLAUDE.md §4, règles de dépendance).
@@ -24,13 +18,17 @@ export interface DashboardProvider {
 @Injectable()
 export class WorkspaceRegistry {
   readonly search: SearchProvider[] = [];
-  readonly dashboard: DashboardProvider[] = [];
+  /** Indicateurs des rapports et du tableau de bord (module 18), par code. */
+  readonly indicators = new Map<string, IndicatorDefinition>();
 
   addSearch(provider: SearchProvider): void {
     this.search.push(provider);
   }
 
-  addDashboard(provider: DashboardProvider): void {
-    this.dashboard.push(provider);
+  addIndicator(indicator: IndicatorDefinition): void {
+    if (this.indicators.has(indicator.code)) {
+      throw new Error(`Indicateur déclaré deux fois : ${indicator.code}`);
+    }
+    this.indicators.set(indicator.code, indicator);
   }
 }

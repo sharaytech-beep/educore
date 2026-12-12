@@ -156,17 +156,25 @@ describe('recherche globale', () => {
 });
 
 describe('tableau de bord', () => {
-  it('renvoie des indicateurs réels au directeur, refuse l’enseignant', async () => {
-    const res = await dgA.get('/api/v1/dashboard/summary');
+  it('renvoie des indicateurs réels au directeur, aucune carte à l’enseignant', async () => {
+    const layout = { widgets: ['institution.campuses', 'activity.audit'] };
+    const res = await dgA.put('/api/v1/dashboard/layout').send(layout);
     expect(res.status).toBe(200);
-    expect(res.body.kpis.find((k: { key: string }) => k.key === 'campuses').value).toBe(1);
-    expect(res.body.recentActivity.length).toBeGreaterThan(0);
-    expect(res.body.recentActivity[0].label).not.toMatch(/^institution\./);
+    const card = (
+      body: { widgets: Array<{ code: string; result: Record<string, unknown> }> },
+      code: string,
+    ) => body.widgets.find((w) => w.code === code)!.result;
+    expect(card(res.body, 'institution.campuses').value).toBe(1);
+    const audit = card(res.body, 'activity.audit').items as Array<{ title: string }>;
+    expect(audit.length).toBeGreaterThan(0);
+    expect(audit[0]!.title).not.toMatch(/^institution\./);
 
-    const b = await dgB.get('/api/v1/dashboard/summary');
-    expect(b.body.kpis.find((k: { key: string }) => k.key === 'campuses').value).toBe(0);
+    const b = await dgB.put('/api/v1/dashboard/layout').send(layout);
+    expect(card(b.body, 'institution.campuses').value).toBe(0);
 
-    expect((await teacherA.get('/api/v1/dashboard/summary')).status).toBe(403);
+    const teacher = await teacherA.get('/api/v1/dashboard');
+    expect(teacher.status).toBe(200);
+    expect(teacher.body.widgets).toEqual([]);
   });
 });
 

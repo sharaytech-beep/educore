@@ -222,15 +222,15 @@ diplôme d'une formation qui a des maquettes), `409 ACADEMIC_YEAR_CLOSED` (maque
 
 ### Module 05 : modules, recherche, notifications, tableau de bord
 
-| Méthode | Chemin                                               | Accès                       | Corps / réponse                                                                     |
-| ------- | ---------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------- |
-| GET     | `/institution/modules`                               | `institution.settings.read` | → `InstitutionModuleDto[]` (21 modules, activés par défaut)                         |
-| PATCH   | `/institution/modules/:code`                         | `institution.module.toggle` | `{ enabled }` → `InstitutionModuleDto` ; dépendances vérifiées, action auditée      |
-| GET     | `/search?q=`                                         | Connecté (membre)           | → `SearchGroup[]` : seulement les données que l'utilisateur a le droit de voir      |
-| GET     | `/dashboard/summary`                                 | `dashboard.director.read`   | → `DashboardSummary` : année de travail, indicateurs des modules, dernières actions |
-| GET     | `/notifications/summary`                             | Connecté (membre)           | → `{ unread, latest }` (ses notifications seulement)                                |
-| GET     | `/notifications` (`?unread=true`)                    | Connecté (membre)           | → liste paginée                                                                     |
-| POST    | `/notifications/:id/read`, `/notifications/read-all` | Connecté (membre)           | → `204`                                                                             |
+| Méthode | Chemin                                               | Accès                       | Corps / réponse                                                                |
+| ------- | ---------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------ |
+| GET     | `/institution/modules`                               | `institution.settings.read` | → `InstitutionModuleDto[]` (21 modules, activés par défaut)                    |
+| PATCH   | `/institution/modules/:code`                         | `institution.module.toggle` | `{ enabled }` → `InstitutionModuleDto` ; dépendances vérifiées, action auditée |
+| GET     | `/search?q=`                                         | Connecté (membre)           | → `SearchGroup[]` : seulement les données que l'utilisateur a le droit de voir |
+| GET     | `/dashboard` (`?refresh=1`)                          | connecté                    | → `DashboardDto` : cartes autorisées (module 18), catalogue, `customized`      |
+| GET     | `/notifications/summary`                             | Connecté (membre)           | → `{ unread, latest }` (ses notifications seulement)                           |
+| GET     | `/notifications` (`?unread=true`)                    | Connecté (membre)           | → liste paginée                                                                |
+| POST    | `/notifications/:id/read`, `/notifications/read-all` | Connecté (membre)           | → `204`                                                                        |
 
 Toute route d'un module désactivé (ou en maintenance) répond `403 MODULE_DISABLED`. Codes : `409 MODULE_DEPENDENCY_DISABLED`
 (activer un module sans ses prérequis), `409 MODULE_REQUIRED_BY_OTHERS` (désactiver un module dont un autre dépend).
@@ -652,5 +652,25 @@ Erreurs : `400 VALIDATION_ERROR` (classe ou matière inconnue, champ non modifia
 Les écrans des portails utilisent par ailleurs les routes des modules 07 à 16 (notes, résultats et relevés, présences
 et justificatifs, finances et paiement en ligne, documents, séances, appel, saisie des notes, messagerie), qui
 appliquent les droits des liens tuteurs (D-75).
+
+### Module 18 : reporting et tableau de bord
+
+Permissions : `reporting.admin.read`, `reporting.academic.read`, `reporting.finance.read` (une par rapport),
+`reporting.export.run` (exports). Chaque indicateur porte sa propre permission (celle de son module) : il est absent
+de la réponse si l'utilisateur ne l'a pas ou si son module est désactivé. Filtres communs : `academicYearId`,
+`campusId`, `programId`, `levelId`, `from`, `to` (`YYYY-MM-DD`), `refresh=1` (ignore le cache, D-80).
+
+Erreurs : `400 VALIDATION_ERROR` (période inversée, niveau d'une autre formation, carte inconnue ou non autorisée) ;
+`403` (aucun indicateur visible pour ce rapport) ; `404` (année, campus, formation ou niveau hors établissement).
+
+| Méthode      | Chemin                                         | Accès            | Corps / réponse                                                                          |
+| ------------ | ---------------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------- |
+| GET          | `/reporting/indicators`                        | connecté         | catalogue des indicateurs visibles (`IndicatorDefinitionDto[]`)                          |
+| GET          | `/reporting/reports/:category`                 | rapport          | `ReportDto` : périmètre et valeurs (avec l'année précédente et les filtres ignorés)      |
+| GET          | `/reporting/reports/:category/export/:format`  | rapport + export | `xlsx` (une feuille par tableau) ou `pdf`                                                |
+| GET          | `/reporting/compare` (`?category&years=a,b,…`) | rapport          | `CompareDto` : 2 à 6 années, indicateurs chiffrés                                        |
+| GET          | `/reporting/compare/export/:format`            | rapport + export | `xlsx` ou `pdf`                                                                          |
+| GET          | `/dashboard` (`?refresh=1`)                    | connecté         | `DashboardDto` : cartes de l'utilisateur, cartes disponibles, `customized`               |
+| PUT / DELETE | `/dashboard/layout`                            | connecté         | `{ widgets: string[] }` (40 au plus, uniques, autorisées) · retour aux cartes par défaut |
 
 <!-- Les modules suivants ajoutent ici leurs routes : méthode, chemin, permission requise, corps, réponses. -->

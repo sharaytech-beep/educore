@@ -1,4 +1,5 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
+import { perScope } from '../../core/workspace/indicators';
 import { WorkspaceRegistry } from '../../core/workspace/workspace.registry';
 import { SitesService } from './sites.service';
 
@@ -51,26 +52,41 @@ export class InstitutionWorkspace implements OnModuleInit {
           href: '/etablissement/salles',
         })),
     });
-    this.registry.addDashboard({
+    const card = {
+      category: 'admin',
+      module: 'core',
       permission: 'dashboard.director.read',
-      kpis: async () => {
-        const counts = await this.sites.counts();
-        return [
-          {
-            key: 'campuses',
-            label: 'Campus',
-            value: counts.campuses,
-            hint: `${counts.departments} département(s)`,
-            href: '/etablissement/campus',
-          },
-          {
-            key: 'rooms',
-            label: 'Salles',
-            value: counts.rooms,
-            hint: `${counts.capacity.toLocaleString('fr-SN')} places au total`,
-            href: '/etablissement/salles',
-          },
-        ];
+      unit: 'count',
+      kind: 'metric',
+      filters: [],
+      inReports: false,
+      dashboard: { size: 'kpi' },
+    } as const;
+    const counts = perScope(() => this.sites.counts());
+    this.registry.addIndicator({
+      ...card,
+      code: 'institution.campuses',
+      label: 'Campus',
+      description: 'Campus et départements de l’établissement.',
+      href: '/etablissement/campus',
+      compute: async (scope) => {
+        const c = await counts(scope);
+        return { kind: 'metric', value: c.campuses, hint: `${c.departments} département(s)` };
+      },
+    });
+    this.registry.addIndicator({
+      ...card,
+      code: 'institution.rooms',
+      label: 'Salles',
+      description: 'Salles et capacité d’accueil.',
+      href: '/etablissement/salles',
+      compute: async (scope) => {
+        const c = await counts(scope);
+        return {
+          kind: 'metric',
+          value: c.rooms,
+          hint: `${c.capacity.toLocaleString('fr-SN')} places au total`,
+        };
       },
     });
   }

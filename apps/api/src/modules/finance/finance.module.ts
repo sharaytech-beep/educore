@@ -10,6 +10,8 @@ import { CashService } from './cash.service';
 import { DebtsService } from './debts.service';
 import { DiscountsService } from './discounts.service';
 import { FinanceReportsService } from './finance-reports.service';
+import { FinanceIndicators } from './finance.indicators';
+import { FinanceStatsRepository } from './finance-stats.repository';
 import { FinanceWorkspace } from './finance.workspace';
 import { OnlinePaymentsService } from './online-payments.service';
 import {
@@ -80,6 +82,8 @@ import { InvoicesService } from './invoices.service';
     OnlinePaymentsService,
     FinanceReportsService,
     FinanceWorkspace,
+    FinanceStatsRepository,
+    FinanceIndicators,
   ],
   exports: [InvoicesService, FinanceSetupService, PaymentsService],
 })

@@ -3,8 +3,8 @@
 > À mettre à jour par Claude Code à chaque étape importante. C'est le point de reprise de chaque nouvelle session.
 
 **Dernière mise à jour :** 12 décembre 2026
-**Module en cours :** 18 — Reporting (module 17 développé et testé sur PostgreSQL local ; décisions D-30 à D-78 à valider ; règlement d'IUP-Santé attendu, question 4)
-**Prochain prompt à lancer :** `docs/prompts/18-reporting.md`
+**Module en cours :** 18 — Reporting développé (tests à relancer après redémarrage de PostgreSQL local ; décisions D-30 à D-82 à valider ; règlement d'IUP-Santé attendu, question 4)
+**Prochain prompt à lancer :** `docs/prompts/19-*.md` (après refonte de la page de connexion et migration en ligne)
 **Dépôt :** https://github.com/sharaytech-beep/educore (branche `main`)
 
 ## Avancement des modules
@@ -29,7 +29,7 @@
 | 15  | Finances : paiements, échéanciers, impayés, caisse, reçus             | 🟡 développé    | 14 + 17 ✅ + e2e            | Fait : paiements au guichet avec affectation automatique ou choisie et trop-perçu (D-63), reçus numérotés avec QR (D-62), annulation motivée, avoir sur facture payée (D-64), remboursements à deux personnes (D-65), caisses et sessions avec clôture et écart (D-66), impayés et relances manuelles et automatiques (D-68), Wave Checkout avec webhook signé (D-67), tableaux financiers et indicateurs du tableau de bord. Reste : clés Wave et Orange Money (question 6), SMS (16), portail (17).                                                                                        |
 | 16  | Communication et notifications                                        | 🟡 développé    | 7 + 16 ✅ + e2e             | Fait : modèles par événement et par canal avec variables et aperçu (D-69), file d'envoi avec reprises et journal (D-70), e-mail, SMS Orange et WhatsApp Business (D-71), destinataires selon les autorisations des tuteurs et préférences (D-72), annonces ciblées, messagerie (D-73), cloche SSE (D-74), relances et candidatures branchées. Liens des portails ajoutés au module 17. Reste : clés SMS et WhatsApp (question 7).                                                                                                                                                            |
 | 17  | Portails étudiant, enseignant, parent                                 | 🟡 développé    | 13 ✅ + e2e                 | Fait : portails `/etudiant`, `/enseignant`, `/parent` pensés pour le téléphone, redirection après connexion (D-78), droits des liens tuteurs appliqués à toutes les routes (D-75), coordonnées modifiables par l’étudiant, confidentialité de l’étudiant majeur (D-76), supports de cours (D-77), liens des notifications par portail, application installable (PWA). Reste : réponse à la question 8, notifications push.                                                                                                                                                                   |
-| 18  | Reporting et statistiques                                             | ⬜              | —                           |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 18  | Reporting et statistiques                                             | 🟡 développé    | 22 ✅                       | Fait : indicateurs déclarés par les modules (D-79), cache (D-80), rapports administratif / pédagogique / financier filtrables avec exports Excel et PDF, comparatifs annuels, tableau de bord du directeur personnalisable (Recharts), définitions D-81 et D-82, test de charge 10 000 étudiants. Reste : suite complète et e2e à relancer (PostgreSQL arrêté, disque C: plein).                                                                                                                                                                                                             |
 | 19  | Super Admin SaaS : abonnements, registre des modules                  | ⬜              | —                           |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | 20  | Extension santé : stages hospitaliers, carnet de compétences          | ⬜              | —                           |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | 21  | Stages et entreprises                                                 | ⬜              | —                           |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -115,6 +115,10 @@ D-09 (outbox + BullMQ), D-11 (worker PDF séparé) et D-13 (déploiement k8s com
 - D-76 : l'étudiant majeur peut restreindre l'accès de ses tuteurs (réglage de l'établissement, activé par défaut, majorité à 18 ans) ; accès des parents ouvert par défaut (question 8).
 - D-77 : supports de cours par classe et matière (PDF, images, Word, PowerPoint, Excel ; 25 Mo) ; nouvelles permissions `academics.material.*`.
 - D-78 : portails mobiles réutilisant les API des modules ; redirection après connexion pour les comptes sans rôle de personnel ; PWA sans cache de données.
+- D-79 : indicateurs déclarés par chaque module (SQL agrégé, permission propre) ; jointures en lecture seule des tables de structure.
+- D-80 : cache des indicateurs coûteux (≥ 300 ms) pendant 10 min, « Actualiser » recalcule ; pas de précalcul BullMQ.
+- D-81 : taux de réussite sur la délibération de référence (annuelle, sinon dernière période ; le rattrapage remplace la session normale).
+- D-82 : définitions du chiffre d'affaires, de l'encaissé (affecté si filtre de structure), du recouvrement, du taux d'admission (admis ÷ décidés) et d'abandon.
 
 ### Questions ouvertes (à poser au client ou à trancher)
 
@@ -212,6 +216,15 @@ D-09 (outbox + BullMQ), D-11 (worker PDF séparé) et D-13 (déploiement k8s com
   démonstration (couvert en intégration, module 13).
 - ✅ Captures vérifiées : accueils étudiant, parent et enseignant sur téléphone, profil, accueil sur grand écran.
 - Correctifs de tests rendus stables (base partagée entre fichiers en parallèle) : admissions, étudiants, communication.
+
+## Vérifications du module 18 (12/12/2026)
+
+- ✅ API compilée ; intégration reporting 15/15, règles 7/7, tableau de bord et paiements 25/25 ; premier passage du
+  test de charge (`PERF=1`) vert.
+- ✅ Web : typecheck et lint ; `next build` compile les pages (la copie `standalone` échoue sous Windows, sans effet
+  sur l'image Docker Linux).
+- ⬜ Suite complète, e2e et nouvelle mesure du test de charge : PostgreSQL local arrêté (disque C: plein pendant le
+  test de charge). Libérer de la place sur C: et redémarrer le service PostgreSQL 17.
 
 ## Prochaines tâches
 

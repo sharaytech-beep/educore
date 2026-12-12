@@ -27,6 +27,7 @@ import { TeachersModule } from './modules/teachers/teachers.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { CommunicationModule } from './modules/communication/communication.module';
 import { PortalModule } from './modules/portal/portal.module';
+import { ReportingModule } from './modules/reporting/reporting.module';
 import { UsersModule } from './modules/users/users.module';
 
 /**
@@ -66,6 +67,7 @@ export class AppModule {
         FinanceModule,
         CommunicationModule,
         PortalModule,
+        ReportingModule,
       ],
     };
   }

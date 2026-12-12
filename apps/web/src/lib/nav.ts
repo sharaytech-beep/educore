@@ -19,7 +19,8 @@ export type NavIcon =
   | 'grades'
   | 'deliberations'
   | 'finance'
-  | 'communication';
+  | 'communication'
+  | 'reports';
 
 export interface NavItem {
   label: string;
@@ -41,7 +42,16 @@ export interface NavItem {
 export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
   {
     label: 'Pilotage',
-    items: [{ label: 'Tableau de bord', href: '/', icon: 'dashboard' }],
+    items: [
+      { label: 'Tableau de bord', href: '/', icon: 'dashboard' },
+      {
+        label: 'Rapports',
+        href: '/rapports',
+        icon: 'reports',
+        module: 'reporting',
+        any: ['reporting.admin.read', 'reporting.academic.read', 'reporting.finance.read'],
+      },
+    ],
   },
   {
     label: 'Scolarité',

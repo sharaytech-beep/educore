@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { currentInstitutionId } from '../../core/common';
 import { PrismaService } from '../../core/database/prisma.service';
 
 @Injectable()
@@ -6,9 +7,9 @@ export class DashboardRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   /** Dernières opérations administratives de l'établissement (journal d'audit), avec leur auteur. */
-  async recentAudit(institutionId: string, take: number) {
+  async recentAudit(take: number) {
     const rows = await this.prisma.db.auditLog.findMany({
-      where: { institutionId },
+      where: { institutionId: currentInstitutionId() },
       orderBy: { createdAt: 'desc' },
       take,
       select: { id: true, action: true, createdAt: true, actorUserId: true },
@@ -27,5 +28,26 @@ export class DashboardRepository {
       ...r,
       actor: r.actorUserId ? (names.get(r.actorUserId) ?? null) : null,
     }));
+  }
+
+  async layout(userId: string): Promise<string[] | null> {
+    const row = await this.prisma.db.dashboardLayout.findFirst({
+      where: { userId },
+      select: { widgets: true },
+    });
+    return row?.widgets ?? null;
+  }
+
+  async saveLayout(userId: string, widgets: string[]) {
+    const institutionId = currentInstitutionId();
+    await this.prisma.db.dashboardLayout.upsert({
+      where: { institutionId_userId: { institutionId, userId } },
+      create: { institutionId, userId, widgets },
+      update: { widgets },
+    });
+  }
+
+  async resetLayout(userId: string) {
+    await this.prisma.db.dashboardLayout.deleteMany({ where: { userId } });
   }
 }

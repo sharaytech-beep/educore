@@ -8,6 +8,8 @@ import {
   JustificationsController,
   StudentAttendanceController,
 } from './attendance.controller';
+import { AttendanceIndicators } from './attendance.indicators';
+import { AttendanceStatsRepository } from './attendance-stats.repository';
 import { AttendanceRepository } from './attendance.repository';
 import { AttendanceService } from './attendance.service';
 import { JustificationsService } from './justifications.service';
@@ -20,7 +22,13 @@ import { JustificationsService } from './justifications.service';
 @Module({
   imports: [AcademicsModule, StudentsModule, TeachersModule, SchedulesModule],
   controllers: [AttendanceController, StudentAttendanceController, JustificationsController],
-  providers: [AttendanceRepository, AttendanceService, JustificationsService],
+  providers: [
+    AttendanceRepository,
+    AttendanceService,
+    JustificationsService,
+    AttendanceStatsRepository,
+    AttendanceIndicators,
+  ],
   exports: [AttendanceService],
 })
 export class AttendanceModule {}

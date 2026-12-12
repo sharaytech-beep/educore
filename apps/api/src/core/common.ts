@@ -90,3 +90,8 @@ export function paginated<T>(rows: T[], total: number, query: ListQuery): Pagina
 export function skipTake(query: ListQuery): { skip: number; take: number } {
   return { skip: (query.page - 1) * query.pageSize, take: query.pageSize };
 }
+
+/** Date du jour AAAA-MM-JJ dans un fuseau (par défaut celui de l'établissement, Africa/Dakar). */
+export function todayIso(timeZone = 'Africa/Dakar'): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date());
+}

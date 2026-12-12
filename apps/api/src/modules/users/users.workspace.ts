@@ -22,22 +22,29 @@ export class UsersWorkspace implements OnModuleInit {
           href: `/utilisateurs/${u.id}`,
         })),
     });
-    this.registry.addDashboard({
+    this.registry.addIndicator({
+      code: 'users.active',
+      label: 'Utilisateurs actifs',
+      description: 'Comptes actifs de l’établissement.',
+      category: 'admin',
+      module: 'core',
       permission: 'dashboard.director.read',
-      kpis: async () => {
+      unit: 'count',
+      kind: 'metric',
+      filters: [],
+      inReports: false,
+      dashboard: { size: 'kpi' },
+      href: '/utilisateurs',
+      compute: async () => {
         const [active, total] = await Promise.all([
           this.users.list({ status: 'active', page: 1, pageSize: 1 }),
           this.users.list({ page: 1, pageSize: 1 }),
         ]);
-        return [
-          {
-            key: 'users',
-            label: 'Utilisateurs actifs',
-            value: active.meta.total,
-            hint: `${total.meta.total} compte(s) au total`,
-            href: '/utilisateurs',
-          },
-        ];
+        return {
+          kind: 'metric',
+          value: active.meta.total,
+          hint: `${total.meta.total} compte(s) au total`,
+        };
       },
     });
   }

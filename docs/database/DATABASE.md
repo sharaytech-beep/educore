@@ -237,6 +237,15 @@ matricule enseignant uniques par établissement.
 | `portal_settings`  | T    | Confidentialité de l'étudiant majeur (activée, âge de la majorité) ; une ligne par établissement (D-76) |
 | `course_materials` | T·S  | Supports de cours par classe (et matière), fichier dans `files` ; retrait logique (D-77)                |
 
+### Reporting (module 18)
+
+| Table               | Type | Rôle                                                                                                   |
+| ------------------- | ---- | ------------------------------------------------------------------------------------------------------ |
+| `report_cache`      | T    | Résultat d'un indicateur pour un périmètre (clé sha1), gardé 10 min s'il a coûté 300 ms ou plus (D-80) |
+| `dashboard_layouts` | T    | Cartes choisies par un utilisateur pour son tableau de bord ; absente = cartes par défaut              |
+
+Index ajouté : `student_status_history (institution_id, to_status, created_at)` (abandons de la période).
+
 ### Extensions (modules 20 à 23)
 
 | Module             | Tables (toutes **T**)                                                                                                                                                                                 |
