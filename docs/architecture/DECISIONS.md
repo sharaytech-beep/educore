@@ -1022,3 +1022,19 @@ ressources et ne modifie que les siennes (`library.catalog.manage` en « policy 
 générales et celles de ses formations en cours. La page « Bibliothèque numérique » du site affiche ce catalogue après
 connexion. Le catalogue physique (ISBN, exemplaires, prêts, retards, pénalités) viendra ensuite. **Limite** : un PDF
 lisible à l'écran peut toujours être enregistré ; le téléchargement n'est pas mis en avant, sans être impossible.
+
+## D-90 — Stages et extension santé : encadreurs externes, rotations et carnet (Acceptée le 13/12/2026)
+
+**Décision.** Le module 21 (`internships`) porte le socle commun : partenaires (hôpitaux, centres de santé,
+entreprises) avec convention, encadreurs, stages (statut prévu → en cours → terminé → validé, ou annulé avec motif),
+présences, rapport, évaluations encadreur et tuteur, soutenance et note finale arrêtée par le responsable (la moyenne
+des notes saisies n'est qu'une proposition). Le module 20 (`clinical`, permissions `health.*`, route `/clinical` car
+`/health` est la sonde de l'API) ajoute les services hospitaliers et leur capacité simultanée, contrôlée à chaque
+affectation (stages de tous les plans), les plans de rotations d'une classe (répartition proposée en décalant chaque
+étudiant d'un service par période, sans dépasser les capacités, puis ajustée case par case) et le carnet de stage :
+référentiel de compétences par formation et niveau, actes « à observer » ou « à réaliser sous supervision » avec un
+nombre visé, déclaration par l'étudiant, validation ou refus motivé par **son** encadreur, niveau d'acquisition
+historisé (ajout seul). **Encadreur hospitalier** : compte externe avec le rôle Enseignant (portée « policy ») rattaché
+à sa fiche d'encadreur ; il ne voit que ses stagiaires (404 sinon). **Aucune donnée de patient** : notes de 300
+caractères au plus, pas de champ identifiant. Les référentiels fournis sont des propositions tant que la direction des
+études ne les a pas validés. Désactiver l'extension retire ses permissions sans supprimer de données.

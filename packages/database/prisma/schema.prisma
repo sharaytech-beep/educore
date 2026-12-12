@@ -209,6 +209,18 @@ model Institution {
   conversationMembers     ConversationParticipant[]
   messages                Message[]
 
+  partnerOrganizations  PartnerOrganization[]
+  internshipSupervisors InternshipSupervisor[]
+  internships           Internship[]
+  internshipAttendances InternshipAttendance[]
+  careUnits             CareUnit[]
+  rotationPlans         RotationPlan[]
+  competencyFrameworks  CompetencyFramework[]
+  competencies          Competency[]
+  clinicalActs          ClinicalAct[]
+  logbookEntries        LogbookEntry[]
+  competencyEvaluations CompetencyEvaluation[]
+
   @@map("institutions")
 }
 
@@ -250,6 +262,8 @@ model User {
   guardianProfiles Guardian[]        @relation("GuardianUser")
   teacherProfiles  Teacher[]
   dashboardLayouts DashboardLayout[]
+
+  supervisorProfiles InternshipSupervisor[]
 
   @@map("users")
 }
@@ -580,6 +594,9 @@ model StoredFile {
   institution           Institution            @relation(fields: [institutionId], references: [id], onDelete: Restrict)
   absenceJustifications AbsenceJustification[]
   discounts             Discount[]
+
+  partnerAgreements PartnerOrganization[]
+  internshipReports Internship[]
 
   @@index([institutionId])
   @@map("files")
@@ -1058,6 +1075,8 @@ model Program {
   attendanceThresholds AttendanceThreshold[]
   feeStructures        FeeStructure[]
 
+  competencyFrameworks CompetencyFramework[]
+
   @@index([institutionId])
   @@index([degreeId])
   @@map("programs")
@@ -1277,6 +1296,8 @@ model AcademicClass {
   schedules           Schedule[]
   scheduleSessions    ScheduleSession[]
   courseMaterials     CourseMaterial[]
+
+  rotationPlans RotationPlan[]
 
   @@index([institutionId])
   @@index([academicYearId])
@@ -1712,6 +1733,9 @@ model Student {
   paymentIntents        PaymentIntent[]
   paymentReminders      PaymentReminder[]
 
+  internships    Internship[]
+  logbookEntries LogbookEntry[]
+
   @@unique([institutionId, matricule])
   @@index([institutionId])
   @@index([institutionId, lastName, firstName])
@@ -2013,6 +2037,8 @@ model Teacher {
   hours            TeachingHours[]
   vacations        TeacherVacation[]
   scheduleSessions ScheduleSession[]
+
+  tutoredInternships Internship[]
 
   @@index([institutionId])
   @@index([institutionId, lastName, firstName])
@@ -4114,4 +4140,303 @@ model DashboardLayout {
 
   @@unique([institutionId, userId])
   @@map("dashboard_layouts")
+}
+
+// ─── Module 21 : stages et entreprises ───
+
+/// Partenaire d'accueil : hôpital, centre de santé, entreprise ; convention de partenariat facultative.
+model PartnerOrganization {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId   String    @map("institution_id") @db.Uuid
+  name            String
+  /// hospital | health_center | company | other
+  kind            String
+  sector          String?
+  address         String?
+  city            String?
+  contactName     String?   @map("contact_name")
+  contactPhone    String?   @map("contact_phone")
+  contactEmail    String?   @map("contact_email")
+  agreementStart  DateTime? @map("agreement_start") @db.Date
+  agreementEnd    DateTime? @map("agreement_end") @db.Date
+  agreementFileId String?   @map("agreement_file_id") @db.Uuid
+  notes           String?
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById     String?   @map("created_by_id") @db.Uuid
+  updatedById     String?   @map("updated_by_id") @db.Uuid
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution   Institution            @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  agreementFile StoredFile?            @relation(fields: [agreementFileId], references: [id], onDelete: Restrict)
+  supervisors   InternshipSupervisor[]
+  internships   Internship[]
+  careUnits     CareUnit[]
+
+  @@index([institutionId, name])
+  @@map("partner_organizations")
+}
+
+/// Encadreur chez le partenaire ; avec un compte (`userId`), il ne voit que ses stagiaires.
+model InternshipSupervisor {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String    @map("institution_id") @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  firstName      String    @map("first_name")
+  lastName       String    @map("last_name")
+  title          String?
+  email          String?
+  phone          String?
+  userId         String?   @map("user_id") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution  Institution         @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  organization PartnerOrganization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user         User?               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  internships  Internship[]
+
+  @@index([institutionId, organizationId])
+  @@index([userId])
+  @@map("internship_supervisors")
+}
+
+/// Stage d'un étudiant : lieu, dates, encadreur, tuteur enseignant, évaluations, soutenance, note transmise.
+model Internship {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId         String    @map("institution_id") @db.Uuid
+  studentId             String    @map("student_id") @db.Uuid
+  organizationId        String    @map("organization_id") @db.Uuid
+  careUnitId            String?   @map("care_unit_id") @db.Uuid
+  supervisorId          String?   @map("supervisor_id") @db.Uuid
+  tutorId               String?   @map("tutor_id") @db.Uuid
+  rotationPlanId        String?   @map("rotation_plan_id") @db.Uuid
+  rotationPeriod        Int?      @map("rotation_period")
+  title                 String
+  objectives            String?
+  startDate             DateTime  @map("start_date") @db.Date
+  endDate               DateTime  @map("end_date") @db.Date
+  /// planned | ongoing | completed | validated | cancelled
+  status                String    @default("planned")
+  reportFileId          String?   @map("report_file_id") @db.Uuid
+  reportSubmittedAt     DateTime? @map("report_submitted_at") @db.Timestamptz(3)
+  supervisorScore       Decimal?  @map("supervisor_score") @db.Decimal(5, 2)
+  supervisorComment     String?   @map("supervisor_comment")
+  supervisorEvaluatedAt DateTime? @map("supervisor_evaluated_at") @db.Timestamptz(3)
+  tutorScore            Decimal?  @map("tutor_score") @db.Decimal(5, 2)
+  tutorComment          String?   @map("tutor_comment")
+  tutorEvaluatedAt      DateTime? @map("tutor_evaluated_at") @db.Timestamptz(3)
+  defenseAt             DateTime? @map("defense_at") @db.Timestamptz(3)
+  defenseRoom           String?   @map("defense_room")
+  defenseJury           String?   @map("defense_jury")
+  defenseScore          Decimal?  @map("defense_score") @db.Decimal(5, 2)
+  finalScore            Decimal?  @map("final_score") @db.Decimal(5, 2)
+  /// Évaluation de type « stage » créée dans le module Notes à la validation.
+  assessmentId          String?   @map("assessment_id") @db.Uuid
+  cancelReason          String?   @map("cancel_reason")
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById           String?   @map("created_by_id") @db.Uuid
+  updatedById           String?   @map("updated_by_id") @db.Uuid
+  deletedAt             DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution  Institution            @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  student      Student                @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  organization PartnerOrganization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  careUnit     CareUnit?              @relation(fields: [careUnitId], references: [id], onDelete: Restrict)
+  supervisor   InternshipSupervisor?  @relation(fields: [supervisorId], references: [id], onDelete: Restrict)
+  tutor        Teacher?               @relation(fields: [tutorId], references: [id], onDelete: Restrict)
+  rotationPlan RotationPlan?          @relation(fields: [rotationPlanId], references: [id], onDelete: Restrict)
+  reportFile   StoredFile?            @relation(fields: [reportFileId], references: [id], onDelete: Restrict)
+  attendances  InternshipAttendance[]
+  logbook      LogbookEntry[]
+  evaluations  CompetencyEvaluation[]
+
+  @@index([institutionId, status])
+  @@index([studentId])
+  @@index([careUnitId, startDate, endDate])
+  @@index([supervisorId])
+  @@map("internships")
+}
+
+/// Présence en stage, un jour donné (encadreur ou responsable des stages).
+model InternshipAttendance {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String   @map("institution_id") @db.Uuid
+  internshipId  String   @map("internship_id") @db.Uuid
+  date          DateTime @db.Date
+  /// present | absent | late | excused
+  status        String
+  comment       String?
+  recordedById  String?  @map("recorded_by_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  internship  Internship  @relation(fields: [internshipId], references: [id], onDelete: Restrict)
+
+  @@unique([internshipId, date])
+  @@index([institutionId])
+  @@map("internship_attendances")
+}
+
+// ─── Module 20 : extension santé ───
+
+/// Service hospitalier d'un terrain de stage, avec sa capacité d'accueil simultanée.
+model CareUnit {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String    @map("institution_id") @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  name           String
+  capacity       Int
+  notes          String?
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution  Institution         @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  organization PartnerOrganization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  internships  Internship[]
+
+  @@index([institutionId, organizationId])
+  @@map("care_units")
+}
+
+/// Plan de rotations d'une classe : périodes successives, chaque étudiant passe par plusieurs services.
+model RotationPlan {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  classId       String    @map("class_id") @db.Uuid
+  title         String
+  /// [{ index, startDate, endDate }]
+  periods       Json
+  careUnitIds   String[]  @map("care_unit_ids") @db.Uuid
+  /// draft | published
+  status        String    @default("draft")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?   @map("created_by_id") @db.Uuid
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution   @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  klass       AcademicClass @relation(fields: [classId], references: [id], onDelete: Restrict)
+  internships Internship[]
+
+  @@index([institutionId, classId])
+  @@map("rotation_plans")
+}
+
+/// Référentiel de compétences du carnet de stage, par formation et (facultatif) par niveau.
+model CompetencyFramework {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  programId     String?   @map("program_id") @db.Uuid
+  levelRank     Int?      @map("level_rank")
+  name          String
+  /// Proposition à valider par la direction des études tant que `validatedAt` est vide.
+  validatedAt   DateTime? @map("validated_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution  Institution  @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  program      Program?     @relation(fields: [programId], references: [id], onDelete: Restrict)
+  competencies Competency[]
+
+  @@index([institutionId, programId])
+  @@map("competency_frameworks")
+}
+
+model Competency {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  frameworkId   String    @map("framework_id") @db.Uuid
+  code          String
+  name          String
+  sortOrder     Int       @default(0) @map("sort_order")
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution            @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  framework   CompetencyFramework    @relation(fields: [frameworkId], references: [id], onDelete: Restrict)
+  acts        ClinicalAct[]
+  evaluations CompetencyEvaluation[]
+
+  @@index([frameworkId])
+  @@index([institutionId])
+  @@map("competencies")
+}
+
+/// Acte du carnet : à observer, ou à réaliser sous supervision, avec un nombre visé.
+model ClinicalAct {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  competencyId  String    @map("competency_id") @db.Uuid
+  name          String
+  /// observe | perform
+  mode          String
+  targetCount   Int       @default(1) @map("target_count")
+  sortOrder     Int       @default(0) @map("sort_order")
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution    @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  competency  Competency     @relation(fields: [competencyId], references: [id], onDelete: Restrict)
+  entries     LogbookEntry[]
+
+  @@index([competencyId])
+  @@index([institutionId])
+  @@map("clinical_acts")
+}
+
+/// Acte déclaré par l'étudiant pendant un stage, validé ou refusé par l'encadreur. Aucune donnée de patient.
+model LogbookEntry {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  internshipId  String    @map("internship_id") @db.Uuid
+  studentId     String    @map("student_id") @db.Uuid
+  actId         String    @map("act_id") @db.Uuid
+  date          DateTime  @db.Date
+  /// observed | performed
+  mode          String
+  count         Int       @default(1)
+  note          String?
+  /// declared | validated | rejected
+  status        String    @default("declared")
+  reviewComment String?   @map("review_comment")
+  reviewedById  String?   @map("reviewed_by_id") @db.Uuid
+  reviewedAt    DateTime? @map("reviewed_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  internship  Internship  @relation(fields: [internshipId], references: [id], onDelete: Restrict)
+  student     Student     @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  act         ClinicalAct @relation(fields: [actId], references: [id], onDelete: Restrict)
+
+  @@index([internshipId, status])
+  @@index([studentId])
+  @@index([institutionId])
+  @@map("logbook_entries")
+}
+
+/// Niveau d'acquisition d'une compétence à la fin d'un stage (historique : une ligne par évaluation).
+model CompetencyEvaluation {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String   @map("institution_id") @db.Uuid
+  internshipId  String   @map("internship_id") @db.Uuid
+  competencyId  String   @map("competency_id") @db.Uuid
+  /// not_acquired | in_progress | acquired
+  level         String
+  comment       String?
+  evaluatedById String?  @map("evaluated_by_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  internship  Internship  @relation(fields: [internshipId], references: [id], onDelete: Restrict)
+  competency  Competency  @relation(fields: [competencyId], references: [id], onDelete: Restrict)
+
+  @@index([internshipId, competencyId])
+  @@index([institutionId])
+  @@map("competency_evaluations")
 }
