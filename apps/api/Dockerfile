@@ -22,7 +22,10 @@ RUN pnpm --filter @educore/api deploy --prod --legacy /out \
   && cd /out && npx prisma generate --schema node_modules/@educore/database/prisma/schema.prisma
 
 FROM base AS execution
-ENV NODE_ENV=production PORT=4000
+# Chromium produit les PDF (factures, reçus, relevés, attestations) ; Carlito = équivalent libre de Calibri (D-17).
+RUN apt-get update && apt-get install -y --no-install-recommends chromium fonts-crosextra-carlito fonts-liberation \
+  fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
+ENV NODE_ENV=production PORT=4000 PDF_CHROMIUM_PATH=/usr/bin/chromium
 COPY --from=construction --chown=node:node /out /app
 USER node
 EXPOSE 4000

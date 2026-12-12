@@ -223,7 +223,7 @@ spec:
               cpu: 100m
               memory: 256Mi
             limits:
-              memory: 768Mi
+              memory: 1536Mi # Chromium (PDF) compris
 ---
 apiVersion: v1
 kind: Service
