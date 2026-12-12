@@ -137,6 +137,7 @@ function Summary({ app, reload }: { app: ApplicationDetail; reload: Reload }) {
           {app.programName ?? '—'}
           {app.levelName && <span className="text-muted"> · {app.levelName}</span>}
         </Info>
+        {app.campusName && <Info label="Campus souhaité">{app.campusName}</Info>}
         <Info label="Déposé le">{frDate(app.submittedAt)}</Info>
         <Info label="Frais de candidature">
           {app.feeAmount === '0'

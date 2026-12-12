@@ -43,6 +43,29 @@ export function passwordResetMail(to: string, url: string): MailMessage {
   );
 }
 
+/** Demande d'admission reçue (formulaire du site) : lien pour créer son mot de passe, ou pour se connecter. */
+export function applicationReceivedMail(
+  to: string,
+  institutionName: string,
+  number: string,
+  setupUrl: string | null,
+  loginUrl: string,
+): MailMessage {
+  return message(
+    to,
+    `Demande d’admission reçue — ${institutionName}`,
+    [
+      `Votre demande d’admission à ${institutionName} est bien enregistrée sous le numéro ${number}.`,
+      setupUrl
+        ? 'Un espace candidat a été créé avec votre adresse e-mail. Choisissez votre mot de passe (lien valable 7 jours) pour suivre votre dossier et y ajouter vos pièces justificatives.'
+        : 'Connectez-vous à votre espace candidat avec votre compte habituel pour suivre votre dossier et y ajouter vos pièces justificatives.',
+    ],
+    setupUrl
+      ? { label: 'Créer mon mot de passe', url: setupUrl }
+      : { label: 'Accéder à mon espace', url: loginUrl },
+  );
+}
+
 export function emailVerificationMail(to: string, url: string): MailMessage {
   return message(
     to,

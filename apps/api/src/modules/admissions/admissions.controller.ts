@@ -19,6 +19,7 @@ import {
   ADMISSION_LETTERS,
   APPLICATION_STATUS_LABELS,
   applicantRegisterSchema,
+  quickApplicationSchema,
   applicationDraftSchema,
   applicationListQuerySchema,
   assignReviewersSchema,
@@ -40,6 +41,7 @@ import {
   withdrawSchema,
   type AdmissionLetter,
   type ApplicantRegisterInput,
+  type QuickApplicationInput,
   type ApplicationDraftInput,
   type ApplicationListQuery,
   type AssignReviewersInput,
@@ -376,6 +378,18 @@ export class PublicAdmissionsController {
     @Body(new ZodValidationPipe(applicantRegisterSchema)) body: ApplicantRegisterInput,
   ) {
     return this.applicant.register(slug, body);
+  }
+
+  /** Demande d'admission rapide (formulaire du site) : compte créé avec l'e-mail, dossier déposé aussitôt. */
+  @Public()
+  @RateLimit(5, 3600)
+  @Post('quick-apply')
+  @HttpCode(HttpStatus.OK)
+  quickApply(
+    @Param('slug', slugPipe) slug: string,
+    @Body(new ZodValidationPipe(quickApplicationSchema)) body: QuickApplicationInput,
+  ) {
+    return this.applicant.quickApply(slug, body);
   }
 
   @Authenticated()

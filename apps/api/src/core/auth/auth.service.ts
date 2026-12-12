@@ -365,6 +365,43 @@ export class AuthService {
     return user;
   }
 
+  /**
+   * Compte candidat créé depuis le formulaire d'admission du site : sans mot de passe utilisable, avec un lien
+   * (7 jours) pour le choisir. Le lien prouve aussi la possession de l'adresse. Adresse déjà connue : compte existant,
+   * sans lien (le candidat se connecte comme d'habitude).
+   */
+  async provisionApplicant(
+    input: {
+      firstName: string;
+      lastName: string;
+      email: string;
+    },
+    nextPath: string,
+  ): Promise<{ user: User; setupUrl: string | null }> {
+    const email = input.email.trim().toLowerCase();
+    const existing = await this.repository.findUserByEmail(email);
+    if (existing) return { user: existing, setupUrl: null };
+    const user = await this.repository.createUser({
+      email,
+      firstName: input.firstName,
+      lastName: input.lastName,
+      passwordHash: await hashPassword(randomToken()),
+    });
+    await this.audit.activity('auth.account_registered', { email, via: 'admission_form' }, user.id);
+    const token = randomToken();
+    await this.repository.createPasswordReset({
+      userId: user.id,
+      tokenHash: sha256(token),
+      expiresAt: new Date(Date.now() + 7 * 24 * 3_600_000),
+      ip: currentContext().ip ?? null,
+    });
+    const next = encodeURIComponent(nextPath);
+    return {
+      user,
+      setupUrl: `${this.env.APP_URL}/reinitialiser-mot-de-passe?token=${token}&suite=${next}`,
+    };
+  }
+
   async sendEmailVerification(user: User): Promise<void> {
     if (user.emailVerifiedAt) {
       throw new ApiException(

@@ -71,7 +71,7 @@ export function ForgotPasswordForm() {
   );
 }
 
-export function ResetPasswordForm({ token }: { token: string }) {
+export function ResetPasswordForm({ token, next }: { token: string; next?: string }) {
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
@@ -98,8 +98,11 @@ export function ResetPasswordForm({ token }: { token: string }) {
         <Alert tone="success">
           Votre mot de passe est modifié. Toutes vos sessions ont été fermées.
         </Alert>
-        <Link href="/connexion" className="block text-center text-sm text-primary hover:underline">
-          Se connecter
+        <Link
+          href={next ?? '/connexion'}
+          className="block text-center text-sm text-primary hover:underline"
+        >
+          {next ? 'Accéder à mon espace candidat' : 'Se connecter'}
         </Link>
       </div>
     );

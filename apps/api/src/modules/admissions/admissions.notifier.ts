@@ -2,6 +2,8 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { APPLICATION_STATUS_LABELS, type ApplicationStatus } from '@educore/validation';
 import { ENV } from '../../core/config/config.module';
 import type { Env } from '../../core/config/env';
+import { MailService } from '../../core/mail/mail.service';
+import { applicationReceivedMail } from '../../core/mail/templates';
 import { CommunicationService } from '../communication/communication.service';
 import { SettingsService } from '../institution/settings.service';
 import { AdmissionsPermissions } from './admissions.permissions';
@@ -28,7 +30,40 @@ export class AdmissionsNotifier {
     @Inject(ENV) private readonly env: Env,
     private readonly communication: CommunicationService,
     private readonly settings: SettingsService,
+    private readonly mail: MailService,
   ) {}
+
+  /**
+   * Demande rapide (formulaire du site) : accusé de réception au candidat, avec le lien pour créer son mot de passe
+   * (nouveau compte) ou pour se connecter, et alerte des responsables des admissions.
+   */
+  async quickReceived(application: NotifiedApplication, setupUrl: string | null): Promise<void> {
+    try {
+      const institution = await this.settings.get();
+      await this.mail.send(
+        applicationReceivedMail(
+          application.email,
+          institution.name,
+          application.number ?? '',
+          setupUrl,
+          `${this.env.APP_URL}/candidater/${institution.slug}`,
+        ),
+      );
+      await this.communication.dispatchNow({
+        eventKey: 'admissions.application_submitted',
+        recipients: await this.communication.staffWith(AdmissionsPermissions.review),
+        values: {
+          candidat: `${application.firstName} ${application.lastName.toUpperCase()}`,
+          numero: application.number ?? '',
+          formation: application.program?.name ?? '',
+        },
+        link: `/admissions/candidatures/${application.id}`,
+        sourceId: application.id,
+      });
+    } catch (error) {
+      this.logger.warn(`Accusé de réception non envoyé : ${(error as Error).message}`);
+    }
+  }
 
   async statusChanged(
     application: NotifiedApplication,

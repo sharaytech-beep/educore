@@ -222,8 +222,10 @@ describe('espace candidat', () => {
       diplomaYear: 2025,
       previousSchool: 'Lycée Malick Sy',
       diplomaAverage: 13.5,
+      consent: true,
     });
     expect(patch.status).toBe(200);
+    expect(patch.body.consentedAt).not.toBeNull();
     expect(patch.body.diplomaAverage).toBe(13.5);
 
     // Un autre candidat ne voit pas ce dossier.
@@ -454,5 +456,47 @@ describe('instruction par l’établissement', () => {
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('cancelled');
     expect(res.body.canWithdraw).toBe(false);
+  });
+});
+
+describe('demande d’admission rapide (formulaire du site)', () => {
+  const quick = () => ({
+    campaignId: ids.campaign,
+    programId: ids.program,
+    firstName: 'Fatou',
+    lastName: 'Sarr',
+    birthDate: '2006-05-02',
+    birthPlace: 'Dakar',
+    email: fx.email('rapide'),
+    phone: '+221770000001',
+    sex: 'F',
+    nationality: 'Sénégal',
+    lastDiploma: 'Baccalauréat',
+    consent: true,
+  });
+
+  it('exige le consentement', async () => {
+    const res = await request(app.getHttpServer())
+      .post(pub('/quick-apply'))
+      .send({ ...quick(), consent: false });
+    expect(res.status).toBe(400);
+  });
+
+  it('crée le compte, dépose le dossier (à compléter : pièces manquantes) et envoie le lien du mot de passe', async () => {
+    const res = await request(app.getHttpServer()).post(pub('/quick-apply')).send(quick());
+    expect(res.status).toBe(200);
+    const sent = mail.sent.filter((m) => m.to === quick().email);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.text).toContain('reinitialiser-mot-de-passe?token=');
+    expect(sent[0]!.text).toContain(encodeURIComponent(`/candidater/${slugA}`));
+
+    const list = await regA.get(`/api/v1/applications?q=Sarr`);
+    const row = list.body.data.find((a: { email: string }) => a.email === quick().email);
+    expect(row.status).toBe('incomplete');
+    expect(row.number).toMatch(/^CAND-\d{4}-\d{5}$/);
+
+    const again = await request(app.getHttpServer()).post(pub('/quick-apply')).send(quick());
+    expect(again.status).toBe(409);
+    expect(again.body.error.code).toBe('APPLICATION_EXISTS');
   });
 });

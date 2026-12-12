@@ -627,10 +627,11 @@ model Campus {
   updatedById   String?   @map("updated_by_id") @db.Uuid
   deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
 
-  institution Institution     @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  departments Department[]
-  rooms       Room[]
-  classes     AcademicClass[]
+  institution  Institution     @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  departments  Department[]
+  applications Application[]
+  rooms        Room[]
+  classes      AcademicClass[]
 
   studentEnrollments StudentEnrollment[]
   cashRegisters      CashRegister[]
@@ -1474,6 +1475,10 @@ model Application {
   status           ApplicationStatus @default(draft)
   programId        String?           @map("program_id") @db.Uuid
   levelId          String?           @map("level_id") @db.Uuid
+  /// Campus souhaité (exigé au dépôt quand l'établissement a plusieurs campus).
+  campusId         String?           @map("campus_id") @db.Uuid
+  /// Acceptation de la politique de confidentialité et des conditions générales (exigée au dépôt).
+  consentedAt      DateTime?         @map("consented_at") @db.Timestamptz(3)
   // Identité
   firstName        String            @map("first_name")
   lastName         String            @map("last_name")
@@ -1511,6 +1516,7 @@ model Application {
   applicant   User                       @relation(fields: [applicantUserId], references: [id], onDelete: Restrict)
   program     Program?                   @relation(fields: [programId], references: [id], onDelete: Restrict)
   level       Level?                     @relation(fields: [levelId], references: [id], onDelete: Restrict)
+  campus      Campus?                    @relation(fields: [campusId], references: [id], onDelete: Restrict)
   history     ApplicationStatusHistory[]
   documents   ApplicationDocument[]
   reviews     ApplicationReview[]
@@ -1518,6 +1524,7 @@ model Application {
 
   @@index([institutionId])
   @@index([campaignId, status])
+  @@index([campusId])
   @@map("applications")
 }
 

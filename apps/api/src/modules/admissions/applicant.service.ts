@@ -8,6 +8,7 @@ import {
   type ApplicationDraftInput,
   type DocumentFormat,
   type PublicAdmissionsDto,
+  type QuickApplicationInput,
 } from '@educore/validation';
 import { AuditService } from '../../core/audit/audit.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -88,6 +89,7 @@ export class ApplicantService {
     return this.within(slug, async () => {
       const institution = (await this.repository.institutionBySlug(slug))!;
       const today = todayIso();
+      const campuses = await this.repository.activeCampuses();
       const [rows] = await this.repository.listCampaigns(
         {
           status: 'published',
@@ -118,6 +120,7 @@ export class ApplicantService {
             levelName: p.level?.name ?? null,
           })),
         })),
+        campuses,
       };
     });
   }
@@ -141,6 +144,109 @@ export class ApplicantService {
         'Si cette adresse n’avait pas encore de compte, il vient d’être créé : un e-mail de confirmation vous a été envoyé. Connectez-vous pour commencer votre dossier.';
       if (input.website) return { message };
       await this.auth.registerAccount(input);
+      return { message };
+    });
+  }
+
+  /**
+   * Demande d'admission rapide depuis le site : compte candidat créé (ou retrouvé) avec l'e-mail, dossier rempli et
+   * déposé aussitôt, numéro attribué. Pièces obligatoires manquantes : dossier « à compléter », que le candidat
+   * complète depuis son espace. Réponse identique que l'adresse soit connue ou non.
+   */
+  quickApply(slug: string, input: QuickApplicationInput): Promise<{ message: string }> {
+    const message =
+      'Votre demande d’admission est enregistrée. Un e-mail vient de vous être envoyé pour accéder à votre espace candidat et y ajouter vos pièces justificatives.';
+    if (input.website) return Promise.resolve({ message });
+    return this.within(slug, async () => {
+      const campaign = await this.campaigns.campaign(input.campaignId);
+      if (!isCampaignOpen(campaign)) {
+        throw conflict('CAMPAIGN_CLOSED', 'Cette campagne ne reçoit pas de candidatures.');
+      }
+      const entry = campaign.programs.find((p) => p.programId === input.programId);
+      if (!entry) {
+        throw new ApiException(
+          HttpStatus.BAD_REQUEST,
+          'VALIDATION_ERROR',
+          'Cette filière n’est pas ouverte aux candidatures.',
+          [{ path: 'programId', message: 'Filière non proposée.' }],
+        );
+      }
+      const campuses = await this.repository.activeCampuses();
+      if (input.campusId ? !campuses.some((c) => c.id === input.campusId) : campuses.length > 1) {
+        throw new ApiException(
+          HttpStatus.BAD_REQUEST,
+          'VALIDATION_ERROR',
+          'Choisissez votre campus.',
+          [{ path: 'campusId', message: 'Campus obligatoire.' }],
+        );
+      }
+
+      const { user, setupUrl } = await this.auth.provisionApplicant(input, `/candidater/${slug}`);
+      if (await this.repository.activeApplication(campaign.id, user.id)) {
+        throw conflict(
+          'APPLICATION_EXISTS',
+          'Une demande est déjà en cours avec cette adresse e-mail : connectez-vous à votre espace candidat pour la suivre.',
+        );
+      }
+      const required = await this.repository.listRequiredDocuments([input.programId]);
+      const missing = required.filter((r) => r.isRequired);
+      const fee = campaign.applicationFee;
+      const status = missing.length > 0 ? 'incomplete' : fee > 0n ? 'pending_payment' : 'submitted';
+      const reason =
+        missing.length > 0
+          ? `Ajoutez vos pièces justificatives : ${missing.map((r) => r.label).join(', ')}.`
+          : null;
+
+      const id = await this.repository.tx(async (tx) => {
+        const row = await this.repository.createApplicationIn(tx, {
+          institutionId: currentInstitutionId(),
+          campaignId: campaign.id,
+          applicantUserId: user.id,
+          programId: entry.programId,
+          levelId: entry.levelId,
+          campusId: input.campusId ?? campuses[0]?.id ?? null,
+          consentedAt: new Date(),
+          firstName: input.firstName,
+          lastName: input.lastName,
+          birthDate: fromIsoDate(input.birthDate),
+          birthPlace: input.birthPlace,
+          sex: input.sex,
+          nationality: input.nationality,
+          phone: input.phone,
+          email: input.email.trim().toLowerCase(),
+          lastDiploma: input.lastDiploma,
+          feeAmount: fee,
+          updatedById: user.id,
+        });
+        const number = await this.numbering.next('application', {
+          client: tx,
+          academicYearId: campaign.academicYearId,
+        });
+        const ok = await this.repository.transition(tx, {
+          institutionId: row.institutionId,
+          applicationId: row.id,
+          from: 'draft',
+          to: status,
+          reason,
+          visibleToApplicant: true,
+          actorUserId: user.id,
+          data: { number, submittedAt: new Date() },
+        });
+        if (!ok) throw notEditable();
+        await this.audit.log(
+          {
+            action: AdmissionsAudit.applicationSubmitted,
+            entity: 'application',
+            entityId: row.id,
+            actorUserId: user.id,
+            after: { status, via: 'site_form', newAccount: !!setupUrl },
+          },
+          tx,
+        );
+        return row.id;
+      });
+      const fresh = await this.own(user, id);
+      await this.notifier.quickReceived(fresh, setupUrl);
       return { message };
     });
   }
@@ -227,8 +333,24 @@ export class ApplicantService {
           'La formation ne peut plus être changée une fois le dossier déposé.',
         );
       }
+      if (input.campusId) {
+        const campuses = await this.repository.activeCampuses();
+        if (!campuses.some((c) => c.id === input.campusId)) {
+          throw new ApiException(
+            HttpStatus.BAD_REQUEST,
+            'VALIDATION_ERROR',
+            'Ce campus n’accueille pas de candidats.',
+            [{ path: 'campusId', message: 'Campus inconnu.' }],
+          );
+        }
+      }
+      const { consent, ...fields } = input;
       await this.repository.updateApplication(id, {
-        ...input,
+        ...fields,
+        // Consentement : horodaté à l'acceptation, effacé si le candidat décoche la case.
+        ...(consent !== undefined
+          ? { consentedAt: consent ? (row.consentedAt ?? new Date()) : null }
+          : {}),
         ...(input.birthDate !== undefined
           ? { birthDate: input.birthDate ? fromIsoDate(input.birthDate) : null }
           : {}),
@@ -329,6 +451,22 @@ export class ApplicantService {
           'MISSING_FIELDS',
           `Complétez votre dossier : ${missing.map(([, label]) => label).join(', ')}.`,
           missing.map(([field, label]) => ({ path: field, message: `${label} : obligatoire.` })),
+        );
+      }
+      if (!row.consentedAt) {
+        throw new ApiException(
+          HttpStatus.BAD_REQUEST,
+          'CONSENT_REQUIRED',
+          'Acceptez la politique de confidentialité et les conditions générales pour déposer votre dossier.',
+          [{ path: 'consent', message: 'Consentement obligatoire.' }],
+        );
+      }
+      if (!row.campusId && (await this.repository.activeCampuses()).length > 1) {
+        throw new ApiException(
+          HttpStatus.BAD_REQUEST,
+          'MISSING_FIELDS',
+          'Complétez votre dossier : Campus.',
+          [{ path: 'campusId', message: 'Campus : obligatoire.' }],
         );
       }
       const required = await this.repository.listRequiredDocuments([row.programId]);

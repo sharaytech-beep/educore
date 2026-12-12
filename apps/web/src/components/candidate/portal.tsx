@@ -74,6 +74,7 @@ export function CandidatePortal({ slug, embedded = false }: { slug: string; embe
           id={openId}
           me={me}
           campaigns={data.campaigns}
+          campuses={data.campuses}
           onBack={() => setOpenId(null)}
         />
       ) : (

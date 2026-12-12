@@ -57,6 +57,7 @@ export const applicationInclude = {
   },
   program: { select: { name: true } },
   level: { select: { name: true } },
+  campus: { select: { name: true } },
   documents: {
     where: { deletedAt: null },
     orderBy: { createdAt: 'asc' },
@@ -83,6 +84,15 @@ export class AdmissionsRepository {
     return this.prisma.db.institution.findFirst({
       where: { slug, status: 'active', deletedAt: null },
       select: { id: true, name: true, slug: true, city: true, logoFileId: true },
+    });
+  }
+
+  /** Campus ouverts de l'établissement courant, proposés au candidat (contexte requis). */
+  activeCampuses() {
+    return this.prisma.db.campus.findMany({
+      where: { archivedAt: null, deletedAt: null },
+      orderBy: [{ isMain: 'desc' }, { name: 'asc' }],
+      select: { id: true, name: true, city: true },
     });
   }
 
@@ -237,6 +247,11 @@ export class AdmissionsRepository {
   }
 
   /** Nouveau brouillon, avec la première ligne de son historique. */
+  /** Création dans une transaction (demande rapide : création et dépôt d'un seul tenant). */
+  createApplicationIn(tx: TenantTransactionClient, data: Prisma.ApplicationUncheckedCreateInput) {
+    return tx.application.create({ data });
+  }
+
   createApplication(data: Prisma.ApplicationUncheckedCreateInput) {
     return this.prisma.tx(async (tx) => {
       const row = await tx.application.create({ data });

@@ -268,12 +268,39 @@ export type ApplicantRegisterInput = z.infer<typeof applicantRegisterSchema>;
 
 export const startApplicationSchema = z.object({ campaignId: uuidSchema });
 
+/**
+ * Demande d'admission rapide (formulaire du site de l'établissement) : le compte candidat est créé avec l'e-mail,
+ * le dossier est déposé aussitôt ; les pièces justificatives s'ajoutent ensuite depuis l'espace candidat.
+ */
+export const quickApplicationSchema = z.object({
+  campaignId: uuidSchema,
+  programId: uuidSchema,
+  campusId: uuidSchema.nullish(),
+  firstName: personNameSchema,
+  lastName: personNameSchema,
+  birthDate: isoDateSchema,
+  birthPlace: z.string().trim().min(1, 'Lieu de naissance obligatoire.').max(120),
+  email: emailSchema,
+  phone: z.string().trim().min(6, 'Téléphone obligatoire.').max(30),
+  sex: z.enum(['F', 'M'], { error: 'Sexe obligatoire.' }),
+  nationality: z.string().trim().min(2, 'Pays obligatoire.').max(80),
+  lastDiploma: z.string().trim().min(2, 'Diplôme obligatoire.').max(150),
+  consent: z.literal(true, { error: 'Acceptez la politique de confidentialité.' }),
+  /** Champ piège invisible (anti-spam) : rempli par les robots seulement. */
+  website: z.string().max(200).optional(),
+});
+export type QuickApplicationInput = z.infer<typeof quickApplicationSchema>;
+
 const year = z.coerce.number().int().min(1950, 'Année invalide.').max(2100, 'Année invalide.');
 
 /** Brouillon : tout est facultatif ; les champs obligatoires sont vérifiés au dépôt. */
 export const applicationDraftSchema = z
   .object({
     programId: uuidSchema.nullable(),
+    /** Campus souhaité (exigé au dépôt quand l'établissement en a plusieurs). */
+    campusId: uuidSchema.nullable(),
+    /** Acceptation de la politique de confidentialité et des conditions générales (exigée au dépôt). */
+    consent: z.boolean(),
     firstName: personNameSchema,
     lastName: personNameSchema,
     birthDate: isoDateSchema.nullable(),
@@ -492,6 +519,10 @@ export interface ApplicantApplicationDto {
   programId: string | null;
   programName: string | null;
   levelName: string | null;
+  campusId: string | null;
+  campusName: string | null;
+  /** Date d'acceptation de la politique de confidentialité et des conditions générales. */
+  consentedAt: string | null;
   firstName: string;
   lastName: string;
   birthDate: string | null;
@@ -566,6 +597,8 @@ export interface PublicCampaignDto {
 export interface PublicAdmissionsDto {
   institution: { name: string; slug: string; city: string | null; logoUrl: string | null };
   campaigns: PublicCampaignDto[];
+  /** Campus proposés au candidat (le choix est exigé quand il y en a plusieurs). */
+  campuses: { id: string; name: string; city: string | null }[];
 }
 
 export interface ReviewerOption {

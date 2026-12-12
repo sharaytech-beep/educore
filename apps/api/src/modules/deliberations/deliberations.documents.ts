@@ -235,7 +235,14 @@ export class DeliberationDocumentsService implements OnModuleInit {
 
   async bulletinData(found: FoundResult): Promise<BulletinData> {
     const deliberation = found.deliberation;
-    const snapshot = deliberation.stats as unknown as DeliberationSnapshot;
+    const snapshot = deliberation.stats as unknown as DeliberationSnapshot | null;
+    // Résultats sans instantané de calcul (importés, ou établissement de démonstration) : pas de relevé détaillé.
+    if (!snapshot?.components || !snapshot.structure) {
+      throw conflict(
+        'NO_COMPUTATION',
+        'Le relevé détaillé n’est pas disponible : ces résultats n’ont pas été calculés à partir des notes.',
+      );
+    }
     const details = found.details as unknown as ResultDetails;
     const student = await this.students.get(found.studentId);
     const settings = await this.service.settings();

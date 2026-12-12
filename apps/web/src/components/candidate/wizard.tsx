@@ -8,6 +8,7 @@ import {
   SEX_LABELS,
   type ApplicantApplicationDto,
   type MeResponse,
+  type PublicAdmissionsDto,
   type PublicCampaignDto,
   type RequiredDocumentDto,
 } from '@educore/validation';
@@ -31,6 +32,7 @@ const STEPS = ['Formation', 'Identité', 'Parcours', 'Pièces', 'Récapitulatif'
 
 type Form = Record<
   | 'programId'
+  | 'campusId'
   | 'firstName'
   | 'lastName'
   | 'birthDate'
@@ -51,6 +53,7 @@ type Form = Record<
 
 const toForm = (a: ApplicantApplicationDto): Form => ({
   programId: a.programId ?? '',
+  campusId: a.campusId ?? '',
   firstName: a.firstName,
   lastName: a.lastName,
   birthDate: a.birthDate ?? '',
@@ -70,7 +73,7 @@ const toForm = (a: ApplicantApplicationDto): Form => ({
 
 /** Champs envoyés à chaque étape (enregistrement partiel du brouillon). */
 const STEP_FIELDS: (keyof Form)[][] = [
-  ['programId'],
+  ['programId', 'campusId'],
   [
     'firstName',
     'lastName',
@@ -91,7 +94,8 @@ function payload(form: Form, fields: (keyof Form)[]) {
     const v = form[f].trim();
     if (f === 'diplomaYear') out[f] = v === '' ? null : Number(v);
     else if (f === 'diplomaAverage') out[f] = v === '' ? null : Number(v.replace(',', '.'));
-    else if (['programId', 'birthDate', 'sex'].includes(f)) out[f] = v === '' ? null : v;
+    else if (['programId', 'campusId', 'birthDate', 'sex'].includes(f))
+      out[f] = v === '' ? null : v;
     else out[f] = v;
   }
   return out;
@@ -102,12 +106,14 @@ export function ApplicationWizard({
   id,
   me,
   campaigns,
+  campuses,
   onBack,
 }: {
   slug: string;
   id: string;
   me: MeResponse;
   campaigns: PublicCampaignDto[];
+  campuses: PublicAdmissionsDto['campuses'];
   onBack: () => void;
 }) {
   const base = `/public/admissions/${slug}/applications/${id}`;
@@ -130,6 +136,7 @@ export function ApplicationWizard({
           app={data}
           me={me}
           campaigns={campaigns}
+          campuses={campuses}
           reload={reload}
         />
       ) : (
@@ -146,12 +153,14 @@ function Editor({
   app,
   me,
   campaigns,
+  campuses,
   reload,
 }: {
   base: string;
   app: ApplicantApplicationDto;
   me: MeResponse;
   campaigns: PublicCampaignDto[];
+  campuses: PublicAdmissionsDto['campuses'];
   reload: () => void;
 }) {
   const toast = useToast();
@@ -159,6 +168,7 @@ function Editor({
   const [form, setForm] = useState<Form>(() => toForm(app));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
+  const [consent, setConsent] = useState(!!app.consentedAt);
   const campaign = campaigns.find((c) => c.id === app.campaign.id);
   const set = (key: keyof Form) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
 
@@ -180,6 +190,17 @@ function Editor({
   async function submit() {
     setBusy(true);
     setError(null);
+    // Consentement enregistré avec le dossier (horodaté par le serveur), puis dépôt.
+    if (consent !== !!app.consentedAt) {
+      const saved = await apiFetch<ApplicantApplicationDto>(base, {
+        method: 'PATCH',
+        body: { consent },
+      });
+      if (!saved.ok) {
+        setBusy(false);
+        return setError(saved.error);
+      }
+    }
     const result = await apiFetch<ApplicantApplicationDto>(`${base}/submit`, { method: 'POST' });
     setBusy(false);
     if (!result.ok) return setError(result.error);
@@ -235,6 +256,22 @@ function Editor({
               ))}
               {e('programId') && <p className="text-sm text-danger">{e('programId')}</p>}
             </div>
+          )}
+          {campuses.length > 1 && (
+            <SelectField
+              label="Campus *"
+              value={form.campusId}
+              onChange={(ev) => set('campusId')(ev.target.value)}
+              error={e('campusId')}
+            >
+              <option value="">Sélectionnez votre campus</option>
+              {campuses.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                  {c.city ? ` — ${c.city}` : ''}
+                </option>
+              ))}
+            </SelectField>
           )}
           {app.campaign.applicationFee !== '0' && (
             <p className="text-sm text-muted">
@@ -369,7 +406,24 @@ function Editor({
 
       {step === 3 && <DocumentsStep base={base} app={app} reload={reload} />}
 
-      {step === 4 && <Recap app={app} me={me} />}
+      {step === 4 && (
+        <>
+          <Recap app={app} me={me} />
+          <label className="mt-5 flex cursor-pointer items-start gap-3 text-sm text-navy">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-4 accent-primary"
+              checked={consent}
+              onChange={(ev) => setConsent(ev.target.checked)}
+            />
+            <span>
+              Oui, j’accepte la politique de confidentialité ainsi que les conditions générales afin
+              de soumettre ma candidature. *
+            </span>
+          </label>
+          {e('consent') && <p className="mt-1 text-sm text-danger">{e('consent')}</p>}
+        </>
+      )}
 
       {error && !error.details && (
         <div className="mt-4">
@@ -397,6 +451,7 @@ function Editor({
         ) : (
           <Button
             loading={busy}
+            disabled={!consent}
             icon={<CheckCircle2 className="size-4" />}
             onClick={() => void submit()}
           >
@@ -555,6 +610,7 @@ function Recap({ app, me }: { app: ApplicantApplicationDto; me: MeResponse }) {
   );
   const rows: [string, string][] = [
     ['Formation', app.programName ?? '—'],
+    ...(app.campusName ? ([['Campus', app.campusName]] as [string, string][]) : []),
     ['Candidat', `${app.firstName} ${app.lastName}`],
     ['Né(e) le', `${frDate(app.birthDate)}${app.birthPlace ? ` à ${app.birthPlace}` : ''}`],
     ['Contact', [app.phone, app.email].filter(Boolean).join(' · ')],
