@@ -16,6 +16,7 @@
     "@educore/permissions": "workspace:*",
     "@educore/shared": "workspace:*",
     "@educore/validation": "workspace:*",
+    "@prisma/client": "^6.19.3",
     "@nestjs/common": "^11.2.12",
     "@nestjs/core": "^11.2.12",
     "@nestjs/platform-express": "^11.2.12",
