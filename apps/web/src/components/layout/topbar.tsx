@@ -4,6 +4,7 @@ import {
   Building2,
   Check,
   ChevronDown,
+  Globe,
   LogOut,
   Menu as MenuIcon,
   ShieldCheck,
@@ -131,6 +132,16 @@ export function Topbar({ onOpenMobile }: { onOpenMobile: () => void }) {
         {institution && <CampusSelect key={institution.id} />}
         {institution && <AcademicYearSelect />}
         {institution && <NotificationBell />}
+        <a
+          href="/accueil"
+          target="_blank"
+          rel="noopener"
+          title="Ouvrir le site public dans un nouvel onglet"
+          className="hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-primary hover:bg-primary-light sm:flex"
+        >
+          <Globe className="size-4" aria-hidden />
+          Voir le site
+        </a>
         <div className="h-6 w-px bg-line" aria-hidden />
         <Menu
           label="Menu du profil"
