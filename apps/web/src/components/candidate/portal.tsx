@@ -7,6 +7,7 @@ import type {
   PublicCampaignDto,
 } from '@educore/validation';
 import { CalendarDays, LogOut, MailWarning, Plus } from 'lucide-react';
+import Link from 'next/link';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ApplicationStatusBadge, fcfa, frDate } from '@/components/admissions/shared';
 import { Alert } from '@/components/ui/alert';
@@ -23,7 +24,10 @@ import { ApplicationWizard } from './wizard';
  * Espace candidat public d'un établissement : campagnes ouvertes, création de compte ou connexion, dossiers en
  * cours. Les règles (campagne ouverte, pièces, dépôt) sont vérifiées par l'API.
  */
-export function CandidatePortal({ slug }: { slug: string }) {
+/**
+ * `embedded` : affiché dans une page du site de l'établissement (sans l'en-tête ni le pied de page du portail).
+ */
+export function CandidatePortal({ slug, embedded = false }: { slug: string; embedded?: boolean }) {
   const info = useApi<PublicAdmissionsDto>(`/public/admissions/${slug}`);
   const [me, setMe] = useState<MeResponse | null | undefined>(undefined);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -38,13 +42,13 @@ export function CandidatePortal({ slug }: { slug: string }) {
 
   if (info.loading && !info.data)
     return (
-      <Shell>
+      <Shell embedded={embedded}>
         <Loading />
       </Shell>
     );
   if (info.error) {
     return (
-      <Shell>
+      <Shell embedded={embedded}>
         {info.error.status === 404 ? (
           <EmptyState title="Page introuvable">
             Cet établissement n’existe pas ou ne reçoit pas de candidatures en ligne.
@@ -58,7 +62,12 @@ export function CandidatePortal({ slug }: { slug: string }) {
   const data = info.data!;
 
   return (
-    <Shell institution={data.institution} me={me ?? null} onLogout={() => void loadMe()}>
+    <Shell
+      embedded={embedded}
+      institution={data.institution}
+      me={me ?? null}
+      onLogout={() => void loadMe()}
+    >
       {openId && me ? (
         <ApplicationWizard
           slug={slug}
@@ -90,8 +99,10 @@ function Shell({
   institution,
   me,
   onLogout,
+  embedded = false,
 }: {
   children: React.ReactNode;
+  embedded?: boolean;
   institution?: PublicAdmissionsDto['institution'];
   me?: MeResponse | null;
   onLogout?: () => void;
@@ -99,6 +110,28 @@ function Shell({
   async function logout() {
     await apiFetch('/auth/logout', { method: 'POST' });
     onLogout?.();
+  }
+  if (embedded) {
+    return (
+      <div>
+        {me && (
+          <div className="mb-4 flex items-center justify-end gap-3 text-sm">
+            <span className="text-navy">
+              {me.user.firstName} {me.user.lastName}
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<LogOut className="size-4" />}
+              onClick={() => void logout()}
+            >
+              Déconnexion
+            </Button>
+          </div>
+        )}
+        {children}
+      </div>
+    );
   }
   return (
     <div className="min-h-screen bg-surface">
@@ -309,9 +342,9 @@ function AuthPanel({ slug, onSignedIn }: { slug: string; onSignedIn: () => void 
         </Button>
         {mode === 'login' && (
           <p className="text-center text-sm">
-            <a href="/mot-de-passe-oublie" className="text-primary hover:underline">
+            <Link href="/mot-de-passe-oublie" className="text-primary hover:underline">
               Mot de passe oublié ?
-            </a>
+            </Link>
           </p>
         )}
       </form>

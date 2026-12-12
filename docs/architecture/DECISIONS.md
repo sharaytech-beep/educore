@@ -986,3 +986,15 @@ jamais touchées : tout est écrit dans l'établissement de démonstration (isol
 comptes fictifs utilisent le domaine réservé `iup-demo.test` et des rôles non sensibles ; le mot de passe est
 aléatoire et affiché une seule fois. **Conséquence** : la démo apparaît dans la liste des établissements du Super
 Admin ; elle pourra être suspendue depuis la console (module 19).
+
+## D-87 — Le site public d'IUP-Santé est servi par EDUCORE (Acceptée le 12/12/2026)
+
+**Décision.** EDUCORE est la solution d'IUP-Santé : le site iupsante.sn (WordPress chez LWS) est repris à l'identique
+dans `apps/web` (pages, menu, logo, couleurs, textes, images), aux mêmes adresses (`/institut`, `/formations`,
+`/licence-en-biologie-medicale-lbm`…). Un visiteur sans session qui ouvre l'adresse principale voit l'accueil du site
+(`/accueil`) ; le lien « EDUCORE » de la barre du haut mène à la connexion ; « Demande d'admission » ouvre le formulaire
+de candidature d'EDUCORE dans la page du site, et les candidatures arrivent dans les admissions de l'établissement
+`iup-sante`. Le contenu est dans `apps/web/src/site/content` (modifié par l'équipe, pas depuis le back-office), les
+images dans `public/site/iup`. La page de présentation d'EDUCORE reste sur `/decouvrir`. La newsletter ouvre un e-mail
+prérempli vers contact@iupsante.sn (pas de liste de diffusion simulée). **Conséquence** : le domaine iupsante.sn
+basculera vers EDUCORE plus tard (DNS chez LWS) ; d'ici là le site est visible sur l'adresse d'EDUCORE.

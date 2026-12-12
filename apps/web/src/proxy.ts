@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { SITE_PATHS } from './site/paths';
 
 /**
  * Première barrière, rapide : sans cookie de session, on renvoie vers la connexion.
@@ -14,6 +15,7 @@ const PUBLIC_PATHS = [
   '/candidater',
   '/verifier',
   '/decouvrir',
+  ...SITE_PATHS,
 ];
 const SESSION_COOKIES = ['educore_session', '__Host-educore_session'];
 
@@ -26,11 +28,12 @@ export function proxy(request: NextRequest) {
   if (hasSession) return NextResponse.next();
 
   const url = request.nextUrl.clone();
-  // Visiteur sans session sur l'adresse principale : page de présentation (le bouton « Se connecter » y figure).
+  // Visiteur sans session sur l'adresse principale : le site d'IUP-Santé (D-87), à la même adresse ; le lien
+  // « EDUCORE » de la barre du haut mène à la connexion.
   if (pathname === '/') {
-    url.pathname = '/decouvrir';
+    url.pathname = '/accueil';
     url.search = '';
-    return NextResponse.redirect(url);
+    return NextResponse.rewrite(url);
   }
   url.pathname = '/connexion';
   url.search = pathname === '/' ? '' : `?suite=${encodeURIComponent(pathname + search)}`;

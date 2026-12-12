@@ -14,6 +14,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Interface dans le design final (avancé du module 05) : sidebar repliable selon les permissions, header (établissement, année académique, profil), notifications, tableau de bord avec indicateurs réels et calendrier de l'année, page « Mon compte », pages de connexion redessinées, composants `PageHeader`, `KpiCard`, `Table`, `Menu`, `Toast`.
 - Établissement de démonstration en production (D-86) : commande `seed-demo-institution.js` qui crée « IUP-Santé — Démo » avec des données fictives, séparé du vrai établissement ; les données du seed sont regroupées dans `packages/database/src/demo-data.ts`.
 - Démo : activité pour les tableaux de bord (`demo-activity.ts` : formations de santé, inscriptions de juillet à décembre, candidatures, factures, paiements, impayés, résultats du semestre 1) ; la commande accepte plusieurs comptes et complète une démo existante.
+- Site public d'IUP-Santé repris de iupsante.sn (D-87) : accueil, institut, gouvernance, mot du directeur, mission-vision-valeurs, formations et 8 fiches (présentation, admission, débouchés, frais), recherche, campus, actualités ; « Demande d'admission » branchée sur la candidature en ligne d'EDUCORE ; l'adresse principale montre le site aux visiteurs.
 
 ### Modifié
 
