@@ -5,16 +5,19 @@
  * Le vrai établissement n'est jamais touché : tout est écrit dans un établissement séparé, dans une seule
  * transaction placée dans son contexte (RLS, compte applicatif).
  *
- *   node node_modules/@educore/database/dist/seed-demo-institution.js <e-mail d'un compte existant>
+ *   node node_modules/@educore/database/dist/seed-demo-institution.js <e-mail> [autres e-mails…]
  *
- * - Le compte existant donné reçoit le rôle « Directeur général » de l'établissement de démonstration : il y passe
- *   avec le sélecteur d'établissement, avec son mot de passe et son code par e-mail habituels.
- * - Les comptes de démonstration (prof@, etudiant@, parent@, candidat@iup-demo.test) partagent un mot de passe
+ * - Chaque compte donné reçoit le rôle « Directeur général » de la démo : il y passe avec le sélecteur
+ *   d'établissement (mot de passe et code par e-mail habituels). Un compte qui n'existe pas encore est créé avec un
+ *   mot de passe temporaire affiché UNE seule fois, à changer à la première connexion.
+ * - Les comptes de démonstration (prof@, etudiant@, parent@, candidat…@iup-demo.test) partagent un mot de passe
  *   aléatoire affiché UNE seule fois. Ce sont des profils non sensibles : pas de code par e-mail.
- * - Refuse si l'établissement de démonstration existe déjà.
+ * - Relancée sur une démo existante, elle ajoute seulement les comptes donnés et l'activité de démonstration
+ *   (formations de santé, inscriptions, candidatures, factures, paiements, résultats) si elle manque.
  */
 import { randomBytes } from 'node:crypto';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { seedDemoActivity } from './demo-activity';
 import { seedDemoData, type DemoProfile } from './demo-data';
 import { hashPassword } from './passwords';
 import { provisionDefaultRoles } from './provisioning';
@@ -29,37 +32,52 @@ const DEMO: Omit<DemoProfile, 'firstName' | 'lastName'> = {
   iupProposal: true,
 };
 
+const randomPassword = () => `${randomBytes(9).toString('base64url')}7a`;
+
 async function main(): Promise<void> {
-  const email = process.argv[2]?.trim().toLowerCase();
-  if (!email) {
-    throw new Error('Usage : seed-demo-institution.js <e-mail du compte qui dirigera la démo>');
+  const emails = [...new Set(process.argv.slice(2).map((e) => e.trim().toLowerCase()))].filter(
+    Boolean,
+  );
+  if (emails.length === 0 || emails.some((e) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))) {
+    throw new Error(
+      'Usage : seed-demo-institution.js <e-mail> [autres e-mails…] (comptes qui dirigeront la démo)',
+    );
   }
 
   const prisma = new PrismaClient();
   try {
-    if (await prisma.institution.findUnique({ where: { slug: DEMO.slug } })) {
-      throw new Error(
-        `L'établissement de démonstration « ${DEMO.slug} » existe déjà. Rien n'a été modifié.`,
-      );
+    const existing = await prisma.institution.findUnique({ where: { slug: DEMO.slug } });
+    if (!existing) {
+      const taken = await prisma.user.findFirst({
+        where: { email: { endsWith: `@${DEMO.domain}` } },
+        select: { email: true },
+      });
+      if (taken) throw new Error(`Le compte ${taken.email} existe déjà. Rien n'a été modifié.`);
     }
-    const director = await prisma.user.findUnique({ where: { email } });
-    if (!director || director.deletedAt) {
-      throw new Error(`Aucun compte pour ${email}. Rien n'a été modifié.`);
+    const accounts = await Promise.all(
+      emails.map(async (email) => ({
+        email,
+        user: await prisma.user.findUnique({ where: { email } }),
+        temporary: randomPassword(),
+      })),
+    );
+    if (accounts.some((a) => a.user?.deletedAt)) {
+      throw new Error("Un des comptes donnés est supprimé. Rien n'a été modifié.");
     }
-    const taken = await prisma.user.findFirst({
-      where: { email: { endsWith: `@${DEMO.domain}` } },
-      select: { email: true },
-    });
-    if (taken) throw new Error(`Le compte ${taken.email} existe déjà. Rien n'a été modifié.`);
+    const demoPassword = randomPassword();
+    const demoHash = await hashPassword(demoPassword);
+    const newAccounts = accounts.filter((a) => !a.user);
+    const hashes = new Map(
+      await Promise.all(
+        newAccounts.map(async (a) => [a.email, await hashPassword(a.temporary)] as const),
+      ),
+    );
 
-    const password = `${randomBytes(9).toString('base64url')}7a`;
-    const demoHash = await hashPassword(password);
-
+    let activityAdded = false;
     await prisma.$transaction(
       async (tx) => {
-        const institution = await tx.institution.create({
-          data: { name: DEMO.name, slug: DEMO.slug },
-        });
+        const institution =
+          existing ?? (await tx.institution.create({ data: { name: DEMO.name, slug: DEMO.slug } }));
         // Contexte de l'établissement pour la RLS (valable jusqu'à la fin de la transaction).
         await tx.$executeRaw(
           Prisma.sql`SELECT set_config('app.current_institution_id', ${institution.id}, true)`,
@@ -67,33 +85,80 @@ async function main(): Promise<void> {
         const roleIds = await provisionDefaultRoles(tx, institution.id);
         const roleId = roleIds.institution_admin;
         if (!roleId) throw new Error('Rôle « Directeur général » introuvable.');
-        await tx.userInstitution.create({
-          data: { institutionId: institution.id, userId: director.id, status: 'active' },
-        });
-        await tx.userRole.create({
-          data: {
-            institutionId: institution.id,
-            userId: director.id,
-            roleId,
-            scopeType: 'institution',
-          },
-        });
-        await seedDemoData(
-          tx,
-          institution.id,
-          { ...DEMO, firstName: director.firstName, lastName: director.lastName },
-          demoHash,
-          roleIds,
-        );
+
+        const directors = [];
+        for (const a of accounts) {
+          const user =
+            a.user ??
+            (await tx.user.create({
+              data: {
+                email: a.email,
+                firstName: 'Invité',
+                lastName: 'Démo',
+                passwordHash: hashes.get(a.email)!,
+                mustChangePassword: true,
+                emailVerifiedAt: new Date(),
+              },
+            }));
+          directors.push(user);
+          await tx.userInstitution.upsert({
+            where: { institutionId_userId: { institutionId: institution.id, userId: user.id } },
+            update: { status: 'active' },
+            create: { institutionId: institution.id, userId: user.id, status: 'active' },
+          });
+          const hasRole = await tx.userRole.findFirst({
+            where: { institutionId: institution.id, userId: user.id, roleId },
+          });
+          if (!hasRole) {
+            await tx.userRole.create({
+              data: {
+                institutionId: institution.id,
+                userId: user.id,
+                roleId,
+                scopeType: 'institution',
+              },
+            });
+          }
+        }
+        if (!existing) {
+          const head = directors[0]!;
+          await seedDemoData(
+            tx,
+            institution.id,
+            { ...DEMO, firstName: head.firstName, lastName: head.lastName },
+            demoHash,
+            roleIds,
+          );
+        }
+        activityAdded = await seedDemoActivity(tx, institution.id, DEMO, demoHash);
       },
-      { timeout: 300_000, maxWait: 30_000 },
+      { timeout: 600_000, maxWait: 30_000 },
     );
 
     console.log('');
-    console.log(`Établissement de démonstration créé : ${DEMO.name}`);
-    console.log(`Directeur général : ${email} (sélecteur d'établissement, en haut de l'écran).`);
-    console.log(`Comptes de démonstration : prof@, etudiant@, parent@, candidat@${DEMO.domain}`);
-    console.log(`Mot de passe de ces comptes (affiché une seule fois) : ${password}`);
+    console.log(
+      existing
+        ? `Établissement de démonstration complété : ${DEMO.name}`
+        : `Établissement de démonstration créé : ${DEMO.name}`,
+    );
+    for (const a of accounts) {
+      console.log(
+        a.user
+          ? `Directeur général : ${a.email} (son mot de passe habituel).`
+          : `Directeur général : ${a.email} — nouveau compte, mot de passe temporaire (affiché une seule fois) : ${a.temporary}`,
+      );
+    }
+    console.log("Ils passent sur la démo avec le sélecteur d'établissement, en haut de l'écran.");
+    if (!existing) {
+      console.log(`Comptes de démonstration : prof@, etudiant@, parent@, candidat@${DEMO.domain}`);
+      console.log(`Mot de passe de ces comptes (affiché une seule fois) : ${demoPassword}`);
+    } else if (activityAdded) {
+      console.log(
+        `Les comptes candidatNN@${DEMO.domain} ajoutés ont ce mot de passe (affiché une seule fois) : ${demoPassword}`,
+      );
+    } else {
+      console.log('Activité de démonstration déjà présente : rien d’autre à ajouter.');
+    }
   } finally {
     await prisma.$disconnect();
   }

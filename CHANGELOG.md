@@ -13,6 +13,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Module 02, établissement : paramètres en étapes (identité, coordonnées, informations légales, préférences, logo) ; signataires avec signature et cachet chiffrés ; campus, départements et salles avec archivage ; années académiques (préparation → ouverte → clôturée en lecture seule, année courante unique, périodes) avec contraintes PostgreSQL contre les chevauchements ; numérotation paramétrable sans doublon (100 appels parallèles testés) ; sélecteur d'année dans le header, mémorisé dans la session ; service de stockage des fichiers commun ; seed de démonstration ; 42 nouveaux tests.
 - Interface dans le design final (avancé du module 05) : sidebar repliable selon les permissions, header (établissement, année académique, profil), notifications, tableau de bord avec indicateurs réels et calendrier de l'année, page « Mon compte », pages de connexion redessinées, composants `PageHeader`, `KpiCard`, `Table`, `Menu`, `Toast`.
 - Établissement de démonstration en production (D-86) : commande `seed-demo-institution.js` qui crée « IUP-Santé — Démo » avec des données fictives, séparé du vrai établissement ; les données du seed sont regroupées dans `packages/database/src/demo-data.ts`.
+- Démo : activité pour les tableaux de bord (`demo-activity.ts` : formations de santé, inscriptions de juillet à décembre, candidatures, factures, paiements, impayés, résultats du semestre 1) ; la commande accepte plusieurs comptes et complète une démo existante.
 
 ### Modifié
 

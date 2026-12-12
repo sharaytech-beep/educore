@@ -150,7 +150,7 @@ kubectl -n educore exec -it deploy/educore-api -c api -- \
   node node_modules/@educore/database/dist/seed-demo-institution.js <email-d-un-compte-existant>
 ```
 
-Crée « IUP-Santé — Démo », séparé du vrai établissement, rempli de données fictives (campus, formation, classe, 12 étudiants, enseignants, emploi du temps, présences, campagne d'admission). Le compte donné en devient Directeur général (il y passe avec le sélecteur d'établissement). Les comptes `prof@`, `etudiant@`, `parent@`, `candidat@iup-demo.test` reçoivent un mot de passe aléatoire affiché **une seule fois**. Refuse si la démo existe déjà.
+Crée « IUP-Santé — Démo », séparé du vrai établissement, rempli de données fictives (campus, formation, classe, 12 étudiants, enseignants, emploi du temps, présences, campagne d'admission). Le compte donné en devient Directeur général (il y passe avec le sélecteur d'établissement). Les comptes `prof@`, `etudiant@`, `parent@`, `candidat@iup-demo.test` reçoivent un mot de passe aléatoire affiché **une seule fois**. On peut donner plusieurs adresses : chacune devient Directeur général de la démo (un compte qui n'existe pas encore est créé avec un mot de passe temporaire affiché une seule fois). Relancée sur une démo existante, la commande ajoute seulement les comptes donnés et, s'il manque, l'activité de démonstration : 4 formations de santé, 86 étudiants inscrits de juillet à décembre, 48 candidatures, factures avec échéances, paiements, impayés et résultats validés du semestre 1.
 
 **E-mails** (invitations, mot de passe oublié) : renseigner `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` (question ouverte 7 de `PROJECT_STATUS.md`). Sans SMTP, une invitation renvoie « e-mail non envoyé » et n'est pas créée : rien n'est simulé.
 
