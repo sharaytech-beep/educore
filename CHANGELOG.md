@@ -15,6 +15,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Page de connexion redessinée (et cadre des pages d'authentification) : panneau de marque avec aperçu abstrait du
+  produit, champs avec icônes, affichage du mot de passe, alerte majuscules, carte sur téléphone, lien vers la
+  vérification des documents ; `Field` accepte une icône à gauche et un élément à droite.
+
 - Module 18, reporting et statistiques :
   - indicateurs déclarés par chaque module (effectifs, admissions, réussite, moyennes, présence, finances), calculés
     en SQL agrégé, visibles selon les permissions et les modules activés (D-79), cache des calculs coûteux (D-80) ;
