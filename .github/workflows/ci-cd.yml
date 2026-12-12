@@ -63,12 +63,11 @@ jobs:
       - name: Vérification des types
         run: pnpm typecheck
       - name: Chromium et polices des PDF
-        # Les PDF (factures, reçus, relevés) sont produits par Chromium : on prend le Chrome du runner,
-        # avec Carlito (équivalent libre de Calibri, D-17) pour une mise en page identique au poste et à l'image.
+        # Les PDF (factures, reçus, relevés) sont produits par Chromium : même navigateur que sur le poste
+        # (téléchargé par playwright-core), avec Carlito (équivalent libre de Calibri, D-17).
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq fonts-crosextra-carlito fonts-liberation fonts-dejavu-core
-          echo "PDF_CHROMIUM_PATH=$(command -v google-chrome || command -v chromium || command -v chromium-browser)" >> "$GITHUB_ENV"
+          pnpm --filter @educore/api exec playwright-core install --with-deps chromium
+          sudo apt-get install -y -qq fonts-crosextra-carlito fonts-liberation
       - name: Tests
         run: pnpm test
       - name: Compilation
