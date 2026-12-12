@@ -1,0 +1,78 @@
+'use client';
+import { ChevronLeft, ChevronRight, Megaphone } from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { ANNOUNCEMENTS } from '../content/site';
+
+/**
+ * Annonces de la barre du haut : une à la fois, glissement vertical toutes les 4 s (pause au survol), flèches pour
+ * passer à la main. Mouvement réduit respecté.
+ */
+export function AnnouncementTicker() {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const count = ANNOUNCEMENTS.length;
+  useEffect(() => {
+    if (paused || count < 2) return;
+    const timer = setInterval(() => setIndex((i) => (i + 1) % count), 4000);
+    return () => clearInterval(timer);
+  }, [paused, count]);
+  const go = (step: number) => setIndex((i) => (i + step + count) % count);
+
+  return (
+    <div
+      className="flex min-w-0 flex-1 items-center gap-2"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      <Megaphone className="size-4 shrink-0 text-[#0ABA00]" aria-hidden />
+      <div className="relative h-6 min-w-0 flex-1 overflow-hidden" aria-live="polite">
+        {ANNOUNCEMENTS.map((a, i) => {
+          const position =
+            i === index
+              ? 'translate-y-0 opacity-100'
+              : i === (index - 1 + count) % count
+                ? '-translate-y-full opacity-0'
+                : 'translate-y-full opacity-0';
+          const cls = `absolute inset-0 truncate leading-6 font-semibold transition-all duration-500 motion-reduce:transition-none ${position}`;
+          const hidden = i !== index;
+          return a.href ? (
+            <Link
+              key={a.text}
+              href={a.href}
+              className={`${cls} hover:underline`}
+              aria-hidden={hidden}
+              tabIndex={hidden ? -1 : 0}
+            >
+              {a.text}
+            </Link>
+          ) : (
+            <span key={a.text} className={cls} aria-hidden={hidden}>
+              {a.text}
+            </span>
+          );
+        })}
+      </div>
+      {count > 1 && (
+        <div className="hidden shrink-0 items-center sm:flex">
+          <button
+            type="button"
+            aria-label="Annonce précédente"
+            onClick={() => go(-1)}
+            className="grid size-6 place-items-center rounded hover:bg-white/15"
+          >
+            <ChevronLeft className="size-4" />
+          </button>
+          <button
+            type="button"
+            aria-label="Annonce suivante"
+            onClick={() => go(1)}
+            className="grid size-6 place-items-center rounded hover:bg-white/15"
+          >
+            <ChevronRight className="size-4" />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

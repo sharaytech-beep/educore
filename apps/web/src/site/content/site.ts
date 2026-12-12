@@ -126,6 +126,49 @@ export const MENU: MenuItem[] = [
   },
 ];
 
+/**
+ * Annonces qui défilent dans la barre du haut (texte court, lien facultatif). À tenir à jour : rentrée,
+ * candidatures, évènements, numéros utiles.
+ */
+export const ANNOUNCEMENTS: Array<{ text: string; href?: string }> = [
+  { text: 'Rentrée académique 2026 - 2027 : lundi 05 octobre 2026', href: '/admission' },
+  { text: 'Demande d’admission en ligne : déposez votre dossier', href: '/admission' },
+  { text: 'Campus Dakar : +221 33 820 10 96 · +221 78 474 60 60', href: 'tel:+221338201096' },
+  { text: 'Campus Thiès : +221 78 768 18 18 · +221 33 999 16 13', href: 'tel:+221787681818' },
+  {
+    text: 'Bibliothèque numérique : ouvrages et ressources en santé',
+    href: '/bibliotheque-numerique',
+  },
+];
+
+/** Photos qui défilent dans le méga-menu, par rubrique. */
+export const MEGA_PHOTOS: Record<string, Array<{ src: string; caption: string }>> = {
+  Institut: [
+    { src: photo('institut-facade'), caption: 'L’IUP-Santé' },
+    { src: photo('institut-promotion'), caption: 'Une promotion de l’IUP-Santé' },
+    { src: photo('campus-iup-vue-du-ciel'), caption: 'Les étudiants forment « IUP »' },
+  ],
+  Formations: [
+    { src: photo('formation-infirmier'), caption: 'Soins infirmiers' },
+    { src: photo('formation-sage-femme'), caption: 'Sage-femme' },
+    { src: photo('formation-biologie'), caption: 'Biologie médicale' },
+    { src: photo('formation-master'), caption: 'Masters' },
+  ],
+  Recherche: [
+    { src: photo('recherche-anatomie'), caption: 'Séance d’anatomie' },
+    { src: photo('recherche-numerique'), caption: 'Santé et numérique' },
+  ],
+  Campus: [
+    { src: photo('campus-tp-soins'), caption: 'Travaux pratiques de soins' },
+    { src: photo('campus-cours'), caption: 'En cours' },
+    { src: photo('campus-simulation-obstetrique'), caption: 'Simulation en obstétrique' },
+  ],
+  Actualités: [
+    { src: photo('admission-diplomee'), caption: 'Remise des diplômes' },
+    { src: photo('hero-simulation'), caption: 'La vie de l’institut' },
+  ],
+};
+
 export const FOOTER_HOME = [
   { label: 'Institut', href: '/institut' },
   { label: 'Formations', href: '/formations' },
