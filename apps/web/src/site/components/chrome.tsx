@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- images du site servies telles quelles depuis public */
-import { ArrowRight, House, Mail, MapPin, Phone } from 'lucide-react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { FOOTER_HOME, FOOTER_LINKS, SITE } from '../content/site';
@@ -9,20 +9,32 @@ import { Social } from './icons';
 
 export const VIOLET = '#670CD7';
 export const GREEN = '#0ABA00';
+/** Encre, texte secondaire, papier et filets du site. */
+export const INK = '#16112B';
 
 /** Texte déjà mis en forme (gras, retours à la ligne) issu du contenu du site : jamais de saisie d'utilisateur. */
 export function Html({ html, className }: { html: string; className?: string }) {
   return <span className={className} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
-export function Eyebrow({ children, light }: { children: ReactNode; light?: boolean }) {
+/** Sur-titre de section : petites capitales, numéro facultatif (« 01 »). */
+export function Eyebrow({
+  children,
+  light,
+  index,
+}: {
+  children: ReactNode;
+  light?: boolean;
+  index?: string;
+}) {
   return (
     <p
-      className={`flex items-center gap-2 font-[family-name:var(--font-poppins)] text-[13px] font-semibold tracking-[2.5px] uppercase ${
-        light ? 'text-[#7BEA72]' : 'text-[#0A9A00]'
+      className={`flex items-center gap-3 text-[12px] font-semibold tracking-[0.2em] uppercase ${
+        light ? 'text-white/70' : 'text-[#6B6780]'
       }`}
     >
-      <span className="h-[2px] w-6 rounded bg-current" aria-hidden />
+      {index && <span className={light ? 'text-white' : 'text-[#670CD7]'}>{index}</span>}
+      {index && <span className={`h-px w-8 ${light ? 'bg-white/40' : 'bg-[#CFC9BF]'}`} />}
       {children}
     </p>
   );
@@ -31,20 +43,20 @@ export function Eyebrow({ children, light }: { children: ReactNode; light?: bool
 export function Title({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
     <h2
-      className={`font-[family-name:var(--font-poppins)] text-[28px] leading-tight font-semibold text-[#1E0B3D] md:text-[34px] ${className}`}
+      className={`font-[family-name:var(--font-serif)] text-[32px] leading-[1.1] font-light tracking-[-0.01em] text-[#16112B] md:text-[42px] ${className}`}
     >
       {children}
     </h2>
   );
 }
 
-/** Pastille tournante « Venez vite travailler pour la santé » avec la flèche verte. */
+/** Pastille tournante « Venez vite travailler pour la santé » (pages de l'institut). */
 export function RotatingBadge({ light, className = '' }: { light?: boolean; className?: string }) {
   return (
     <div className={`relative size-[110px] ${className}`} aria-hidden>
       <svg
         viewBox="0 0 100 100"
-        className="size-full animate-[spin_18s_linear_infinite] motion-reduce:animate-none"
+        className="size-full animate-[spin_22s_linear_infinite] motion-reduce:animate-none"
       >
         <defs>
           <path id="badge-circle" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0" />
@@ -55,69 +67,12 @@ export function RotatingBadge({ light, className = '' }: { light?: boolean; clas
           <textPath href="#badge-circle">Venez vite travailler pour la santé •</textPath>
         </text>
       </svg>
-      <ArrowRight className="absolute inset-0 m-auto size-9 stroke-[2.5] text-[#0ABA00]" />
+      <ArrowRight className="absolute inset-0 m-auto size-9 stroke-[2] text-[#0ABA00]" />
     </div>
   );
 }
 
-/** Barre fine au-dessus de l'en-tête : contact, bibliothèque, accès EDUCORE, réseaux. */
-function TopBar() {
-  return (
-    <div className="bg-[#1E0B3D] text-white/85">
-      <div className="mx-auto flex min-h-[40px] max-w-[1240px] flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-1.5 text-[13px]">
-        <div className="flex items-center gap-5">
-          <a
-            href={`tel:${SITE.phones[0]!.replace(/\s/g, '')}`}
-            className="flex items-center gap-1.5 hover:text-white"
-          >
-            <Phone className="size-3.5" /> {SITE.phones[0]}
-          </a>
-          <a
-            href={`mailto:${SITE.email}`}
-            className="hidden items-center gap-1.5 hover:text-white md:flex"
-          >
-            <Mail className="size-3.5" /> {SITE.email}
-          </a>
-        </div>
-        <div className="flex items-center gap-5">
-          <Link href="/bibliotheque-numerique" className="hidden hover:text-white sm:inline">
-            Bibliothèque numérique
-          </Link>
-          {/* Entrée dans l'application EDUCORE (personnel, étudiants, enseignants, parents). */}
-          <Link href="/connexion" className="font-semibold text-white hover:text-[#7BEA72]">
-            Espace EDUCORE
-          </Link>
-          <SocialLinks small />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function SocialLinks({ small }: { small?: boolean }) {
-  return (
-    <div className="flex items-center gap-1.5">
-      {SITE.social.map((s) => (
-        <a
-          key={s.icon}
-          href={s.href}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={s.label}
-          className={`grid place-items-center rounded-full transition ${
-            small
-              ? 'size-7 text-white/80 hover:bg-white/10 hover:text-white'
-              : 'size-10 bg-white/10 text-white hover:bg-[#670CD7]'
-          }`}
-        >
-          <Social icon={s.icon} className={small ? 'size-3.5' : 'size-4'} />
-        </a>
-      ))}
-    </div>
-  );
-}
-
-/** Bandeau d'une page intérieure : photo assombrie en violet nuit, titre et fil d'Ariane. */
+/** En-tête d'une page intérieure : fil d'Ariane, grand titre à empattements et photo en regard. */
 export function PageBanner({
   title,
   crumbs,
@@ -130,149 +85,155 @@ export function PageBanner({
   children?: ReactNode;
 }) {
   return (
-    <section className="relative isolate overflow-hidden bg-[#1E0B3D]">
-      <img src={image} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
-      <div className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,rgba(30,11,61,0.95)_0%,rgba(30,11,61,0.8)_50%,rgba(103,12,215,0.55)_100%)]" />
-      <div className="mx-auto flex min-h-[280px] max-w-[1240px] items-center justify-between gap-6 px-5 py-14 text-white md:min-h-[320px]">
-        <div className="max-w-3xl">
+    <section className="border-b border-[#E6E2DA] bg-[#F6F4EF]">
+      <div className="mx-auto grid max-w-[1320px] items-stretch gap-0 lg:grid-cols-[1.1fr_1fr]">
+        <div className="flex flex-col justify-between gap-10 px-6 py-14 md:py-20 lg:pr-16">
           <nav
             aria-label="Fil d'Ariane"
-            className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-white/75"
+            className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[#6B6780]"
           >
-            <Link href="/accueil" className="flex items-center gap-1.5 hover:text-white">
-              <House className="size-3.5" /> Accueil
+            <Link href="/accueil" className="hover:text-[#670CD7]">
+              Accueil
             </Link>
             {crumbs.map((c) => (
               <span key={c.label} className="flex items-center gap-2">
-                <span aria-hidden>/</span>
+                <span aria-hidden className="text-[#B9B3A8]">
+                  /
+                </span>
                 {c.href ? (
-                  <Link href={c.href} className="hover:text-white">
+                  <Link href={c.href} className="hover:text-[#670CD7]">
                     {c.label}
                   </Link>
                 ) : (
-                  <span className="text-white">{c.label}</span>
+                  <span className="text-[#16112B]">{c.label}</span>
                 )}
               </span>
             ))}
           </nav>
-          <h1 className="mt-4 font-[family-name:var(--font-poppins)] text-[32px] leading-[1.15] font-semibold md:text-[44px]">
-            {title}
-          </h1>
-          <span className="mt-5 block h-[3px] w-16 rounded bg-[#0ABA00]" aria-hidden />
+          <div className="flex items-end justify-between gap-6">
+            <h1 className="font-[family-name:var(--font-serif)] text-[40px] leading-[1.05] font-light tracking-[-0.02em] text-[#16112B] md:text-[60px]">
+              {title}
+            </h1>
+            {children}
+          </div>
         </div>
-        {children}
+        <div className="relative min-h-[240px] lg:min-h-[380px]">
+          <img src={image} alt="" className="absolute inset-0 size-full object-cover" />
+        </div>
       </div>
     </section>
   );
 }
 
-/** Lettre d'information : l'inscription ouvre un e-mail prérempli vers l'institut. */
-function Newsletter() {
-  return (
-    <div className="grid items-center gap-6 rounded-3xl bg-white/5 p-6 ring-1 ring-white/10 md:grid-cols-[1fr_1.2fr] md:p-8">
-      <div>
-        <p className="font-[family-name:var(--font-poppins)] text-[20px] font-semibold text-white">
-          Restez informé
-        </p>
-        <p className="mt-1 text-[15px] text-white/70">
-          Recevez les nouvelles importantes et les évènements prévus par l’institut.
-        </p>
-      </div>
-      <form
-        action={`mailto:${SITE.email}?subject=${encodeURIComponent('Inscription à la newsletter')}`}
-        method="post"
-        encType="text/plain"
-        className="flex items-center gap-2 rounded-full bg-white p-1.5 pl-5"
-      >
-        <label className="sr-only" htmlFor="newsletter-email">
-          Votre adresse e-mail
-        </label>
-        <input
-          id="newsletter-email"
-          name="email"
-          type="email"
-          required
-          placeholder="Votre adresse e-mail"
-          className="h-11 min-w-0 flex-1 bg-transparent text-[15px] text-[#1E0B3D] outline-none placeholder:text-[#8A84A0]"
-        />
-        <button
-          type="submit"
-          className="flex h-11 items-center gap-2 rounded-full bg-[#670CD7] px-5 text-[14px] font-semibold text-white hover:bg-[#5208B0]"
-        >
-          S’abonner <ArrowRight className="size-4" />
-        </button>
-      </form>
-    </div>
-  );
-}
-
 function Footer() {
   return (
-    <footer className="bg-[#1E0B3D] text-white/75">
-      <div className="mx-auto max-w-[1240px] px-5 pt-16 pb-8">
-        <Newsletter />
-        <div className="mt-14 grid gap-12 md:grid-cols-2 lg:grid-cols-[1.3fr_0.8fr_1.2fr_1.2fr]">
+    <footer className="bg-[#F6F4EF] text-[#4A4660]">
+      <div className="mx-auto max-w-[1320px] px-6">
+        <div className="grid gap-10 border-b border-[#E0DBD1] py-16 lg:grid-cols-[1.4fr_1fr]">
+          <p className="font-[family-name:var(--font-serif)] text-[34px] leading-[1.1] font-light text-[#16112B] md:text-[48px]">
+            Suivre la vie <em className="text-[#670CD7]">de l’institut.</em>
+          </p>
+          <div className="lg:justify-self-end">
+            <p className="text-[15px]">Recevez les nouvelles et les évènements de l’institut.</p>
+            <form
+              action={`mailto:${SITE.email}?subject=${encodeURIComponent('Inscription à la newsletter')}`}
+              method="post"
+              encType="text/plain"
+              className="mt-4 flex max-w-[440px] items-center border-b border-[#16112B]"
+            >
+              <label className="sr-only" htmlFor="newsletter-email">
+                Votre adresse e-mail
+              </label>
+              <input
+                id="newsletter-email"
+                name="email"
+                type="email"
+                required
+                placeholder="Votre adresse e-mail"
+                className="h-12 min-w-0 flex-1 bg-transparent text-[16px] text-[#16112B] outline-none placeholder:text-[#8A8698]"
+              />
+              <button
+                type="submit"
+                className="flex items-center gap-2 text-[13px] font-semibold tracking-[0.1em] text-[#16112B] uppercase hover:text-[#670CD7]"
+              >
+                S’abonner <ArrowRight className="size-4" />
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.3fr_0.8fr_1.3fr_1.2fr]">
           <div>
-            <span className="inline-block rounded-2xl bg-white p-3">
-              <img src={SITE.logo} alt="IUP-Santé" className="h-[46px] w-auto" />
-            </span>
-            <p className="mt-5 max-w-[300px] text-[15px] leading-6">
-              Institut Universitaire Professionnel en Santé : formation, recherche et innovation
-              dans les domaines de la santé.
+            <img src={SITE.logo} alt="IUP-Santé" className="h-[50px] w-auto" />
+            <p className="mt-5 max-w-[300px] text-[14px] leading-6">
+              Institut Universitaire Professionnel en Santé. Formation, recherche et innovation dans
+              les domaines de la santé.
             </p>
-            <div className="mt-6">
-              <SocialLinks />
+            <div className="mt-6 flex gap-2">
+              {SITE.social.map((s) => (
+                <a
+                  key={s.icon}
+                  href={s.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={s.label}
+                  className="grid size-10 place-items-center rounded-full border border-[#D6D0C5] text-[#16112B] transition hover:border-[#670CD7] hover:text-[#670CD7]"
+                >
+                  <Social icon={s.icon} className="size-4" />
+                </a>
+              ))}
             </div>
           </div>
-          <FooterColumn title="L’institut" links={FOOTER_HOME} />
+          <FooterColumn title="Institut" links={FOOTER_HOME} />
           <FooterColumn title="Formations" links={FOOTER_LINKS} />
           <div>
-            <p className="font-[family-name:var(--font-poppins)] text-[16px] font-semibold text-white">
-              Nos campus
+            <p className="text-[12px] font-semibold tracking-[0.2em] text-[#16112B] uppercase">
+              Campus
             </p>
-            <ul className="mt-4 space-y-5 text-[14px]">
+            <ul className="mt-5 space-y-5 text-[14px] leading-6">
               {SITE.campuses.map((c) => (
                 <li key={c.name}>
-                  <p className="font-semibold text-white">{c.name}</p>
-                  <p className="mt-1 flex items-start gap-2">
-                    <MapPin className="mt-0.5 size-4 shrink-0 text-[#7BEA72]" /> {c.address}
-                  </p>
-                  <p className="mt-1 flex flex-wrap gap-x-3">
-                    {c.phones.map((p) => (
-                      <a key={p} href={`tel:${p.replace(/\s/g, '')}`} className="hover:text-white">
-                        {p}
-                      </a>
-                    ))}
-                  </p>
+                  <p className="font-medium text-[#16112B]">{c.name}</p>
+                  <p>{c.address}</p>
+                  {c.phones.map((p) => (
+                    <a
+                      key={p}
+                      href={`tel:${p.replace(/\s/g, '')}`}
+                      className="block hover:text-[#670CD7]"
+                    >
+                      {p}
+                    </a>
+                  ))}
                 </li>
               ))}
               <li>
-                <a
-                  href={`mailto:${SITE.email}`}
-                  className="flex items-center gap-2 hover:text-white"
-                >
-                  <Mail className="size-4 text-[#7BEA72]" /> {SITE.email}
+                <a href={`mailto:${SITE.email}`} className="hover:text-[#670CD7]">
+                  {SITE.email}
                 </a>
+                <p className="text-[13px] text-[#8A8698]">Lun. – ven. 8h – 18h · sam. 8h – 13h</p>
               </li>
             </ul>
-            <p className="mt-6 text-[13px] text-white/60">
-              Lundi – vendredi : 08h – 18h · Samedi : 08h – 13h
-            </p>
           </div>
         </div>
-        <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-[13px] text-white/55">
+
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E0DBD1] py-6 text-[13px] text-[#8A8698]">
           <p>© {new Date().getFullYear()} IUP-Santé. Tous droits réservés.</p>
-          <p>
-            Développé par{' '}
+          <div className="flex gap-6">
+            <Link href="/bibliotheque-numerique" className="hover:text-[#16112B]">
+              Bibliothèque numérique
+            </Link>
+            <Link href="/connexion" className="hover:text-[#16112B]">
+              Espace EDUCORE
+            </Link>
             <a
               href="https://digitalidentitysn.com/"
               target="_blank"
               rel="noreferrer"
-              className="text-white/80 hover:text-white"
+              className="inline-flex items-center gap-1 hover:text-[#16112B]"
             >
-              Digital Identity
+              Digital Identity <ArrowUpRight className="size-3.5" />
             </a>
-          </p>
+          </div>
         </div>
       </div>
     </footer>
@@ -288,13 +249,11 @@ function FooterColumn({
 }) {
   return (
     <div>
-      <p className="font-[family-name:var(--font-poppins)] text-[16px] font-semibold text-white">
-        {title}
-      </p>
-      <ul className="mt-4 space-y-2.5 text-[14px]">
+      <p className="text-[12px] font-semibold tracking-[0.2em] text-[#16112B] uppercase">{title}</p>
+      <ul className="mt-5 space-y-2.5 text-[14px]">
         {links.map((l) => (
           <li key={l.label}>
-            <Link href={l.href} className="transition hover:text-white">
+            <Link href={l.href} className="transition hover:text-[#670CD7]">
               {l.label}
             </Link>
           </li>
@@ -304,11 +263,10 @@ function FooterColumn({
   );
 }
 
-/** Cadre de toutes les pages du site : barre de contact, en-tête, contenu et pied de page. */
+/** Cadre de toutes les pages du site : en-tête, contenu et pied de page. */
 export function SiteShell({ children }: { children: ReactNode }) {
   return (
-    <div className="bg-white font-[family-name:var(--font-roboto)] text-[#4B4563]">
-      <TopBar />
+    <div className="bg-white font-[family-name:var(--font-sans)] text-[#4A4660] antialiased">
       <SiteHeader />
       <main>{children}</main>
       <Footer />
