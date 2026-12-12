@@ -19,6 +19,7 @@ import { randomBytes } from 'node:crypto';
 import { Prisma, PrismaClient } from '@prisma/client';
 import { seedDemoActivity } from './demo-activity';
 import { seedDemoData, type DemoProfile } from './demo-data';
+import { seedDemoGrades } from './demo-grades';
 import { hashPassword } from './passwords';
 import { provisionDefaultRoles } from './provisioning';
 
@@ -74,6 +75,7 @@ async function main(): Promise<void> {
     );
 
     let activityAdded = false;
+    let gradesAdded = false;
     await prisma.$transaction(
       async (tx) => {
         const institution =
@@ -131,6 +133,7 @@ async function main(): Promise<void> {
           );
         }
         activityAdded = await seedDemoActivity(tx, institution.id, DEMO, demoHash);
+        gradesAdded = await seedDemoGrades(tx, institution.id);
       },
       { timeout: 600_000, maxWait: 30_000 },
     );
@@ -156,8 +159,13 @@ async function main(): Promise<void> {
       console.log(
         `Les comptes candidatNN@${DEMO.domain} ajoutés ont ce mot de passe (affiché une seule fois) : ${demoPassword}`,
       );
-    } else {
+    } else if (!gradesAdded) {
       console.log('Activité de démonstration déjà présente : rien d’autre à ajouter.');
+    }
+    if (gradesAdded) {
+      console.log(
+        'Étape suivante : délibérations calculées à partir des notes — node dist/scripts/demo-deliberations.js (pod api).',
+      );
     }
   } finally {
     await prisma.$disconnect();
