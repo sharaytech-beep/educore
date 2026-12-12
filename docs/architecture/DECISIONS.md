@@ -976,3 +976,13 @@ détruisent le code et verrouillent le compte (verrouillage progressif existant)
 (503) sans simulation. Routes `mfa/setup` et `mfa/activate`, codes de secours et état `mfa_setup_required` retirés.
 Remplace la partie MFA de D-07. **Conséquence** : la connexion des rôles sensibles dépend du serveur d'e-mails
 (en production : celui des projets Sharay, `srv200.arobase360.com`, certificat vérifié).
+
+## D-86 — Établissement de démonstration en production (Acceptée le 12/12/2026)
+
+**Décision.** Par exception à CLAUDE.md §5.3 (« données fictives seulement dans le seed de développement »), la
+direction peut créer en production un établissement **séparé**, « IUP-Santé — Démo », rempli de données fictives pour
+les démonstrations et les tests, avec la commande `seed-demo-institution.js`. Les données du vrai établissement ne sont
+jamais touchées : tout est écrit dans l'établissement de démonstration (isolation par établissement et RLS). Les
+comptes fictifs utilisent le domaine réservé `iup-demo.test` et des rôles non sensibles ; le mot de passe est
+aléatoire et affiché une seule fois. **Conséquence** : la démo apparaît dans la liste des établissements du Super
+Admin ; elle pourra être suspendue depuis la console (module 19).
