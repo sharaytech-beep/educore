@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: 'EDUCORE',
     description: 'Espace étudiant, enseignant et parent de votre établissement.',
     lang: 'fr',
-    start_url: '/',
+    start_url: '/connexion',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',

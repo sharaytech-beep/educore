@@ -15,6 +15,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Page de présentation `/decouvrir` : modules disponibles et « Bientôt disponible », publics, sécurité ; l'adresse
+  principale y mène les visiteurs sans session ; l'application installée s'ouvre sur la connexion ; bouton de
+  démonstration affiché seulement si `CONTACT_EMAIL` ou `CONTACT_WHATSAPP` est renseigné.
+
 - Marque EDUCORE en violet (D-83) : palette de l'application, des PDF, des e-mails et des exports Excel ; nouveau
   logo « E » et icônes de l'application ; page de connexion redessinée (lumière violette, cartes flottantes
   abstraites, animations coupées si l'appareil le demande).

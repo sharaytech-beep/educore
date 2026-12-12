@@ -13,6 +13,7 @@ const PUBLIC_PATHS = [
   '/verifier-email',
   '/candidater',
   '/verifier',
+  '/decouvrir',
 ];
 const SESSION_COOKIES = ['educore_session', '__Host-educore_session'];
 
@@ -25,6 +26,12 @@ export function proxy(request: NextRequest) {
   if (hasSession) return NextResponse.next();
 
   const url = request.nextUrl.clone();
+  // Visiteur sans session sur l'adresse principale : page de présentation (le bouton « Se connecter » y figure).
+  if (pathname === '/') {
+    url.pathname = '/decouvrir';
+    url.search = '';
+    return NextResponse.redirect(url);
+  }
   url.pathname = '/connexion';
   url.search = pathname === '/' ? '' : `?suite=${encodeURIComponent(pathname + search)}`;
   return NextResponse.redirect(url);

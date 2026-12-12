@@ -8,8 +8,16 @@ test.describe('Module 00 : la plateforme répond', () => {
   });
 
   test('une page protégée renvoie vers la connexion', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/etudiants');
     await expect(page).toHaveURL(/\/connexion/);
     await expect(page.getByRole('heading', { name: /connexion/i })).toBeVisible();
+  });
+
+  test("l'adresse principale présente EDUCORE et mène à la connexion", async ({ page }) => {
+    await page.goto('/');
+    await expect(page).toHaveURL(/\/decouvrir/);
+    await expect(page.getByText('Bientôt disponible').first()).toBeVisible();
+    await page.getByRole('link', { name: 'Se connecter' }).first().click();
+    await expect(page).toHaveURL(/\/connexion/);
   });
 });

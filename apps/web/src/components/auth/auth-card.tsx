@@ -10,7 +10,7 @@ const MODULES = [
   { icon: CalendarCheck2, label: 'Emplois du temps et présences' },
 ];
 
-function Logo({ inverse = false }: { inverse?: boolean }) {
+export function Logo({ inverse = false }: { inverse?: boolean }) {
   return (
     <div className="flex items-center gap-3">
       <EducoreMark />
@@ -38,7 +38,7 @@ function Glass({ className, children }: { className: string; children: ReactNode
  * Décor du panneau de marque : cartes flottantes abstraites (aucune donnée, aucun chiffre) qui évoquent
  * le tableau de bord, l'emploi du temps et les résultats.
  */
-function Showcase() {
+export function Showcase() {
   const bars = [42, 64, 50, 78, 70, 92, 84];
   return (
     <div className="relative mx-auto h-[23rem] w-full max-w-[30rem]" aria-hidden>
