@@ -28,10 +28,13 @@ describe('schémas d’authentification', () => {
     expect(r.success).toBe(false);
   });
 
-  it('accepte un code TOTP ou un code de secours', () => {
+  it('accepte uniquement un code de connexion à 6 chiffres (D-84)', () => {
     expect(mfaVerifySchema.safeParse({ code: '123456' }).success).toBe(true);
-    expect(mfaVerifySchema.safeParse({ recoveryCode: 'abcde-12345' }).success).toBe(true);
+    expect(mfaVerifySchema.safeParse({ code: ' 123456 ' }).success).toBe(true);
     expect(mfaVerifySchema.safeParse({ code: '12345' }).success).toBe(false);
+    expect(mfaVerifySchema.safeParse({ code: '12345a' }).success).toBe(false);
+    // Plus de codes de secours : l'application d'authentification a été retirée.
+    expect(mfaVerifySchema.safeParse({ recoveryCode: 'abcde-12345' }).success).toBe(false);
   });
 
   it('exige une portée cohérente pour une invitation', () => {
