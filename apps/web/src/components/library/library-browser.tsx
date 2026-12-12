@@ -10,7 +10,16 @@ import {
   type PaginatedResult,
   type ProgramDto,
 } from '@educore/validation';
-import { BookOpen, ExternalLink, Pencil, Plus, PlayCircle, Search, Trash2 } from 'lucide-react';
+import {
+  BookOpen,
+  ExternalLink,
+  LogIn,
+  Pencil,
+  Plus,
+  PlayCircle,
+  Search,
+  Trash2,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { TextArea } from '@/components/admissions/shared';
@@ -34,12 +43,12 @@ function openResource(r: LibraryResourceDto) {
   if (url) window.open(url, '_blank', 'noopener,noreferrer');
 }
 
-function Cover({ r }: { r: LibraryResourceDto }) {
+function Cover({ r, base }: { r: LibraryResourceDto; base: string }) {
   if (r.hasCover) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- image servie par l'API après contrôle des droits
       <img
-        src={`/api/v1/library/resources/${r.id}/cover`}
+        src={`/api/v1${base}/resources/${r.id}/cover`}
         alt=""
         className="aspect-[3/4] w-full rounded-md object-cover shadow-sm"
       />
@@ -59,7 +68,15 @@ function Cover({ r }: { r: LibraryResourceDto }) {
  * Ce que chacun voit est décidé par l'API (formations de l'étudiant) ; l'ajout est réservé à la direction et aux
  * enseignants (qui ne modifient que leurs ressources).
  */
-export function LibraryBrowser({ loginPath }: { loginPath?: string }) {
+export function LibraryBrowser({
+  loginPath,
+  publicSlug,
+}: {
+  /** Page à retrouver après la connexion (site). */
+  loginPath?: string;
+  /** Établissement du site : sans session, sa vitrine (titres et couvertures) s'affiche, « Lire » mène à la connexion. */
+  publicSlug?: string;
+}) {
   const toast = useToast();
   const [category, setCategory] = useState('');
   const [q, setQ] = useState('');
@@ -69,15 +86,25 @@ export function LibraryBrowser({ loginPath }: { loginPath?: string }) {
   const [removing, setRemoving] = useState<LibraryResourceDto | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const overview = useApi<LibraryOverviewDto>('/library/overview');
+  const member = useApi<LibraryOverviewDto>('/library/overview');
+  const anonymous = member.error?.status === 401;
+  const showcase = anonymous && !!publicSlug;
+  const base = showcase ? `/public/library/${publicSlug}` : '/library';
+  const vitrine = useApi<LibraryOverviewDto>(showcase ? `${base}/overview` : null);
+  const overview = showcase ? vitrine : member;
   const params = new URLSearchParams({ page: String(page), pageSize: '24' });
   if (category) params.set('category', category);
   if (search) params.set('q', search);
   const list = useApi<PaginatedResult<LibraryResourceDto>>(
-    overview.data ? `/library/resources?${params.toString()}` : null,
+    overview.data ? `${base}/resources?${params.toString()}` : null,
   );
+  const loginHref = `/connexion?suite=${encodeURIComponent(loginPath ?? '/')}`;
+  const open = (r: LibraryResourceDto) => {
+    if (showcase) window.location.assign(loginHref);
+    else openResource(r);
+  };
 
-  if (overview.error?.status === 401 && loginPath) {
+  if (anonymous && loginPath && !publicSlug) {
     return (
       <div className="rounded-md border border-line bg-white p-6 text-center">
         <BookOpen className="mx-auto size-8 text-primary" />
@@ -88,7 +115,7 @@ export function LibraryBrowser({ loginPath }: { loginPath?: string }) {
           Connectez-vous avec votre compte EDUCORE pour lire les ouvrages.
         </p>
         <Link
-          href={`/connexion?suite=${encodeURIComponent(loginPath)}`}
+          href={loginHref}
           className="mt-4 inline-block rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white"
         >
           Se connecter
@@ -167,12 +194,27 @@ export function LibraryBrowser({ loginPath }: { loginPath?: string }) {
               className="h-10 w-full rounded-md border border-line bg-white pr-3 pl-9 text-sm"
             />
           </form>
+          {showcase && (
+            <Link
+              href={loginHref}
+              className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-white"
+            >
+              <LogIn className="size-4" />
+              Se connecter pour lire
+            </Link>
+          )}
           {info.canManage && (
             <Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>
               Ajouter un livre
             </Button>
           )}
         </div>
+
+        {showcase && (
+          <p className="mt-3 text-sm text-muted">
+            Les ouvrages se lisent avec votre compte EDUCORE : connectez-vous pour les ouvrir.
+          </p>
+        )}
 
         <div className="mt-5">
           {list.loading && !list.data ? (
@@ -195,9 +237,10 @@ export function LibraryBrowser({ loginPath }: { loginPath?: string }) {
                     <button
                       type="button"
                       className="block w-full text-left"
-                      onClick={() => openResource(r)}
+                      onClick={() => open(r)}
+                      title={showcase ? 'Connectez-vous pour lire cet ouvrage' : undefined}
                     >
-                      <Cover r={r} />
+                      <Cover r={r} base={base} />
                       <span className="mt-2 line-clamp-2 block text-sm font-semibold text-navy group-hover:text-primary">
                         {r.title}
                       </span>

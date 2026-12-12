@@ -17,7 +17,8 @@ import {
   paginated,
   skipTake,
 } from '../../core/common';
-import { currentContext } from '../../core/context/request-context';
+import { PermissionService } from '../../core/auth/permission.service';
+import { currentContext, withTenant } from '../../core/context/request-context';
 import { ApiException } from '../../core/errors/api-exception';
 import {
   StorageService,
@@ -44,6 +45,7 @@ export class LibraryService {
     private readonly students: StudentsService,
     private readonly access: TeachersAccess,
     private readonly audit: AuditService,
+    private readonly permissions: PermissionService,
   ) {}
 
   /** Filtre de visibilité : null = tout le catalogue. */
@@ -78,6 +80,38 @@ export class LibraryService {
       'NOT_AUTHOR',
       'Seul l’auteur ou la direction peut modifier ou retirer cette ressource.',
     );
+  }
+
+  // ─── Catalogue public (site de l'établissement) ───
+
+  /**
+   * Vitrine du site : sans session, on voit les ressources ouvertes à tout l'établissement (titre, auteur, matière,
+   * couverture), jamais leur contenu ni leur adresse ; « Lire » mène à la connexion.
+   */
+  async publicWithin<T>(slug: string, fn: () => Promise<T>): Promise<T> {
+    const institution = await this.repository.institutionBySlug(slug);
+    if (!institution) throw notFound('Établissement introuvable.');
+    return withTenant(institution.id, async () => {
+      if ((await this.permissions.disabledModules(institution.id)).has('library')) {
+        throw notFound('Bibliothèque numérique indisponible.');
+      }
+      return fn();
+    });
+  }
+
+  publicOverview(slug: string): Promise<LibraryOverviewDto> {
+    return this.publicWithin(slug, () => this.overview());
+  }
+
+  publicList(slug: string, query: LibraryListQuery): Promise<PaginatedResult<LibraryResourceDto>> {
+    return this.publicWithin(slug, async () => {
+      const page = await this.list(query);
+      return { ...page, data: page.data.map((r) => ({ ...r, url: null, fileName: null })) };
+    });
+  }
+
+  publicCover(slug: string, id: string): Promise<StoredFileContent> {
+    return this.publicWithin(slug, () => this.cover(id));
   }
 
   async overview(): Promise<LibraryOverviewDto> {

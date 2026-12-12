@@ -4,6 +4,7 @@
  * suppression logique, isolation des établissements et permissions.
  */
 import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   createTestApp,
@@ -215,5 +216,26 @@ describe('bibliothèque numérique', () => {
     expect(overview.status).toBe(200);
     expect(overview.body.canManage).toBe(true);
     expect(overview.body.total).toBe(2);
+  });
+
+  it('le site montre sans connexion les titres des ressources ouvertes à tous, jamais leur contenu', async () => {
+    const pub = (path: string) =>
+      request(app.getHttpServer()).get(`/api/v1/public/library/liba-${fx.run}${path}`);
+    const overview = await pub('/overview');
+    expect(overview.status).toBe(200);
+    expect(overview.body).toMatchObject({ total: 1, canManage: false });
+    const list = await pub('/resources');
+    expect(list.status).toBe(200);
+    expect(list.body.data).toHaveLength(1);
+    expect(list.body.data[0]).toMatchObject({ id: ids.video, url: null, canManage: false });
+    expect((await pub(`/resources/${ids.book}/cover`)).status).toBe(404);
+    const unknown = await request(app.getHttpServer()).get(
+      '/api/v1/public/library/inconnu-xyz/overview',
+    );
+    expect(unknown.status).toBe(404);
+    expect(
+      (await request(app.getHttpServer()).get(`/api/v1/library/resources/${ids.video}/file`))
+        .status,
+    ).toBe(401);
   });
 });

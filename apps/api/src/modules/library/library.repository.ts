@@ -28,6 +28,14 @@ export class LibraryRepository {
     });
   }
 
+  /** Établissement actif désigné par son adresse (catalogue public du site). */
+  institutionBySlug(slug: string) {
+    return this.prisma.db.institution.findFirst({
+      where: { slug, status: 'active', deletedAt: null },
+      select: { id: true },
+    });
+  }
+
   find(id: string) {
     return this.prisma.db.libraryResource.findFirst({ where: { id, deletedAt: null } });
   }

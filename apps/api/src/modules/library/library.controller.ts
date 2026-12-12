@@ -22,8 +22,9 @@ import {
   type LibraryListQuery,
   type LibraryResourceInput,
 } from '@educore/validation';
+import { z } from 'zod';
 import type { Response } from 'express';
-import { RequirePermission } from '../../core/auth/decorators';
+import { Public, RequirePermission } from '../../core/auth/decorators';
 import type { UploadedImage } from '../../core/storage/storage.service';
 import { ZodValidationPipe } from '../../core/validation/zod-validation.pipe';
 import { sendFile } from '../institution/file-response';
@@ -31,6 +32,9 @@ import { LibraryPermissions as P } from './library.permissions';
 import { LibraryService } from './library.service';
 
 const idPipe = new ZodValidationPipe(uuidSchema);
+const slugPipe = new ZodValidationPipe(
+  z.string().regex(/^[a-z0-9][a-z0-9-]{0,62}$/, 'Adresse invalide.'),
+);
 type Uploads = { file?: UploadedImage[]; cover?: UploadedImage[] };
 const uploads = FileFieldsInterceptor(
   [
@@ -112,5 +116,39 @@ export class LibraryController {
   @Get('resources/:id/cover')
   async cover(@Param('id', idPipe) id: string, @Res() res: Response): Promise<void> {
     sendFile(res, await this.library.cover(id), 'private');
+  }
+}
+
+/**
+ * Vitrine publique de la bibliothèque sur le site : /api/v1/public/library/:slug/…. Titres, matières et couvertures
+ * des ressources ouvertes à tout l'établissement ; le contenu reste derrière la connexion.
+ */
+@Controller('public/library/:slug')
+export class PublicLibraryController {
+  constructor(private readonly library: LibraryService) {}
+
+  @Public()
+  @Get('overview')
+  overview(@Param('slug', slugPipe) slug: string) {
+    return this.library.publicOverview(slug);
+  }
+
+  @Public()
+  @Get('resources')
+  list(
+    @Param('slug', slugPipe) slug: string,
+    @Query(new ZodValidationPipe(libraryListQuerySchema)) query: LibraryListQuery,
+  ) {
+    return this.library.publicList(slug, query);
+  }
+
+  @Public()
+  @Get('resources/:id/cover')
+  async cover(
+    @Param('slug', slugPipe) slug: string,
+    @Param('id', idPipe) id: string,
+    @Res() res: Response,
+  ): Promise<void> {
+    sendFile(res, await this.library.publicCover(slug, id), 'private');
   }
 }
