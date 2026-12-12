@@ -103,6 +103,20 @@ export const PERMISSIONS = [
     roles: { institution_admin: 'full', academic_director: 'full' },
   },
   {
+    code: 'academics.material.read',
+    description: 'supports de cours',
+    roles: {
+      institution_admin: 'full',
+      academic_director: 'full',
+      teacher: 'policy',
+      student: 'policy',
+    },
+  },
+  {
+    code: 'academics.material.publish',
+    roles: { institution_admin: 'full', academic_director: 'full', teacher: 'policy' },
+  },
+  {
     code: 'admissions.campaign.read',
     roles: { institution_admin: 'full', academic_director: 'full', registrar: 'full' },
   },

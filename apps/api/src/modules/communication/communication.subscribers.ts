@@ -8,7 +8,12 @@ import {
 } from '../../core/events/domain-events.service';
 import { COMMUNICATION_CONSUMER } from './communication.permissions';
 import { CommunicationRepository } from './communication.repository';
-import { CommunicationService, type GuardianFlag, type Recipient } from './communication.service';
+import {
+  CommunicationService,
+  type GuardianFlag,
+  type PortalSection,
+  type Recipient,
+} from './communication.service';
 
 type Tx = TenantTransactionClient;
 
@@ -47,7 +52,7 @@ export class CommunicationSubscribers implements OnModuleInit {
       isSecondary?: boolean;
     }>('students.enrollment_created', async (e, tx) => {
       const [program, level, year] = await this.repository.placement(e.payload, tx);
-      await this.toStudents(tx, 'students.enrollment_created', [e.payload.studentId], null, {
+      await this.toStudents(tx, 'students.enrollment_created', [e.payload.studentId], null, '', {
         values: {
           formation: program?.name ?? '',
           niveau: level?.name ?? '',
@@ -66,17 +71,24 @@ export class CommunicationSubscribers implements OnModuleInit {
       paidOn?: string;
     }>('finance.payment_received', async (e, tx) => {
       const tz = await this.timezone(tx, e.institutionId);
-      await this.toStudents(tx, 'finance.payment_received', [e.payload.studentId], 'finance', {
-        values: {
-          montant: amount(e.payload.amount),
-          reference: e.payload.reference,
-          solde: e.payload.studentBalance !== undefined ? amount(e.payload.studentBalance) : '',
-          date: e.payload.paidOn
-            ? e.payload.paidOn.split('-').reverse().join('/')
-            : e.occurredAt.toLocaleDateString('fr-SN', { timeZone: tz }),
+      await this.toStudents(
+        tx,
+        'finance.payment_received',
+        [e.payload.studentId],
+        'finance',
+        'finances',
+        {
+          values: {
+            montant: amount(e.payload.amount),
+            reference: e.payload.reference,
+            solde: e.payload.studentBalance !== undefined ? amount(e.payload.studentBalance) : '',
+            date: e.payload.paidOn
+              ? e.payload.paidOn.split('-').reverse().join('/')
+              : e.occurredAt.toLocaleDateString('fr-SN', { timeZone: tz }),
+          },
+          sourceId: e.id,
         },
-        sourceId: e.id,
-      });
+      );
     });
 
     on<{
@@ -86,15 +98,22 @@ export class CommunicationSubscribers implements OnModuleInit {
       remaining: string;
       daysLate: number;
     }>('finance.payment_overdue', async (e, tx) => {
-      await this.toStudents(tx, 'finance.payment_overdue', [e.payload.studentId], 'finance', {
-        values: {
-          montant: amount(e.payload.remaining),
-          facture: e.payload.invoiceNumber ?? '',
-          echeance: e.payload.dueDate.split('-').reverse().join('/'),
-          jours: e.payload.daysLate,
+      await this.toStudents(
+        tx,
+        'finance.payment_overdue',
+        [e.payload.studentId],
+        'finance',
+        'finances',
+        {
+          values: {
+            montant: amount(e.payload.remaining),
+            facture: e.payload.invoiceNumber ?? '',
+            echeance: e.payload.dueDate.split('-').reverse().join('/'),
+            jours: e.payload.daysLate,
+          },
+          sourceId: e.id,
         },
-        sourceId: e.id,
-      });
+      );
     });
 
     on<{
@@ -110,7 +129,7 @@ export class CommunicationSubscribers implements OnModuleInit {
         this.repository.unitName(e.payload.teachingUnitId, tx),
         this.repository.classStudentIds(e.payload.classId, tx),
       ]);
-      await this.toStudents(tx, 'grades.assessment_validated', studentIds, 'results', {
+      await this.toStudents(tx, 'grades.assessment_validated', studentIds, 'results', 'notes', {
         values: {
           evaluation: assessment?.title ?? '',
           matiere: subject?.name ?? unit?.name ?? '',
@@ -127,7 +146,7 @@ export class CommunicationSubscribers implements OnModuleInit {
           this.repository.deliberation(e.payload.deliberationId, tx),
           this.repository.className(e.payload.classId, tx),
         ]);
-        await this.toStudents(tx, 'results.published', e.payload.studentIds, 'results', {
+        await this.toStudents(tx, 'results.published', e.payload.studentIds, 'results', 'notes', {
           values: { deliberation: deliberation?.title ?? '', classe: klass?.name ?? '' },
           sourceId: e.id,
         });
@@ -145,7 +164,7 @@ export class CommunicationSubscribers implements OnModuleInit {
           this.timezone(tx, e.institutionId),
         ]);
         const at = session?.startsAt ?? e.occurredAt;
-        await this.toStudents(tx, 'attendance.absence_recorded', absent, 'attendance', {
+        await this.toStudents(tx, 'attendance.absence_recorded', absent, 'attendance', 'absences', {
           values: {
             matiere: subject?.name ?? '',
             date: at.toLocaleDateString('fr-SN', { timeZone: tz }),
@@ -169,6 +188,7 @@ export class CommunicationSubscribers implements OnModuleInit {
           'attendance.threshold_reached',
           [e.payload.studentId],
           'attendance',
+          'absences',
           {
             values: {
               indicateur: ATTENDANCE_ALERT_LABELS[e.payload.kind] ?? e.payload.kind,
@@ -209,6 +229,7 @@ export class CommunicationSubscribers implements OnModuleInit {
           lastName: s.lastName,
           email: s.email ?? (s.userId ? users.get(s.userId) : null),
           phone: s.phone,
+          link: '/etudiant/emploi-du-temps',
         })),
         ...teachers.map((t) => ({
           userId: t.userId,
@@ -216,6 +237,7 @@ export class CommunicationSubscribers implements OnModuleInit {
           lastName: t.lastName,
           email: t.email ?? (t.userId ? users.get(t.userId) : null),
           phone: t.phone,
+          link: '/enseignant/emploi-du-temps',
         })),
       ];
       await this.communication.dispatch(tx, {
@@ -232,10 +254,17 @@ export class CommunicationSubscribers implements OnModuleInit {
     });
 
     on<{ studentId: string; documentName: string }>('documents.request_ready', async (e, tx) => {
-      await this.toStudents(tx, 'documents.request_ready', [e.payload.studentId], 'student_only', {
-        values: { document: e.payload.documentName },
-        sourceId: e.id,
-      });
+      await this.toStudents(
+        tx,
+        'documents.request_ready',
+        [e.payload.studentId],
+        'student_only',
+        'documents',
+        {
+          values: { document: e.payload.documentName },
+          sourceId: e.id,
+        },
+      );
     });
   }
 
@@ -256,15 +285,14 @@ export class CommunicationSubscribers implements OnModuleInit {
     eventKey: Parameters<CommunicationService['dispatch']>[1]['eventKey'],
     studentIds: string[],
     flag: GuardianFlag,
+    section: PortalSection,
     extra: { values: Record<string, string | number>; sourceId: string },
   ): Promise<void> {
     if (studentIds.length === 0) return;
     await this.communication.dispatch(tx, {
       eventKey,
-      recipients: await this.communication.studentRecipients(tx, studentIds, flag),
+      recipients: await this.communication.studentRecipients(tx, studentIds, flag, section),
       values: extra.values,
-      // Portail étudiant et parent (module 17) : liens ajoutés avec ses écrans.
-      link: null,
       sourceId: extra.sourceId,
     });
   }

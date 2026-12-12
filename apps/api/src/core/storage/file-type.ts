@@ -26,15 +26,47 @@ export function detectImage(buffer: Buffer): DetectedImage | null {
   return null;
 }
 
-export type FileFormat = 'pdf' | 'jpeg' | 'png' | 'webp';
+export type FileFormat = 'pdf' | 'jpeg' | 'png' | 'webp' | 'docx' | 'pptx' | 'xlsx';
 
 export type DetectedFile = { format: FileFormat; mimeType: string; extension: string };
 
-/** Pièce justificative : PDF ou image (PNG, JPEG, WebP), reconnue par son contenu. */
+const OFFICE: Array<{ folder: string; format: FileFormat; mimeType: string }> = [
+  {
+    folder: 'word/',
+    format: 'docx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  },
+  {
+    folder: 'ppt/',
+    format: 'pptx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  },
+  {
+    folder: 'xl/',
+    format: 'xlsx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  },
+];
+
+/**
+ * Document Office (Word, PowerPoint, Excel) : archive ZIP contenant `[Content_Types].xml` et le dossier propre au
+ * format (les noms des entrées figurent en clair dans l'archive).
+ */
+function detectOffice(buffer: Buffer): DetectedFile | null {
+  if (buffer.length < 30 || buffer.readUInt32LE(0) !== 0x04034b50) return null;
+  const text = buffer.toString('latin1');
+  if (!text.includes('[Content_Types].xml')) return null;
+  const found = OFFICE.find((o) => text.includes(o.folder));
+  return found ? { format: found.format, mimeType: found.mimeType, extension: found.format } : null;
+}
+
+/** Pièce déposée : PDF, image (PNG, JPEG, WebP) ou document Office, reconnue par son contenu. */
 export function detectDocument(buffer: Buffer): DetectedFile | null {
   if (buffer.length >= 5 && buffer.subarray(0, 5).toString('ascii') === '%PDF-') {
     return { format: 'pdf', mimeType: 'application/pdf', extension: 'pdf' };
   }
+  const office = detectOffice(buffer);
+  if (office) return office;
   const image = detectImage(buffer);
   if (!image) return null;
   const format: FileFormat =

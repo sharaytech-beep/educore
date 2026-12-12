@@ -26,6 +26,7 @@ import { SchedulesModule } from './modules/schedules/schedules.module';
 import { TeachersModule } from './modules/teachers/teachers.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { CommunicationModule } from './modules/communication/communication.module';
+import { PortalModule } from './modules/portal/portal.module';
 import { UsersModule } from './modules/users/users.module';
 
 /**
@@ -64,6 +65,7 @@ export class AppModule {
         DeliberationsModule,
         FinanceModule,
         CommunicationModule,
+        PortalModule,
       ],
     };
   }

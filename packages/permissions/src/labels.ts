@@ -58,6 +58,7 @@ const RESOURCES: Record<string, string> = {
   leave: 'congés',
   loan: 'prêts',
   log: 'journal d’audit',
+  material: 'supports de cours',
   logbook: 'carnets de stage',
   message: 'messages',
   module: 'modules',

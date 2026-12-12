@@ -67,7 +67,7 @@ export class OnlinePaymentsService {
   /** Factures que l'utilisateur peut payer en ligne : celles des étudiants liés à son compte. */
   private async ownStudent(studentId: string): Promise<void> {
     const userId = currentUserId();
-    const own = userId ? await this.students.ownStudentIds(userId) : [];
+    const own = userId ? await this.students.ownStudentIds(userId, 'finance') : [];
     if (!own.includes(studentId)) throw notFound('Facture introuvable.');
   }
 

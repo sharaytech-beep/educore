@@ -1182,11 +1182,11 @@ export class DeliberationsService {
   /** Portée : direction (tous les résultats validés), étudiant / parent (publiés, son dossier). */
   async studentScope(studentId: string): Promise<'staff' | 'own'> {
     if (await this.access.hasFull(P.read)) {
-      await this.students.assertVisible(studentId);
+      await this.students.assertVisible(studentId, 'results');
       return 'staff';
     }
     const userId = currentUserId();
-    const own = userId ? await this.students.ownStudentIds(userId) : [];
+    const own = userId ? await this.students.ownStudentIds(userId, 'results') : [];
     if (!own.includes(studentId)) throw notFound('Étudiant introuvable.');
     return 'own';
   }

@@ -137,13 +137,16 @@ export class InvoicesService implements OnModuleInit {
   async scope(): Promise<{ staff: true } | { staff: false; studentIds: string[] }> {
     if (await this.access.hasFull(P.read)) return { staff: true };
     const userId = currentUserId();
-    return { staff: false, studentIds: userId ? await this.students.ownStudentIds(userId) : [] };
+    return {
+      staff: false,
+      studentIds: userId ? await this.students.ownStudentIds(userId, 'finance') : [],
+    };
   }
 
   private async studentScope(studentId: string): Promise<boolean> {
     const scope = await this.scope();
     if (scope.staff) {
-      await this.students.assertVisible(studentId);
+      await this.students.assertVisible(studentId, 'finance');
       return true;
     }
     if (!scope.studentIds.includes(studentId)) throw notFound('Étudiant introuvable.');
@@ -536,7 +539,7 @@ export class InvoicesService implements OnModuleInit {
   private async manualData(
     input: UpdateInvoiceInput & { studentId: string },
   ): Promise<InvoiceData> {
-    await this.students.assertVisible(input.studentId);
+    await this.students.assertVisible(input.studentId, 'finance');
     let academicYearId = input.academicYearId ?? null;
     if (input.enrollmentId) {
       const enrollment = await this.repository.enrollment(input.enrollmentId);
@@ -717,7 +720,7 @@ export class InvoicesService implements OnModuleInit {
   async fromStructure(input: InvoiceFromStructureInput): Promise<InvoiceDetail> {
     const enrollment = await this.repository.enrollment(input.enrollmentId);
     if (!enrollment) throw notFound('Inscription introuvable.');
-    await this.students.assertVisible(enrollment.studentId);
+    await this.students.assertVisible(enrollment.studentId, 'finance');
     const existing = await this.repository.liveEnrollmentInvoice(enrollment.id);
     if (existing) {
       throw conflict(

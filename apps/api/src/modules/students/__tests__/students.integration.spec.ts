@@ -491,7 +491,15 @@ describe('admission acceptée (module 06)', () => {
         data: { institutionId: A.id, type: 'admission.accepted', payload, actorUserId: null },
       });
     }
-    await app.get(DomainEventsService).drain();
+    // Base partagée entre fichiers de tests : une autre application peut avoir réservé un de ces événements.
+    for (let k = 0; k < 200; k += 1) {
+      await app.get(DomainEventsService).drain();
+      const waiting = await fx.owner.domainEvent.count({
+        where: { institutionId: A.id, processedAt: null, nextAttemptAt: { lte: new Date() } },
+      });
+      if (waiting === 0) break;
+      await new Promise((done) => setTimeout(done, 50));
+    }
     const list = await regA.get('/api/v1/students').query({ q: 'Mariama Ba' });
     expect(list.body.meta.total).toBe(1);
     const detail = await regA.get(`/api/v1/students/${list.body.data[0].id}`);

@@ -96,7 +96,7 @@ export class RefundsService {
   async request(input: RefundInput): Promise<RefundDto> {
     const payment = await this.repository.findPayment(input.paymentId);
     if (!payment) throw notFound('Paiement introuvable.');
-    await this.students.assertVisible(payment.studentId);
+    await this.students.assertVisible(payment.studentId, 'finance');
     const id = await this.repository.tx(async (tx) => {
       await this.repository.lockPayment(tx, payment.id);
       const fresh = await tx.payment.findFirstOrThrow({ where: { id: payment.id } });

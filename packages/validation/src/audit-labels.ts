@@ -167,6 +167,11 @@ const OVERRIDES: Record<string, string> = {
   'communication.announcement.published': 'Annonce publiée',
   'communication.announcement.withdrawn': 'Annonce retirée',
   'communication.delivery.retried': 'Envoi de notification relancé',
+  'students.student.self_updated': 'Coordonnées modifiées par l’étudiant',
+  'students.guardian.rights_restricted': 'Accès d’un tuteur modifié par l’étudiant',
+  'portal.settings.updated': 'Réglages des portails : modification',
+  'academics.material.published': 'Support de cours publié',
+  'academics.material.removed': 'Support de cours retiré',
 };
 
 export function auditActionLabel(action: string): string {

@@ -237,7 +237,7 @@ export class DebtsService implements OnApplicationBootstrap, OnModuleDestroy {
 
   /** Relance manuelle d'un ou plusieurs débiteurs. */
   async sendManual(input: ReminderInput): Promise<{ sent: number; skipped: number }> {
-    for (const id of input.studentIds) await this.students.assertVisible(id);
+    for (const id of input.studentIds) await this.students.assertVisible(id, 'finance');
     const facts = (await this.facts({ studentId: { in: input.studentIds } }, todayIso())).filter(
       (f) => f.balance > 0n,
     );
@@ -293,15 +293,18 @@ export class DebtsService implements OnApplicationBootstrap, OnModuleDestroy {
       return await this.repository.tx(async (tx) => {
         const result = await this.communication.dispatch(tx, {
           eventKey: 'finance.payment_reminder',
-          recipients: await this.communication.studentRecipients(tx, [data.studentId], 'finance'),
+          recipients: await this.communication.studentRecipients(
+            tx,
+            [data.studentId],
+            'finance',
+            'finances',
+          ),
           values: {
             solde: formatFcfa(values.solde, { withUnit: false }),
             echu: formatFcfa(values.echu, { withUnit: false }),
             echeances: values.echeances,
             message: values.message,
           },
-          // Portail étudiant (module 17) : le lien vers « Mes finances » sera ajouté avec l'écran.
-          link: null,
           sourceId: id,
         });
         return this.repository.createReminderIn(tx, {

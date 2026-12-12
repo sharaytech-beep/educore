@@ -5,7 +5,7 @@ import { currentContext } from '../../core/context/request-context';
 import { StructureService } from '../academics/structure.service';
 import { TeachersAccess } from '../teachers/teachers.access';
 import { StudentsPermissions as P } from './students.permissions';
-import { StudentsRepository } from './students.repository';
+import { StudentsRepository, type GuardianTopic } from './students.repository';
 
 /**
  * Portée de lecture des dossiers (policy du module 07, PERMISSIONS.md « policy ») :
@@ -23,8 +23,11 @@ export class StudentsScope {
     private readonly teachers: TeachersAccess,
   ) {}
 
-  /** Filtre Prisma à ajouter aux lectures ; `null` = aucun filtre (tous les dossiers). */
-  async where(): Promise<Prisma.StudentWhereInput | null> {
+  /**
+   * Filtre Prisma à ajouter aux lectures ; `null` = aucun filtre (tous les dossiers). Avec `topic`, un tuteur ne voit
+   * que les enfants dont le lien autorise ce sujet (résultats, présences, finances).
+   */
+  async where(topic?: GuardianTopic): Promise<Prisma.StudentWhereInput | null> {
     const ctx = currentContext();
     if (ctx.access === 'exceptional') return null;
     const userId = currentUserId();
@@ -56,7 +59,7 @@ export class StudentsScope {
         const own = await this.repository.findByUser(userId);
         if (own) studentIds.push(own.id);
       } else if (g.role.code === 'guardian') {
-        studentIds.push(...(await this.repository.guardianStudentIds(userId)));
+        studentIds.push(...(await this.repository.guardianStudentIds(userId, topic)));
       } else if (g.role.code === 'teacher' && g.scopeType === 'institution') {
         classIds.push(...(await this.teachers.assignedClassIds(userId)));
       } else if (g.scopeType === 'class' && g.scopeId) {

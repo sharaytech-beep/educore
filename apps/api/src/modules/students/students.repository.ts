@@ -42,6 +42,14 @@ export const studentDetailInclude = {
 export type StudentDetailRow = Prisma.StudentGetPayload<{ include: typeof studentDetailInclude }>;
 
 /** Accès Prisma du module 07 (CLAUDE.md §4) : dossiers, tuteurs, inscriptions, statuts, pièces. */
+/** Sujet protégé par une autorisation du lien tuteur. */
+export type GuardianTopic = 'results' | 'attendance' | 'finance';
+const GUARDIAN_FLAGS = {
+  results: 'canViewResults',
+  attendance: 'canViewAttendance',
+  finance: 'canViewFinance',
+} as const;
+
 @Injectable()
 export class StudentsRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -406,9 +414,56 @@ export class StudentsRepository {
     });
   }
 
-  guardianStudentIds(userId: string) {
+  /**
+   * Étudiants dont le compte est tuteur ; avec `topic`, seulement les liens qui autorisent ce sujet (résultats,
+   * présences, finances : droits définis par lien, module 07).
+   */
+  // ─── Portails (module 17) ─────────────────────────────────────────────────────
+
+  /** Dossiers du portail : identité, coordonnées, inscription active principale, liens tuteurs. */
+  portalStudents(where: Prisma.StudentWhereInput) {
+    return this.prisma.db.student.findMany({
+      where: { ...where, deletedAt: null },
+      include: {
+        enrollments: {
+          where: { status: 'active', isSecondary: false },
+          include: enrollmentInclude,
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+        },
+        guardians: {
+          include: { guardian: { select: { firstName: true, lastName: true } } },
+          orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
+        },
+      },
+      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+    });
+  }
+
+  /** Liens tuteur du compte `userId` (un par enfant). */
+  guardianLinksOfUser(userId: string) {
+    return this.prisma.db.studentGuardian.findMany({
+      where: { guardian: { userId, deletedAt: null }, student: { deletedAt: null } },
+      select: {
+        id: true,
+        studentId: true,
+        relationship: true,
+        canViewResults: true,
+        canViewAttendance: true,
+        canViewFinance: true,
+      },
+    });
+  }
+
+  guardianStudentIds(userId: string, topic?: GuardianTopic) {
     return this.prisma.db.studentGuardian
-      .findMany({ where: { guardian: { userId, deletedAt: null } }, select: { studentId: true } })
+      .findMany({
+        where: {
+          guardian: { userId, deletedAt: null },
+          ...(topic ? { [GUARDIAN_FLAGS[topic]]: true } : {}),
+        },
+        select: { studentId: true },
+      })
       .then((rows) => rows.map((r) => r.studentId));
   }
 

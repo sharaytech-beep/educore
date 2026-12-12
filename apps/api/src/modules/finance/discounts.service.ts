@@ -106,7 +106,7 @@ export class DiscountsService {
   private async visible(id: string): Promise<DiscountRow> {
     const row = await this.repository.findDiscount(id);
     if (!row) throw notFound('Remise introuvable.');
-    await this.students.assertVisible(row.studentId);
+    await this.students.assertVisible(row.studentId, 'finance');
     return row;
   }
 
@@ -125,7 +125,7 @@ export class DiscountsService {
   async request(input: DiscountInput, upload: UploadedImage | undefined): Promise<DiscountDto> {
     const invoice = await this.repository.findInvoice(input.invoiceId);
     if (!invoice) throw notFound('Facture introuvable.');
-    await this.students.assertVisible(invoice.studentId);
+    await this.students.assertVisible(invoice.studentId, 'finance');
     if (
       invoice.kind !== 'invoice' ||
       !['draft', 'issued', 'partially_paid'].includes(invoice.status)

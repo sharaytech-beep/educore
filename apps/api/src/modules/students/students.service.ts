@@ -19,7 +19,15 @@ import {
   type UpdateGuardianLinkInput,
   type UpdateStudentInput,
 } from '@educore/validation';
-import type { PaginatedResult } from '@educore/validation';
+import type {
+  GuardianRelationship,
+  GuardianRightsInput,
+  PaginatedResult,
+  PortalChildDto,
+  PortalStudentDto,
+  SelfProfileDto,
+  SelfProfileInput,
+} from '@educore/validation';
 import { AuditService } from '../../core/audit/audit.service';
 import {
   conflict,
@@ -49,7 +57,7 @@ import { NumberingService } from '../institution/numbering.service';
 import { EnrollmentsService, type Placement } from './enrollments.service';
 import { toDetail, toListItem } from './students.mapper';
 import { ADMISSION_CONSUMER, StudentsAudit } from './students.events';
-import { StudentsRepository } from './students.repository';
+import { StudentsRepository, type EnrollmentRow, type GuardianTopic } from './students.repository';
 import { StudentsScope } from './students.scope';
 
 const ADMISSION_ACCEPTED = 'admission.accepted';
@@ -64,6 +72,34 @@ function studentData(input: UpdateStudentInput): Prisma.StudentUncheckedUpdateIn
   return {
     ...rest,
     ...(birthDate !== undefined ? { birthDate: birthDate ? fromIsoDate(birthDate) : null } : {}),
+  };
+}
+
+function portalStudent(row: {
+  id: string;
+  matricule: string;
+  firstName: string;
+  lastName: string;
+  photoFileId: string | null;
+  enrollments: EnrollmentRow[];
+}): PortalStudentDto {
+  const e = row.enrollments[0];
+  return {
+    id: row.id,
+    matricule: row.matricule,
+    firstName: row.firstName,
+    lastName: row.lastName,
+    hasPhoto: !!row.photoFileId,
+    enrollment: e
+      ? {
+          academicYearId: e.academicYearId,
+          academicYearName: e.academicYear.name,
+          programName: e.program.name,
+          levelName: e.level.name,
+          classId: e.classId,
+          className: e.academicClass?.name ?? null,
+        }
+      : null,
   };
 }
 
@@ -204,8 +240,8 @@ export class StudentsService implements OnModuleInit {
   }
 
   /** Dossier dans la portée de l'utilisateur : hors portée ou d'un autre établissement → 404. */
-  private async visible(id: string) {
-    const row = await this.repository.findScoped(id, await this.scope.where());
+  private async visible(id: string, topic?: GuardianTopic) {
+    const row = await this.repository.findScoped(id, await this.scope.where(topic));
     if (!row) throw notFound('Étudiant introuvable.');
     return row;
   }
@@ -214,8 +250,8 @@ export class StudentsService implements OnModuleInit {
    * Étudiants visibles par l'utilisateur (contrat public pour les autres modules, ex. documents émis) :
    * `null` = tous les dossiers de l'établissement.
    */
-  async visibleIds(): Promise<string[] | null> {
-    const where = await this.scope.where();
+  async visibleIds(topic?: GuardianTopic): Promise<string[] | null> {
+    const where = await this.scope.where(topic);
     return where ? this.repository.idsWhere(where) : null;
   }
 
@@ -256,11 +292,14 @@ export class StudentsService implements OnModuleInit {
     }));
   }
 
-  /** Étudiants liés à un compte : le sien (étudiant) et ceux dont il est tuteur (contrat public, module 11). */
-  async ownStudentIds(userId: string): Promise<string[]> {
+  /**
+   * Étudiants liés à un compte : le sien (étudiant) et ceux dont il est tuteur (contrat public, module 11) ; avec
+   * `topic`, seulement les enfants dont le lien autorise ce sujet (module 17).
+   */
+  async ownStudentIds(userId: string, topic?: GuardianTopic): Promise<string[]> {
     const [own, children] = await Promise.all([
       this.repository.findByUser(userId),
-      this.repository.guardianStudentIds(userId),
+      this.repository.guardianStudentIds(userId, topic),
     ]);
     return [...new Set([...(own ? [own.id] : []), ...children])];
   }
@@ -272,10 +311,121 @@ export class StudentsService implements OnModuleInit {
     return this.repository.currentEnrollment(studentId);
   }
 
-  /** Vérifie qu'un dossier est dans la portée de l'utilisateur (sinon 404) : contrat public. */
-  async assertVisible(id: string): Promise<{ id: string; firstName: string; lastName: string }> {
-    const row = await this.visible(id);
+  /**
+   * Vérifie qu'un dossier est dans la portée de l'utilisateur (sinon 404) : contrat public. Avec `topic`, un tuteur
+   * sans l'autorisation correspondante sur son lien reçoit 404.
+   */
+  async assertVisible(
+    id: string,
+    topic?: GuardianTopic,
+  ): Promise<{ id: string; firstName: string; lastName: string }> {
+    const row = await this.visible(id, topic);
     return { id: row.id, firstName: row.firstName, lastName: row.lastName };
+  }
+
+  // ─── Portails (module 17) : contrat public ───
+
+  /** Dossier de l'étudiant connecté et enfants liés au compte (avec les droits de chaque lien). */
+  async portalProfile(
+    userId: string,
+  ): Promise<{ student: PortalStudentDto | null; children: PortalChildDto[] }> {
+    const links = await this.repository.guardianLinksOfUser(userId);
+    const rows = await this.repository.portalStudents({
+      OR: [{ userId }, { id: { in: links.map((l) => l.studentId) } }],
+    });
+    const own = rows.find((r) => r.userId === userId) ?? null;
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    const children: PortalChildDto[] = [];
+    for (const link of links) {
+      const row = byId.get(link.studentId);
+      if (!row) continue;
+      children.push({
+        ...portalStudent(row),
+        linkId: link.id,
+        relationship: link.relationship as GuardianRelationship,
+        rights: {
+          results: link.canViewResults,
+          attendance: link.canViewAttendance,
+          finance: link.canViewFinance,
+        },
+      });
+    }
+    return { student: own ? portalStudent(own) : null, children };
+  }
+
+  /** Coordonnées de l'étudiant connecté et ses tuteurs ; 404 sans dossier lié au compte. */
+  async selfProfile(): Promise<Omit<SelfProfileDto, 'canRestrictGuardians'>> {
+    const userId = currentUserId();
+    const [row] = userId ? await this.repository.portalStudents({ userId }) : [];
+    if (!row) throw notFound('Aucun dossier étudiant n’est lié à votre compte.');
+    return {
+      studentId: row.id,
+      matricule: row.matricule,
+      firstName: row.firstName,
+      lastName: row.lastName,
+      birthDate: row.birthDate ? toIsoDate(row.birthDate) : null,
+      address: row.address,
+      phone: row.phone,
+      email: row.email,
+      emergencyContactName: row.emergencyContactName,
+      emergencyContactPhone: row.emergencyContactPhone,
+      guardians: row.guardians.map((g) => ({
+        linkId: g.id,
+        firstName: g.guardian.firstName,
+        lastName: g.guardian.lastName,
+        relationship: g.relationship as GuardianRelationship,
+        rights: {
+          results: g.canViewResults,
+          attendance: g.canViewAttendance,
+          finance: g.canViewFinance,
+        },
+      })),
+    };
+  }
+
+  /** L'étudiant modifie ses champs personnels autorisés (PRD §8 règle 13) ; tracé dans l'audit. */
+  async updateSelf(input: SelfProfileInput): Promise<void> {
+    const userId = currentUserId();
+    const row = userId ? await this.repository.findByUser(userId) : null;
+    if (!row) throw notFound('Aucun dossier étudiant n’est lié à votre compte.');
+    const changed = Object.keys(input) as (keyof SelfProfileInput)[];
+    if (changed.length === 0) return;
+    await this.repository.updateStudent(row.id, { ...input, updatedById: userId });
+    await this.audit.log({
+      action: StudentsAudit.selfUpdated,
+      entity: 'student',
+      entityId: row.id,
+      before: Object.fromEntries(changed.map((k) => [k, row[k] ?? null])),
+      after: input,
+    });
+  }
+
+  /**
+   * L'étudiant restreint (ou rouvre) l'accès d'un de ses tuteurs. La règle d'âge et le réglage de l'établissement
+   * sont vérifiés par le portail (module 17) avant l'appel ; ici, le lien doit appartenir à son propre dossier.
+   */
+  async setOwnGuardianRights(linkId: string, input: GuardianRightsInput): Promise<void> {
+    const userId = currentUserId();
+    const own = userId ? await this.repository.findByUser(userId) : null;
+    const link = await this.repository.findLink(linkId);
+    if (!own || !link || link.studentId !== own.id) throw notFound('Lien introuvable.');
+    const data = {
+      ...(input.results !== undefined ? { canViewResults: input.results } : {}),
+      ...(input.attendance !== undefined ? { canViewAttendance: input.attendance } : {}),
+      ...(input.finance !== undefined ? { canViewFinance: input.finance } : {}),
+    };
+    await this.repository.updateLink(link.id, data);
+    await this.audit.log({
+      action: StudentsAudit.guardianRightsRestricted,
+      entity: 'student_guardian',
+      entityId: link.id,
+      before: {
+        canViewResults: link.canViewResults,
+        canViewAttendance: link.canViewAttendance,
+        canViewFinance: link.canViewFinance,
+      },
+      after: data,
+    });
   }
 
   /** Effectif d'une classe (contrôle de capacité des salles, module 10). */

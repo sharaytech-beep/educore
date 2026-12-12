@@ -27,6 +27,8 @@ export interface Recipient {
   phone?: string | null;
   /** Variables propres à ce destinataire (ex. étudiant concerné pour un tuteur). */
   values?: TemplateValues;
+  /** Lien propre à ce destinataire (portail étudiant, parent ou enseignant) ; à défaut, celui de l'envoi. */
+  link?: string | null;
 }
 
 /**
@@ -34,6 +36,10 @@ export interface Recipient {
  * tuteurs (inscription) ; 'student_only' : l'étudiant seul (document personnel).
  */
 export type GuardianFlag = 'finance' | 'results' | 'attendance' | null | 'student_only';
+
+/** Rubriques des portails étudiant et parent vers lesquelles mènent les notifications (module 17). */
+export type PortalSection =
+  '' | 'notes' | 'absences' | 'finances' | 'documents' | 'emploi-du-temps';
 
 export interface DispatchInput {
   eventKey: CommunicationEventKey;
@@ -203,7 +209,7 @@ export class CommunicationService {
             category: input.eventKey,
             title: (subject || def.label).slice(0, 200),
             body: body || null,
-            link: input.link ?? null,
+            link: r.link !== undefined ? r.link : (input.link ?? null),
           });
           continue;
         }
@@ -223,7 +229,7 @@ export class CommunicationService {
               : channel === 'sms'
                 ? smsText(body)
                 : body,
-          link: input.link ?? null,
+          link: r.link !== undefined ? r.link : (input.link ?? null),
           sourceId: input.sourceId ?? null,
         });
       }
@@ -247,8 +253,11 @@ export class CommunicationService {
     tx: TenantTransactionClient,
     studentIds: string[],
     flag: GuardianFlag,
+    /** Rubrique des portails (module 17) : `notes` → /etudiant/notes et /parent/notes?enfant=… ; '' : accueil. */
+    section?: PortalSection,
   ): Promise<Recipient[]> {
     const students = await this.repository.studentAudience(studentIds, tx);
+    const path = section ? `/${section}` : '';
     const allowed = (g: StudentAudienceRow['guardians'][number]) =>
       g.guardian.deletedAt === null &&
       (flag === null ||
@@ -276,6 +285,7 @@ export class CommunicationService {
         email: s.email ?? (s.userId ? emails.get(s.userId) : null),
         phone: s.phone,
         values,
+        ...(section !== undefined ? { link: `/etudiant${path}` } : {}),
       });
       if (flag === 'student_only') continue;
       for (const g of s.guardians.filter(allowed)) {
@@ -286,6 +296,7 @@ export class CommunicationService {
           email: g.guardian.email ?? (g.guardian.userId ? emails.get(g.guardian.userId) : null),
           phone: g.guardian.phone,
           values,
+          ...(section !== undefined ? { link: `/parent${path}?enfant=${s.id}` } : {}),
         });
       }
     }

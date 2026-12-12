@@ -3,6 +3,8 @@ export const StudentsAudit = {
   created: 'students.student.created',
   createdFromAdmission: 'students.student.created_from_admission',
   updated: 'students.student.updated',
+  selfUpdated: 'students.student.self_updated',
+  guardianRightsRestricted: 'students.guardian.rights_restricted',
   statusChanged: 'students.status.changed',
   photoChanged: 'students.photo.changed',
   enrolled: 'students.enrollment.created',

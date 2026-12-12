@@ -386,9 +386,22 @@ describe('instruction par l’établissement', () => {
     const second = await regA.post(`/api/v1/applications/${ids.app}/convert`);
     expect(second.body.alreadyConverted).toBe(true);
 
+    // Les fichiers de tests partagent la base : une autre application de test peut distribuer l'événement à sa
+    // place ; on vérifie donc l'événement publié dans la table, et la distribution locale seulement si elle a eu lieu.
     await app.get(DomainEventsService).drain();
-    const events = received.filter((e) => e.payload.applicationId === ids.app);
+    const rows = await fx.owner.domainEvent.findMany({
+      where: { institutionId: A.id, type: 'admission.accepted' },
+    });
+    const events = rows
+      .map((r) => ({
+        institutionId: r.institutionId,
+        payload: r.payload as unknown as AdmissionAcceptedPayload,
+      }))
+      .filter((e) => e.payload.applicationId === ids.app);
     expect(events).toHaveLength(1);
+    expect(received.filter((e) => e.payload.applicationId === ids.app).length).toBeLessThanOrEqual(
+      1,
+    );
     const payload = events[0]!.payload;
     expect(payload.programId).toBe(ids.program);
     expect(payload.levelId).toBe(ids.level);

@@ -597,7 +597,7 @@ export class AttendanceService {
     }
     if (now >= row.locksAt) throw conflict('ATTENDANCE_LOCKED', 'L’appel est verrouillé.');
     const userId = currentUserId();
-    const own = userId ? await this.students.ownStudentIds(userId) : [];
+    const own = userId ? await this.students.ownStudentIds(userId, 'attendance') : [];
     const roster = new Set((await this.students.classRoster(row.classId)).map((st) => st.id));
     // Un parent n'émarge pas pour son enfant : seul le dossier lié au compte (étudiant) compte.
     const studentId = own.find((id) => roster.has(id));
@@ -719,7 +719,7 @@ export class AttendanceService {
     studentId: string,
     query: StudentAttendanceQuery,
   ): Promise<StudentAttendanceDto> {
-    await this.students.assertVisible(studentId);
+    await this.students.assertVisible(studentId, 'attendance');
     const academicYearId =
       query.academicYearId ?? (await this.students.activeEnrollment(studentId))?.academicYearId;
     const [rows, alerts, timeZone] = await Promise.all([

@@ -137,6 +137,8 @@ export const TENANT_MODELS: Readonly<Record<string, { platformRows?: boolean }>>
   Conversation: {},
   ConversationParticipant: {},
   Message: {},
+  PortalSettings: {},
+  CourseMaterial: {},
   AuditLog: { platformRows: true },
   ActivityLog: { platformRows: true },
 };

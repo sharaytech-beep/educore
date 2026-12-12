@@ -30,6 +30,9 @@ const FORMAT_LABELS: Record<FileFormat, string> = {
   jpeg: 'JPEG',
   png: 'PNG',
   webp: 'WebP',
+  docx: 'Word',
+  pptx: 'PowerPoint',
+  xlsx: 'Excel',
 };
 
 /**

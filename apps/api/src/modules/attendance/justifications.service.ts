@@ -56,7 +56,7 @@ export class JustificationsService {
   private async scope(): Promise<string[] | null> {
     if (await this.access.hasFull(P.read)) return null;
     const userId = currentUserId();
-    return userId ? this.students.ownStudentIds(userId) : [];
+    return userId ? this.students.ownStudentIds(userId, 'attendance') : [];
   }
 
   private async dto(row: JustificationRow): Promise<JustificationDto> {
@@ -122,10 +122,10 @@ export class JustificationsService {
     upload: UploadedImage | undefined,
   ): Promise<JustificationDto> {
     const userId = currentUserId();
-    const own = userId ? await this.students.ownStudentIds(userId) : [];
+    const own = userId ? await this.students.ownStudentIds(userId, 'attendance') : [];
     if (!own.includes(input.studentId)) {
       if (!(await this.access.hasFull(P.review))) throw notFound('Étudiant introuvable.');
-      await this.students.assertVisible(input.studentId);
+      await this.students.assertVisible(input.studentId, 'attendance');
     }
     const file =
       upload && upload.size > 0

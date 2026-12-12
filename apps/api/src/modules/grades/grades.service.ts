@@ -161,7 +161,7 @@ export class GradesService {
     if (await this.access.hasFull(P.read)) return { kind: 'full' };
     if (await this.access.ownTeacherId()) return this.teacherScope();
     const userId = currentUserId();
-    const own = userId ? await this.students.ownStudentIds(userId) : [];
+    const own = userId ? await this.students.ownStudentIds(userId, 'results') : [];
     return own.length > 0 ? { kind: 'student', studentIds: own } : { kind: 'none' };
   }
 
@@ -1269,7 +1269,7 @@ export class GradesService {
     } else if (scope.kind === 'none') {
       throw notFound('Étudiant introuvable.');
     } else {
-      await this.students.assertVisible(studentId);
+      await this.students.assertVisible(studentId, 'results');
     }
     const enrollment = await this.students.activeEnrollment(studentId);
     const academicYearId =

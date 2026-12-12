@@ -247,7 +247,11 @@ describe('événements métier → destinataires', () => {
     const [forStudent] = await notes(ids.studentUser, 'finance.payment_received');
     expect(forStudent).toMatchObject({ title: 'Paiement reçu : 150 000 FCFA' });
     expect(forStudent!.body).toContain('350 000');
-    expect(await notes(ids.gOkUser, 'finance.payment_received')).toHaveLength(1);
+    expect(forStudent!.link).toBe('/etudiant/finances');
+    const forGuardian = await notes(ids.gOkUser, 'finance.payment_received');
+    expect(forGuardian).toHaveLength(1);
+    // Chaque destinataire reçoit le lien de son portail (module 17).
+    expect(forGuardian[0]!.link).toBe(`/parent/finances?enfant=${ids.student}`);
     expect(await notes(ids.gNoUser, 'finance.payment_received')).toHaveLength(0);
 
     const queued = await deliveries(eventId);
@@ -261,8 +265,21 @@ describe('événements métier → destinataires', () => {
   });
 
   it('inscription validée : tous les tuteurs, variables de l’étudiant rendues', async () => {
-    const notesOk = await notes(ids.gNoUser, 'students.enrollment_created');
+    // L'événement de la création du dossier a pu être distribué (par une autre application de test qui partage la
+    // base) avant le rattachement des tuteurs : on publie donc une inscription ici, tuteurs déjà liés.
+    const before = (await notes(ids.gNoUser, 'students.enrollment_created')).length;
+    await publish('students.enrollment_created', {
+      enrollmentId: ids.student,
+      studentId: ids.student,
+      programId: ids.program,
+      levelId: ids.level,
+      academicYearId: ids.year,
+      type: 'first',
+      isSecondary: false,
+    });
+    const notesOk = (await notes(ids.gNoUser, 'students.enrollment_created')).slice(before);
     expect(notesOk).toHaveLength(1);
+    expect(notesOk[0]!.link).toBe(`/parent?enfant=${ids.student}`);
     expect(notesOk[0]!.body).toContain('Awa DIOP');
     expect(notesOk[0]!.body).toContain('Sciences infirmières');
   });

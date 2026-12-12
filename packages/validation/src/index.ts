@@ -17,3 +17,4 @@ export * from './deliberations';
 export * from './finance';
 export * from './payments';
 export * from './communication';
+export * from './portal';

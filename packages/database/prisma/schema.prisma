@@ -194,6 +194,8 @@ model Institution {
   overdueNotices          OverdueNotice[]
   notificationTemplates   NotificationTemplate[]
   communicationSettings   CommunicationSettings?
+  portalSettings          PortalSettings?
+  courseMaterials         CourseMaterial[]
   notificationDeliveries  NotificationDelivery[]
   notificationPreferences NotificationPreference[]
   announcements           Announcement[]
@@ -1039,6 +1041,7 @@ model Subject {
   institution         Institution          @relation(fields: [institutionId], references: [id], onDelete: Restrict)
   curriculumLines     CurriculumSubject[]
   teachingAssignments TeachingAssignment[]
+  courseMaterials     CourseMaterial[]
 
   @@index([institutionId])
   @@map("subjects")
@@ -1173,6 +1176,7 @@ model AcademicClass {
   teachingAssignments TeachingAssignment[]
   schedules           Schedule[]
   scheduleSessions    ScheduleSession[]
+  courseMaterials     CourseMaterial[]
 
   @@index([institutionId])
   @@index([academicYearId])
@@ -3890,4 +3894,48 @@ model Message {
   @@index([conversationId, createdAt])
   @@index([institutionId])
   @@map("messages")
+}
+
+// ─── Module 17 : portails ────────────────────────────────────────────────────
+
+/// Réglages des portails : confidentialité des étudiants majeurs (PRD module 18).
+model PortalSettings {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String   @unique @map("institution_id") @db.Uuid
+  /// L'étudiant majeur peut restreindre lui-même les droits de ses parents et tuteurs.
+  adultPrivacy  Boolean  @default(true) @map("adult_privacy")
+  /// Âge de la majorité (18 ans au Sénégal).
+  majorityAge   Int      @default(18) @map("majority_age")
+  updatedById   String?  @map("updated_by_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+
+  @@map("portal_settings")
+}
+
+/// Support de cours publié par un enseignant pour une classe (et une matière), visible des étudiants de la classe.
+model CourseMaterial {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  classId       String    @map("class_id") @db.Uuid
+  subjectId     String?   @map("subject_id") @db.Uuid
+  title         String
+  description   String?
+  /// Fichier déposé (table files) ; servi par l'API après contrôle des droits.
+  fileId        String    @map("file_id") @db.Uuid
+  fileName      String    @map("file_name")
+  createdById   String?   @map("created_by_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+  deletedById   String?   @map("deleted_by_id") @db.Uuid
+
+  institution   Institution   @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  academicClass AcademicClass @relation(fields: [classId], references: [id], onDelete: Restrict)
+  subject       Subject?      @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId, classId, createdAt(sort: Desc)])
+  @@map("course_materials")
 }

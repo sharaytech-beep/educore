@@ -112,7 +112,10 @@ export class PaymentsService implements OnModuleInit {
   async scope(): Promise<{ staff: true } | { staff: false; studentIds: string[] }> {
     if (await this.access.hasFull(P.paymentRead)) return { staff: true };
     const userId = currentUserId();
-    return { staff: false, studentIds: userId ? await this.students.ownStudentIds(userId) : [] };
+    return {
+      staff: false,
+      studentIds: userId ? await this.students.ownStudentIds(userId, 'finance') : [],
+    };
   }
 
   private async visible(id: string): Promise<{ row: PaymentDetailRow; staff: boolean }> {
@@ -390,7 +393,7 @@ export class PaymentsService implements OnModuleInit {
   }
 
   async create(input: PaymentInput): Promise<PaymentDetail> {
-    await this.students.assertVisible(input.studentId);
+    await this.students.assertVisible(input.studentId, 'finance');
     await this.ensureMethods();
     const method = await this.repository.findMethod(input.methodId);
     if (!method || !method.active) {
