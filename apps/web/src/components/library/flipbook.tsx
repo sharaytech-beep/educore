@@ -15,7 +15,10 @@ export function Flipbook({ src, title }: { src: string; title: string }) {
   const host = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const book = useRef<PageFlip | null>(null);
-  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>({
+    done: 0,
+    total: 0,
+  });
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(0);
   const [count, setCount] = useState(0);
@@ -26,12 +29,17 @@ export function Flipbook({ src, title }: { src: string; title: string }) {
     const urls: string[] = [];
     void (async () => {
       try {
-        const pdfjs = await import('pdfjs-dist');
+        // Version « legacy » : elle complète ce qui manque aux navigateurs moins récents (Promise.try…).
+        const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
         pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-          'pdfjs-dist/build/pdf.worker.min.mjs',
+          'pdfjs-dist/legacy/build/pdf.worker.min.mjs',
           import.meta.url,
         ).toString();
-        const doc = await pdfjs.getDocument({ url: src, withCredentials: true }).promise;
+        // Un moteur qui ne répond pas (navigateur trop ancien…) ne doit pas laisser un écran vide.
+        const doc = await Promise.race([
+          pdfjs.getDocument({ url: src, withCredentials: true }).promise,
+          new Promise<never>((_, fail) => setTimeout(() => fail(new Error('timeout')), 60_000)),
+        ]);
         if (cancelled) return;
         const first = (await doc.getPage(1)).getViewport({ scale: 1 });
         setProgress({ done: 0, total: doc.numPages });
@@ -139,9 +147,11 @@ export function Flipbook({ src, title }: { src: string; title: string }) {
                 style={{ width: `${progress.total ? (progress.done / progress.total) * 100 : 0}%` }}
               />
             </div>
-            <p className="mt-2 text-xs text-white/60">
-              {progress.done} / {progress.total} pages
-            </p>
+            {progress.total > 0 && (
+              <p className="mt-2 text-xs text-white/60">
+                {progress.done} / {progress.total} pages
+              </p>
+            )}
           </div>
         ) : null}
         <div ref={host} className={progress || error ? 'hidden' : 'w-full max-w-[1800px]'} />
