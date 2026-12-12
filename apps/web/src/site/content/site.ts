@@ -1,10 +1,28 @@
 /**
  * Site public d'IUP-Santé, repris à l'identique de iupsante.sn (D-87) : coordonnées, menu, pied de page et textes
- * des pages. Les images sont dans public/site/iup (mêmes fichiers que le site d'origine).
+ * des pages. Les images viennent de iupsante.sn (public/images/iupsante, catalogue docs/site/images-catalogue.md).
  */
 import { FORMATIONS } from './formations';
+import { IMAGE_MAP, normalizeImageName } from './image-map';
 
-export const img = (file: string) => `/site/iup/${file}`;
+/**
+ * Image de iupsante.sn désignée par son nom WordPress : fichier récupéré (public/images/iupsante, voir
+ * image-map.ts), sinon public/site/iup.
+ */
+export const img = (file: string) => {
+  const key = normalizeImageName(file);
+  return (
+    IMAGE_MAP[key] ??
+    IMAGE_MAP[key.replace(/-1$/, '')] ??
+    IMAGE_MAP[`${key}-1`] ??
+    `/site/iup/${file}`
+  );
+};
+/**
+ * Photos de l'IUP-Santé récupérées sur iupsante.sn (catalogue : docs/site/images-catalogue.md), en version web
+ * (WebP redimensionné) ; les originaux sont dans public/images/iupsante/<rubrique>.
+ */
+export const photo = (name: string) => `/images/iupsante/web/${name}.webp`;
 
 export const SITE = {
   name: 'IUP-Santé',
@@ -137,9 +155,36 @@ export const FOOTER_LINKS = [
 ];
 
 /** Bandeau des pages intérieures (photo vue du ciel teintée de violet). */
-export const DEFAULT_BANNER = img('2025-07-0J9A0995-1.webp');
+export const DEFAULT_BANNER = photo('campus-iup-vue-du-ciel');
 
 // ─── Accueil ───
+
+/** Photo de chaque formation sur l'accueil (formations sans photo propre : image de leur fiche). */
+export const FORMATION_PHOTOS: Record<string, string> = {
+  'licence-en-sciences-infirmieres-et-obstetricales-option-infirmier-lsio-i':
+    photo('formation-infirmier'),
+  'licence-en-sciences-infirmieres-et-obstetricales-option-sage-femme-lsio-s':
+    photo('formation-sage-femme'),
+  'licence-en-biologie-medicale-lbm': photo('formation-biologie'),
+  'master-en-sante-publique': photo('formation-master'),
+  'master-en-management-des-organisations-de-sante': photo('recherche-numerique'),
+  'assistant-infirmier-ai': photo('formation-professionnelle'),
+  'aide-soignant-as': photo('formation-aide-soignant'),
+};
+
+/** Galerie « Vie de campus » (photos de l'institut). */
+export const GALLERY = [
+  {
+    src: photo('campus-iup-vue-du-ciel'),
+    alt: 'Les étudiants de l’IUP-Santé forment les lettres « IUP » sur la pelouse du campus',
+  },
+  { src: photo('campus-tp-soins'), alt: 'Travaux pratiques de soins en salle de simulation' },
+  { src: photo('campus-cours'), alt: 'Étudiantes en cours' },
+  { src: photo('campus-simulation-obstetrique'), alt: 'Simulation en obstétrique' },
+  { src: photo('campus-examen'), alt: 'Étudiante pendant une évaluation' },
+  { src: photo('campus-etudiantes'), alt: 'Étudiantes en séance de travail' },
+  { src: photo('campus-binome'), alt: 'Étudiants révisant en binôme' },
+];
 
 export const SLIDES = [
   {
