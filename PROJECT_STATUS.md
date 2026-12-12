@@ -229,6 +229,6 @@ D-09 (outbox + BullMQ), D-11 (worker PDF séparé) et D-13 (déploiement k8s com
 ## Prochaines tâches
 
 1. Module 18 : reporting. En parallèle : modèle de facture et tarifs d'IUP-Santé (question 15), clés Wave (question 6), clés SMS et WhatsApp (question 7).
-2. Activer le déploiement : secrets Docker Hub / SSH, `DEPLOY_ENABLED=true`, `creer-base.sh`, `creer-secrets.sh` (clés MFA et fichiers), `create-super-admin` (voir `DEPLOYMENT.md`).
+2. Déploiement : serveur préparé le 12/12/2026 (base `educore` et comptes `educore_owner` / `educore_app`, Secret `educore-secrets`, `educore.yaml` appliqué, volumes en `Retain`, certificat HTTPS émis) ; secrets GitHub et `DEPLOY_ENABLED` posés. Reste : premier passage de la CI (images, migrations), sauvegarde des clés MFA et fichiers par le client, `create-super-admin`, SMTP.
 3. Installer Redis et Mailpit sur un poste pour les vérifications restantes des modules 00 à 02 (Chromium pour Playwright est installé ; e2e : 6 tests verts, avec une relance contre les gels réseau locaux de Windows).
 4. Obtenir les réponses aux questions ouvertes 1 à 4 : le règlement des études d'IUP-Santé (question 4) servira à régler les règles de notes en base, le moteur du module 04 accepte LMD et classique ; la règle se règle dans « Règles de calcul » et se vérifie avec le simulateur.
