@@ -116,7 +116,7 @@ function TopBar({ t }: { t: Dict }) {
   );
 }
 
-function SocialLinks({ dark }: { dark?: boolean }) {
+function SocialLinks({ dark, light }: { dark?: boolean; light?: boolean }) {
   return (
     <div className="flex items-center gap-2">
       {SITE.social.map((s) => (
@@ -126,8 +126,12 @@ function SocialLinks({ dark }: { dark?: boolean }) {
           target="_blank"
           rel="noreferrer"
           aria-label={s.label}
-          className={`grid place-items-center rounded-full text-white transition hover:bg-[#22A33A] ${
-            dark ? 'size-7 bg-white/10' : 'size-10 bg-white/10'
+          className={`grid place-items-center rounded-full transition hover:bg-[#36A900] hover:text-white ${
+            dark
+              ? 'size-7 bg-white/10 text-white'
+              : light
+                ? 'size-10 bg-[#F4EEFD] text-[#710B83]'
+                : 'size-10 bg-white/10 text-white'
           }`}
         >
           <Social icon={s.icon} className="size-4" />
@@ -210,15 +214,13 @@ const services = (t: Dict) => [
 
 function Footer({ t }: { t: Dict }) {
   return (
-    <footer className="bg-gradient-to-br from-[#3B0F73] via-[#2A0B52] to-[#1E0640] text-[14px] text-white/80">
-      <div className="mx-auto grid max-w-[1200px] gap-10 px-5 pt-14 pb-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_1.2fr_1fr_1.1fr_1fr] lg:divide-x lg:divide-white/15 [&>*]:lg:px-6 [&>*:first-child]:lg:pl-0">
+    <footer className="border-t border-[#ECE8EF] bg-white text-[14px] text-[#69636E]">
+      <div className="mx-auto grid max-w-[1200px] gap-10 px-5 pt-14 pb-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_1.2fr_1fr_1.1fr_1fr] lg:divide-x lg:divide-[#ECE8EF] [&>*]:lg:px-6 [&>*:first-child]:lg:pl-0">
         <div>
-          <span className="inline-block rounded-xl bg-white p-2.5">
-            <img src={SITE.logo} alt="IUP-Santé" className="h-[48px] w-auto" />
-          </span>
+          <img src={SITE.logo} alt="IUP-Santé" className="h-[58px] w-auto" />
           <p className="mt-5 leading-6">{t.footer.tagline}</p>
           <div className="mt-5">
-            <SocialLinks />
+            <SocialLinks light />
           </div>
         </div>
         <div>
@@ -226,15 +228,15 @@ function Footer({ t }: { t: Dict }) {
           <ul className="space-y-5">
             {SITE.campuses.map((c) => (
               <li key={c.name} className="flex gap-3">
-                <MapPin className="mt-0.5 size-5 shrink-0 fill-[#22A33A] text-[#2A0B52]" />
+                <MapPin className="mt-0.5 size-5 shrink-0 text-[#36A900]" />
                 <div className="leading-6">
-                  <p className="font-semibold text-white">{c.name}</p>
+                  <p className="font-semibold text-[#4C075D]">{c.name}</p>
                   <p>{c.address}</p>
                   {c.phones.map((p) => (
                     <a
                       key={p}
                       href={`tel:${p.replace(/\s/g, '')}`}
-                      className="block hover:text-white"
+                      className="block hover:text-[#36A900]"
                     >
                       {p}
                     </a>
@@ -257,26 +259,26 @@ function Footer({ t }: { t: Dict }) {
         <FooterColumn title={t.footer.services} links={services(t)} />
         <div>
           <FooterTitle>
-            <Clock className="size-5 text-[#7BEA72]" /> {t.footer.hours}
+            <Clock className="size-5 text-[#36A900]" /> {t.footer.hours}
           </FooterTitle>
           <ul className="space-y-1.5">
             <li>
-              {t.footer.weekdays} : <span className="text-white">08H - 18H</span>
+              {t.footer.weekdays} : <span className="font-semibold text-[#4C075D]">08H - 18H</span>
             </li>
             <li>
-              {t.footer.saturday} : <span className="text-white">08H - 13H</span>
+              {t.footer.saturday} : <span className="font-semibold text-[#4C075D]">08H - 13H</span>
             </li>
           </ul>
           <a
             href={`mailto:${SITE.email}`}
-            className="mt-5 flex items-center gap-2 hover:text-white"
+            className="mt-5 flex items-center gap-2 hover:text-[#36A900]"
           >
-            <Mail className="size-4 text-[#7BEA72]" /> {SITE.email}
+            <Mail className="size-4 text-[#36A900]" /> {SITE.email}
           </a>
         </div>
       </div>
-      <div className="border-t border-white/15">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-5 py-5 text-[13px] text-white/60">
+      <div className="bg-[#4C075D]">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-5 py-4 text-[12.5px] text-white/85">
           <p>
             © {new Date().getFullYear()} IUP-Santé. {t.footer.rights}
           </p>
@@ -286,7 +288,7 @@ function Footer({ t }: { t: Dict }) {
               href="https://digitalidentitysn.com/"
               target="_blank"
               rel="noreferrer"
-              className="text-white/85 hover:text-white"
+              className="font-semibold text-white hover:text-[#8BD43A]"
             >
               Digital Identity
             </a>
@@ -299,7 +301,7 @@ function Footer({ t }: { t: Dict }) {
 
 function FooterTitle({ children }: { children: ReactNode }) {
   return (
-    <p className="mb-4 flex items-center gap-2 font-[family-name:var(--font-poppins)] text-[16px] font-semibold text-white">
+    <p className="mb-4 flex items-center gap-2 font-[family-name:var(--font-poppins)] text-[15px] font-extrabold text-[#4C075D]">
       {children}
     </p>
   );
@@ -318,8 +320,8 @@ function FooterColumn({
       <ul className="space-y-2">
         {links.map((l) => (
           <li key={l.label}>
-            <Link href={l.href} className="group flex items-start gap-2 hover:text-white">
-              <ArrowRight className="mt-0.5 size-4 shrink-0 text-[#7BEA72] transition group-hover:translate-x-0.5" />
+            <Link href={l.href} className="group flex items-start gap-2 hover:text-[#36A900]">
+              <ArrowRight className="mt-0.5 size-4 shrink-0 text-[#36A900] transition group-hover:translate-x-0.5" />
               {l.label}
             </Link>
           </li>

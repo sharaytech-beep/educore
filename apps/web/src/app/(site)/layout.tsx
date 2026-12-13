@@ -1,8 +1,9 @@
-import { Playfair_Display, Poppins, Roboto } from 'next/font/google';
+import { DM_Sans, Manrope, Playfair_Display } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { SiteShell } from '@/site/components/chrome';
 
-const poppins = Poppins({
+/** Titres et éléments d'interface (prototype validé : Manrope). La variable garde son nom historique. */
+const poppins = Manrope({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700', '800'],
   variable: '--font-poppins',
@@ -15,9 +16,10 @@ const playfair = Playfair_Display({
   variable: '--font-display',
   display: 'swap',
 });
-const roboto = Roboto({
+/** Texte courant (prototype validé : DM Sans). La variable garde son nom historique. */
+const roboto = DM_Sans({
   subsets: ['latin'],
-  weight: ['300', '400', '500', '700'],
+  weight: ['300', '400', '500', '700', '800'],
   variable: '--font-roboto',
   display: 'swap',
 });

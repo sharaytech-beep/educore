@@ -120,10 +120,10 @@ const fr = {
     figuresBand: ['L’IUP-Santé', 'en chiffres'] as [string, string],
     newsBand: ['Actualités', 'et événements'] as [string, string],
     newsAllShort: 'Toutes les actualités',
-    admissionsTitle: 'Admissions ouvertes',
+    admissionsTitle: 'Construisez votre avenir dans la santé.',
     admissionsText:
       'Rejoignez l’IUP-Santé et formez-vous aux métiers de la santé, au service des populations.',
-    admissionsButton: 'Déposer une candidature',
+    admissionsButton: 'Découvrir les admissions',
     aboutPoints: [
       'Formations habilitées par l’ANAQ-Sup',
       'Plus de 10 ans d’expérience',
@@ -373,9 +373,9 @@ const en: Dict = {
     figuresBand: ['IUP-Santé', 'in figures'],
     newsBand: ['News', 'and events'],
     newsAllShort: 'All news',
-    admissionsTitle: 'Admissions are open',
+    admissionsTitle: 'Build your future in health.',
     admissionsText: 'Join IUP-Santé and train for a career in health, serving communities.',
-    admissionsButton: 'Apply now',
+    admissionsButton: 'Discover admissions',
     aboutPoints: [
       'Programmes accredited by ANAQ-Sup',
       'Over 10 years of experience',
@@ -627,9 +627,9 @@ const wo: Dict = {
     figuresBand: ['IUP-Santé', 'ci lim'],
     newsBand: ['Xibaar yi', 'ak xew-xew yi'],
     newsAllShort: 'Xibaar yépp',
-    admissionsTitle: 'Bindu yi ubbeeku nañu',
+    admissionsTitle: 'Tabaxal sa ëllëg ci wàllu wér-gi-yaram.',
     admissionsText: 'Ñëwal IUP-Santé te tàggatu ci liggéeyi wér-gi-yaram, ngir jariñ askan wi.',
-    admissionsButton: 'Yónnee sa laaj',
+    admissionsButton: 'Xam bindu yi',
     aboutPoints: [
       'Jàng yu ANAQ-Sup nangu',
       'Lu ëpp 10 at ci liggéey',

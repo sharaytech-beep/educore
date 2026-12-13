@@ -16,8 +16,8 @@ const DELAY = 6500;
 const rise = (ms: number) => ({ '--rise-delay': `${ms}ms` }) as CSSProperties;
 
 /**
- * Hero de l'accueil (maquette validée) : panneau violet à gauche avec l'accroche de l'institut, vague verte, photos du
- * diaporama de iupsante.sn à droite en fondu (légende de la diapositive, puces). Défilement automatique, en pause au
+ * Hero de l'accueil (prototype validé) : accroche sur fond blanc à gauche ; à droite, photos du diaporama de
+ * iupsante.sn en fondu, découpées en biais avec une bande verte (légende de la diapositive, puces). Défilement automatique, en pause au
  * survol et coupé si le visiteur demande moins d'animations.
  */
 export function HeroSlider({ slides, videoHref }: { slides: HeroSlide[]; videoHref: string }) {
@@ -44,7 +44,7 @@ export function HeroSlider({ slides, videoHref }: { slides: HeroSlide[]; videoHr
     <section
       aria-roledescription="carousel"
       aria-label={h.carousel}
-      className="relative isolate overflow-hidden bg-[#4A1386] lg:h-[540px]"
+      className="flex flex-col bg-white lg:grid lg:min-h-[480px] lg:grid-cols-[43%_57%]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onKeyDown={(e) => {
@@ -52,8 +52,52 @@ export function HeroSlider({ slides, videoHref }: { slides: HeroSlide[]; videoHr
         if (e.key === 'ArrowLeft') go(index - 1);
       }}
     >
-      {/* Photos du diaporama : à droite sur ordinateur, en haut sur mobile */}
-      <div className="relative h-[280px] sm:h-[360px] lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[60%]">
+      {/* Accroche, à gauche */}
+      <div className="px-5 pt-10 pb-8 lg:py-14 lg:pr-8 lg:pl-[max(20px,calc((100vw-1200px)/2))]">
+        <p
+          className="site-rise font-[family-name:var(--font-poppins)] text-[11.5px] font-extrabold tracking-[1.5px] text-[#710B83] uppercase"
+          style={rise(0)}
+        >
+          {h.eyebrow}
+        </p>
+        <h1
+          className="site-rise mt-5 mb-3 font-[family-name:var(--font-poppins)] text-[38px] leading-[1.07] font-extrabold tracking-[-1.5px] text-[#4C075D] md:text-[48px] xl:text-[56px]"
+          style={rise(100)}
+        >
+          {h.heroTitle1} <span className="text-[#36A900]">{h.heroTitle2}.</span>
+        </h1>
+        <span
+          className="site-draw my-4 block h-[5px] w-[130px] -rotate-3 rounded-full bg-[#36A900]"
+          aria-hidden
+        />
+        <p
+          className="site-rise max-w-[430px] text-[16px] leading-[1.6] text-[#514B56]"
+          style={rise(250)}
+        >
+          {h.heroText}
+        </p>
+        <div className="site-rise mt-6 flex flex-wrap gap-3" style={rise(350)}>
+          <Link
+            href="/institut"
+            className="group inline-flex items-center gap-3 rounded-full bg-[#710B83] px-6 py-3.5 font-[family-name:var(--font-poppins)] text-[14px] font-extrabold text-white transition hover:-translate-y-0.5 hover:bg-[#4C075D]"
+          >
+            {h.discoverInstitute}
+            <ArrowRight className="size-4 transition group-hover:translate-x-1" />
+          </Link>
+          <a
+            href={videoHref}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-3 rounded-full border border-[#36A900] px-6 py-3.5 font-[family-name:var(--font-poppins)] text-[14px] font-extrabold text-[#4C075D] transition hover:-translate-y-0.5 hover:bg-[#36A900] hover:text-white"
+          >
+            <Play className="size-3.5 fill-current" />
+            {h.watchVideo}
+          </a>
+        </div>
+      </div>
+
+      {/* Photos du diaporama, à droite : découpe en biais et bande verte */}
+      <div className="relative min-h-[280px] overflow-hidden sm:min-h-[360px] lg:min-h-[480px] lg:[clip-path:polygon(12%_0,100%_0,100%_100%,0_100%)]">
         {slides.map((s, i) => (
           <div
             key={s.image}
@@ -67,12 +111,16 @@ export function HeroSlider({ slides, videoHref }: { slides: HeroSlide[]; videoHr
               alt=""
               fetchPriority={i === 0 ? 'high' : 'low'}
               loading={i === 0 ? 'eager' : 'lazy'}
-              className={`size-full object-cover ${i === index ? 'site-kenburns' : ''}`}
+              className={`size-full object-cover object-[center_35%] ${i === index ? 'site-kenburns' : ''}`}
             />
           </div>
         ))}
         <span
-          className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/45 to-transparent"
+          className="absolute -top-[5%] left-[3%] z-10 hidden h-[110%] w-[7%] -skew-x-[15deg] bg-[#36A900] lg:block"
+          aria-hidden
+        />
+        <span
+          className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/40 to-transparent"
           aria-hidden
         />
         {/* Légende de la diapositive */}
@@ -82,21 +130,20 @@ export function HeroSlider({ slides, videoHref }: { slides: HeroSlide[]; videoHr
           role="group"
           aria-roledescription="slide"
           aria-label={h.slide(index + 1)}
-          className="site-rise absolute right-5 bottom-20 inline-flex max-w-[80%] items-center gap-3 rounded-2xl bg-white/90 px-4 py-2.5 text-[#2A0B52] shadow-[0_12px_30px_rgba(0,0,0,0.2)] backdrop-blur transition hover:bg-white lg:right-10 lg:bottom-24"
+          className="site-rise absolute right-5 bottom-12 z-10 inline-flex max-w-[80%] items-center gap-3 rounded-2xl bg-white/95 px-4 py-2.5 text-[#4C075D] shadow-[0_12px_30px_rgba(0,0,0,0.18)] transition hover:bg-white lg:right-8"
         >
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#22A33A] text-white">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#36A900] text-white">
             <CalendarDays className="size-[18px]" />
           </span>
           <span className="min-w-0">
-            <span className="block truncate font-[family-name:var(--font-poppins)] text-[14px] font-semibold">
+            <span className="block truncate font-[family-name:var(--font-poppins)] text-[14px] font-extrabold">
               {slide.title}
             </span>
-            <span className="block text-[12.5px] text-[#54595F]">{slide.subtitle}</span>
+            <span className="block text-[12.5px] text-[#69636E]">{slide.subtitle}</span>
           </span>
         </Link>
-        {/* Puces */}
         {count > 1 && (
-          <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-2 lg:bottom-14">
+          <div className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2">
             {slides.map((s, i) => (
               <button
                 key={s.image}
@@ -105,106 +152,12 @@ export function HeroSlider({ slides, videoHref }: { slides: HeroSlide[]; videoHr
                 aria-current={i === index}
                 onClick={() => go(i)}
                 className={`h-2.5 rounded-full transition-all duration-300 ${
-                  i === index ? 'w-8 bg-white' : 'w-2.5 bg-white/55 hover:bg-white/80'
+                  i === index ? 'w-8 bg-white' : 'w-2.5 bg-white/60 hover:bg-white/85'
                 }`}
               />
             ))}
           </div>
         )}
-      </div>
-
-      {/* Panneau violet et vague verte (ordinateur) */}
-      <svg
-        className="pointer-events-none absolute inset-0 hidden size-full lg:block"
-        viewBox="0 0 1440 540"
-        preserveAspectRatio="none"
-        aria-hidden
-      >
-        <defs>
-          <linearGradient id="hero-violet" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#3B0F73" />
-            <stop offset="0.55" stopColor="#5A14A8" />
-            <stop offset="1" stopColor="#7A22C9" />
-          </linearGradient>
-          <linearGradient id="hero-green" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#8BD43A" />
-            <stop offset="1" stopColor="#22A33A" />
-          </linearGradient>
-        </defs>
-        <path d="M0 0 H790 C730 170 690 380 590 540 H0 Z" fill="url(#hero-violet)" />
-        <path
-          d="M790 0 H850 C780 180 730 390 620 540 H590 C690 380 730 170 790 0 Z"
-          fill="url(#hero-green)"
-        />
-        <path
-          d="M868 0 C798 186 752 396 648 540"
-          fill="none"
-          stroke="#8BD43A"
-          strokeOpacity="0.55"
-          strokeWidth="3"
-        />
-      </svg>
-
-      {/* Accroche : sur ordinateur, couche transparente au-dessus du panneau violet (les clics passent aux photos) */}
-      <div className="relative lg:pointer-events-none lg:absolute lg:inset-0">
-        <span
-          className="absolute inset-0 bg-gradient-to-br from-[#3B0F73] via-[#5A14A8] to-[#7A22C9] lg:hidden"
-          aria-hidden
-        />
-        <div className="relative mx-auto flex h-full max-w-[1200px] items-center px-5 py-12 lg:py-0">
-          <div className="pointer-events-auto max-w-[480px] text-white">
-            <p
-              className="site-rise font-[family-name:var(--font-poppins)] text-[12.5px] font-medium tracking-[2.5px] text-white/85 uppercase"
-              style={rise(0)}
-            >
-              {h.eyebrow}
-            </p>
-            <h1
-              className="site-rise mt-4 font-[family-name:var(--font-poppins)] text-[34px] leading-[1.15] font-bold md:text-[42px] xl:text-[46px]"
-              style={rise(100)}
-            >
-              {h.heroTitle1} <span className="text-[#8BD43A]">{h.heroTitle2}</span>
-            </h1>
-            <svg
-              viewBox="0 0 240 16"
-              className="site-rise mt-2 h-4 w-60"
-              style={rise(200)}
-              aria-hidden
-            >
-              <path
-                d="M3 12 C70 2 160 2 237 8"
-                fill="none"
-                stroke="#8BD43A"
-                strokeWidth="5"
-                strokeLinecap="round"
-                className="site-draw-path"
-              />
-            </svg>
-            <p className="site-rise mt-4 text-[17px] leading-7 text-white/90" style={rise(280)}>
-              {h.heroText}
-            </p>
-            <div className="site-rise mt-8 flex flex-wrap gap-4" style={rise(380)}>
-              <Link
-                href="/institut"
-                className="site-sheen group inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#22A33A] to-[#5DBE2F] px-7 py-3.5 font-[family-name:var(--font-poppins)] text-[15px] font-semibold text-white shadow-[0_12px_28px_rgba(34,163,58,0.4)] transition hover:-translate-y-0.5"
-              >
-                {h.discoverInstitute}
-                <ArrowRight className="size-4 transition group-hover:translate-x-1" />
-              </Link>
-              <a
-                href={videoHref}
-                target="_blank"
-                rel="noreferrer"
-                className="group inline-flex items-center gap-2.5 rounded-full border-2 border-white px-6 py-3 font-[family-name:var(--font-poppins)] text-[15px] font-semibold text-white transition hover:-translate-y-0.5 hover:bg-white hover:text-[#4A1386]"
-              >
-                <span className="grid size-6 place-items-center rounded-full bg-white text-[#4A1386] transition group-hover:bg-[#4A1386] group-hover:text-white">
-                  <Play className="size-3 fill-current" />
-                </span>
-                {h.watchVideo}
-              </a>
-            </div>
-          </div>
-        </div>
       </div>
     </section>
   );
