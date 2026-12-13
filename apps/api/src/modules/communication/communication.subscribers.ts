@@ -278,6 +278,46 @@ export class CommunicationSubscribers implements OnModuleInit {
       });
     });
 
+    on<{
+      userId: string | null;
+      firstName: string;
+      lastName: string;
+      email: string | null;
+      phone: string | null;
+      leaveType: string;
+      startDate: string;
+      endDate: string;
+      days: number;
+      decision: 'approved' | 'rejected';
+      note: string | null;
+    }>('hr.leave_decided', async (e, tx) => {
+      const p = e.payload;
+      const users = await this.userEmails(tx, [p.userId]);
+      await this.communication.dispatch(tx, {
+        eventKey: 'hr.leave_decided',
+        recipients: [
+          {
+            userId: p.userId,
+            firstName: p.firstName,
+            lastName: p.lastName,
+            email: p.email ?? (p.userId ? users.get(p.userId) : null),
+            phone: p.phone,
+            link: '/mes-conges',
+          },
+        ],
+        values: {
+          conge: p.leaveType,
+          debut: p.startDate.split('-').reverse().join('/'),
+          fin: p.endDate.split('-').reverse().join('/'),
+          jours: p.days,
+          decision: p.decision === 'approved' ? 'accordé' : 'refusé',
+          motif: p.note ? `Motif : ${p.note}` : '',
+        },
+        link: '/mes-conges',
+        sourceId: e.id,
+      });
+    });
+
     on<{ studentId: string; documentName: string }>('documents.request_ready', async (e, tx) => {
       await this.toStudents(
         tx,

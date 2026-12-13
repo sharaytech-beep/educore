@@ -63,7 +63,7 @@ export interface CommunicationEventDef {
   description: string;
   /** Destinataires, en clair (affiché dans les réglages). */
   audience: string;
-  group: 'admissions' | 'scolarite' | 'finances' | 'pedagogie' | 'communication';
+  group: 'admissions' | 'scolarite' | 'finances' | 'pedagogie' | 'communication' | 'personnel';
   /** Obligatoire : les préférences de l'utilisateur ne s'appliquent pas. */
   mandatory: boolean;
   /** Canaux actifs tant que l'établissement n'a pas personnalisé le modèle du canal. */
@@ -226,6 +226,39 @@ export const COMMUNICATION_EVENTS = {
       },
       whatsapp: {
         body: 'Bonjour {{prenom}}, l’échéance du {{echeance}} ({{montant}} FCFA, facture {{facture}}) n’est pas réglée.',
+      },
+    },
+  },
+  'hr.leave_decided': {
+    label: 'Décision sur une demande de congé',
+    description: 'Les ressources humaines accordent ou refusent une demande de congé (module 23).',
+    audience: 'L’employé qui a demandé le congé (compte relié à sa fiche)',
+    group: 'personnel',
+    mandatory: true,
+    defaultChannels: ['in_app', 'email'],
+    variables: [
+      ...PERSON,
+      { key: 'conge', label: 'Type de congé', example: 'Congé annuel' },
+      { key: 'debut', label: 'Premier jour', example: '06/01/2027' },
+      { key: 'fin', label: 'Dernier jour', example: '17/01/2027' },
+      { key: 'jours', label: 'Jours ouvrés', example: '10' },
+      { key: 'decision', label: 'Décision', example: 'accordé' },
+      { key: 'motif', label: 'Commentaire ou motif du refus', example: 'Période de rentrée' },
+    ],
+    defaults: {
+      in_app: {
+        subject: '{{conge}} {{decision}}',
+        body: 'Du {{debut}} au {{fin}} ({{jours}} jours ouvrés). {{motif}}',
+      },
+      email: {
+        subject: '{{etablissement}} — votre demande de congé',
+        body: 'Bonjour {{prenom}},\n\nVotre demande de {{conge}} du {{debut}} au {{fin}} ({{jours}} jours ouvrés) est {{decision}}.\n{{motif}}\n\nLe détail est dans EDUCORE, rubrique « Mes congés ».',
+      },
+      sms: {
+        body: '{{etablissement}} : votre {{conge}} du {{debut}} au {{fin}} est {{decision}}. {{motif}}',
+      },
+      whatsapp: {
+        body: 'Bonjour {{prenom}}, votre demande de {{conge}} du {{debut}} au {{fin}} ({{jours}} jours ouvrés) est {{decision}}. {{motif}}',
       },
     },
   },
@@ -516,6 +549,7 @@ export const COMMUNICATION_GROUP_LABELS: Record<CommunicationEventDef['group'], 
   finances: 'Finances',
   pedagogie: 'Pédagogie',
   communication: 'Communication',
+  personnel: 'Personnel',
 };
 
 // ─── Modèles ───────────────────────────────────────────────────────────────────
