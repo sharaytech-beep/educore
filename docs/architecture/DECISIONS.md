@@ -1132,3 +1132,34 @@ maintenance, incidents. Les salles existent depuis le module 02, avec un champ t
 
 **Conséquences.** Pas de rôle « logistique » dédié en V1 : la direction peut donner `facilities.equipment.manage` à
 un rôle personnalisé. Pas d'amortissement comptable du matériel (la valeur affichée est le prix d'achat).
+
+## D-95 — Anciens étudiants : diplôme confirmé par la scolarité, profil volontaire, annuaire réciproque (Acceptée le 13/12/2026)
+
+**Contexte.** Le module 23 prévoit le suivi des anciens étudiants (PRD module 23) : registre des diplômés, profil
+professionnel, annuaire, offres d'emploi et statistiques d'insertion. Ces données sont personnelles (loi n° 2008-12)
+et le diplôme dépend des délibérations (module 08) et du dossier étudiant (module 03).
+
+**Décision.**
+
+- La liste **« à diplômer »** est calculée par requête, sans file d'attente : admis de la dernière délibération
+  annuelle publiée au niveau le plus élevé d'une formation (rattrapage prioritaire), plus les dossiers déjà passés
+  « diplômé » à la main. Pas de consommation d'événement (le changement de statut étudiant n'est qu'une action
+  d'audit) : la liste est toujours à jour et rien ne se perd si un traitement échoue.
+- La **scolarité confirme** (`alumni.graduate.manage`) : le dossier passe « diplômé » par le service public du module
+  étudiants (transitions autorisées, inscriptions en cours closes, audit) et la fiche d'ancien est créée dans la même
+  transaction. Un dossier suspendu, exclu ou abandonné reste bloqué.
+- **Promotions d'avant EDUCORE** : import Excel ou CSV ; ces anciens n'ont pas de compte en V1. Seules les fiches
+  importées peuvent être supprimées ; les autres se corrigent.
+- **Profil déclaratif et volontaire** : rien n'est enregistré sans case de consentement ; le premier consentement est
+  daté ; le retrait efface situation, employeur, coordonnées professionnelles et choix (contrainte en base). Le journal
+  d'audit ne contient pas les données professionnelles.
+- **Annuaire réciproque** : un ancien ne le consulte que s'il y figure lui-même ; l'établissement (statistiques ou
+  diplômés) le consulte toujours.
+- **Statistiques** : totaux par formation et promotion, détail masqué sous 5 réponses
+  (`ALUMNI_STATS_MIN_RESPONSES`).
+- **Offres** publiées par l'établissement seulement (pas par les anciens ni les entreprises en V1), visibles des anciens
+  de la formation visée ; la publication prévient ceux qui l'acceptent (`alumni.offer_published`, désactivable).
+- **Espace anciens** dans le portail étudiant (onglet « Anciens » pour un dossier diplômé) : le diplômé garde son compte.
+
+**Conséquences.** Pas d'invitation des anciens importés en V1 (à prévoir si le client le demande). Les données
+d'insertion ne valent que par le taux de réponse, affiché à côté de chaque ligne.

@@ -774,4 +774,31 @@ BUILDING_NAME_TAKEN`, `BUILDING_IN_USE`, `BUILDING_CAMPUS_MISMATCH`, `BUILDING_A
 | GET          | `/facilities/incidents/:id` · `/facilities/incidents/:id/file`                     | `facilities.incident.report`  | détail et photo (déclarant ou logistique)                                                                |
 | PUT          | `/facilities/incidents/:id`                                                        | `facilities.equipment.manage` | `{ status, priority?, resolution? }` (clôture : réponse obligatoire, déclarant prévenu)                  |
 
+### Module 23c : anciens étudiants
+
+Diplômés, espace anciens, offres d'emploi et de stage, annuaire et insertion (D-95). Le profil d'un ancien est
+déclaratif et volontaire : rien n'est enregistré sans `consent: true`, et le retrait efface ses données
+professionnelles. Les statistiques ne donnent que des totaux, masqués sous 5 réponses.
+
+Erreurs : `400 VALIDATION_ERROR` (dont un fichier d'import mal formé) ; `403`, `NOT_ALUMNI` (compte sans diplôme
+enregistré), `DIRECTORY_OPT_IN_REQUIRED` (ancien qui ne figure pas lui-même dans l'annuaire) ; `404` ; `409
+RECORD_NOT_REMOVABLE`, `OFFER_CLOSED`, `OFFER_ALREADY_PUBLISHED`, `OFFER_EXPIRED`, `OFFER_NOT_PUBLISHED`.
+
+| Méthode        | Chemin                                                                  | Permission                   | Corps / réponse                                                                                                                      |
+| -------------- | ----------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| GET            | `/alumni/overview`                                                      | `alumni.offer.manage`        | `AlumniOverviewDto` (« à diplômer » compté seulement avec `alumni.graduate.manage`)                                                  |
+| GET            | `/alumni/candidates`                                                    | `alumni.graduate.manage`     | `GraduationCandidateDto[]` : admis du dernier niveau (délibération publiée) et dossiers « diplômé »                                  |
+| POST           | `/alumni/candidates/confirm`                                            | `alumni.graduate.manage`     | `{ items: [{ studentId, programId }] }` (1 à 500) → `{ graduated, skipped[] }`                                                       |
+| GET            | `/alumni/records` (`?q&programId&year&source&sort`) · `/records/export` | `alumni.graduate.manage`     | liste paginée `AlumniRecordDto` · Excel                                                                                              |
+| GET / POST     | `/alumni/records/import/template` · `/alumni/records/import`            | `alumni.graduate.manage`     | modèle Excel · multipart `file` (xlsx ou csv, 5 Mo) → `{ created, duplicates, errors[] }`                                            |
+| PATCH / DELETE | `/alumni/records/:id`                                                   | `alumni.graduate.manage`     | `{ email?, phone?, mention? }` · suppression (fiches importées seulement)                                                            |
+| GET            | `/alumni/stats` · `/alumni/stats/export`                                | `alumni.stats.read`          | `AlumniStatsDto` (par formation et promotion, totaux) · Excel                                                                        |
+| GET            | `/alumni/directory` (`?q&programId&year&situation`)                     | `alumni.directory.read`      | liste paginée des anciens qui ont accepté d'y figurer                                                                                |
+| GET / POST     | `/alumni/offers` (`?q&status&kind`)                                     | `alumni.offer.manage`        | liste paginée · `{ kind, title, organization, location?, description, programId?, contactEmail?, applyUrl?, closesOn? }` (brouillon) |
+| PUT            | `/alumni/offers/:id`                                                    | `alumni.offer.manage`        | modification (refusée si close)                                                                                                      |
+| POST           | `/alumni/offers/:id/publish` · `/alumni/offers/:id/close`               | `alumni.offer.manage`        | publication (`alumni.offer_published`, anciens qui acceptent les offres) · clôture                                                   |
+| GET            | `/alumni/me`                                                            | `alumni.profile.update_self` | `MyAlumniDto` : ses diplômes et son profil                                                                                           |
+| PUT / DELETE   | `/alumni/me/profile`                                                    | `alumni.profile.update_self` | `AlumniProfileInput` (consentement obligatoire) · retrait du consentement (efface)                                                   |
+| GET            | `/alumni/me/offers`                                                     | `alumni.profile.update_self` | offres publiées, non échues, pour toutes les formations ou les siennes                                                               |
+
 <!-- Les modules suivants ajoutent ici leurs routes : méthode, chemin, permission requise, corps, réponses. -->
