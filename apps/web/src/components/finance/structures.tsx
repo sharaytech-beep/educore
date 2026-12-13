@@ -22,7 +22,7 @@ import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { CheckboxField, SelectField } from '@/components/ui/select';
 import { Card, EmptyState, LoadError, Loading } from '@/components/ui/states';
-import { Switch } from '@/components/ui/switch';
+import { LabeledSwitch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
 import { apiFetch, fieldError, type ApiError } from '@/lib/api-client';
 import { useApi } from '@/lib/use-api';
@@ -361,7 +361,7 @@ function StructureEditor({
             error={fieldError(error, 'name')}
           />
           <div className="flex items-end pb-2">
-            <Switch checked={active} onChange={setActive} label="Grille active" />
+            <LabeledSwitch checked={active} onChange={setActive} label="Grille active" />
           </div>
           <SelectField
             label="Formation"

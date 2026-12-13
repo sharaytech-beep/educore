@@ -31,6 +31,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Réglages des finances : les interrupteurs (facturation automatique, émission, relances, archivage, grille active) affichent maintenant leur libellé ; cliquer le texte bascule aussi l’interrupteur (`LabeledSwitch` partagé).
+
 - `pnpm dev`, `pnpm typecheck` et `pnpm test` limitent chaque processus Node à 4 Go de mémoire (`scripts/with-memory-limit.mjs`, variable `EDUCORE_NODE_MAX_MB` pour changer la limite ; `NODE_OPTIONS` transmis par turbo) : un processus qui gonfle s'arrête seul au lieu de saturer la RAM de la machine.
 - Double authentification par code envoyé par e-mail (D-84) au lieu de l'application d'authentification : code à
   6 chiffres valable 10 minutes, renvoi après 1 minute, 5 essais ; nouvel écran « Vérifiez votre e-mail » ; e-mails

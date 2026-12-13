@@ -20,7 +20,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { SelectField } from '@/components/ui/select';
 import { Card, EmptyState, LoadError, Loading } from '@/components/ui/states';
-import { Switch } from '@/components/ui/switch';
+import { LabeledSwitch } from '@/components/ui/switch';
 import { Table, Td, Th, THead, Tr } from '@/components/ui/table';
 import { useToast } from '@/components/ui/toast';
 import { apiFetch, fieldError, type ApiError } from '@/lib/api-client';
@@ -199,7 +199,11 @@ function ThirdPartyDialog({
           />
         </div>
         {initial && (
-          <Switch checked={form.archived} onChange={(v) => set({ archived: v })} label="Archivé" />
+          <LabeledSwitch
+            checked={form.archived}
+            onChange={(v) => set({ archived: v })}
+            label="Archivé"
+          />
         )}
         {error && !error.details && <Alert tone="error">{error.message}</Alert>}
         <div className="flex justify-end gap-2">
@@ -298,13 +302,13 @@ export function FinanceSettingsForm() {
           }}
         >
           <div className="space-y-3">
-            <Switch
+            <LabeledSwitch
               checked={form.autoInvoice}
               onChange={(v) => set({ autoInvoice: v })}
               label="Facturer automatiquement à l’inscription (selon la grille applicable)"
               disabled={!canManage}
             />
-            <Switch
+            <LabeledSwitch
               checked={form.autoIssue}
               onChange={(v) => set({ autoIssue: v })}
               label="Émettre aussitôt la facture automatique (sinon : brouillon à vérifier)"
@@ -395,7 +399,7 @@ export function FinanceSettingsForm() {
           />
           <div className="space-y-3 border-t border-line pt-4">
             <p className="text-sm font-semibold text-navy">Paiements et relances</p>
-            <Switch
+            <LabeledSwitch
               checked={form.remindersEnabled}
               onChange={(v) => set({ remindersEnabled: v })}
               label="Relancer automatiquement les échéances impayées (notification et e-mail)"
@@ -573,7 +577,11 @@ function FeeTypeDialog({
           ))}
         </SelectField>
         {initial && (
-          <Switch checked={archived} onChange={setArchived} label="Archivé (ne s’utilise plus)" />
+          <LabeledSwitch
+            checked={archived}
+            onChange={setArchived}
+            label="Archivé (ne s’utilise plus)"
+          />
         )}
         {error && !error.details && <Alert tone="error">{error.message}</Alert>}
         <div className="flex justify-end gap-2">

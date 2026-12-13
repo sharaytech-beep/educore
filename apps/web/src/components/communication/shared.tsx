@@ -10,7 +10,6 @@ import { FileText, Megaphone, MessagesSquare, ScrollText, Settings2 } from 'luci
 import { useCan } from '@/components/providers/me-provider';
 import { Badge } from '@/components/ui/badge';
 import { SectionTabs } from '@/components/ui/section-tabs';
-import { Switch } from '@/components/ui/switch';
 
 export function CommunicationTabs() {
   const canMessage = useCan('communication.message.send');
@@ -77,17 +76,4 @@ export function relative(iso: string): string {
   return d.toLocaleDateString('fr-SN', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-/** Interrupteur avec son libellé visible à droite. */
-export function LabeledSwitch(props: {
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  label: string;
-  disabled?: boolean;
-}) {
-  return (
-    <div className="flex items-center gap-3">
-      <Switch {...props} />
-      <span className="text-sm text-navy">{props.label}</span>
-    </div>
-  );
-}
+export { LabeledSwitch } from '@/components/ui/switch';

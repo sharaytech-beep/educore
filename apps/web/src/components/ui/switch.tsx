@@ -36,3 +36,23 @@ export function Switch({
     </button>
   );
 }
+
+/** Interrupteur avec son libellé visible à droite (cliquer le texte bascule aussi). */
+export function LabeledSwitch(props: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label: string;
+  disabled?: boolean;
+}) {
+  return (
+    <label
+      className={cn(
+        'flex items-center gap-3',
+        props.disabled ? 'cursor-not-allowed opacity-70' : 'cursor-pointer',
+      )}
+    >
+      <Switch {...props} />
+      <span className="text-sm text-navy">{props.label}</span>
+    </label>
+  );
+}
