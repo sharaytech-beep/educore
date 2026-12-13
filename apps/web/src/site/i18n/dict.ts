@@ -124,6 +124,14 @@ const fr = {
     admissionsText:
       'Rejoignez l’IUP-Santé et formez-vous aux métiers de la santé, au service des populations.',
     admissionsButton: 'Découvrir les admissions',
+    formationsHeadline: 'Des formations professionnalisantes aux métiers de la santé',
+    formationsLead:
+      'Des cursus académiques et professionnels adaptés aux besoins du système de santé en Afrique.',
+    formationsCount: 'formations',
+    featured: 'À la une',
+    levelLicence: 'Licence',
+    levelMaster: 'Master',
+    page: (n: number) => `Page ${n}`,
     aboutPoints: [
       'Formations habilitées par l’ANAQ-Sup',
       'Plus de 10 ans d’expérience',
@@ -376,6 +384,14 @@ const en: Dict = {
     admissionsTitle: 'Build your future in health.',
     admissionsText: 'Join IUP-Santé and train for a career in health, serving communities.',
     admissionsButton: 'Discover admissions',
+    formationsHeadline: 'Career-focused programmes for the health professions',
+    formationsLead:
+      'Academic and vocational curricula designed for the needs of health systems in Africa.',
+    formationsCount: 'programmes',
+    featured: 'Featured',
+    levelLicence: 'Bachelor',
+    levelMaster: 'Master',
+    page: (n: number) => `Page ${n}`,
     aboutPoints: [
       'Programmes accredited by ANAQ-Sup',
       'Over 10 years of experience',
@@ -630,6 +646,13 @@ const wo: Dict = {
     admissionsTitle: 'Tabaxal sa ëllëg ci wàllu wér-gi-yaram.',
     admissionsText: 'Ñëwal IUP-Santé te tàggatu ci liggéeyi wér-gi-yaram, ngir jariñ askan wi.',
     admissionsButton: 'Xam bindu yi',
+    formationsHeadline: 'Jàng yu jëm ci liggéeyi wér-gi-yaram',
+    formationsLead: 'Jàng yu inifersite ak yu métier yu méngoo ak soxlay wér-gi-yaram ci Afrig.',
+    formationsCount: 'jàng',
+    featured: 'Ci kaw',
+    levelLicence: 'Lisãs',
+    levelMaster: 'Master',
+    page: (n: number) => `Xët ${n}`,
     aboutPoints: [
       'Jàng yu ANAQ-Sup nangu',
       'Lu ëpp 10 at ci liggéey',

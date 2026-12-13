@@ -3,6 +3,7 @@ import {
   Activity,
   ArrowRight,
   Award,
+  CalendarClock,
   BadgeCheck,
   BookOpen,
   CalendarDays,
@@ -12,6 +13,7 @@ import {
   HandHeart,
   MapPin,
   Medal,
+  Star,
   Users,
   UsersRound,
   type LucideIcon,
@@ -71,6 +73,33 @@ export async function HomePage() {
   const h = t.home;
   const figures = publishedFigures();
   const news = ARTICLES.slice(0, 3);
+  const level = (name: string, professional: boolean) =>
+    professional
+      ? t.formations.professionalLevel
+      : name.startsWith('Master')
+        ? h.levelMaster
+        : h.levelLicence;
+  const formationCards = FORMATIONS.map((f) => {
+    const professional = f.kind !== 'universitaire';
+    return {
+      slug: f.slug,
+      name: f.name,
+      option: f.option,
+      subtitle: f.option ?? level(f.name, professional),
+      image: FORMATION_PHOTOS[f.slug] ?? img(f.card),
+      duration: f.info.find((i) => i.label === 'Durée')?.value,
+      level: level(f.name, professional),
+      mode: f.info.find((i) => i.label === 'Formation initiale')?.value,
+      professional,
+    };
+  });
+  // Formation à la une : la première formation universitaire, avec le début de sa présentation officielle.
+  const first = FORMATIONS.find((f) => f.kind === 'universitaire');
+  const intro = first?.presentation.find((b) => b.t === 'p');
+  const featured = first && {
+    ...formationCards.find((c) => c.slug === first.slug)!,
+    summary: intro && 'html' in intro ? intro.html.replace(/<[^>]+>/g, '') : undefined,
+  };
   const youtube = SITE.social.find((s) => s.icon === 'youtube')?.href ?? '/actualites';
 
   return (
@@ -110,20 +139,126 @@ export async function HomePage() {
         </ul>
       </section>
 
-      {/* ─── Nos formations ─── */}
-      <section className={`${wrap} pt-14`}>
-        <Heading title={h.formationsTitle} link={{ href: '/formations', label: h.formationsAll }} />
-        <HomeFormations
-          items={FORMATIONS.map((f) => ({
-            slug: f.slug,
-            code: f.code,
-            duration: f.info.find((i) => i.label === 'Durée')?.value,
-            name: f.name,
-            option: f.option,
-            image: FORMATION_PHOTOS[f.slug] ?? img(f.card),
-            professional: f.kind !== 'universitaire',
-          }))}
-        />
+      {/* ─── Nos formations : introduction, formation à la une, cartes ─── */}
+      <section className="mt-12 bg-[radial-gradient(circle_at_90%_5%,#F5EAFA_0,transparent_28%)] pt-10 pb-14">
+        <div className={wrap}>
+          <div className="grid items-center gap-8 lg:grid-cols-[36%_1fr] lg:gap-4">
+            <div data-reveal="left">
+              <p
+                className={`${heading} flex items-center gap-3 text-[15px] font-extrabold tracking-[0.5px] text-[#278500] uppercase`}
+              >
+                <span className="h-1 w-[38px] rounded-full bg-[#36A900]" aria-hidden />
+                {h.formationsTitle}
+              </p>
+              <h2
+                className={`${heading} my-4 text-[32px] leading-[1.12] font-extrabold tracking-[-1.2px] text-[#4C075D] lg:text-[clamp(32px,3.2vw,44px)]`}
+              >
+                {h.formationsHeadline}
+              </h2>
+              <span
+                className="block h-[5px] w-[150px] -rotate-2 rounded-full bg-[#36A900]"
+                aria-hidden
+              />
+              <p className="mt-4 max-w-[430px] text-[16.5px] leading-[1.55] text-[#514A5B]">
+                {h.formationsLead}
+              </p>
+              <dl className="mt-7 flex flex-wrap gap-x-5 gap-y-3">
+                {[
+                  {
+                    icon: GraduationCap,
+                    value: String(FORMATIONS.length),
+                    label: h.formationsCount,
+                  },
+                  ...figures
+                    .filter((c) => c.label === 'Etudiants' || c.label === 'Insertion')
+                    .map((c) => ({
+                      icon: FIGURE_ICONS[c.label] ?? Activity,
+                      value: c.value,
+                      label: h.figures[c.label] ?? c.label.toLowerCase(),
+                    })),
+                ].map(({ icon: Icon, value, label }) => (
+                  <div
+                    key={label}
+                    className="flex items-center gap-2.5 border-[#EEE9F1] pr-5 [&:not(:last-child)]:border-r"
+                  >
+                    <Icon className="size-7 stroke-[1.6] text-[#36A900]" />
+                    <div>
+                      <dd
+                        className={`${heading} text-[23px] leading-none font-extrabold text-[#710B83]`}
+                      >
+                        <CountUp value={value} />
+                      </dd>
+                      <dt className="mt-1 text-[12px] text-[#21172B]">{label}</dt>
+                    </div>
+                  </div>
+                ))}
+              </dl>
+            </div>
+
+            {featured && (
+              <article
+                data-reveal="right"
+                className="grid overflow-hidden rounded-[25px] bg-[linear-gradient(120deg,#4C075D,#8E16A0)] shadow-[0_15px_35px_rgba(81,6,93,0.13)] sm:grid-cols-[43%_57%] lg:min-h-[350px]"
+              >
+                <div className="relative min-h-[220px]">
+                  <img
+                    src={featured.image}
+                    alt=""
+                    loading="lazy"
+                    className="absolute inset-0 size-full object-cover"
+                  />
+                </div>
+                <div className="relative flex flex-col justify-center overflow-hidden px-6 py-7 text-white sm:px-10 sm:py-9">
+                  <span
+                    className="absolute -top-[15%] -left-[45px] hidden h-[130%] w-20 rotate-12 bg-[#36A900] sm:block"
+                    aria-hidden
+                  />
+                  <span className="relative mb-4 inline-flex w-fit items-center gap-1.5 rounded-full border border-white/45 px-4 py-1.5 text-[12px] font-bold">
+                    <Star className="size-3.5 fill-current" /> {h.featured}
+                  </span>
+                  <h3
+                    className={`${heading} relative text-[24px] leading-[1.2] font-extrabold lg:text-[clamp(24px,2.3vw,32px)]`}
+                  >
+                    {featured.name}
+                    {featured.option && (
+                      <span className="mt-1 block text-[17px] font-bold text-[#C8F5AE]">
+                        {featured.option}
+                      </span>
+                    )}
+                  </h3>
+                  {featured.summary && (
+                    <p className="relative mt-3 line-clamp-3 max-w-[500px] text-[15px] leading-[1.6] text-[#F5EAFA]">
+                      {featured.summary}
+                    </p>
+                  )}
+                  <div className="relative mt-4 mb-6 flex flex-wrap gap-5 text-[13px] font-bold">
+                    {featured.duration && (
+                      <span className="flex items-center gap-1.5">
+                        <CalendarClock className="size-4" /> {featured.duration}
+                      </span>
+                    )}
+                    <span className="flex items-center gap-1.5">
+                      <GraduationCap className="size-4" /> {featured.level}
+                    </span>
+                    {featured.mode && (
+                      <span className="flex items-center gap-1.5">
+                        <MapPin className="size-4" /> {featured.mode}
+                      </span>
+                    )}
+                  </div>
+                  <Link
+                    href={`/${featured.slug}`}
+                    className={`${heading} relative inline-flex w-fit items-center gap-2 rounded-full bg-white px-6 py-3 text-[14px] font-extrabold text-[#4C075D] transition hover:-translate-y-0.5 hover:bg-[#36A900] hover:text-white`}
+                  >
+                    {t.formations.more} <ArrowRight className="size-4" />
+                  </Link>
+                </div>
+              </article>
+            )}
+          </div>
+
+          <HomeFormations items={formationCards} />
+        </div>
       </section>
 
       {/* ─── À propos : photo, texte, points forts ─── */}
