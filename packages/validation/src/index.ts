@@ -24,3 +24,4 @@ export * from './library';
 export * from './reporting';
 export * from './platform';
 export * from './internships';
+export * from './alumni';

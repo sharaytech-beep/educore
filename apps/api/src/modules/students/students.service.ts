@@ -675,6 +675,47 @@ export class StudentsService implements OnModuleInit {
     return this.get(id);
   }
 
+  /**
+   * Contrat public (module 23c) : passe un étudiant « actif » à « diplômé » dans la transaction de l'appelant
+   * (historique, clôture des inscriptions en cours, audit). `already` : il l'était déjà ; `refused` : son statut
+   * ne le permet pas (suspendu, exclu…), la scolarité doit d'abord le régulariser.
+   */
+  async markGraduated(
+    tx: TenantTransactionClient,
+    studentId: string,
+    reason: string,
+  ): Promise<'graduated' | 'already' | 'refused'> {
+    const row = await tx.student.findFirst({
+      where: { id: studentId, deletedAt: null },
+      select: { status: true },
+    });
+    if (!row) return 'refused';
+    if (row.status === 'graduated') return 'already';
+    if (!STUDENT_STATUS_TRANSITIONS[row.status].includes('graduated')) return 'refused';
+    const actor = currentUserId();
+    const changed = await this.repository.changeStatus(tx, {
+      institutionId: currentInstitutionId(),
+      studentId,
+      from: row.status,
+      to: 'graduated',
+      reason,
+      actorUserId: actor,
+    });
+    if (!changed) return 'refused';
+    await this.repository.closeActiveEnrollments(tx, studentId, actor);
+    await this.audit.log(
+      {
+        action: StudentsAudit.statusChanged,
+        entity: 'student',
+        entityId: studentId,
+        before: { status: row.status },
+        after: { status: 'graduated', reason },
+      },
+      tx,
+    );
+    return 'graduated';
+  }
+
   // ─── Photo ───────────────────────────────────────────────────────────────────
 
   async setPhoto(id: string, upload: UploadedImage | undefined): Promise<StudentDetail> {

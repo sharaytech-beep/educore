@@ -70,7 +70,8 @@ export interface CommunicationEventDef {
     | 'pedagogie'
     | 'communication'
     | 'personnel'
-    | 'logistique';
+    | 'logistique'
+    | 'anciens';
   /** Obligatoire : les préférences de l'utilisateur ne s'appliquent pas. */
   mandatory: boolean;
   /** Canaux actifs tant que l'établissement n'a pas personnalisé le modèle du canal. */
@@ -327,6 +328,39 @@ export const COMMUNICATION_EVENTS = {
       },
       whatsapp: {
         body: 'Bonjour {{prenom}}, votre signalement « {{incident}} » est {{etat}}. {{reponse}}',
+      },
+    },
+  },
+  'alumni.offer_published': {
+    label: 'Nouvelle offre pour les anciens',
+    description:
+      'L’établissement publie une offre d’emploi ou de stage pour ses anciens étudiants (module 23).',
+    audience:
+      'Les anciens qui ont accepté de recevoir les offres (de la formation visée, s’il y en a une)',
+    group: 'anciens',
+    mandatory: false,
+    defaultChannels: ['in_app', 'email'],
+    variables: [
+      ...PERSON,
+      { key: 'offre', label: 'Intitulé de l’offre', example: 'Infirmier(ère) diplômé(e) d’État' },
+      { key: 'type', label: 'Type', example: 'emploi' },
+      { key: 'organisation', label: 'Employeur', example: 'Hôpital Principal de Dakar' },
+      { key: 'lieu', label: 'Lieu', example: 'Dakar' },
+    ],
+    defaults: {
+      in_app: {
+        subject: 'Offre de {{type}} : {{offre}}',
+        body: '{{organisation}}, {{lieu}}.',
+      },
+      email: {
+        subject: '{{etablissement}} — offre de {{type}} : {{offre}}',
+        body: 'Bonjour {{prenom}},\n\nUne nouvelle offre de {{type}} est publiée pour les anciens : « {{offre}} », chez {{organisation}} ({{lieu}}).\nConsultez-la dans votre espace anciens.\n\nVous recevez ce message parce que vous avez accepté de recevoir les offres ; vous pouvez changer ce choix dans votre profil.',
+      },
+      sms: {
+        body: '{{etablissement}} : offre de {{type}} « {{offre}} » chez {{organisation}}. Détails dans votre espace anciens.',
+      },
+      whatsapp: {
+        body: 'Bonjour {{prenom}}, nouvelle offre de {{type}} : « {{offre}} » chez {{organisation}} ({{lieu}}). Détails dans votre espace anciens.',
       },
     },
   },
@@ -619,6 +653,7 @@ export const COMMUNICATION_GROUP_LABELS: Record<CommunicationEventDef['group'], 
   communication: 'Communication',
   personnel: 'Personnel',
   logistique: 'Logistique',
+  anciens: 'Anciens étudiants',
 };
 
 // ─── Modèles ───────────────────────────────────────────────────────────────────

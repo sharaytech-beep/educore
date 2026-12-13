@@ -13,6 +13,7 @@ import {
   StudentResultsController,
 } from './deliberations.controller';
 import { DeliberationDocumentsService } from './deliberations.documents';
+import { DeliberationGraduatesService } from './deliberations.graduates';
 import { DeliberationsIndicators } from './deliberations.indicators';
 import { DeliberationsStatsRepository } from './deliberations-stats.repository';
 import { DeliberationsRepository } from './deliberations.repository';
@@ -22,7 +23,7 @@ import { DeliberationsService } from './deliberations.service';
  * Module 13 : délibérations (étapes de la saisie à la publication, calcul par le moteur avec la règle de la
  * formation, jury, validation officielle qui verrouille, réouverture motivée), relevés et bulletins au modèle de
  * l'établissement, attestations de réussite, procès-verbal. Émet deliberations.validated, results.published et
- * deliberations.reopened. Contrat public : `DeliberationsService`.
+ * deliberations.reopened. Contrats publics : `DeliberationsService`, `DeliberationGraduatesService` (diplômés, module 23c).
  */
 @Module({
   imports: [
@@ -46,7 +47,8 @@ import { DeliberationsService } from './deliberations.service';
     DeliberationDocumentsService,
     DeliberationsStatsRepository,
     DeliberationsIndicators,
+    DeliberationGraduatesService,
   ],
-  exports: [DeliberationsService],
+  exports: [DeliberationsService, DeliberationGraduatesService],
 })
 export class DeliberationsModule {}

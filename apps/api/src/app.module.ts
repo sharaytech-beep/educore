@@ -27,6 +27,7 @@ import { SchedulesModule } from './modules/schedules/schedules.module';
 import { TeachersModule } from './modules/teachers/teachers.module';
 import { ClinicalModule } from './modules/clinical/clinical.module';
 import { InternshipsModule } from './modules/internships/internships.module';
+import { AlumniModule } from './modules/alumni/alumni.module';
 import { FacilitiesModule } from './modules/facilities/facilities.module';
 import { HrModule } from './modules/hr/hr.module';
 import { LibraryModule } from './modules/library/library.module';
@@ -81,6 +82,7 @@ export class AppModule {
         ClinicalModule,
         HrModule,
         FacilitiesModule,
+        AlumniModule,
         PlatformModule,
       ],
     };

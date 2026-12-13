@@ -389,6 +389,37 @@ export class CommunicationSubscribers implements OnModuleInit {
       });
     });
 
+    on<{
+      title: string;
+      kind: string;
+      organization: string;
+      location: string | null;
+      recipientIds: string[];
+    }>('alumni.offer_published', async (e, tx) => {
+      const p = e.payload;
+      const users = await this.repository.users(p.recipientIds, tx);
+      if (users.length === 0) return;
+      await this.communication.dispatch(tx, {
+        eventKey: 'alumni.offer_published',
+        recipients: users.map((u) => ({
+          userId: u.id,
+          firstName: u.firstName,
+          lastName: u.lastName,
+          email: u.email,
+          phone: null,
+          link: '/etudiant/anciens/offres',
+        })),
+        values: {
+          offre: p.title,
+          type: p.kind === 'internship' ? 'stage' : 'emploi',
+          organisation: p.organization,
+          lieu: p.location ?? 'lieu à préciser',
+        },
+        link: '/etudiant/anciens/offres',
+        sourceId: e.id,
+      });
+    });
+
     on<{ studentId: string; documentName: string }>('documents.request_ready', async (e, tx) => {
       await this.toStudents(
         tx,
