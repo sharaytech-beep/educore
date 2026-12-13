@@ -76,12 +76,11 @@
 
 /* ─── Pages de connexion (D-83) : lumière violette mouvante, grain, cartes flottantes ─── */
 .auth-aurora {
-  background-color: #1e0b3d;
+  background-color: #4a0ea6;
   background-image:
-    radial-gradient(60% 50% at 85% 10%, rgb(139 61 255 / 0.55), transparent 70%),
-    radial-gradient(50% 45% at 10% 95%, rgb(103 12 215 / 0.55), transparent 70%),
-    radial-gradient(40% 35% at 50% 55%, rgb(201 166 255 / 0.18), transparent 70%),
-    radial-gradient(35% 30% at 95% 85%, rgb(22 163 74 / 0.32), transparent 70%);
+    radial-gradient(55% 50% at 0% 0%, rgb(167 112 255 / 0.55), transparent 70%),
+    radial-gradient(45% 40% at 85% 15%, rgb(103 12 215 / 0.6), transparent 70%),
+    linear-gradient(160deg, #5d14cf 0%, #3a0b86 60%, #24105a 100%);
   background-size: 140% 140%;
   animation: auth-aurora 18s ease-in-out infinite alternate;
 }
@@ -118,58 +117,28 @@
     transform: translateY(-10px);
   }
 }
-/* Constellation des modules : anneaux en rotation lente, icônes qui restent droites, halo de la marque. */
-.auth-orbit {
-  animation: auth-spin 60s linear infinite;
-}
-.auth-orbit-counter {
-  animation: auth-spin 60s linear infinite reverse;
-}
-.auth-orbit-slow {
-  animation: auth-spin 110s linear infinite reverse;
-}
-.auth-orbit-slow-counter {
-  animation: auth-spin 110s linear infinite;
-}
-.auth-halo {
-  filter: blur(18px);
-  animation: auth-halo 4s ease-in-out infinite;
-}
 .auth-dots {
   background-color: #f8f7fc;
   background-image: radial-gradient(rgb(103 12 215 / 0.09) 1px, transparent 1px);
   background-size: 22px 22px;
 }
-@keyframes auth-spin {
-  to {
-    transform: rotate(360deg);
-  }
+/* Cartes de la maquette : l'ombre et l'animation s'appliquent aux groupes SVG. */
+.auth-mock-float {
+  transform-box: fill-box;
+  animation: auth-float 7s ease-in-out infinite;
 }
-@keyframes auth-halo {
-  0%,
-  100% {
-    opacity: 0.45;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.8;
-    transform: scale(1.25);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .auth-orbit,
-  .auth-orbit-counter,
-  .auth-orbit-slow,
-  .auth-orbit-slow-counter,
-  .auth-halo {
-    animation: none;
-  }
+.auth-mock-float-late {
+  transform-box: fill-box;
+  animation: auth-float 8s ease-in-out infinite;
+  animation-delay: -4s;
 }
 @media (prefers-reduced-motion: reduce) {
   .auth-aurora,
   .auth-float,
   .auth-float-slow,
-  .auth-float-late {
+  .auth-float-late,
+  .auth-mock-float,
+  .auth-mock-float-late {
     animation: none;
   }
 }

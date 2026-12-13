@@ -1,17 +1,10 @@
 import {
   BookOpenCheck,
-  BriefcaseBusiness,
   CalendarCheck2,
-  ClipboardCheck,
-  FileCheck2,
-  Library,
   LockKeyhole,
-  Megaphone,
   ShieldCheck,
-  Stethoscope,
   Users,
   Wallet,
-  type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -21,13 +14,15 @@ const MODULES = [
   { icon: Users, label: 'Admissions et inscriptions' },
   { icon: BookOpenCheck, label: 'Notes et bulletins' },
   { icon: Wallet, label: 'Frais en FCFA' },
-  { icon: CalendarCheck2, label: 'Emplois du temps et présences' },
+  { icon: CalendarCheck2, label: 'Emplois du temps' },
 ];
 
 export function Logo({ inverse = false }: { inverse?: boolean }) {
   return (
     <div className="flex items-center gap-3">
-      <EducoreMark />
+      <EducoreMark
+        className={inverse ? 'size-10 rounded-xl shadow-lg ring-2 ring-white/35' : undefined}
+      />
       <span
         className={`text-lg font-bold tracking-[0.22em] ${inverse ? 'text-white' : 'text-navy'}`}
       >
@@ -37,123 +32,224 @@ export function Logo({ inverse = false }: { inverse?: boolean }) {
   );
 }
 
-type Chip = { icon: LucideIcon; label: string };
-
-/** Modules d'EDUCORE placés sur les deux anneaux (icônes seules, libellés pour les lecteurs d'écran). */
-const INNER: Chip[] = [
-  { icon: Users, label: 'Admissions' },
-  { icon: BookOpenCheck, label: 'Notes' },
-  { icon: Wallet, label: 'Finances' },
-  { icon: CalendarCheck2, label: 'Emplois du temps' },
-];
-const OUTER: Chip[] = [
-  { icon: ClipboardCheck, label: 'Présences' },
-  { icon: Library, label: 'Bibliothèque' },
-  { icon: Stethoscope, label: 'Stages' },
-  { icon: BriefcaseBusiness, label: 'Ressources humaines' },
-  { icon: FileCheck2, label: 'Documents officiels' },
-  { icon: Megaphone, label: 'Communication' },
-];
-
-/** Un anneau qui tourne lentement ; chaque icône tourne en sens inverse pour rester droite. */
-function Ring({
-  chips,
-  radius,
-  spin,
-  offset = 0,
-  tone,
-  size,
-}: {
-  chips: Chip[];
-  radius: number;
-  spin: string;
-  offset?: number;
-  tone: 'light' | 'glass';
-  /** Taille d'une icône en % du décor : elle suit la taille des anneaux. */
-  size: number;
-}) {
-  return (
-    <div className={`absolute inset-0 ${spin}`}>
-      {chips.map(({ icon: Icon, label }, i) => {
-        const green = i % 2 === 1;
-        const angle = ((360 / chips.length) * i + offset) * (Math.PI / 180);
-        return (
-          <div
-            key={label}
-            className="absolute aspect-square -translate-x-1/2 -translate-y-1/2"
-            style={{
-              width: `${size}%`,
-              left: `calc(50% + ${Math.cos(angle) * radius}%)`,
-              top: `calc(50% + ${Math.sin(angle) * radius}%)`,
-            }}
-          >
-            <span
-              className={`${spin}-counter grid size-full place-items-center rounded-[28%] shadow-xl shadow-black/25 ${
-                tone === 'light'
-                  ? `bg-white ${green ? 'text-success' : 'text-primary'}`
-                  : `bg-white/10 ring-1 ring-white/20 backdrop-blur-md ${green ? 'text-[#86EFAC]' : 'text-[#D4B8FF]'}`
-              }`}
-              title={label}
-            >
-              <Icon className="size-[44%]" />
-            </span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
+/** Ombre douce des cartes de la maquette. */
+const SHADOW = 'url(#auth-shadow)';
 
 /**
- * Décor du panneau de marque : la marque EDUCORE au centre, ses modules en orbite sur deux anneaux. Aucune donnée,
- * aucun chiffre : l'image dit « tout l'établissement au même endroit ».
+ * Maquette illustrative du tableau de bord EDUCORE (décor, sans données) : barre latérale, indicateurs, courbe,
+ * liste, et deux notifications qui flottent. En SVG pour suivre exactement la hauteur disponible.
  */
-export function Showcase({ compact = false }: { compact?: boolean }) {
+export function Showcase() {
   return (
-    <div
-      className={`relative mx-auto aspect-square ${compact ? 'w-full' : ''} ${compact ? 'max-w-[15rem]' : 'h-full max-h-[26rem] max-w-full'}`}
+    <svg
+      viewBox="0 0 580 450"
+      className="size-full max-h-[30rem] overflow-visible"
       aria-hidden
+      fontFamily="inherit"
     >
-      {/* Anneaux */}
-      <svg viewBox="0 0 100 100" className="absolute inset-0 size-full">
+      <defs>
+        <filter id="auth-shadow" x="-20%" y="-20%" width="140%" height="160%">
+          <feDropShadow dx="0" dy="14" stdDeviation="16" floodColor="#12062b" floodOpacity=".35" />
+        </filter>
+        <linearGradient id="auth-area" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#670CD7" stopOpacity=".28" />
+          <stop offset="1" stopColor="#670CD7" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id="auth-ring" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#22C55E" />
+          <stop offset="1" stopColor="#16A34A" />
+        </linearGradient>
+      </defs>
+
+      {/* Fenêtre de l'application */}
+      <g filter={SHADOW}>
+        <rect x="30" y="44" width="500" height="352" rx="20" fill="#fff" />
+      </g>
+      <path d="M30 64a20 20 0 0 1 20-20h460a20 20 0 0 1 20 20v18H30z" fill="#F7F5FC" />
+      <circle cx="52" cy="63" r="4.5" fill="#F87171" />
+      <circle cx="67" cy="63" r="4.5" fill="#FBBF24" />
+      <circle cx="82" cy="63" r="4.5" fill="#4ADE80" />
+      <rect x="200" y="55" width="180" height="16" rx="8" fill="#fff" stroke="#E9E4F5" />
+      <rect x="212" y="61" width="70" height="4" rx="2" fill="#D9D2E8" />
+
+      {/* Barre latérale */}
+      <path d="M30 82h62v294a20 20 0 0 1-20 20H50a20 20 0 0 1-20-20z" fill="#F4EEFD" />
+      <rect x="47" y="98" width="28" height="28" rx="9" fill="#670CD7" />
+      <rect x="54" y="106" width="14" height="3" rx="1.5" fill="#fff" />
+      <rect x="54" y="111" width="9" height="3" rx="1.5" fill="#fff" />
+      <rect x="54" y="116" width="6" height="3" rx="1.5" fill="#fff" opacity=".7" />
+      {[146, 176, 206, 236, 266].map((y, i) => (
+        <rect
+          key={y}
+          x="51"
+          y={y}
+          width="20"
+          height="20"
+          rx="6"
+          fill={i === 0 ? '#670CD7' : '#DCCDF7'}
+          opacity={i === 0 ? 0.9 : 1}
+        />
+      ))}
+
+      {/* En-tête du contenu */}
+      <text x="110" y="112" fontSize="15" fontWeight="700" fill="#1E0B3D">
+        Tableau de bord
+      </text>
+      <rect x="110" y="121" width="120" height="5" rx="2.5" fill="#E6E1F0" />
+      <rect x="440" y="100" width="70" height="24" rx="12" fill="#16A34A" />
+      <rect x="455" y="110" width="40" height="4" rx="2" fill="#fff" />
+
+      {/* Indicateurs */}
+      <g>
+        <rect x="110" y="140" width="128" height="70" rx="14" fill="#fff" stroke="#EEEAF6" />
+        <text x="124" y="160" fontSize="10.5" fontWeight="600" fill="#64748B">
+          Inscriptions
+        </text>
+        {[18, 26, 22, 34, 30, 42].map((h, i) => (
+          <rect
+            key={i}
+            x={124 + i * 17}
+            y={198 - h}
+            width="10"
+            height={h}
+            rx="3"
+            fill={i === 5 ? '#670CD7' : '#D9C7F7'}
+          />
+        ))}
+      </g>
+      <g>
+        <rect x="246" y="140" width="128" height="70" rx="14" fill="#fff" stroke="#EEEAF6" />
+        <text x="260" y="160" fontSize="10.5" fontWeight="600" fill="#64748B">
+          Présence
+        </text>
+        <circle cx="342" cy="182" r="17" fill="none" stroke="#DCFCE7" strokeWidth="6" />
         <circle
-          cx="50"
-          cy="50"
-          r="46"
+          cx="342"
+          cy="182"
+          r="17"
           fill="none"
-          stroke="rgba(255,255,255,.14)"
-          strokeWidth=".3"
-          strokeDasharray="1 1.6"
+          stroke="url(#auth-ring)"
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray="91 107"
+          transform="rotate(-90 342 182)"
         />
-        <circle cx="50" cy="50" r="29" fill="none" stroke="rgba(74,222,128,.35)" strokeWidth=".3" />
-        <circle cx="50" cy="50" r="15" fill="rgba(139,61,255,.18)" />
-      </svg>
-      {!compact && (
-        <Ring
-          chips={OUTER}
-          radius={46}
-          spin="auth-orbit-slow"
-          offset={-90}
-          tone="glass"
-          size={11.5}
+        <rect x="260" y="176" width="44" height="6" rx="3" fill="#E6E1F0" />
+        <rect x="260" y="188" width="30" height="5" rx="2.5" fill="#EFEBF6" />
+      </g>
+      <g>
+        <rect x="382" y="140" width="128" height="70" rx="14" fill="#fff" stroke="#EEEAF6" />
+        <text x="396" y="160" fontSize="10.5" fontWeight="600" fill="#64748B">
+          Encaissements
+        </text>
+        <path
+          d="M396 196l14-8 13 4 14-12 14 3 14-11 11-6"
+          fill="none"
+          stroke="#16A34A"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
-      )}
-      <Ring
-        chips={INNER}
-        radius={compact ? 40 : 29}
-        spin="auth-orbit"
-        offset={-45}
-        tone="light"
-        size={compact ? 20 : 13.5}
+        <circle cx="490" cy="166" r="3.5" fill="#16A34A" />
+      </g>
+
+      {/* Courbe */}
+      <rect x="110" y="222" width="400" height="92" rx="14" fill="#fff" stroke="#EEEAF6" />
+      <text x="124" y="242" fontSize="10.5" fontWeight="600" fill="#64748B">
+        Paiements de l’année
+      </text>
+      {[262, 282, 302].map((y) => (
+        <line key={y} x1="124" x2="496" y1={y} y2={y} stroke="#F1EEF7" />
+      ))}
+      <path
+        d="M124 296C160 290 176 270 212 274S262 292 296 278 346 250 380 256 440 238 496 246V306H124z"
+        fill="url(#auth-area)"
       />
-      {/* Marque au centre */}
-      <div
-        className={`absolute top-1/2 left-1/2 aspect-square -translate-x-1/2 -translate-y-1/2 ${compact ? 'w-[34%]' : 'w-[20%]'}`}
-      >
-        <span className="auth-halo absolute inset-0 rounded-[28%] bg-gradient-to-br from-[#8B3DFF] to-[#16A34A]" />
-        <EducoreMark className="relative size-full drop-shadow-2xl" />
-      </div>
-    </div>
+      <path
+        d="M124 296C160 290 176 270 212 274S262 292 296 278 346 250 380 256 440 238 496 246"
+        fill="none"
+        stroke="#670CD7"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M124 302C170 298 200 292 240 294S320 284 360 284 440 270 496 272"
+        fill="none"
+        stroke="#16A34A"
+        strokeWidth="2"
+        strokeDasharray="4 5"
+        strokeLinecap="round"
+      />
+      <circle cx="380" cy="256" r="5" fill="#fff" stroke="#670CD7" strokeWidth="2.5" />
+
+      {/* Liste */}
+      {[
+        { y: 328, pill: '#DCFCE7', ink: '#15803D', label: 'Payé', w: 92 },
+        { y: 352, pill: '#F4EEFD', ink: '#670CD7', label: 'Inscrit', w: 120 },
+      ].map((r, i) => (
+        <g key={r.y}>
+          <circle cx="124" cy={r.y + 8} r="8" fill={i ? '#E9DDFB' : '#D1FAE5'} />
+          <rect x="140" y={r.y + 3} width={r.w} height="6" rx="3" fill="#E6E1F0" />
+          <rect x="140" y={r.y + 12} width={r.w * 0.55} height="4" rx="2" fill="#F1EEF7" />
+          <rect x="300" y={r.y + 5} width="80" height="5" rx="2.5" fill="#F1EEF7" />
+          <rect x="448" y={r.y} width="58" height="18" rx="9" fill={r.pill} />
+          <text
+            x="477"
+            y={r.y + 12.5}
+            fontSize="9.5"
+            fontWeight="700"
+            fill={r.ink}
+            textAnchor="middle"
+          >
+            {r.label}
+          </text>
+        </g>
+      ))}
+
+      {/* Notification : paiement */}
+      <g className="auth-mock-float">
+        <g filter={SHADOW}>
+          <rect x="398" y="8" width="176" height="56" rx="16" fill="#fff" />
+        </g>
+        <circle cx="426" cy="36" r="15" fill="#16A34A" />
+        <path
+          d="M419 36.5l5 5 9-10"
+          fill="none"
+          stroke="#fff"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <text x="450" y="32" fontSize="12" fontWeight="700" fill="#1E0B3D">
+          Paiement reçu
+        </text>
+        <text x="450" y="47" fontSize="10" fill="#64748B">
+          Reçu envoyé par e-mail
+        </text>
+      </g>
+
+      {/* Notification : bulletin */}
+      <g className="auth-mock-float-late">
+        <g filter={SHADOW}>
+          <rect x="0" y="360" width="184" height="58" rx="16" fill="#fff" />
+        </g>
+        <circle cx="29" cy="389" r="15" fill="#670CD7" />
+        <path
+          d="M23 381h8l4 4v12h-12z"
+          fill="none"
+          stroke="#fff"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        <path d="M26 389h6M26 393h4" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
+        <text x="53" y="385" fontSize="12" fontWeight="700" fill="#1E0B3D">
+          Bulletin validé
+        </text>
+        <text x="53" y="400" fontSize="10" fill="#64748B">
+          Notes verrouillées · S1
+        </text>
+      </g>
+    </svg>
   );
 }
 
@@ -176,52 +272,39 @@ export function AuthCard({
           <Logo inverse />
         </div>
 
-        <div className="relative flex min-h-0 flex-1 items-center justify-center py-5">
+        <div className="relative flex min-h-0 flex-1 items-center justify-center py-6">
           <Showcase />
         </div>
 
         <div className="relative max-w-xl">
-          <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white/80 ring-1 ring-white/15">
+          <p className="inline-flex items-center gap-2 rounded-full bg-white/12 px-3 py-1 text-xs font-medium text-white/85 ring-1 ring-white/20">
             <span className="size-1.5 rounded-full bg-[#4ADE80]" />
             ERP de l’enseignement supérieur
           </p>
-          <h2 className="mt-4 text-[2.25rem] font-bold leading-[1.1] tracking-tight">
+          <h2 className="mt-4 text-[2.1rem] leading-[1.12] font-bold tracking-tight">
             De l’admission au diplôme,{' '}
-            <span className="bg-gradient-to-r from-[#D4B8FF] via-[#A97BFF] to-[#4ADE80] bg-clip-text text-transparent">
-              tout votre établissement
-            </span>{' '}
-            au même endroit.
+            <span className="text-[#86EFAC]">tout votre établissement</span> au même endroit.
           </h2>
-          <ul className="mt-5 flex flex-wrap gap-2">
+          <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/80">
             {MODULES.map(({ icon: Icon, label }) => (
-              <li
-                key={label}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1.5 text-xs font-medium text-white/85 ring-1 ring-white/10"
-              >
-                <Icon className="size-3.5 text-[#86EFAC]" aria-hidden />
+              <li key={label} className="inline-flex items-center gap-1.5">
+                <Icon className="size-4 text-[#86EFAC]" aria-hidden />
                 {label}
               </li>
             ))}
           </ul>
-          <p className="mt-5 text-xs text-white/45">
-            Universités, instituts et écoles professionnelles d’Afrique francophone.
-          </p>
         </div>
       </aside>
 
       <div className="auth-dots relative flex min-h-dvh flex-col lg:min-h-0">
         <div className="auth-aurora relative overflow-hidden px-6 pt-6 pb-16 lg:hidden [@media(max-height:720px)]:pt-4 [@media(max-height:720px)]:pb-14">
           <div className="auth-grain pointer-events-none absolute inset-0" aria-hidden />
-          <div className="relative flex items-center justify-between gap-4">
-            <div>
-              <Logo inverse />
-              <p className="mt-5 max-w-[14rem] text-[1.3rem] leading-snug font-bold text-white [@media(max-height:720px)]:hidden">
-                De l’admission au diplôme, tout votre établissement au même endroit.
-              </p>
-            </div>
-            <div className="w-28 shrink-0 sm:w-36 [@media(max-height:720px)]:hidden">
-              <Showcase compact />
-            </div>
+          <div className="relative">
+            <Logo inverse />
+            <p className="mt-5 max-w-[19rem] text-[1.35rem] leading-snug font-bold text-white [@media(max-height:720px)]:hidden">
+              De l’admission au diplôme,{' '}
+              <span className="text-[#86EFAC]">tout votre établissement</span> au même endroit.
+            </p>
           </div>
         </div>
         <div className="-mt-10 flex flex-1 items-start justify-center px-4 pb-4 sm:px-6 lg:mt-0 lg:items-center lg:px-12 lg:py-6">
