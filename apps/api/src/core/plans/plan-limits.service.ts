@@ -1,7 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { currentContext } from '../context/request-context';
 import { ApiException } from '../errors/api-exception';
-import { PlansRepository } from './plans.repository';
+import { PlansRepository, type PlansClient } from './plans.repository';
 
 export type LimitKind = 'students' | 'campuses' | 'users' | 'storage';
 
@@ -28,11 +28,14 @@ export class PlanLimitsService {
       : null;
   }
 
-  /** Refuse l'ajout de `amount` éléments (octets pour le stockage) au-delà de la limite de l'offre. */
-  async assertCanAdd(kind: LimitKind, amount = 1): Promise<void> {
+  /**
+   * Refuse l'ajout de `amount` éléments (octets pour le stockage) au-delà de la limite de l'offre.
+   * Appelée dans une transaction, elle doit recevoir son client (`client`) : jamais une seconde connexion.
+   */
+  async assertCanAdd(kind: LimitKind, amount = 1, client?: PlansClient): Promise<void> {
     const institutionId = currentContext().institutionId;
     if (!institutionId) return;
-    const subscription = await this.repository.currentSubscription(institutionId);
+    const subscription = await this.repository.currentSubscription(institutionId, client);
     if (!subscription) return;
     const plan = subscription.plan;
     const limit = {
@@ -43,7 +46,7 @@ export class PlanLimitsService {
     }[kind];
     if (limit === null) return;
 
-    const [usage] = await this.repository.usage(institutionId);
+    const [usage] = await this.repository.usage(institutionId, client);
     const used =
       kind === 'storage' ? Number(usage?.storage_bytes ?? 0) : Number(usage?.[kind] ?? 0);
     const max = kind === 'storage' ? limit * 1024 * 1024 : limit;

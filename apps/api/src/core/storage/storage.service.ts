@@ -75,7 +75,7 @@ export class StorageService {
     options: {
       purpose: string;
       encrypt?: boolean;
-      client?: Pick<TenantTransactionClient, 'storedFile'>;
+      client?: Pick<TenantTransactionClient, 'storedFile' | 'subscription' | '$queryRaw'>;
     },
   ) {
     if (!upload || upload.size === 0 || upload.buffer.length === 0) {
@@ -121,7 +121,7 @@ export class StorageService {
       formats: readonly FileFormat[];
       maxBytes: number;
       encrypt?: boolean;
-      client?: Pick<TenantTransactionClient, 'storedFile'>;
+      client?: Pick<TenantTransactionClient, 'storedFile' | 'subscription' | '$queryRaw'>;
     },
   ) {
     if (!upload || upload.size === 0 || upload.buffer.length === 0) {
@@ -165,7 +165,7 @@ export class StorageService {
       purpose: string;
       fileName: string;
       mimeType: string;
-      client?: Pick<TenantTransactionClient, 'storedFile'>;
+      client?: Pick<TenantTransactionClient, 'storedFile' | 'subscription' | '$queryRaw'>;
     },
   ) {
     return this.store(buffer, {
@@ -183,14 +183,14 @@ export class StorageService {
       originalName: string;
       mimeType: string;
       encrypt?: boolean;
-      client?: Pick<TenantTransactionClient, 'storedFile'>;
+      client?: Pick<TenantTransactionClient, 'storedFile' | 'subscription' | '$queryRaw'>;
     },
   ) {
     const ctx = requireContext();
     const institutionId = ctx.institutionId;
     if (!institutionId) throw new Error('Stockage sans établissement courant.');
     // Module 19 : limite de stockage de l'offre souscrite.
-    await this.limits.assertCanAdd('storage', buffer.length);
+    await this.limits.assertCanAdd('storage', buffer.length, options.client);
 
     const id = randomUUID();
     const storageKey = `${institutionId}/${id}.bin`;

@@ -31,6 +31,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Limites de l’offre (module 19) : la vérification lit l’abonnement dans la transaction en cours (création d’étudiant, stockage de fichiers) au lieu d’ouvrir une seconde connexion, qui épuisait le pool lors d’inscriptions simultanées (échec du test de matricules concurrents en CI).
+
 - Réglages des finances : les interrupteurs (facturation automatique, émission, relances, archivage, grille active) affichent maintenant leur libellé ; cliquer le texte bascule aussi l’interrupteur (`LabeledSwitch` partagé).
 
 - `pnpm dev`, `pnpm typecheck` et `pnpm test` limitent chaque processus Node à 4 Go de mémoire (`scripts/with-memory-limit.mjs`, variable `EDUCORE_NODE_MAX_MB` pour changer la limite ; `NODE_OPTIONS` transmis par turbo) : un processus qui gonfle s'arrête seul au lieu de saturer la RAM de la machine.

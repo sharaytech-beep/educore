@@ -574,7 +574,7 @@ export class StudentsService implements OnModuleInit {
     },
   ) {
     // Module 19 : limite d'étudiants de l'offre souscrite.
-    await this.limits.assertCanAdd('students');
+    await this.limits.assertCanAdd('students', 1, tx);
     const institutionId = currentInstitutionId();
     const actor = currentUserId();
     // Le matricule dépend de l'année académique (remise à zéro annuelle) : année de l'inscription, sinon année de
