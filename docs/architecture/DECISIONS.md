@@ -1202,3 +1202,20 @@ d'insertion ne valent que par le taux de réponse, affiché à côté de chaque 
 
 **Conséquences.** Les captures de vérification ne sont pas versionnées. Pages légales absentes tant que le client ne
 fournit pas leur texte.
+
+## D-98 — Site public : retour au design d'iupsante.sn (Acceptée le 13/12/2026, demande du client)
+
+**Contexte.** Après la refonte D-97, le client demande de garder son site d'origine (iupsante.sn) comme version
+principale et de l'améliorer à partir de là.
+
+**Décision.**
+
+- Le site public reprend le design d'iupsante.sn (version du 12/12/2026 : accueil, en-tête et méga-menus, pied de
+  page, polices Poppins et Roboto, pages intérieures à bannière), avec ses textes d'origine. D-97 est remplacée.
+- On garde les ajouts utiles : bandeau d'annonces géré dans EDUCORE (D-92), assistant guidé et boutons WhatsApp
+  par campus (D-96), vidéos de la chaîne YouTube (en bas des Actualités et page Vidéos), brochures PDF et fiches
+  alignées sur les brochures, demande d'admission en ligne.
+- Le site est en français seulement : le sélecteur de langue n'est plus affiché ; les dictionnaires restent pour
+  l'assistant.
+
+**Conséquences.** Les composants de la refonte D-97 sont retirés du code (ils restent dans l'historique git).

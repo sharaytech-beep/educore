@@ -1,22 +1,19 @@
 /* eslint-disable @next/next/no-img-element -- images du site servies telles quelles depuis public/site */
-import { ArrowRight, Clock, LogIn, Mail, MapPin, Phone } from 'lucide-react';
+import { ArrowRight, House } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { FORMATIONS } from '../content/formations';
-import { FOOTER_HOME, SITE } from '../content/site';
-import { translateFee, type Dict } from '../i18n/dict';
-import { LangProvider, LangSwitch } from '../i18n/client';
-import { getDict } from '../i18n/server';
-import { ContactDock, type BotData } from './contact-dock';
+import { FOOTER_HOME, FOOTER_LINKS, SITE } from '../content/site';
+import { LangProvider } from '../i18n/client';
+import { DICTS, translateFee } from '../i18n/dict';
 import { AnnouncementTicker } from './announcements';
 import { BackToTop } from './back-to-top';
-import { RevealObserver } from './effects';
+import { ContactDock, type BotData } from './contact-dock';
 import { SiteHeader } from './header';
-import { SiteHero } from './site-hero';
 import { Social } from './icons';
 
-export const VIOLET = '#561C96';
-export const GREEN = '#22A33A';
+export const VIOLET = '#670CD7';
+export const GREEN = '#0ABA00';
 
 /** Texte déjà mis en forme (gras, retours à la ligne) issu du contenu du site : jamais de saisie d'utilisateur. */
 export function Html({ html, className }: { html: string; className?: string }) {
@@ -27,7 +24,7 @@ export function Eyebrow({ children, light }: { children: ReactNode; light?: bool
   return (
     <p
       className={`font-[family-name:var(--font-poppins)] text-[15px] font-semibold tracking-[5px] uppercase ${
-        light ? 'text-white' : 'text-[#2A0B52]'
+        light ? 'text-white' : 'text-[#23014E]'
       }`}
     >
       {children}
@@ -38,7 +35,7 @@ export function Eyebrow({ children, light }: { children: ReactNode; light?: bool
 export function Title({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
     <h2
-      className={`font-[family-name:var(--font-poppins)] text-[28px] leading-tight font-extrabold tracking-[-0.01em] text-[#4C075D] md:text-[32px] ${className}`}
+      className={`font-[Arial,Helvetica,sans-serif] text-[32px] leading-tight font-bold text-[#670CD7] ${className}`}
     >
       {children}
     </h2>
@@ -54,69 +51,40 @@ export function RotatingBadge({ light, className = '' }: { light?: boolean; clas
           <path id="badge-circle" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0" />
         </defs>
         <text
-          className={`text-[10.5px] tracking-[1.5px] uppercase ${light ? 'fill-white' : 'fill-[#561C96]'}`}
+          className={`text-[10.5px] tracking-[1.5px] uppercase ${light ? 'fill-white' : 'fill-[#670CD7]'}`}
         >
           <textPath href="#badge-circle">Venez vite travailler pour la santé •</textPath>
         </text>
       </svg>
-      <ArrowRight className="absolute inset-0 m-auto size-9 stroke-[2.5] text-[#22A33A]" />
+      <ArrowRight className="absolute inset-0 m-auto size-9 stroke-[2.5] text-[#0ABA00]" />
     </div>
   );
 }
 
-function TopBar({ t }: { t: Dict }) {
-  const phone = SITE.phones[1] ?? SITE.phones[0] ?? '';
+function TopBar() {
   return (
-    <div className="relative bg-[#1E0B3D] text-white/85">
-      <div className="mx-auto flex min-h-[42px] max-w-[1200px] items-center justify-between gap-6 px-4 py-1.5 font-[family-name:var(--font-poppins)] text-[13px]">
-        <div className="flex min-w-0 flex-1 items-center gap-5">
-          <div className="flex shrink-0 items-center gap-5">
-            <a
-              href={`tel:${phone.replace(/\s+/g, '')}`}
-              className="inline-flex items-center gap-2 transition hover:text-white"
-            >
-              <Phone className="size-3.5 text-[#7BEA72]" aria-hidden />
-              {phone}
-            </a>
-            <a
-              href={`mailto:${SITE.email}`}
-              className="hidden items-center gap-2 transition hover:text-white xl:inline-flex"
-            >
-              <Mail className="size-3.5 text-[#7BEA72]" aria-hidden />
-              {SITE.email}
-            </a>
-            <span className="hidden h-4 w-px bg-white/15 sm:block" aria-hidden />
-          </div>
-          <AnnouncementTicker />
-        </div>
-        <div className="hidden shrink-0 items-center gap-3 md:flex">
-          <LangSwitch dark />
-          <Link
-            href="/bibliotheque-numerique"
-            className="rounded-full px-3 py-1 transition hover:bg-white/10 hover:text-white"
-          >
-            {t.top.library}
+    <div className="border-t-2 border-[#0ABA00] bg-[#670CD7] text-white">
+      <div className="mx-auto flex min-h-[48px] max-w-[1140px] items-center justify-between gap-6 px-4 py-1.5 font-[family-name:var(--font-poppins)] text-[14px]">
+        <AnnouncementTicker />
+        <div className="hidden shrink-0 items-center gap-4 md:flex">
+          <Link href="/bibliotheque-numerique" className="hover:underline">
+            Bibliothèque numérique
           </Link>
-          <SocialLinks dark />
+          <span className="text-[#0ABA00]">|</span>
           {/* Entrée dans l'application EDUCORE (connexion du personnel, des étudiants, des enseignants et des parents). */}
-          <Link
-            href="/connexion"
-            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#22A33A] to-[#670CD7] px-4 py-1 font-semibold text-white shadow-[0_6px_16px_rgba(103,12,215,0.35)] transition hover:brightness-110"
-          >
-            <LogIn className="size-3.5" aria-hidden />
+          <Link href="/connexion" className="font-semibold hover:underline">
             EDUCORE
           </Link>
+          <span className="text-[#0ABA00]">|</span>
+          <span className="hidden sm:inline">Suivez-nous:</span>
+          <SocialLinks dark />
         </div>
       </div>
-      <span
-        className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-[#22A33A] via-[#670CD7] to-[#22A33A]"
-        aria-hidden
-      />
     </div>
   );
 }
 
-function SocialLinks({ dark, light }: { dark?: boolean; light?: boolean }) {
+function SocialLinks({ dark }: { dark?: boolean }) {
   return (
     <div className="flex items-center gap-2">
       {SITE.social.map((s) => (
@@ -126,12 +94,8 @@ function SocialLinks({ dark, light }: { dark?: boolean; light?: boolean }) {
           target="_blank"
           rel="noreferrer"
           aria-label={s.label}
-          className={`grid place-items-center rounded-full transition hover:bg-[#36A900] hover:text-white ${
-            dark
-              ? 'size-7 bg-white/10 text-white'
-              : light
-                ? 'size-10 bg-[#F4EEFD] text-[#710B83]'
-                : 'size-10 bg-white/10 text-white'
+          className={`grid place-items-center rounded-full text-white transition hover:bg-[#0ABA00] ${
+            dark ? 'size-8 bg-[#23014E]' : 'size-9 bg-[#670CD7]'
           }`}
         >
           <Social icon={s.icon} className="size-4" />
@@ -141,169 +105,180 @@ function SocialLinks({ dark, light }: { dark?: boolean; light?: boolean }) {
   );
 }
 
-/** Bandeau d'une page intérieure : celui des maquettes (panneau violet arrondi, titre, photo). */
+/** Bandeau d'une page intérieure : photo teintée de violet, titre, trait vert et fil d'Ariane. */
 export function PageBanner({
   title,
   crumbs,
   image,
+  children,
 }: {
-  title: string;
+  title: ReactNode;
   crumbs: Array<{ label: string; href?: string }>;
   image: string;
+  children?: ReactNode;
 }) {
-  return <SiteHero title={title} crumbs={crumbs} image={image} alt="" />;
+  return (
+    <section className="relative overflow-hidden bg-[#670CD7]">
+      <img src={image} alt="" className="absolute inset-0 size-full object-cover" />
+      <div className="absolute inset-0 bg-[#670CD7]/75" />
+      <div className="relative mx-auto flex min-h-[300px] max-w-[1140px] items-center justify-between gap-6 px-4 py-14 text-white">
+        <div className="max-w-3xl">
+          <h1 className="font-[family-name:var(--font-poppins)] text-[32px] leading-tight font-semibold">
+            {title}
+          </h1>
+          <div className="mt-4 flex items-center gap-1.5" aria-hidden>
+            <span className="size-1 rounded-full bg-[#0ABA00]" />
+            <span className="size-1 rounded-full bg-[#0ABA00]" />
+            <span className="h-[3px] w-24 rounded bg-[#0ABA00]" />
+          </div>
+          <nav
+            aria-label="Fil d'Ariane"
+            className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[17px]"
+          >
+            <Link href="/accueil" className="flex items-center gap-1.5 hover:underline">
+              <House className="size-4 fill-white" /> IUP-Santé
+            </Link>
+            {crumbs.map((c) => (
+              <span key={c.label} className="flex items-center gap-3">
+                <span>/</span>
+                {c.href ? (
+                  <Link href={c.href} className="hover:underline">
+                    {c.label}
+                  </Link>
+                ) : (
+                  <span>{c.label}</span>
+                )}
+              </span>
+            ))}
+          </nav>
+        </div>
+        {children}
+      </div>
+    </section>
+  );
 }
 
-/** Lettre d'information : l'inscription ouvre un e-mail prérempli vers l'institut. */
-function Newsletter({ t }: { t: Dict }) {
+/** « Contactez-nous » : l'inscription à la newsletter ouvre un e-mail prérempli vers l'institut. */
+function Newsletter() {
   return (
-    <section className="bg-white px-5 pb-12">
-      <div className="relative mx-auto grid max-w-[1200px] items-center gap-6 overflow-hidden rounded-2xl bg-gradient-to-r from-[#EAF9E8] to-[#F3FCF1] px-6 py-6 md:grid-cols-[auto_1fr_1.1fr] md:px-10">
-        <Mail className="size-12 text-[#22A33A]" strokeWidth={1.5} aria-hidden />
+    <section className="bg-[#E3E3E3]">
+      <div className="mx-auto grid max-w-[1140px] items-center gap-6 px-4 py-10 md:grid-cols-[270px_265px_1fr]">
         <div>
-          <p className="font-[family-name:var(--font-poppins)] text-[20px] font-bold text-[#561C96]">
-            {t.footer.newsTitle}
+          <Eyebrow>Contactez - nous</Eyebrow>
+          <p className="mt-3 font-[Arial,Helvetica,sans-serif] text-[30px] leading-[1] font-bold text-[#670CD7]">
+            Abonnez-vous à<br />
+            notre Newsletter
           </p>
-          <p className="mt-1 text-[14px] text-[#333]">{t.footer.newsText}</p>
         </div>
+        <p className="text-justify text-[16px] leading-6 text-[#7a7a7a]">
+          Abonnez-vous à notre newsletter pour recevoir des nouvelles importantes et les évènements
+          prévus par l’institut.
+        </p>
         <form
           action={`mailto:${SITE.email}?subject=${encodeURIComponent('Inscription à la newsletter')}`}
           method="post"
           encType="text/plain"
-          className="flex flex-wrap items-center gap-3"
+          className="flex items-center rounded-full border border-[#670CD7] bg-[#EEEEEE] py-2 pr-6 pl-6"
         >
           <label className="sr-only" htmlFor="newsletter-email">
-            {t.footer.newsEmail}
+            Votre adresse e-mail
           </label>
           <input
             id="newsletter-email"
             name="email"
             type="email"
             required
-            placeholder={t.footer.newsEmail}
-            className="h-12 min-w-0 flex-1 rounded-lg border border-[#D9D9D9] bg-white px-4 text-[15px] outline-none focus:border-[#561C96]"
+            className="h-11 min-w-0 flex-1 bg-transparent text-[15px] outline-none"
           />
           <button
             type="submit"
-            className="flex h-12 items-center gap-2 rounded-lg bg-[#561C96] px-6 font-[family-name:var(--font-poppins)] text-[14px] font-semibold text-white hover:bg-[#2A0B52]"
+            className="flex items-center gap-2 border-l border-[#670CD7] pl-3 font-[family-name:var(--font-poppins)] text-[15px] text-[#670CD7]"
           >
-            {t.footer.subscribe} <ArrowRight className="size-4" />
+            Envoyer <ArrowRight className="size-4 text-[#0ABA00]" />
           </button>
         </form>
-        <span
-          className="absolute top-0 right-0 bottom-0 w-16 bg-[#22A33A] [clip-path:polygon(80%_0,100%_0,100%_100%,20%_100%)] max-md:hidden"
-          aria-hidden
-        />
-        <span
-          className="absolute right-0 bottom-0 h-1/2 w-12 bg-[#561C96] [clip-path:polygon(100%_0,100%_100%,0_100%)] max-md:hidden"
-          aria-hidden
-        />
       </div>
     </section>
   );
 }
 
-/** Liens de service vers des pages qui existent (aucun lien mort). */
-const services = (t: Dict) => [
-  { label: t.footer.educore, href: '/connexion' },
-  { label: t.top.library, href: '/bibliotheque-numerique' },
-  { label: t.menu.admissionRequest, href: '/admission' },
-  { label: t.footer.continuing, href: '/formations-continues' },
-  { label: t.footer.publications, href: '/publication' },
-];
-
-function Footer({ t }: { t: Dict }) {
+function Footer() {
   return (
-    <footer className="border-t border-[#ECE8EF] bg-white text-[14px] text-[#69636E]">
-      <div className="mx-auto grid max-w-[1200px] gap-10 px-5 pt-14 pb-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_1.2fr_1fr_1.1fr_1fr] lg:divide-x lg:divide-[#ECE8EF] [&>*]:lg:px-6 [&>*:first-child]:lg:pl-0">
+    <footer className="bg-[#EEEEEE] text-[16px]">
+      <div className="mx-auto grid max-w-[1140px] gap-10 px-4 pt-16 pb-10 md:grid-cols-[1.2fr_0.8fr_1.2fr_1fr]">
         <div>
-          <img src={SITE.logo} alt="IUP-Santé" className="h-[58px] w-auto" />
-          <p className="mt-5 leading-6">{t.footer.tagline}</p>
-          <div className="mt-5">
-            <SocialLinks light />
-          </div>
+          <p className="font-bold text-[#0ABA00]">IUP Santé</p>
+          <p className="leading-tight text-black">
+            Institut Universitaire
+            <br />
+            Professionnel en Santé
+          </p>
+          {SITE.campuses.map((c) => (
+            <div key={c.name} className="mt-7 max-w-[226px] border-t border-[#670CD7] pt-4">
+              <p className="font-bold text-[#670CD7]">{c.name}</p>
+              <ul className="leading-6 text-[#54595F]">
+                <li>{c.address}</li>
+                {c.phones.map((p) => (
+                  <li key={p}>
+                    <a href={`tel:${p.replace(/\s/g, '')}`}>{p}</a>
+                  </li>
+                ))}
+                <li>
+                  <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+                </li>
+              </ul>
+            </div>
+          ))}
         </div>
-        <div>
-          <FooterTitle>{t.footer.campuses}</FooterTitle>
-          <ul className="space-y-5">
-            {SITE.campuses.map((c) => (
-              <li key={c.name} className="flex gap-3">
-                <MapPin className="mt-0.5 size-5 shrink-0 text-[#36A900]" />
-                <div className="leading-6">
-                  <p className="font-semibold text-[#4C075D]">{c.name}</p>
-                  <p>{c.address}</p>
-                  {c.phones.map((p) => (
-                    <a
-                      key={p}
-                      href={`tel:${p.replace(/\s/g, '')}`}
-                      className="block hover:text-[#36A900]"
-                    >
-                      {p}
-                    </a>
-                  ))}
-                </div>
+        <FooterColumn title="Accueil" links={FOOTER_HOME} />
+        <FooterColumn title="Liens utiles" links={FOOTER_LINKS} />
+        <div className="md:pt-[60px]">
+          <p className="font-[Arial,Helvetica,sans-serif] text-[26px] font-bold text-[#670CD7]">
+            Horaires
+          </p>
+          <ul className="mt-3">
+            {SITE.hours.map(([day, time]) => (
+              <li
+                key={day}
+                className="flex justify-between border-b border-[#ddd] py-1.5 text-[#54595F] last:border-0"
+              >
+                <span>{day}</span>
+                <span>{time}</span>
               </li>
             ))}
           </ul>
         </div>
-        <FooterColumn
-          title={t.footer.quick}
-          links={FOOTER_HOME.map((l) => ({
-            href: l.href,
-            label:
-              l.href === '/admission'
-                ? t.menu.admission
-                : (((t.menu as Record<string, unknown>)[l.href] as string | undefined) ?? l.label),
-          }))}
-        />
-        <FooterColumn title={t.footer.services} links={services(t)} />
-        <div>
-          <FooterTitle>
-            <Clock className="size-5 text-[#36A900]" /> {t.footer.hours}
-          </FooterTitle>
-          <ul className="space-y-1.5">
-            <li>
-              {t.footer.weekdays} : <span className="font-semibold text-[#4C075D]">08H - 18H</span>
-            </li>
-            <li>
-              {t.footer.saturday} : <span className="font-semibold text-[#4C075D]">08H - 13H</span>
-            </li>
-          </ul>
-          <a
-            href={`mailto:${SITE.email}`}
-            className="mt-5 flex items-center gap-2 hover:text-[#36A900]"
-          >
-            <Mail className="size-4 text-[#36A900]" /> {SITE.email}
-          </a>
-        </div>
       </div>
-      <div className="bg-[#4C075D]">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-5 py-4 text-[12.5px] text-white/85">
-          <p>
-            © {new Date().getFullYear()} IUP-Santé. {t.footer.rights}
-          </p>
-          <p>
-            {t.footer.madeBy}{' '}
-            <a
-              href="https://digitalidentitysn.com/"
-              target="_blank"
-              rel="noreferrer"
-              className="font-semibold text-white hover:text-[#8BD43A]"
-            >
-              Digital Identity
-            </a>
-          </p>
+      <div className="mx-auto max-w-[1140px] px-4 pb-10">
+        <div className="flex items-center gap-8">
+          <span className="h-px flex-1 bg-[#670CD7]" />
+          <span className="block h-[52px] w-[46px] overflow-hidden">
+            <img src={SITE.logo} alt="" className="h-[52px] max-w-none" />
+          </span>
+          <span className="h-px flex-1 bg-[#670CD7]" />
+        </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-14">
+            <span className="text-[#333]">Suivez-nous:</span>
+            <SocialLinks />
+          </div>
+          <div className="text-right text-[12px] leading-5 text-[#7a7a7a]">
+            <p>Copyrights © 2025 IUP Santé. Tous droits réservés.</p>
+            <p>
+              Développé par:{' '}
+              <a
+                href="https://digitalidentitysn.com/"
+                target="_blank"
+                rel="noreferrer"
+                className="text-[#333]"
+              >
+                Digital Identity
+              </a>
+            </p>
+          </div>
         </div>
       </div>
     </footer>
-  );
-}
-
-function FooterTitle({ children }: { children: ReactNode }) {
-  return (
-    <p className="mb-4 flex items-center gap-2 font-[family-name:var(--font-poppins)] text-[15px] font-extrabold text-[#4C075D]">
-      {children}
-    </p>
   );
 }
 
@@ -315,13 +290,14 @@ function FooterColumn({
   links: Array<{ label: string; href: string }>;
 }) {
   return (
-    <div>
-      <FooterTitle>{title}</FooterTitle>
-      <ul className="space-y-2">
+    <div className="md:pt-[60px]">
+      <p className="font-[Arial,Helvetica,sans-serif] text-[26px] font-bold text-[#670CD7]">
+        {title}
+      </p>
+      <ul className="mt-3 space-y-2.5">
         {links.map((l) => (
           <li key={l.label}>
-            <Link href={l.href} className="group flex items-start gap-2 hover:text-[#36A900]">
-              <ArrowRight className="mt-0.5 size-4 shrink-0 text-[#36A900] transition group-hover:translate-x-0.5" />
+            <Link href={l.href} className="leading-6 text-[#54595F] hover:text-[#670CD7]">
               {l.label}
             </Link>
           </li>
@@ -332,8 +308,9 @@ function FooterColumn({
 }
 
 /** Cadre de toutes les pages du site : barre de contact, en-tête, contenu, newsletter et pied de page. */
-export async function SiteShell({ children }: { children: ReactNode }) {
-  const { lang, t } = await getDict();
+/** Cadre de toutes les pages du site, avec l'assistant guidé et les boutons WhatsApp par campus (en français). */
+export function SiteShell({ children }: { children: ReactNode }) {
+  const t = DICTS.fr;
   const bot: BotData = {
     formations: FORMATIONS.map((f) => ({
       slug: f.slug,
@@ -354,16 +331,15 @@ export async function SiteShell({ children }: { children: ReactNode }) {
     email: SITE.email,
   };
   return (
-    <LangProvider lang={lang}>
-      <div lang={lang} className="bg-white font-[family-name:var(--font-roboto)] text-[#54595F]">
-        <TopBar t={t} />
+    <LangProvider lang="fr">
+      <div className="bg-white font-[family-name:var(--font-roboto)] text-[#54595F]">
+        <TopBar />
         <SiteHeader />
         <main>{children}</main>
-        <Newsletter t={t} />
-        <Footer t={t} />
+        <Newsletter />
+        <Footer />
         <BackToTop />
         <ContactDock data={bot} />
-        <RevealObserver />
       </div>
     </LangProvider>
   );

@@ -1,25 +1,20 @@
 import type { Metadata } from 'next';
+import { PageBanner } from '@/site/components/chrome';
 import { KeyFigures } from '@/site/components/home';
-import { MissionVisionBlock, ValuesDetailBlock } from '@/site/components/institut-page';
-import { SiteHero } from '@/site/components/site-hero';
-import { photo } from '@/site/content/site';
+import { MissionVisionSection } from '@/site/components/institut';
+import { DEFAULT_BANNER } from '@/site/content/site';
 
-export const metadata: Metadata = {
-  title: { absolute: 'Mission – Vision – Valeurs – IUP-Santé' },
-  description: 'Mission, vision et valeurs de l’IUP-Santé.',
-};
+export const metadata: Metadata = { title: { absolute: 'Mission – Vision – Valeurs – IUP-Santé' } };
 
 export default function Page() {
   return (
     <>
-      <SiteHero
-        title="Mission – Vision – Valeurs"
-        crumbs={[{ label: 'Institut', href: '/institut' }, { label: 'Mission – Vision – Valeurs' }]}
-        image={photo('campus-iup-vue-du-ciel')}
-        alt="Les étudiants de l’IUP-Santé forment les lettres « IUP »"
+      <PageBanner
+        title="Mission - Vision - Valeurs"
+        crumbs={[{ label: 'Mission – Vision – Valeurs' }]}
+        image={DEFAULT_BANNER}
       />
-      <MissionVisionBlock />
-      <ValuesDetailBlock />
+      <MissionVisionSection />
       <KeyFigures />
     </>
   );

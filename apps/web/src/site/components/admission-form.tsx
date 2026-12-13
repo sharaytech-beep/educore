@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { apiFetch, fieldError, type ApiError } from '@/lib/api-client';
 import { useApi } from '@/lib/use-api';
-import { useT } from '../i18n/client';
 
 const COUNTRIES = [
   'Sénégal',
@@ -49,16 +48,13 @@ const DIPLOMAS = [
 ];
 
 const line =
-  'mt-1.5 h-12 w-full rounded-xl border border-[#E4DEE9] bg-white px-4 text-[15px] text-[#21172B] outline-none placeholder:text-[#9A93A0] focus:border-[#710B83] focus:ring-4 focus:ring-[#F4EEFD]';
+  'w-full border-0 border-b border-[#c9c9c9] bg-transparent px-0 py-2 text-[15px] text-[#54595F] outline-none placeholder:text-[#9a9a9a] focus:border-[#670CD7]';
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <fieldset className="mt-8">
-      <legend className="flex items-center gap-2 font-[family-name:var(--font-poppins)] text-[17px] font-extrabold text-[#4C075D]">
-        <span className="h-[3px] w-6 rounded-full bg-[#36A900]" aria-hidden />
-        {title}
-      </legend>
-      <div className="mt-4 grid gap-x-6 gap-y-5 rounded-[20px] border border-[#EEE9F1] bg-[#FBF8FE] p-5 sm:grid-cols-2 sm:p-6">
+      <legend className="text-[13px] font-bold text-[#670CD7]">{title}</legend>
+      <div className="mt-3 grid gap-x-8 gap-y-6 border-l-4 border-[#e7dcf8] py-4 pl-6 sm:grid-cols-2">
         {children}
       </div>
     </fieldset>
@@ -78,7 +74,7 @@ function Input({
 }) {
   return (
     <label className={`block ${wide ? 'sm:col-span-2' : ''}`}>
-      <span className="text-[13px] font-bold text-[#4C075D]">
+      <span className="text-[13px] font-semibold text-[#670CD7]">
         {label} <span className="text-[#DC2626]">*</span>
       </span>
       {children}
@@ -107,8 +103,6 @@ const EMPTY = {
  * avec l'e-mail (lien pour choisir le mot de passe), les pièces s'ajoutent ensuite depuis l'espace candidat.
  */
 export function AdmissionForm({ slug }: { slug: string }) {
-  const { t: tr } = useT();
-  const a = tr.admission;
   const info = useApi<PublicAdmissionsDto>(`/public/admissions/${slug}`);
   const [form, setForm] = useState(EMPTY);
   const [consent, setConsent] = useState(false);
@@ -163,12 +157,12 @@ export function AdmissionForm({ slug }: { slug: string }) {
 
   if (done) {
     return (
-      <div className="mt-6 rounded-[20px] border border-[#CDEBB8] bg-[#EEF9E6] p-6 text-[15px] text-[#5F5866]">
-        <p className="font-bold text-[#4C075D]">{a.sent}</p>
+      <div className="mt-6 rounded-md border-l-4 border-[#0ABA00] bg-[#f1fbf0] p-6 text-[15px] text-[#54595F]">
+        <p className="font-bold text-[#23014E]">Merci, votre demande est envoyée.</p>
         <p className="mt-2">{done}</p>
         <p className="mt-2">
           Pensez à vérifier vos courriers indésirables. Déjà un mot de passe ?{' '}
-          <Link href={portal} className="font-semibold text-[#710B83] underline">
+          <Link href={portal} className="font-semibold text-[#670CD7] underline">
             Accéder à mon espace candidat
           </Link>
         </p>
@@ -177,7 +171,7 @@ export function AdmissionForm({ slug }: { slug: string }) {
   }
 
   if (info.loading && !data) {
-    return <p className="mt-6 text-[15px] text-[#69636E]">{a.loading}</p>;
+    return <p className="mt-6 text-[15px] text-[#7a7a7a]">Chargement du formulaire…</p>;
   }
   if (info.error || !data) {
     return (
@@ -189,7 +183,7 @@ export function AdmissionForm({ slug }: { slug: string }) {
   }
   if (choices.length === 0) {
     return (
-      <p className="mt-6 text-[15px] text-[#5F5866]">
+      <p className="mt-6 text-[15px] text-[#54595F]">
         Les candidatures ne sont pas ouvertes pour le moment. Revenez bientôt ou contactez-nous pour
         connaître les dates de la prochaine rentrée.
       </p>
@@ -197,16 +191,16 @@ export function AdmissionForm({ slug }: { slug: string }) {
   }
 
   return (
-    <form onSubmit={(ev) => void submit(ev)} noValidate className="text-[#5F5866]">
+    <form onSubmit={(ev) => void submit(ev)} noValidate className="text-[#54595F]">
       <p className="mt-2 text-[14px]">
         Vous avez déjà déposé une demande ?{' '}
-        <Link href={portal} className="font-semibold text-[#710B83] underline">
+        <Link href={portal} className="font-semibold text-[#670CD7] underline">
           Suivre mon dossier
         </Link>
       </p>
 
-      <Group title={a.personal}>
-        <Input label={a.firstName} error={e('firstName')}>
+      <Group title="Informations personnelles">
+        <Input label="Prénom (s)" error={e('firstName')}>
           <input
             className={line}
             value={form.firstName}
@@ -214,7 +208,7 @@ export function AdmissionForm({ slug }: { slug: string }) {
             autoComplete="given-name"
           />
         </Input>
-        <Input label={a.lastName} error={e('lastName')}>
+        <Input label="Nom" error={e('lastName')}>
           <input
             className={line}
             value={form.lastName}
@@ -222,7 +216,7 @@ export function AdmissionForm({ slug }: { slug: string }) {
             autoComplete="family-name"
           />
         </Input>
-        <Input label={a.birthDate} error={e('birthDate')}>
+        <Input label="Date de naissance" error={e('birthDate')}>
           <input
             type="date"
             className={line}
@@ -230,14 +224,14 @@ export function AdmissionForm({ slug }: { slug: string }) {
             onChange={(ev) => set('birthDate')(ev.target.value)}
           />
         </Input>
-        <Input label={a.birthPlace} error={e('birthPlace')}>
+        <Input label="Lieu de naissance" error={e('birthPlace')}>
           <input
             className={line}
             value={form.birthPlace}
             onChange={(ev) => set('birthPlace')(ev.target.value)}
           />
         </Input>
-        <Input label={a.email} error={e('email')}>
+        <Input label="Email" error={e('email')}>
           <input
             type="email"
             className={line}
@@ -246,7 +240,7 @@ export function AdmissionForm({ slug }: { slug: string }) {
             autoComplete="email"
           />
         </Input>
-        <Input label={a.phone} error={e('phone')}>
+        <Input label="Téléphone" error={e('phone')}>
           <input
             type="tel"
             className={line}
@@ -256,14 +250,14 @@ export function AdmissionForm({ slug }: { slug: string }) {
             autoComplete="tel"
           />
         </Input>
-        <Input label={a.sex} error={e('sex')}>
+        <Input label="Sexe" error={e('sex')}>
           <select className={line} value={form.sex} onChange={(ev) => set('sex')(ev.target.value)}>
-            <option value="">{a.sexPlaceholder}</option>
-            <option value="F">{a.female}</option>
-            <option value="M">{a.male}</option>
+            <option value="">Renseignez votre sexe</option>
+            <option value="F">Féminin</option>
+            <option value="M">Masculin</option>
           </select>
         </Input>
-        <Input label={a.country} error={e('nationality')}>
+        <Input label="Pays" error={e('nationality')}>
           <select
             className={line}
             value={form.nationality}
@@ -276,14 +270,14 @@ export function AdmissionForm({ slug }: { slug: string }) {
         </Input>
       </Group>
 
-      <Group title={a.program}>
-        <Input label={a.programField} error={e('programId') ?? e('campaignId')} wide>
+      <Group title="Formation demandée">
+        <Input label="Filière choisie" error={e('programId') ?? e('campaignId')} wide>
           <select
             className={line}
             value={form.choice}
             onChange={(ev) => set('choice')(ev.target.value)}
           >
-            <option value="">{a.programPlaceholder}</option>
+            <option value="">Sélectionner votre filière</option>
             {choices.map((c) => (
               <option key={c.value} value={c.value}>
                 {c.label}
@@ -293,14 +287,14 @@ export function AdmissionForm({ slug }: { slug: string }) {
         </Input>
       </Group>
 
-      <Group title={a.studies}>
-        <Input label={a.diploma} error={e('lastDiploma')} wide>
+      <Group title="Niveau d'études">
+        <Input label="Diplôme obtenu" error={e('lastDiploma')} wide>
           <select
             className={line}
             value={form.lastDiploma}
             onChange={(ev) => set('lastDiploma')(ev.target.value)}
           >
-            <option value="">{a.diplomaPlaceholder}</option>
+            <option value="">Sélectionner votre diplôme obtenu</option>
             {DIPLOMAS.map((d) => (
               <option key={d}>{d}</option>
             ))}
@@ -309,14 +303,14 @@ export function AdmissionForm({ slug }: { slug: string }) {
       </Group>
 
       {campuses.length > 1 && (
-        <Group title={a.campus}>
-          <Input label={a.campus} error={e('campusId')} wide>
+        <Group title="Campus">
+          <Input label="Campus" error={e('campusId')} wide>
             <select
               className={line}
               value={form.campusId}
               onChange={(ev) => set('campusId')(ev.target.value)}
             >
-              <option value="">{a.campusPlaceholder}</option>
+              <option value="">Sélectionner votre campus</option>
               {campuses.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -339,13 +333,13 @@ export function AdmissionForm({ slug }: { slug: string }) {
       />
 
       <div className="mt-8">
-        <p className="font-[family-name:var(--font-poppins)] text-[15px] font-extrabold text-[#4C075D]">
+        <p className="text-[13px] font-bold text-[#670CD7]">
           Consentement <span className="text-[#DC2626]">*</span>
         </p>
         <label className="mt-2 flex cursor-pointer items-start gap-3 text-[14px]">
           <input
             type="checkbox"
-            className="mt-0.5 size-4 accent-[#710B83]"
+            className="mt-0.5 size-4 accent-[#670CD7]"
             checked={consent}
             onChange={(ev) => setConsent(ev.target.checked)}
           />
@@ -358,17 +352,19 @@ export function AdmissionForm({ slug }: { slug: string }) {
       </div>
 
       {error && (
-        <p className="mt-6 rounded-2xl bg-[#fdecec] px-4 py-3 text-[14px] text-[#DC2626]">
-          {Array.isArray(error.details) && error.details.length > 0 ? a.checkFields : error.message}
+        <p className="mt-6 rounded-md bg-[#fdecec] px-4 py-3 text-[14px] text-[#DC2626]">
+          {Array.isArray(error.details) && error.details.length > 0
+            ? 'Vérifiez les champs signalés en rouge.'
+            : error.message}
         </p>
       )}
 
       <button
         type="submit"
         disabled={busy || !consent}
-        className="mt-8 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#36A900] to-[#278500] px-8 py-3.5 font-[family-name:var(--font-poppins)] text-[15px] font-extrabold text-white shadow-[0_8px_18px_rgba(54,169,0,0.3)] transition hover:-translate-y-0.5 hover:from-[#710B83] hover:to-[#4C075D] disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-6 rounded-[3px] bg-[#670CD7] px-5 py-3 text-[14px] font-bold text-white transition hover:bg-[#23014E] disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {busy ? a.sending : a.submit}
+        {busy ? 'Envoi en cours…' : 'Soumettre'}
       </button>
     </form>
   );

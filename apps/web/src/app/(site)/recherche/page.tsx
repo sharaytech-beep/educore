@@ -9,12 +9,7 @@ export default function Page() {
   return (
     <>
       <PageBanner title="Recherche" crumbs={[{ label: 'Recherche' }]} image={DEFAULT_BANNER} />
-      <EmptyPage
-        links={[
-          { href: '/politique-de-recherche', label: 'Politique de recherche' },
-          { href: '/bibliotheque-numerique', label: 'Bibliothèque numérique' },
-        ]}
-      />
+      <EmptyPage />
     </>
   );
 }

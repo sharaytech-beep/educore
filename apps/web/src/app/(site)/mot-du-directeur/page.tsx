@@ -10,7 +10,7 @@ export default function Page() {
     <>
       <PageBanner
         title="Mot du Directeur"
-        crumbs={[{ label: 'Institut', href: '/institut' }, { label: 'Mot du Directeur' }]}
+        crumbs={[{ label: 'Mot du directeur' }]}
         image={DEFAULT_BANNER}
       />
       <DirectorWordSection withPhoto />

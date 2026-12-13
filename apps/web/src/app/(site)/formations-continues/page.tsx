@@ -13,12 +13,7 @@ export default function Page() {
         crumbs={[{ label: 'Formations Continues' }]}
         image={DEFAULT_BANNER}
       />
-      <EmptyPage
-        links={[
-          { href: '/formations', label: 'Nos formations' },
-          { href: '/admission', label: 'Demande d’admission' },
-        ]}
-      />
+      <EmptyPage />
     </>
   );
 }

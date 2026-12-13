@@ -1,12 +1,27 @@
 import type { Metadata } from 'next';
-import { InstitutPage } from '@/site/components/institut-page';
+import { PageBanner } from '@/site/components/chrome';
+import {
+  AboutSection,
+  DirectorWordSection,
+  GovernanceSection,
+  MissionVisionSection,
+} from '@/site/components/institut';
+import { img } from '@/site/content/site';
 
-export const metadata: Metadata = {
-  title: { absolute: 'Institut – IUP-Santé' },
-  description:
-    'L’IUP-Santé, établissement privé d’enseignement supérieur en santé : présentation, gouvernance, équipe de direction, mot du Directeur, mission, vision et valeurs.',
-};
+export const metadata: Metadata = { title: { absolute: 'Institut – IUP-Santé' } };
 
 export default function Page() {
-  return <InstitutPage />;
+  return (
+    <>
+      <PageBanner
+        title="Institut"
+        crumbs={[{ label: 'Institut' }]}
+        image={img('2025-09-F1-1-scaled.webp')}
+      />
+      <AboutSection />
+      <GovernanceSection />
+      <DirectorWordSection />
+      <MissionVisionSection />
+    </>
+  );
 }

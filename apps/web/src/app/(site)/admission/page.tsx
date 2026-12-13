@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
 import { AdmissionForm } from '@/site/components/admission-form';
-import { SiteHero } from '@/site/components/site-hero';
-import { SITE, photo } from '@/site/content/site';
-import { getDict } from '@/site/i18n/server';
+import { PageBanner, Title } from '@/site/components/chrome';
+import { DEFAULT_BANNER, SITE } from '@/site/content/site';
 
 export const metadata: Metadata = { title: { absolute: 'Admission – IUP-Santé' } };
 
@@ -10,21 +9,17 @@ export const metadata: Metadata = { title: { absolute: 'Admission – IUP-Santé
  * Demande d'admission : formulaire du site, enregistré directement dans les admissions d'EDUCORE (compte candidat créé
  * avec l'e-mail ; suivi du dossier et pièces dans l'espace candidat /candidater/iup-sante).
  */
-export default async function Page() {
-  const { t } = await getDict();
+export default function Page() {
   return (
     <>
-      <SiteHero
-        title={t.admission.title}
-        crumbs={[{ label: t.menu.admission }]}
-        subtitle={t.home.admissionsText}
-        image={photo('admission-diplomee')}
-        alt=""
+      <PageBanner
+        title="Demande d'Admission"
+        crumbs={[{ label: 'Admission' }]}
+        image={DEFAULT_BANNER}
       />
-      <section className="mx-auto max-w-[1000px] px-5 pt-12 pb-20">
-        <div className="rounded-[26px] border border-[#EEE9F1] bg-white p-5 shadow-[0_14px_36px_rgba(37,19,45,0.08)] sm:p-9">
-          <AdmissionForm slug={SITE.institutionSlug} />
-        </div>
+      <section className="mx-auto max-w-[1140px] px-4 py-8">
+        <Title>Demande d&apos;Admission</Title>
+        <AdmissionForm slug={SITE.institutionSlug} />
       </section>
     </>
   );
