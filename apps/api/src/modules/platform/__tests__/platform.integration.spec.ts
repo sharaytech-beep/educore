@@ -97,6 +97,16 @@ describe('console du Super Admin', () => {
     expect(res.body.institutions.total).toBeGreaterThanOrEqual(2);
     expect(res.body.health.database).toBe('ok');
     expect(JSON.stringify(res.body)).not.toContain(fx.email('pl-dga'));
+    // Tableau de bord : 12 mois consécutifs, cumul croissant, établissements les plus grands d'abord.
+    expect(res.body.growth).toHaveLength(12);
+    expect(res.body.revenue).toHaveLength(12);
+    const counts = res.body.growth.map((g: { institutions: number }) => g.institutions);
+    expect(counts).toEqual([...counts].sort((x: number, y: number) => x - y));
+    expect(counts.at(-1)).toBe(res.body.institutions.total);
+    const sizes = res.body.studentsByInstitution.map((r: { students: number }) => r.students);
+    expect(sizes).toEqual([...sizes].sort((x: number, y: number) => y - x));
+    expect(res.body.studentsByInstitution.length).toBeLessThanOrEqual(8);
+    expect(Array.isArray(res.body.recentSecurity)).toBe(true);
   });
 });
 

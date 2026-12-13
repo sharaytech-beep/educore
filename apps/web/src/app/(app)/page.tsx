@@ -30,6 +30,8 @@ function greeting(): string {
  */
 export default async function DashboardPage() {
   const me = await requireMe();
+  // Super Admin hors établissement : son tableau de bord est celui de la plateforme.
+  if (!me.activeInstitution && me.user.isPlatformAdmin) redirect('/admin-plateforme');
   if (me.activeInstitution?.access === 'member') {
     const portal = await serverApi<PortalMeDto>('/portal/me');
     const first = portal.ok ? portal.data.portals[0] : undefined;

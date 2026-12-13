@@ -50,6 +50,14 @@ function usageDto(row: UsageRow | undefined): UsageDto {
  * statistiques sans contenu confidentiel, journal de plateforme. Le Super Admin ne lit jamais les données d'un
  * établissement : seulement des volumes (fonction educore_institution_usage) et l'état des modules.
  */
+/** Les `count` derniers mois (AAAA-MM, fuseau UTC), du plus ancien au mois courant. */
+export function lastMonths(count: number, now = new Date()): string[] {
+  return Array.from({ length: count }, (_, i) => {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (count - 1 - i), 1));
+    return d.toISOString().slice(0, 7);
+  });
+}
+
 @Injectable()
 export class PlatformService {
   constructor(
@@ -342,13 +350,31 @@ export class PlatformService {
 
   async stats(): Promise<PlatformStatsDto> {
     const yearStart = new Date(Date.UTC(new Date().getUTCFullYear(), 0, 1));
-    const [counts, usage, plans, payments, modules] = await Promise.all([
-      this.repository.institutionCounts(),
-      this.plansRepository.usage(),
-      this.repository.plans(),
-      this.repository.paymentsTotalSince(yearStart),
-      this.repository.modules(),
-    ]);
+    const months = lastMonths(12);
+    const since = new Date(`${months[0]}-01T00:00:00Z`);
+    const [counts, usage, plans, payments, modules, byMonth, creations, security] =
+      await Promise.all([
+        this.repository.institutionCounts(),
+        this.plansRepository.usage(),
+        this.repository.plans(),
+        this.repository.paymentsTotalSince(yearStart),
+        this.repository.modules(),
+        this.repository.paymentsByMonth(since),
+        this.repository.institutionCreationDates(),
+        this.securityLogs({ page: 1, pageSize: 6 } as ListQuery),
+      ]);
+    const largest = usage
+      .filter((u) => Number(u.students) > 0)
+      .sort((a, b) => Number(b.students) - Number(a.students))
+      .slice(0, 8);
+    const names = new Map(
+      (largest.length
+        ? await this.repository.institutionNames(largest.map((u) => u.institution_id))
+        : []
+      ).map((i) => [i.id, i.name]),
+    );
+    const amountBy = new Map(byMonth.map((r) => [r.period, Number(r.amount)]));
+    const created = creations.map((c) => c.createdAt.toISOString().slice(0, 7));
     let database: 'ok' | 'error' = 'ok';
     await this.prisma.ping().catch(() => {
       database = 'error';
@@ -375,6 +401,18 @@ export class PlatformService {
       paymentsThisYear: payments,
       modulesInMaintenance: modules.filter((m) => m.status === 'maintenance').length,
       health: { database },
+      studentsByInstitution: largest.map((u) => ({
+        id: u.institution_id,
+        name: names.get(u.institution_id) ?? '—',
+        students: Number(u.students),
+      })),
+      // Fin de mois : établissements créés jusqu'à ce mois inclus (AAAA-MM se compare comme du texte).
+      growth: months.map((period) => ({
+        period,
+        institutions: created.filter((c) => c <= period).length,
+      })),
+      revenue: months.map((period) => ({ period, amount: amountBy.get(period) ?? 0 })),
+      recentSecurity: security.data,
     };
   }
 

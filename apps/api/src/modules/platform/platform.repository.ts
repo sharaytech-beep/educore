@@ -235,6 +235,23 @@ export class PlatformRepository {
 
   // ─── Statistiques et journaux ───
 
+  /** Encaissements d'abonnement (hors annulés) par mois depuis `since`. */
+  paymentsByMonth(since: Date) {
+    return this.prisma.db.$queryRaw<Array<{ period: string; amount: bigint }>>`
+      SELECT to_char(date_trunc('month', paid_on), 'YYYY-MM') AS period, SUM(amount)::bigint AS amount
+      FROM subscription_payments
+      WHERE cancelled_at IS NULL AND paid_on >= ${since}::date
+      GROUP BY 1`;
+  }
+
+  /** Dates de création des établissements (pour leur évolution mois par mois). */
+  institutionCreationDates() {
+    return this.prisma.db.institution.findMany({
+      where: { deletedAt: null },
+      select: { createdAt: true },
+    });
+  }
+
   institutionCounts() {
     return this.prisma.db.institution.groupBy({
       by: ['status'],

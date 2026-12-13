@@ -7,8 +7,7 @@ import type {
   PlatformStatsDto,
 } from '@educore/validation';
 import { SUBSCRIPTION_STATUS_LABELS } from '@educore/validation';
-import { formatFcfa } from '@educore/shared';
-import { Activity, Building2, GraduationCap, Plus, Search, Users } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
@@ -19,12 +18,12 @@ import { Dialog } from '@/components/ui/dialog';
 import { DateDisplay } from '@/components/ui/display';
 import { Field } from '@/components/ui/field';
 import { FilterSelect } from '@/components/ui/filter-select';
-import { KpiCard } from '@/components/ui/kpi-card';
 import { Pagination } from '@/components/ui/pagination';
 import { SelectField } from '@/components/ui/select';
 import { Card, EmptyState, LoadError, Loading } from '@/components/ui/states';
 import { Table, Td, Th, THead, Tr } from '@/components/ui/table';
 import { useToast } from '@/components/ui/toast';
+import { PlatformDashboard } from './dashboard';
 import { apiFetch, fieldError, type ApiError } from '@/lib/api-client';
 import { useApi } from '@/lib/use-api';
 
@@ -49,43 +48,7 @@ export function PlatformOverview() {
       {stats.error && !s ? (
         <LoadError message={stats.error.message} onRetry={stats.reload} />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard
-            label="Établissements"
-            value={s ? s.institutions.total : '…'}
-            hint={
-              s
-                ? `${s.institutions.active} actif(s) · ${s.institutions.suspended} suspendu(s)`
-                : undefined
-            }
-            icon={<Building2 className="size-5" />}
-          />
-          <KpiCard
-            label="Étudiants (tous établissements)"
-            value={s ? s.usage.students.toLocaleString('fr-SN') : '…'}
-            hint={s ? `${s.usage.storageMb.toLocaleString('fr-SN')} Mo de fichiers` : undefined}
-            icon={<GraduationCap className="size-5" />}
-            tone="success"
-          />
-          <KpiCard
-            label="Utilisateurs"
-            value={s ? s.usage.users.toLocaleString('fr-SN') : '…'}
-            hint={s ? `${s.usage.campuses} campus` : undefined}
-            icon={<Users className="size-5" />}
-            tone="navy"
-          />
-          <KpiCard
-            label="Santé technique"
-            value={s ? (s.health.database === 'ok' ? 'Normale' : 'Incident') : '…'}
-            hint={
-              s
-                ? `${formatFcfa(s.paymentsThisYear)} encaissés cette année · ${s.modulesInMaintenance} module(s) en maintenance`
-                : undefined
-            }
-            icon={<Activity className="size-5" />}
-            tone={s && s.health.database !== 'ok' ? 'warning' : 'primary'}
-          />
-        </div>
+        <PlatformDashboard stats={s} />
       )}
 
       <Card

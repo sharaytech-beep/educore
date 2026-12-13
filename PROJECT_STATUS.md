@@ -241,6 +241,13 @@ D-09 (outbox + BullMQ), D-11 (worker PDF séparé) et D-13 (déploiement k8s com
 
 ## Prochaines tâches
 
+0. **Demandes du 13/12/2026 (site public et console)** :
+   - Super Admin : la console devient un vrai tableau de bord (graphiques, activité, état des services) ; `/` y mène directement. ✅ en cours de livraison.
+   - Annonces du bandeau du site public : aujourd'hui codées en dur dans `site/content` (contraire à la règle 3) ; à rendre gérables depuis EDUCORE (Communication › Bandeau du site) et lues en direct par le site.
+   - Site public jugé « trop plat » : refaire les en-têtes (headers) des pages et ajouter des effets (apparition, survols, profondeur, dégradés) aux couleurs du logo ; Claude est le designer du site.
+   - Prix des formations : ils figurent sur le site iupsante.sn ; les reprendre sur les pages formations (réponse partielle à la question 15).
+   - Traductions du site (et de l'application ?) à prévoir : langues à confirmer (question 11).
+   - Module 23 : bloc RH validé (plan du 13/12/2026), puis infrastructures et anciens étudiants.
 1. Vérifier à l'écran la console Super Admin et les paiements Mobile Money déclarés, puis les déployer ; renseigner les numéros marchands Wave / Orange Money d'IUP-Santé dans les modes de paiement. En parallèle : modèle de facture et tarifs d'IUP-Santé (question 15), clés Wave (question 6), fournisseur SMS (question 7).
 2. Déploiement : **en ligne depuis le 12/12/2026** sur https://educore.sharay.tech (toutes les migrations appliquées, santé API/base/Redis « ok », Chromium et Carlito dans l'image pour les PDF ; déploiement automatique à chaque push sur `main`). Reste : sauvegarde des clés MFA et fichiers par le client, `create-super-admin`, SMTP.
 3. Installer Redis et Mailpit sur un poste pour les vérifications restantes des modules 00 à 02 (Chromium pour Playwright est installé ; e2e : 6 tests verts, avec une relance contre les gels réseau locaux de Windows).

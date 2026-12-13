@@ -31,6 +31,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Console du Super Admin : vrai tableau de bord (indicateurs, évolution des établissements, répartition par offre, étudiants par établissement, encaissements d’abonnement par mois, état des services, activité récente) ; `/` mène le Super Admin hors établissement directement à la console, et l’entrée « Tableau de bord » en double disparaît de son menu.
+
 - Limites de l’offre (module 19) : la vérification lit l’abonnement dans la transaction en cours (création d’étudiant, stockage de fichiers) au lieu d’ouvrir une seconde connexion, qui épuisait le pool lors d’inscriptions simultanées (échec du test de matricules concurrents en CI).
 
 - Réglages des finances : les interrupteurs (facturation automatique, émission, relances, archivage, grille active) affichent maintenant leur libellé ; cliquer le texte bascule aussi l’interrupteur (`LabeledSwitch` partagé).

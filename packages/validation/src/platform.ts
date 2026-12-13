@@ -227,6 +227,14 @@ export interface PlatformStatsDto {
   paymentsThisYear: number;
   modulesInMaintenance: number;
   health: { database: 'ok' | 'error' };
+  /** Étudiants par établissement (volumes seulement), du plus grand au plus petit, 8 au plus. */
+  studentsByInstitution: Array<{ id: string; name: string; students: number }>;
+  /** Établissements clients en fin de mois, sur les 12 derniers mois (`period` = AAAA-MM). */
+  growth: Array<{ period: string; institutions: number }>;
+  /** Paiements d'abonnement encaissés (hors annulés) par mois, sur les 12 derniers mois. */
+  revenue: Array<{ period: string; amount: number }>;
+  /** Derniers événements du journal de sécurité. */
+  recentSecurity: SecurityLogRow[];
 }
 
 export interface SecurityLogRow {

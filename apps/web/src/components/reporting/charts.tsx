@@ -114,13 +114,16 @@ export function BarList({
 export function Donut({
   rows,
   unit,
+  stacked = false,
 }: {
   rows: Array<{ key: string; label: string; value: number }>;
   unit: IndicatorUnit;
+  /** Légende sous l'anneau (colonne étroite) plutôt qu'à côté. */
+  stacked?: boolean;
 }) {
   const total = rows.reduce((s, r) => s + r.value, 0);
   return (
-    <div className="flex flex-col items-center gap-4 sm:flex-row">
+    <div className={`flex flex-col items-center gap-4 ${stacked ? '' : 'sm:flex-row'}`}>
       <div className="size-40 shrink-0" role="img" aria-label="Graphique en anneau">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>

@@ -59,7 +59,14 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
   {
     label: 'Pilotage',
     items: [
-      { label: 'Tableau de bord', href: '/', icon: 'dashboard' },
+      {
+        label: 'Tableau de bord',
+        href: '/',
+        icon: 'dashboard',
+        // Super Admin hors établissement : « / » le renvoie à la console, déjà dans le menu.
+        visible: (permissions) =>
+          permissions.length === 0 || permissions.some((p) => !p.startsWith('platform.')),
+      },
       {
         label: 'Rapports',
         href: '/rapports',
