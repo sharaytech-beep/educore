@@ -39,6 +39,8 @@ export interface PortalStudentDto {
   firstName: string;
   lastName: string;
   hasPhoto: boolean;
+  /** Dossier « diplômé » : l'espace anciens (module 23c) s'affiche dans le portail. */
+  graduated: boolean;
   /** Inscription active (principale), `null` hors inscription. */
   enrollment: {
     academicYearId: string;

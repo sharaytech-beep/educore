@@ -29,6 +29,7 @@ import {
   Palmtree,
   TriangleAlert,
   Warehouse,
+  Award,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -63,6 +64,7 @@ const ICONS: Record<NavIcon, typeof LayoutDashboard> = {
   hr: Contact,
   leave: Palmtree,
   facilities: Warehouse,
+  alumni: Award,
   incident: TriangleAlert,
 };
 

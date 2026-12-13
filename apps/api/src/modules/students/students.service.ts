@@ -82,6 +82,7 @@ function portalStudent(row: {
   firstName: string;
   lastName: string;
   photoFileId: string | null;
+  status: StudentStatus;
   enrollments: EnrollmentRow[];
 }): PortalStudentDto {
   const e = row.enrollments[0];
@@ -91,6 +92,7 @@ function portalStudent(row: {
     firstName: row.firstName,
     lastName: row.lastName,
     hasPhoto: !!row.photoFileId,
+    graduated: row.status === 'graduated',
     enrollment: e
       ? {
           academicYearId: e.academicYearId,

@@ -27,6 +27,7 @@ export type NavIcon =
   | 'hr'
   | 'leave'
   | 'facilities'
+  | 'alumni'
   | 'incident'
   | 'platform';
 
@@ -233,6 +234,18 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
         icon: 'facilities',
         any: ['facilities.equipment.manage'],
         module: 'facilities',
+      },
+    ],
+  },
+  {
+    label: 'Anciens étudiants',
+    items: [
+      {
+        label: 'Anciens étudiants',
+        href: '/anciens',
+        icon: 'alumni',
+        any: ['alumni.offer.manage'],
+        module: 'alumni',
       },
     ],
   },

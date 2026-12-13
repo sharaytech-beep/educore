@@ -19,6 +19,7 @@ import {
   UserRound,
   Users,
   Wallet,
+  Award,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -127,7 +128,15 @@ export function PortalShell({
   const institution = me.activeInstitution;
   const staff = portal.staff;
   const [moreOpen, setMoreOpen] = useState(false);
-  const tabs = TABS[kind];
+  // Espace anciens (module 23c) : seulement pour un étudiant diplômé.
+  const tabs: Tab[] =
+    kind === 'student' && portal.student?.graduated
+      ? [
+          ...TABS.student.slice(0, -1),
+          { label: 'Anciens', href: '/etudiant/anciens', icon: icon(Award) },
+          ...TABS.student.slice(-1),
+        ]
+      : TABS[kind];
   // Parent : l'enfant choisi suit la navigation d'un onglet à l'autre.
   const child = kind === 'guardian' ? params.get('enfant') : null;
   const withChild = (href: string) =>
