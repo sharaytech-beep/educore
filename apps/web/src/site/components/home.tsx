@@ -2,20 +2,13 @@
 import {
   Activity,
   ArrowRight,
-  ArrowUpRight,
   Award,
-  BookOpen,
   CalendarDays,
   FlaskConical,
   Globe2,
   GraduationCap,
   HandHeart,
-  HeartPulse,
-  Lightbulb,
   Medal,
-  Music,
-  ShieldPlus,
-  Trophy,
   Users,
   UsersRound,
   type LucideIcon,
@@ -24,21 +17,12 @@ import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { ARTICLES } from '../content/articles';
 import { FORMATIONS } from '../content/formations';
-import {
-  CAMPUS_LIFE,
-  COUNTERS,
-  FORMATION_PHOTOS,
-  RESEARCH,
-  RESEARCH_POLICY,
-  SLIDES,
-  img,
-  photo,
-} from '../content/site';
+import { COUNTERS, FORMATION_PHOTOS, SITE, SLIDES, img, photo } from '../content/site';
 import { getDict } from '../i18n/server';
 import { CountUp } from './effects';
-import { FormationAccordion } from './formation-accordion';
 import { HeroSlider } from './hero-slider';
-import { articleDate, monthlyFee } from './format';
+import { HomeFormations } from './home-formations';
+import { articleDate } from './format';
 
 const wrap = 'mx-auto max-w-[1200px] px-5';
 const heading = 'font-[family-name:var(--font-poppins)]';
@@ -114,15 +98,7 @@ const FEATURES: Array<[LucideIcon, string]> = [
   [Globe2, 'Ouverture internationale'],
 ];
 
-const RESEARCH_ICONS: LucideIcon[] = [Award, Lightbulb, HeartPulse];
-
-const LIFE_ICONS: Record<string, LucideIcon> = {
-  'Vie étudiante': GraduationCap,
-  'Vie associative': HandHeart,
-  'Vie culturelle': Music,
-  Sport: Trophy,
-  'Santé et prévention': ShieldPlus,
-};
+const STRENGTH_ICONS: LucideIcon[] = [GraduationCap, FlaskConical, UsersRound, Globe2];
 
 const FIGURE_ICONS: Record<string, LucideIcon> = {
   Etudiants: Users,
@@ -137,50 +113,66 @@ export async function HomePage() {
   const { t } = await getDict();
   const h = t.home;
   const figures = publishedFigures();
-  const universityCount = FORMATIONS.filter((f) => f.kind === 'universitaire').length;
-  const professionalCount = FORMATIONS.length - universityCount;
-  const life = [
-    { label: 'Vie étudiante', image: photo('campus-cours') },
-    ...CAMPUS_LIFE.map((c) => ({ label: c.label, image: c.image })),
-  ];
   const news = ARTICLES.slice(0, 3);
+  const youtube = SITE.social.find((s) => s.icon === 'youtube')?.href ?? '/actualites';
 
   return (
     <>
-      {/* ─── Hero : diaporama et chiffres clés ─── */}
+      {/* ─── Hero : accroche, vague verte et diaporama ─── */}
       <HeroSlider
+        videoHref={youtube}
         slides={SLIDES.map((sl) => ({
           ...sl,
           title: h.slides[sl.title] ?? sl.title,
           subtitle: h.slides[sl.subtitle] ?? sl.subtitle,
         }))}
-        stats={figures.map((c) => ({
-          value: c.value,
-          label: h.figures[c.label] ?? c.label.toLowerCase(),
-        }))}
-        icons={figures.map((c) => {
-          const Icon = FIGURE_ICONS[c.label] ?? Activity;
-          return <Icon key={c.label} className="size-6" />;
-        })}
       />
 
-      {/* ─── Bandeau défilant des formations ─── */}
-      <div className="relative z-10 -mt-6 -rotate-[1.5deg] bg-gradient-to-r from-[#22A33A] via-[#18862F] to-[#22A33A] py-4 shadow-[0_18px_40px_rgba(34,163,58,0.3)]">
-        <div className="flex overflow-hidden" aria-hidden>
-          <div className="site-marquee flex shrink-0 items-center gap-10 pr-10 whitespace-nowrap">
-            {[...FORMATIONS, ...FORMATIONS].map((f, i) => (
-              <span
-                key={`${f.slug}-${i}`}
-                className={`${heading} flex items-center gap-10 text-[18px] font-semibold text-white`}
+      {/* ─── Nos atouts : quatre cartes qui chevauchent le hero ─── */}
+      <section className={`${wrap} relative z-10 -mt-10`}>
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {STRENGTH_ICONS.map((Icon, i) => {
+            const [title, text] = h.strengths[i] ?? ['', ''];
+            return (
+              <li
+                key={title}
+                data-reveal
+                style={delay(i * 90)}
+                className="group flex gap-4 rounded-2xl bg-white p-5 shadow-[0_16px_40px_rgba(35,1,78,0.1)] ring-1 ring-[#EFE8F8] transition duration-300 hover:-translate-y-1 hover:shadow-[0_22px_48px_rgba(35,1,78,0.16)]"
               >
-                {f.name}
-                {f.option ? ` · ${f.option}` : ''}
-                <span className="text-[22px] text-[#1E0B3D]">✦</span>
-              </span>
-            ))}
-          </div>
+                <Icon
+                  className={`size-10 shrink-0 stroke-[1.5] transition duration-300 group-hover:scale-110 ${
+                    i % 2 ? 'text-[#561C96]' : 'text-[#18862F]'
+                  }`}
+                />
+                <div>
+                  <p className={`${heading} text-[16px] font-bold text-[#561C96]`}>{title}</p>
+                  <p className="mt-1.5 text-[13.5px] leading-snug text-[#54595F]">{text}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      {/* ─── Nos formations : onglets et cartes ─── */}
+      <section className={`${wrap} pt-20 pb-8`}>
+        <SectionHead
+          title={h.formationsTitle}
+          link={{ href: '/formations', label: h.formationsAll }}
+        />
+        <div className="mt-8">
+          <HomeFormations
+            items={FORMATIONS.map((f) => ({
+              slug: f.slug,
+              name: f.name,
+              option: f.option,
+              image: FORMATION_PHOTOS[f.slug] ?? img(f.card),
+              professional: f.kind !== 'universitaire',
+            }))}
+          />
         </div>
-      </div>
+      </section>
 
       {/* ─── Présentation ─── */}
       <section className={`${wrap} grid items-center gap-14 py-20 lg:grid-cols-[0.95fr_1.05fr]`}>
@@ -240,233 +232,85 @@ export async function HomePage() {
         </div>
       </section>
 
-      {/* ─── Formations : galerie accordéon ─── */}
-      <section className="relative isolate overflow-hidden bg-[#FAF7FE] py-24">
-        <span
-          className="site-blob absolute -top-24 -right-32 -z-10 size-[420px] rounded-full bg-[#E9DCFB]/70"
-          aria-hidden
-        />
-        <div className={wrap}>
-          <div className="grid items-end gap-6 lg:grid-cols-[1.2fr_1fr]" data-reveal>
-            <div>
-              <p
-                className={`${heading} flex items-center gap-3 text-[13px] font-semibold tracking-[3px] text-[#18862F] uppercase`}
-              >
-                <span className="h-[3px] w-8 rounded-full bg-[#22A33A]" aria-hidden />
-                {universityCount} + {professionalCount} {t.formations.crumb}
-              </p>
-              <h2
-                className={`${heading} mt-4 text-[40px] leading-[1.05] font-extrabold tracking-tight text-[#2A0B52] md:text-[56px]`}
-              >
-                {h.formationsTitle}
-                <span className="text-[#22A33A]">.</span>
-              </h2>
-            </div>
-            <div className="lg:pb-2">
-              <p className="text-[16px] leading-7 text-[#54595F]">{h.formationsIntro}</p>
-              <div className="mt-5">
-                <GreenLink href="/formations">{h.formationsAll}</GreenLink>
-              </div>
-            </div>
-          </div>
-          <div className="mt-12" data-reveal>
-            <FormationAccordion
-              items={FORMATIONS.map((f) => ({
-                slug: f.slug,
-                code: f.code,
-                name: f.name,
-                option: f.option,
-                image: FORMATION_PHOTOS[f.slug] ?? img(f.card),
-                fee: monthlyFee(f.fees) ?? undefined,
-                professional: f.kind !== 'universitaire',
-              }))}
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* ─── Recherche & innovation : mosaïque ─── */}
-      <section className="relative isolate overflow-hidden bg-white py-24">
-        <div className={`${wrap} grid gap-5 md:grid-cols-4 md:auto-rows-[230px]`}>
-          {/* Carte titre */}
+      {/* ─── L'IUP-Santé en chiffres ─── */}
+      {figures.length > 0 && (
+        <section className={`${wrap} pb-16`}>
           <div
             data-reveal
-            className="relative isolate flex flex-col justify-between overflow-hidden rounded-[32px] bg-[#1E0B3D] p-8 text-white md:col-span-2 md:row-span-2 md:p-10"
+            className="relative isolate flex flex-col gap-6 overflow-hidden rounded-[28px] bg-gradient-to-r from-[#3B0F73] via-[#5A14A8] to-[#7A22C9] px-8 py-8 text-white shadow-[0_24px_50px_rgba(86,28,150,0.3)] lg:flex-row lg:items-center lg:px-12"
           >
-            <span
-              className="site-aurora absolute -top-24 -right-24 -z-10 size-[360px] rounded-full bg-[#670CD7]/60 blur-[90px]"
-              aria-hidden
-            />
-            <span
-              className="site-aurora absolute -bottom-28 -left-16 -z-10 size-[300px] rounded-full bg-[#22A33A]/40 blur-[90px] [animation-delay:-9s]"
-              aria-hidden
-            />
-            <FlaskConical
-              className="absolute -right-6 -bottom-6 -z-10 size-56 rotate-12 text-white/[0.06]"
-              aria-hidden
-            />
-            <div>
-              <p
-                className={`${heading} flex items-center gap-3 text-[13px] font-semibold tracking-[3px] text-[#7BEA72] uppercase`}
-              >
-                <span className="h-[3px] w-8 rounded-full bg-[#22A33A]" aria-hidden />
-                {h.researchEyebrow}
-              </p>
-              <h2
-                className={`${heading} mt-5 text-[34px] leading-[1.08] font-extrabold tracking-tight md:text-[46px]`}
-              >
-                {h.researchTitle}
-              </h2>
-              <p className="mt-5 max-w-md text-[16px] leading-7 text-white/70">{h.researchText}</p>
-            </div>
-            <Link
-              href="/politique-de-recherche"
-              className={`${heading} group mt-8 inline-flex w-fit items-center gap-3 rounded-full bg-white py-2 pr-2 pl-6 text-[15px] font-semibold text-[#2A0B52] transition hover:bg-[#7BEA72]`}
-            >
-              {h.researchMore}
-              <span className="grid size-10 place-items-center rounded-full bg-[#22A33A] text-white transition group-hover:rotate-45">
-                <ArrowUpRight className="size-5" />
-              </span>
-            </Link>
-          </div>
-
-          {/* Axes de recherche en photos */}
-          {RESEARCH.map((r, i) => {
-            const Icon = RESEARCH_ICONS[i] ?? Lightbulb;
-            return (
-              <Link
-                key={r.tag}
-                href="/politique-de-recherche"
-                data-reveal
-                style={delay(120 + i * 120)}
-                className={`group relative isolate min-h-[230px] overflow-hidden rounded-[32px] ${
-                  i === 0 ? 'md:col-span-2' : ''
-                }`}
-              >
-                <img
-                  src={r.image}
-                  alt=""
-                  loading="lazy"
-                  className="absolute inset-0 -z-10 size-full object-cover transition duration-700 group-hover:scale-110"
-                />
-                <span
-                  className="absolute inset-0 -z-10 bg-gradient-to-t from-[#1E0B3D]/90 via-[#1E0B3D]/20 to-transparent transition duration-500 group-hover:from-[#561C96]/95"
-                  aria-hidden
-                />
-                <span className="absolute top-5 left-5 grid size-11 place-items-center rounded-2xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur">
-                  <Icon className="size-5" />
-                </span>
-                <span className="absolute top-5 right-5 grid size-11 place-items-center rounded-full bg-white text-[#561C96] opacity-0 transition duration-300 group-hover:rotate-45 group-hover:opacity-100">
-                  <ArrowUpRight className="size-5" />
-                </span>
-                <div className="absolute inset-x-0 bottom-0 p-6 text-white">
-                  <p className="text-[12px] font-semibold tracking-[2px] text-[#7BEA72] uppercase">
-                    {r.tag}
-                  </p>
-                  <p className={`${heading} mt-1.5 text-[19px] leading-snug font-semibold`}>
-                    {r.label}
-                  </p>
-                </div>
-              </Link>
-            );
-          })}
-
-          {/* Thème de recherche de l'institut */}
-          <figure
-            data-reveal
-            className="relative flex flex-col justify-center overflow-hidden rounded-[32px] bg-gradient-to-br from-[#EAFBE7] via-[#F4EEFD] to-[#E9DCFB] p-8 md:col-span-4 md:row-span-1 md:px-14"
-          >
-            <span
-              className="absolute -top-6 left-6 font-[family-name:var(--font-display)] text-[160px] leading-none text-[#561C96]/10"
-              aria-hidden
-            >
-              “
-            </span>
-            <blockquote
-              className={`relative font-[family-name:var(--font-display)] text-[20px] leading-snug text-[#2A0B52] italic md:text-[26px]`}
-            >
-              {RESEARCH_POLICY.theme}
-            </blockquote>
-          </figure>
-        </div>
-      </section>
-
-      {/* ─── Vie de campus ─── */}
-      <section className={`${wrap} py-16`}>
-        <SectionHead
-          title={h.lifeTitle}
-          intro={h.lifeIntro}
-          link={{ href: '/campus#vie-etudiante', label: h.lifeMore }}
-        />
-        <ul className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
-          {life.map((l, i) => {
-            const Icon = LIFE_ICONS[l.label] ?? BookOpen;
-            return (
-              <li key={l.label} data-reveal="zoom" style={delay(i * 90)}>
-                <Link
-                  href="/campus#vie-etudiante"
-                  className="site-glow group block rounded-2xl bg-white shadow-[0_10px_26px_rgba(35,1,78,0.08)] transition duration-300 hover:-translate-y-2 hover:shadow-[0_22px_44px_rgba(35,1,78,0.16)]"
-                >
-                  <div className="relative overflow-hidden rounded-t-2xl">
-                    <img
-                      src={l.image}
-                      alt=""
-                      loading="lazy"
-                      className="aspect-[4/3] w-full object-cover transition duration-700 group-hover:scale-110"
-                    />
-                    <span
-                      className="absolute inset-0 bg-gradient-to-t from-[#561C96]/50 to-transparent opacity-0 transition duration-500 group-hover:opacity-100"
-                      aria-hidden
-                    />
-                  </div>
-                  <p
-                    className={`${heading} flex items-center gap-2.5 px-4 py-3.5 text-[14px] font-semibold text-[#561C96]`}
+            <span className="site-crosses absolute inset-0 -z-10 opacity-40" aria-hidden />
+            <h2 className={`${heading} shrink-0 text-[26px] leading-tight font-bold lg:pr-4`}>
+              {h.figuresBand[0]}
+              <br />
+              {h.figuresBand[1]}
+            </h2>
+            <dl className="grid flex-1 grid-cols-2 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
+              {figures.map((c) => {
+                const Icon = FIGURE_ICONS[c.label] ?? Activity;
+                return (
+                  <div
+                    key={c.label}
+                    className="flex flex-col items-center text-center lg:border-l lg:border-white/20"
                   >
-                    <Icon className="size-5 shrink-0" />
-                    {h.life[l.label] ?? l.label}
-                  </p>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+                    <Icon className="size-7 stroke-[1.5] text-white/90" />
+                    <dd className={`${heading} mt-2 text-[28px] leading-none font-bold`}>
+                      <CountUp value={c.value} />
+                    </dd>
+                    <dt className="mt-1.5 text-[13.5px] text-white/85">
+                      {h.figures[c.label] ?? c.label.toLowerCase()}
+                    </dt>
+                  </div>
+                );
+              })}
+            </dl>
+          </div>
+        </section>
+      )}
 
-      {/* ─── Actualités ─── */}
+      {/* ─── Actualités et événements ─── */}
       {news.length > 0 && (
-        <section className={`${wrap} pb-16`}>
-          <SectionHead
-            title={h.newsTitle}
-            intro={h.newsIntro}
-            link={{ href: '/actualites', label: h.newsAll }}
-          />
-          <ul className="mt-8 grid gap-5 lg:grid-cols-3">
+        <section className={`${wrap} grid gap-8 pb-20 lg:grid-cols-[250px_1fr]`}>
+          <div data-reveal="left">
+            <span className="block h-[4px] w-10 rounded-full bg-[#22A33A]" aria-hidden />
+            <h2
+              className={`${heading} mt-4 text-[28px] leading-tight font-bold whitespace-nowrap text-[#561C96]`}
+            >
+              {h.newsBand[0]}
+              <br />
+              {h.newsBand[1]}
+            </h2>
+            <div className="mt-6">
+              <OutlineButton href="/actualites">
+                <span className="whitespace-nowrap">{h.newsAllShort}</span>{' '}
+                <ArrowRight className="size-4" />
+              </OutlineButton>
+            </div>
+          </div>
+          <ul className="grid gap-6 md:grid-cols-3">
             {news.map((a, i) => (
-              <li key={a.slug} data-reveal style={delay(i * 120)}>
+              <li key={a.slug} data-reveal style={delay(i * 110)}>
                 <Link
                   href={`/actualites/${a.slug}`}
-                  className="site-glow group grid h-full grid-cols-[130px_1fr] gap-4 rounded-2xl bg-white p-3 shadow-[0_10px_26px_rgba(35,1,78,0.08)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_20px_40px_rgba(35,1,78,0.15)]"
+                  className="group flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-[0_12px_32px_rgba(35,1,78,0.09)] ring-1 ring-[#EEE6F8] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_24px_48px_rgba(35,1,78,0.16)]"
                 >
-                  <span className="overflow-hidden rounded-xl">
+                  <div className="overflow-hidden">
                     <img
                       src={img(a.cover)}
                       alt=""
                       loading="lazy"
-                      className="aspect-square w-full object-cover transition duration-700 group-hover:scale-110"
+                      className="aspect-[16/10] w-full object-cover transition duration-700 group-hover:scale-105"
                     />
-                  </span>
-                  <div className="flex flex-col py-1 pr-1">
-                    <p className="flex items-center gap-1.5 text-[12px] text-[#18862F]">
-                      <CalendarDays className="size-4" /> {articleDate(a.date)}
-                    </p>
+                  </div>
+                  <div className="flex flex-1 flex-col px-5 py-5">
                     <p
-                      className={`${heading} mt-2 line-clamp-3 text-[15px] leading-snug font-semibold text-[#561C96]`}
+                      className={`${heading} line-clamp-3 text-[16px] leading-snug font-bold text-[#561C96]`}
                     >
                       {a.title}
                     </p>
-                    <span className="mt-auto grid size-8 place-items-center self-end rounded-full border border-[#22A33A] text-[#18862F] transition group-hover:bg-[#22A33A] group-hover:text-white">
-                      <ArrowRight className="size-4" />
-                    </span>
+                    <p className="mt-auto flex items-center gap-2 pt-4 text-[13.5px] text-[#54595F]">
+                      <CalendarDays className="size-4 text-[#561C96]" /> {articleDate(a.date)}
+                    </p>
                   </div>
                 </Link>
               </li>
@@ -474,6 +318,51 @@ export async function HomePage() {
           </ul>
         </section>
       )}
+
+      {/* ─── Admissions ouvertes ─── */}
+      <section className="relative isolate overflow-hidden bg-gradient-to-r from-[#3B0F73] via-[#5A14A8] to-[#7A22C9] text-white">
+        <div className="relative lg:absolute lg:inset-y-0 lg:right-0 lg:w-[36%]">
+          <img
+            src={photo('campus-etudiantes')}
+            alt=""
+            loading="lazy"
+            className="h-56 w-full object-cover lg:h-full"
+          />
+        </div>
+        <svg
+          className="pointer-events-none absolute inset-y-0 right-[36%] hidden h-full w-[160px] translate-x-[120px] lg:block"
+          viewBox="0 0 160 300"
+          preserveAspectRatio="none"
+          aria-hidden
+        >
+          <path d="M0 0 H120 C90 110 70 210 30 300 H0 Z" fill="#6A1BB8" />
+          <path d="M120 0 H160 C130 110 108 210 64 300 H30 C70 210 90 110 120 0 Z" fill="#5DBE2F" />
+        </svg>
+        <div className={`${wrap} relative py-12 lg:py-16`}>
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-center lg:max-w-[64%]">
+            <span className="grid size-16 shrink-0 place-items-center rounded-full bg-white text-[#561C96] shadow-lg">
+              <GraduationCap className="size-8" />
+            </span>
+            <div className="flex-1">
+              <h2
+                className={`${heading} text-[30px] leading-tight font-bold md:text-[36px] lg:whitespace-nowrap`}
+              >
+                {h.admissionsTitle}
+              </h2>
+              <p className="mt-2 max-w-md text-[16px] leading-7 text-white/90">
+                {h.admissionsText}
+              </p>
+            </div>
+            <Link
+              href="/admission"
+              className={`${heading} group inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-6 py-3.5 text-[15px] font-semibold text-[#561C96] shadow-[0_12px_28px_rgba(0,0,0,0.2)] transition hover:-translate-y-0.5 hover:bg-[#F4EEFD]`}
+            >
+              {h.admissionsButton}
+              <ArrowRight className="size-4 transition group-hover:translate-x-1" />
+            </Link>
+          </div>
+        </div>
+      </section>
     </>
   );
 }

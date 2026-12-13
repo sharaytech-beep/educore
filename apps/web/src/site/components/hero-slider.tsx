@@ -1,17 +1,9 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- images du site servies telles quelles depuis public */
-import {
-  ArrowRight,
-  ArrowUpRight,
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  FileText,
-} from 'lucide-react';
+import { ArrowRight, CalendarDays, Play } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { useT } from '../i18n/client';
-import { CountUp } from './effects';
 
 export interface HeroSlide {
   title: string;
@@ -24,32 +16,13 @@ const DELAY = 6500;
 const rise = (ms: number) => ({ '--rise-delay': `${ms}ms` }) as CSSProperties;
 
 /**
- * Hero de l'accueil, sur fond « aurore » violet nuit : textes du slider de iupsante.sn à gauche, photos dans une
- * arche à droite (fondu et zoom lent, vignettes, badge tournant vers l'admission),
- * défilement automatique (en pause au survol, coupé si le visiteur demande moins d'animations), flèches, puces avec
- * barre de progression, et chiffres clés de l'institut dans le bas du hero.
+ * Hero de l'accueil (maquette validée) : panneau violet à gauche avec l'accroche de l'institut, vague verte, photos du
+ * diaporama de iupsante.sn à droite en fondu (légende de la diapositive, puces). Défilement automatique, en pause au
+ * survol et coupé si le visiteur demande moins d'animations.
  */
-export function HeroSlider({
-  slides,
-  stats,
-  icons,
-}: {
-  slides: HeroSlide[];
-  stats: Array<{ value: string; label: string }>;
-  icons: ReactNode[];
-}) {
+export function HeroSlider({ slides, videoHref }: { slides: HeroSlide[]; videoHref: string }) {
   const { t } = useT();
   const h = t.home;
-  const labels = {
-    eyebrow: h.eyebrow,
-    intro: h.intro,
-    more: h.slideMore,
-    apply: h.apply,
-    previous: h.previous,
-    next: h.next,
-    slide: h.slide,
-    carousel: h.carousel,
-  };
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [reduced, setReduced] = useState(false);
@@ -66,252 +39,169 @@ export function HeroSlider({
   }, [index, paused, reduced, count, go]);
 
   const slide = slides[index]!;
-  const [firstWord, ...restWords] = slide.title.split(' ');
-  const ring = `${labels.eyebrow} • `.toUpperCase();
 
   return (
     <section
       aria-roledescription="carousel"
-      aria-label={labels.carousel}
-      className="relative isolate overflow-hidden bg-[#1E0B3D] text-white"
+      aria-label={h.carousel}
+      className="relative isolate overflow-hidden bg-[#4A1386] lg:h-[540px]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      onFocusCapture={() => setPaused(true)}
-      onBlurCapture={() => setPaused(false)}
       onKeyDown={(e) => {
         if (e.key === 'ArrowRight') go(index + 1);
         if (e.key === 'ArrowLeft') go(index - 1);
       }}
     >
-      {/* Aurore : lueurs violette et verte, quadrillage fin estompé */}
-      <span
-        className="site-aurora absolute -top-40 -left-40 -z-10 size-[620px] rounded-full bg-[#670CD7]/55 blur-[120px]"
-        aria-hidden
-      />
-      <span
-        className="site-aurora absolute -right-32 bottom-0 -z-10 size-[520px] rounded-full bg-[#22A33A]/35 blur-[120px] [animation-delay:-9s]"
-        aria-hidden
-      />
-      <span
-        className="absolute inset-0 -z-10 bg-[linear-gradient(rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.05)_1px,transparent_1px)] bg-[size:64px_64px] [mask-image:radial-gradient(ellipse_at_center,#000_20%,transparent_75%)]"
-        aria-hidden
-      />
-
-      <div className="mx-auto grid max-w-[1200px] items-center gap-14 px-5 pt-12 pb-10 lg:grid-cols-[1.1fr_1fr] lg:pt-16">
-        {/* Texte de la diapositive, à gauche */}
-        <div aria-live={paused ? 'polite' : 'off'}>
-          <p
-            className="site-rise inline-flex items-center gap-2 rounded-full bg-white/[0.07] px-4 py-1.5 font-[family-name:var(--font-poppins)] text-[11px] font-semibold tracking-[1.5px] text-white/85 uppercase ring-1 ring-white/15 backdrop-blur sm:text-[11.5px] sm:tracking-[3px]"
-            style={rise(0)}
-          >
-            <span className="relative flex size-2" aria-hidden>
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#7BEA72] opacity-70 motion-reduce:hidden" />
-              <span className="relative inline-flex size-2 rounded-full bg-[#7BEA72]" />
-            </span>
-            {labels.eyebrow}
-          </p>
+      {/* Photos du diaporama : à droite sur ordinateur, en haut sur mobile */}
+      <div className="relative h-[280px] sm:h-[360px] lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[60%]">
+        {slides.map((s, i) => (
           <div
-            key={index}
-            role="group"
-            aria-roledescription="slide"
-            aria-label={labels.slide(index + 1)}
+            key={s.image}
+            className={`absolute inset-0 overflow-hidden transition-opacity duration-[1200ms] ease-out ${
+              i === index ? 'opacity-100' : 'opacity-0'
+            }`}
+            aria-hidden={i !== index}
           >
-            <p
-              className="site-rise mt-7 inline-flex items-center gap-2 font-[family-name:var(--font-poppins)] text-[15px] font-medium text-[#7BEA72]"
-              style={rise(80)}
-            >
-              <CalendarDays className="size-4" /> {slide.subtitle}
-            </p>
-            <h1
-              className="site-rise mt-3 font-[family-name:var(--font-poppins)] text-[40px] leading-[1.02] font-extrabold tracking-tight md:text-[58px] xl:text-[66px]"
-              style={rise(160)}
-            >
-              {firstWord}{' '}
-              <span className="bg-gradient-to-r from-[#7BEA72] via-[#B6F0A9] to-[#C9A8F5] bg-clip-text text-transparent">
-                {restWords.join(' ')}
-              </span>
-            </h1>
-          </div>
-          <p
-            className="site-rise mt-6 max-w-[520px] text-[17px] leading-8 text-white/70"
-            style={rise(260)}
-          >
-            {labels.intro}
-          </p>
-          <div className="site-rise mt-9 flex flex-wrap gap-3" style={rise(360)}>
-            <Link
-              href="/admission"
-              className="site-sheen group inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#22A33A] to-[#18862F] px-7 py-4 font-[family-name:var(--font-poppins)] text-[15px] font-semibold text-white shadow-[0_16px_40px_rgba(34,163,58,0.4)] transition hover:-translate-y-0.5"
-            >
-              <FileText className="size-4" /> {labels.apply}
-            </Link>
-            <Link
-              href={slide.href}
-              className="group inline-flex items-center gap-2 rounded-full bg-white/[0.07] px-7 py-4 font-[family-name:var(--font-poppins)] text-[15px] font-semibold text-white ring-1 ring-white/20 backdrop-blur transition hover:-translate-y-0.5 hover:bg-white hover:text-[#2A0B52]"
-            >
-              {labels.more}
-              <ArrowRight className="size-4 transition group-hover:translate-x-1" />
-            </Link>
-          </div>
-
-          {/* Commandes du diaporama */}
-          {count > 1 && (
-            <div className="mt-12 flex items-center gap-5">
-              <span className="font-[family-name:var(--font-poppins)] text-[34px] leading-none font-bold whitespace-nowrap tabular-nums">
-                {String(index + 1).padStart(2, '0')}
-                <span className="text-[15px] font-medium text-white/40">
-                  {' '}
-                  / {String(count).padStart(2, '0')}
-                </span>
-              </span>
-              <div className="flex gap-2">
-                {slides.map((s, i) => (
-                  <button
-                    key={s.image}
-                    type="button"
-                    aria-label={labels.slide(i + 1)}
-                    aria-current={i === index}
-                    onClick={() => go(i)}
-                    className="relative h-1 w-12 overflow-hidden rounded-full bg-white/15"
-                  >
-                    <span
-                      className={`absolute inset-y-0 left-0 rounded-full bg-[#7BEA72] ${
-                        i < index ? 'w-full' : i === index ? '' : 'w-0'
-                      }`}
-                      style={
-                        i === index
-                          ? paused || reduced
-                            ? { width: '100%' }
-                            : { animation: `site-progress ${DELAY}ms linear forwards` }
-                          : undefined
-                      }
-                    />
-                  </button>
-                ))}
-              </div>
-              <div className="ml-auto flex gap-2 lg:ml-0">
-                {[
-                  [labels.previous, -1, ChevronLeft],
-                  [labels.next, 1, ChevronRight],
-                ].map(([label, step, Icon]) => {
-                  const I = Icon as typeof ChevronLeft;
-                  return (
-                    <button
-                      key={label as string}
-                      type="button"
-                      onClick={() => go(index + (step as number))}
-                      aria-label={label as string}
-                      className="grid size-11 place-items-center rounded-full text-white ring-1 ring-white/20 transition hover:bg-white hover:text-[#2A0B52]"
-                    >
-                      <I className="size-5" />
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Photos dans une arche, à droite */}
-        <div className="relative mx-auto w-full max-w-[460px]">
-          <span
-            className="absolute -inset-5 rounded-t-[999px] rounded-b-[48px] border border-white/15"
-            aria-hidden
-          />
-          <span
-            className="absolute -inset-10 rounded-t-[999px] rounded-b-[60px] border border-dashed border-white/10 max-sm:hidden"
-            aria-hidden
-          />
-          <div className="relative aspect-[4/5] overflow-hidden rounded-t-[999px] rounded-b-[36px] bg-[#2A0B52] shadow-[0_40px_80px_rgba(0,0,0,0.45)]">
-            {slides.map((s, i) => (
-              <div
-                key={s.image}
-                className={`absolute inset-0 overflow-hidden transition-opacity duration-[1200ms] ease-out ${
-                  i === index ? 'opacity-100' : 'opacity-0'
-                }`}
-                aria-hidden={i !== index}
-              >
-                <img
-                  src={s.image}
-                  alt=""
-                  fetchPriority={i === 0 ? 'high' : 'low'}
-                  loading={i === 0 ? 'eager' : 'lazy'}
-                  className={`size-full object-cover ${i === index ? 'site-kenburns' : ''}`}
-                />
-              </div>
-            ))}
-            <span
-              className="absolute inset-0 bg-gradient-to-t from-[#1E0B3D]/60 via-transparent to-[#670CD7]/20"
-              aria-hidden
+            <img
+              src={s.image}
+              alt=""
+              fetchPriority={i === 0 ? 'high' : 'low'}
+              loading={i === 0 ? 'eager' : 'lazy'}
+              className={`size-full object-cover ${i === index ? 'site-kenburns' : ''}`}
             />
           </div>
-
-          {/* Badge tournant : mène à la demande d'admission */}
-          <Link
-            href="/admission"
-            aria-label={labels.apply}
-            className="group absolute -bottom-6 -left-6 grid size-32 place-items-center rounded-full bg-[#22A33A] shadow-[0_20px_40px_rgba(34,163,58,0.45)] sm:-left-12 sm:size-36"
-          >
-            <svg
-              viewBox="0 0 100 100"
-              className="site-spin-slow absolute inset-0 size-full"
-              aria-hidden
-            >
-              <defs>
-                <path id="hero-ring" d="M50,50 m-37,0 a37,37 0 1,1 74,0 a37,37 0 1,1 -74,0" />
-              </defs>
-              <text className="fill-white font-[family-name:var(--font-poppins)] text-[7.4px] font-semibold tracking-[1.6px]">
-                <textPath href="#hero-ring">{ring}</textPath>
-              </text>
-            </svg>
-            <span className="grid size-14 place-items-center rounded-full bg-white text-[#18862F] transition duration-300 group-hover:rotate-[-45deg] group-hover:bg-[#1E0B3D] group-hover:text-white">
-              <ArrowUpRight className="size-6" />
+        ))}
+        <span
+          className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/45 to-transparent"
+          aria-hidden
+        />
+        {/* Légende de la diapositive */}
+        <Link
+          key={index}
+          href={slide.href}
+          role="group"
+          aria-roledescription="slide"
+          aria-label={h.slide(index + 1)}
+          className="site-rise absolute right-5 bottom-20 inline-flex max-w-[80%] items-center gap-3 rounded-2xl bg-white/90 px-4 py-2.5 text-[#2A0B52] shadow-[0_12px_30px_rgba(0,0,0,0.2)] backdrop-blur transition hover:bg-white lg:right-10 lg:bottom-24"
+        >
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#22A33A] text-white">
+            <CalendarDays className="size-[18px]" />
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate font-[family-name:var(--font-poppins)] text-[14px] font-semibold">
+              {slide.title}
             </span>
-          </Link>
-
-          {/* Vignettes des autres diapositives */}
-          {count > 1 && (
-            <div className="absolute top-1/2 -right-4 flex -translate-y-1/2 flex-col gap-3 max-sm:hidden lg:-right-10">
-              {slides.map((s, i) => (
-                <button
-                  key={s.image}
-                  type="button"
-                  tabIndex={-1}
-                  aria-hidden
-                  onClick={() => go(i)}
-                  className={`size-16 overflow-hidden rounded-2xl ring-2 transition duration-300 ${
-                    i === index
-                      ? 'scale-110 ring-[#7BEA72]'
-                      : 'opacity-60 ring-white/20 hover:opacity-100'
-                  }`}
-                >
-                  <img src={s.image} alt="" loading="lazy" className="size-full object-cover" />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+            <span className="block text-[12.5px] text-[#54595F]">{slide.subtitle}</span>
+          </span>
+        </Link>
+        {/* Puces */}
+        {count > 1 && (
+          <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-2 lg:bottom-14">
+            {slides.map((s, i) => (
+              <button
+                key={s.image}
+                type="button"
+                aria-label={h.slide(i + 1)}
+                aria-current={i === index}
+                onClick={() => go(i)}
+                className={`h-2.5 rounded-full transition-all duration-300 ${
+                  i === index ? 'w-8 bg-white' : 'w-2.5 bg-white/55 hover:bg-white/80'
+                }`}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Chiffres clés : bande de verre en bas du hero */}
-      {stats.length > 0 && (
-        <div className="mx-auto max-w-[1200px] px-5 pt-6 pb-14">
-          <dl className="grid grid-cols-2 overflow-hidden rounded-3xl bg-white/[0.05] ring-1 ring-white/10 backdrop-blur sm:grid-cols-3 lg:grid-cols-6">
-            {stats.map((s, i) => (
-              <div
-                key={s.label}
-                className="group relative px-6 py-6 transition duration-300 hover:bg-white/[0.06] [&:not(:first-child)]:border-white/10 lg:[&:not(:first-child)]:border-l"
+      {/* Panneau violet et vague verte (ordinateur) */}
+      <svg
+        className="pointer-events-none absolute inset-0 hidden size-full lg:block"
+        viewBox="0 0 1440 540"
+        preserveAspectRatio="none"
+        aria-hidden
+      >
+        <defs>
+          <linearGradient id="hero-violet" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#3B0F73" />
+            <stop offset="0.55" stopColor="#5A14A8" />
+            <stop offset="1" stopColor="#7A22C9" />
+          </linearGradient>
+          <linearGradient id="hero-green" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#8BD43A" />
+            <stop offset="1" stopColor="#22A33A" />
+          </linearGradient>
+        </defs>
+        <path d="M0 0 H790 C730 170 690 380 590 540 H0 Z" fill="url(#hero-violet)" />
+        <path
+          d="M790 0 H850 C780 180 730 390 620 540 H590 C690 380 730 170 790 0 Z"
+          fill="url(#hero-green)"
+        />
+        <path
+          d="M868 0 C798 186 752 396 648 540"
+          fill="none"
+          stroke="#8BD43A"
+          strokeOpacity="0.55"
+          strokeWidth="3"
+        />
+      </svg>
+
+      {/* Accroche */}
+      <div className="relative bg-gradient-to-br from-[#3B0F73] via-[#5A14A8] to-[#7A22C9] lg:h-full lg:bg-none">
+        <div className="mx-auto flex h-full max-w-[1200px] items-center px-5 py-12 lg:py-0">
+          <div className="max-w-[480px] text-white">
+            <p
+              className="site-rise font-[family-name:var(--font-poppins)] text-[12.5px] font-medium tracking-[2.5px] text-white/85 uppercase"
+              style={rise(0)}
+            >
+              {h.eyebrow}
+            </p>
+            <h1
+              className="site-rise mt-4 font-[family-name:var(--font-poppins)] text-[34px] leading-[1.15] font-bold md:text-[42px] xl:text-[46px]"
+              style={rise(100)}
+            >
+              {h.heroTitle1} <span className="text-[#8BD43A]">{h.heroTitle2}</span>
+            </h1>
+            <svg
+              viewBox="0 0 240 16"
+              className="site-rise mt-2 h-4 w-60"
+              style={rise(200)}
+              aria-hidden
+            >
+              <path
+                d="M3 12 C70 2 160 2 237 8"
+                fill="none"
+                stroke="#8BD43A"
+                strokeWidth="5"
+                strokeLinecap="round"
+                className="site-draw-path"
+              />
+            </svg>
+            <p className="site-rise mt-4 text-[17px] leading-7 text-white/90" style={rise(280)}>
+              {h.heroText}
+            </p>
+            <div className="site-rise mt-8 flex flex-wrap gap-4" style={rise(380)}>
+              <Link
+                href="/institut"
+                className="site-sheen group inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#22A33A] to-[#5DBE2F] px-7 py-3.5 font-[family-name:var(--font-poppins)] text-[15px] font-semibold text-white shadow-[0_12px_28px_rgba(34,163,58,0.4)] transition hover:-translate-y-0.5"
               >
-                <span className="text-[#7BEA72] transition group-hover:scale-110">{icons[i]}</span>
-                <dd className="mt-3 font-[family-name:var(--font-poppins)] text-[32px] leading-none font-bold">
-                  <CountUp value={s.value} />
-                </dd>
-                <dt className="mt-1.5 text-[13px] text-white/60">{s.label}</dt>
-              </div>
-            ))}
-          </dl>
+                {h.discoverInstitute}
+                <ArrowRight className="size-4 transition group-hover:translate-x-1" />
+              </Link>
+              <a
+                href={videoHref}
+                target="_blank"
+                rel="noreferrer"
+                className="group inline-flex items-center gap-2.5 rounded-full border-2 border-white px-6 py-3 font-[family-name:var(--font-poppins)] text-[15px] font-semibold text-white transition hover:-translate-y-0.5 hover:bg-white hover:text-[#4A1386]"
+              >
+                <span className="grid size-6 place-items-center rounded-full bg-white text-[#4A1386] transition group-hover:bg-[#4A1386] group-hover:text-white">
+                  <Play className="size-3 fill-current" />
+                </span>
+                {h.watchVideo}
+              </a>
+            </div>
+          </div>
         </div>
-      )}
+      </div>
     </section>
   );
 }
