@@ -21,9 +21,11 @@ import type { CSSProperties } from 'react';
 import { ARTICLES } from '../content/articles';
 import { FORMATIONS } from '../content/formations';
 import { COUNTERS, SITE, SLIDES, img, photo } from '../content/site';
+import { getChannelVideos } from '../content/youtube';
 import { getDict } from '../i18n/server';
 import { CountUp } from './effects';
 import { HeroSlider } from './hero-slider';
+import { VideoGallery } from './video-gallery';
 import { FeaturedFormations, HomeFormations } from './home-formations';
 import { articleDate } from './format';
 import { formationCardData } from './formation-card-data';
@@ -102,6 +104,11 @@ export async function HomePage() {
   const h = t.home;
   const figures = publishedFigures();
   const news = ARTICLES.slice(0, 3);
+  const videos = (await getChannelVideos()).map((v) => ({
+    id: v.id,
+    title: v.title,
+    date: articleDate(v.published.slice(0, 10)),
+  }));
   const formationCards = FORMATIONS.map((f) => formationCardData(f, t));
   // Formations à la une : les formations universitaires, avec le début de leur présentation officielle.
   const featuredItems = FORMATIONS.filter((f) => f.kind === 'universitaire').map((f) => {
@@ -407,6 +414,17 @@ export async function HomePage() {
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {/* ─── Vidéos de la chaîne YouTube ─── */}
+      {videos.length > 0 && (
+        <section className={`${wrap} pt-14`}>
+          <Heading
+            title={`${h.videosBand[0]} ${h.videosBand[1]}`}
+            link={{ href: '/videos', label: h.videosAll }}
+          />
+          <VideoGallery videos={videos.slice(0, 4)} />
         </section>
       )}
 

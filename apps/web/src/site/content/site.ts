@@ -125,7 +125,10 @@ export const MENU: MenuItem[] = [
   {
     label: 'Actualités',
     href: '/actualites',
-    children: [{ label: 'Actu Santé', href: '/actualites' }],
+    children: [
+      { label: 'Actu Santé', href: '/actualites' },
+      { label: 'Vidéos', href: '/videos' },
+    ],
   },
 ];
 export const FOOTER_HOME = [
