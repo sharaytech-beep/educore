@@ -726,7 +726,7 @@ export const FORMATIONS: Formation[] = [
         value: 'Licence',
       },
       {
-        label: 'MPSS',
+        label: 'MMOS',
         value: '120 Crédits',
       },
       {
@@ -900,7 +900,7 @@ export const FORMATIONS: Formation[] = [
     name: 'Assistant Infirmier',
     option: null,
     kind: 'professionnel',
-    years: '03 ans',
+    years: '02 ans',
     color: '#3B82F6',
     card: '2025-09-Signature-3.webp',
     banner: '2025-09-Signature-3.webp',
@@ -1096,7 +1096,7 @@ export const FORMATIONS: Formation[] = [
     name: 'Aide Soignant',
     option: null,
     kind: 'professionnel',
-    years: '03 ans',
+    years: '02 ans',
     color: '#22A33A',
     card: '2025-07-image00054.webp',
     banner: '2025-09-Signature-2.webp',
