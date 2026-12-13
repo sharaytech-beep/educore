@@ -124,6 +124,12 @@ const fr = {
     admissionsText:
       'Rejoignez l’IUP-Santé et formez-vous aux métiers de la santé, au service des populations.',
     admissionsButton: 'Déposer une candidature',
+    aboutPoints: [
+      'Formations habilitées par l’ANAQ-Sup',
+      'Plus de 10 ans d’expérience',
+      'Deux campus : Dakar et Thiès',
+      'Bibliothèque numérique',
+    ],
     slideMore: 'En savoir plus',
     carousel: 'À la une',
     previous: 'Diapositive précédente',
@@ -370,6 +376,12 @@ const en: Dict = {
     admissionsTitle: 'Admissions are open',
     admissionsText: 'Join IUP-Santé and train for a career in health, serving communities.',
     admissionsButton: 'Apply now',
+    aboutPoints: [
+      'Programmes accredited by ANAQ-Sup',
+      'Over 10 years of experience',
+      'Two campuses: Dakar and Thiès',
+      'Digital library',
+    ],
     slideMore: 'Learn more',
     carousel: 'Highlights',
     previous: 'Previous slide',
@@ -618,6 +630,12 @@ const wo: Dict = {
     admissionsTitle: 'Bindu yi ubbeeku nañu',
     admissionsText: 'Ñëwal IUP-Santé te tàggatu ci liggéeyi wér-gi-yaram, ngir jariñ askan wi.',
     admissionsButton: 'Yónnee sa laaj',
+    aboutPoints: [
+      'Jàng yu ANAQ-Sup nangu',
+      'Lu ëpp 10 at ci liggéey',
+      'Ñaari kampus : Dakar ak Tëys',
+      'Bibliyotek nimerik',
+    ],
     slideMore: 'Gën a xam',
     carousel: 'Xibaar yu am solo',
     previous: 'Wone bi jiitu',

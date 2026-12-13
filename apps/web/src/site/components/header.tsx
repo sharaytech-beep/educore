@@ -16,6 +16,7 @@ import {
   Microscope,
   Newspaper,
   RefreshCcw,
+  Search,
   Stethoscope,
   Target,
   UsersRound,
@@ -42,6 +43,7 @@ export function SiteHeader() {
   const pathname = usePathname();
   const { t } = useT();
   const [open, setOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
   // Au défilement, l'en-tête se resserre et passe en verre dépoli.
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -106,12 +108,24 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <Link
-          href="/admission"
-          className="site-sheen hidden items-center gap-2 rounded-full bg-gradient-to-r from-[#22A33A] to-[#1B8A30] px-6 py-3 font-[family-name:var(--font-poppins)] text-[14px] font-semibold text-white shadow-[0_8px_22px_rgba(34,163,58,0.35)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(86,28,150,0.35)] hover:from-[#561C96] hover:to-[#3B0F73] lg:inline-flex"
-        >
-          <GraduationCap className="size-5" /> {t.menu.admission}
-        </Link>
+        <div className="hidden items-center gap-3 lg:flex">
+          <button
+            type="button"
+            onClick={() => setSearching((v) => !v)}
+            aria-expanded={searching}
+            aria-controls="site-search"
+            aria-label={t.formations.searchButton}
+            className="grid size-11 place-items-center rounded-full text-[#2A0B52] transition hover:bg-[#F4EEFD] hover:text-[#561C96]"
+          >
+            {searching ? <X className="size-5" /> : <Search className="size-5" />}
+          </button>
+          <Link
+            href="/admission"
+            className="site-sheen hidden items-center gap-2 rounded-full bg-gradient-to-r from-[#22A33A] to-[#1B8A30] px-6 py-3 font-[family-name:var(--font-poppins)] text-[14px] font-semibold text-white shadow-[0_8px_22px_rgba(34,163,58,0.35)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(86,28,150,0.35)] hover:from-[#561C96] hover:to-[#3B0F73] lg:inline-flex"
+          >
+            <GraduationCap className="size-5" /> {t.menu.admission}
+          </Link>
+        </div>
 
         <button
           type="button"
@@ -123,6 +137,36 @@ export function SiteHeader() {
           {open ? <X className="size-7" /> : <Menu className="size-7" />}
         </button>
       </div>
+
+      {/* Recherche : envoie vers le catalogue des formations, filtré par le texte saisi */}
+      {searching && (
+        <form
+          id="site-search"
+          role="search"
+          action="/formations"
+          className="site-rise absolute inset-x-0 top-full hidden border-t border-[#F1EBFA] bg-white shadow-[0_18px_30px_rgba(35,1,78,0.08)] lg:block"
+        >
+          <div className="mx-auto flex max-w-[1200px] items-center gap-3 px-4 py-4">
+            <Search className="size-5 text-[#18862F]" aria-hidden />
+            <label htmlFor="site-search-q" className="sr-only">
+              {t.formations.search}
+            </label>
+            <input
+              id="site-search-q"
+              name="q"
+              autoFocus
+              placeholder={t.formations.search}
+              className="h-12 flex-1 bg-transparent font-[family-name:var(--font-poppins)] text-[16px] text-[#24202A] outline-none placeholder:text-[#94A3B8]"
+            />
+            <button
+              type="submit"
+              className="inline-flex items-center gap-2 rounded-full bg-[#561C96] px-6 py-3 font-[family-name:var(--font-poppins)] text-[14px] font-semibold text-white transition hover:bg-[#670CD7]"
+            >
+              {t.formations.searchButton} <ArrowRight className="size-4" />
+            </button>
+          </div>
+        </form>
+      )}
 
       {open && (
         <nav

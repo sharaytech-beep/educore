@@ -1,12 +1,15 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- images du site servies telles quelles depuis public */
-import { ArrowRight, GraduationCap, Stethoscope } from 'lucide-react';
+import { ArrowRight, Clock, GraduationCap, Stethoscope } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useT } from '../i18n/client';
 
 export interface HomeFormation {
   slug: string;
+  code: string;
+  /** Durée publiée sur la fiche (« 3 ans »), si elle existe. */
+  duration?: string;
   name: string;
   option?: string | null;
   image: string;
@@ -67,7 +70,10 @@ export function HomeFormations({ items }: { items: HomeFormation[] }) {
               href={`/${f.slug}`}
               className="group flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-[0_12px_32px_rgba(35,1,78,0.09)] ring-1 ring-[#EEE6F8] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_24px_48px_rgba(35,1,78,0.16)]"
             >
-              <div className="overflow-hidden">
+              <div className="relative overflow-hidden">
+                <span className="absolute top-3 left-3 z-10 rounded-full bg-white/95 px-3 py-1 text-[12px] font-bold tracking-wide text-[#561C96] shadow">
+                  {f.code.replace(/\s+/g, '')}
+                </span>
                 <img
                   src={f.image}
                   alt=""
@@ -81,6 +87,11 @@ export function HomeFormations({ items }: { items: HomeFormation[] }) {
                     {f.name}
                   </p>
                   {f.option && <p className="mt-1 text-[14px] text-[#54595F]">{f.option}</p>}
+                  {f.duration && (
+                    <p className="mt-2 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#18862F]">
+                      <Clock className="size-3.5" /> {f.duration}
+                    </p>
+                  )}
                 </div>
                 <span className="grid size-11 shrink-0 place-items-center rounded-full border-2 border-[#22A33A] text-[#18862F] transition duration-300 group-hover:bg-[#22A33A] group-hover:text-white">
                   <ArrowRight className="size-5 transition group-hover:translate-x-0.5" />

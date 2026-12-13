@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- photos du site servies telles quelles depuis public */
 import { ArrowRight, ChevronDown, GraduationCap, Search, Stethoscope } from 'lucide-react';
 import Link from 'next/link';
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useT } from '../i18n/client';
 
 export interface CatalogItem {
@@ -25,6 +25,11 @@ const normalize = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-�
 export function FormationsCatalog({ items }: { items: CatalogItem[] }) {
   const { t } = useT();
   const [q, setQ] = useState('');
+  // Recherche lancée depuis la loupe de l'en-tête : /formations?q=…
+  useEffect(() => {
+    const initial = new URLSearchParams(window.location.search).get('q');
+    if (initial) setQ(initial);
+  }, []);
   const [level, setLevel] = useState('');
   const levels = [...new Set(items.map((i) => i.level))];
   const shown = useMemo(

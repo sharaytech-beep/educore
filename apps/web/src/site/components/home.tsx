@@ -3,11 +3,14 @@ import {
   Activity,
   ArrowRight,
   Award,
+  BadgeCheck,
+  BookOpen,
   CalendarDays,
   FlaskConical,
   Globe2,
   GraduationCap,
   HandHeart,
+  MapPin,
   Medal,
   Users,
   UsersRound,
@@ -20,6 +23,7 @@ import { FORMATIONS } from '../content/formations';
 import { COUNTERS, FORMATION_PHOTOS, SITE, SLIDES, img, photo } from '../content/site';
 import { getDict } from '../i18n/server';
 import { CountUp } from './effects';
+import { AdmissionsBanner } from './admissions-banner';
 import { HeroSlider } from './hero-slider';
 import { HomeFormations } from './home-formations';
 import { articleDate } from './format';
@@ -77,26 +81,7 @@ function OutlineButton({ href, children }: { href: string; children: ReactNode }
   );
 }
 
-function IconTile({ icon: Icon, light }: { icon: LucideIcon; light?: boolean }) {
-  return (
-    <span
-      className={`grid size-11 shrink-0 place-items-center rounded-xl transition duration-300 group-hover:-rotate-6 group-hover:scale-110 ${
-        light
-          ? 'bg-white/15 text-white'
-          : 'bg-[#F1E8FD] text-[#561C96] group-hover:bg-[#561C96] group-hover:text-white'
-      }`}
-    >
-      <Icon className="size-5" />
-    </span>
-  );
-}
-
-const FEATURES: Array<[LucideIcon, string]> = [
-  [GraduationCap, 'Formation de qualité'],
-  [FlaskConical, 'Recherche et innovation'],
-  [UsersRound, 'Impact sur la santé'],
-  [Globe2, 'Ouverture internationale'],
-];
+const ABOUT_ICONS: LucideIcon[] = [BadgeCheck, Award, MapPin, BookOpen];
 
 const STRENGTH_ICONS: LucideIcon[] = [GraduationCap, FlaskConical, UsersRound, Globe2];
 
@@ -165,6 +150,8 @@ export async function HomePage() {
           <HomeFormations
             items={FORMATIONS.map((f) => ({
               slug: f.slug,
+              code: f.code,
+              duration: f.info.find((i) => i.label === 'Durée')?.value,
               name: f.name,
               option: f.option,
               image: FORMATION_PHOTOS[f.slug] ?? img(f.card),
@@ -174,76 +161,65 @@ export async function HomePage() {
         </div>
       </section>
 
-      {/* ─── Présentation ─── */}
-      <section className={`${wrap} grid items-center gap-14 py-20 lg:grid-cols-[0.95fr_1.05fr]`}>
-        <div className="relative pt-4 pl-4" data-reveal="left">
-          <span className="absolute top-0 left-0 h-24 w-24 rounded-xl bg-[#561C96]" aria-hidden />
-          <span
-            className="site-dots absolute -right-6 -bottom-10 h-40 w-40 rounded-full"
-            aria-hidden
-          />
-          <img
-            src={photo('institut-facade')}
-            alt="Bâtiment de l’IUP-Santé"
-            loading="lazy"
-            className="relative aspect-[4/3] w-full rounded-2xl object-cover shadow-[0_18px_40px_rgba(35,1,78,0.15)]"
-          />
-          <span
-            className="absolute right-0 -bottom-3 left-10 h-3 rounded-b-2xl bg-[#22A33A]"
-            aria-hidden
-          />
-          <div className="site-float absolute -bottom-8 left-0 flex items-center gap-3 rounded-2xl bg-gradient-to-br from-[#561C96] to-[#3B0F73] px-6 py-4 text-white shadow-[0_18px_36px_rgba(86,28,150,0.4)]">
-            <Award className="size-9 text-[#7BEA72]" />
-            <div className={heading}>
-              <p className="text-[14px]">{h.moreThan}</p>
-              <p className="text-[28px] leading-none font-bold">{h.years}</p>
-              <p className="text-[14px]">{h.experience}</p>
-            </div>
+      {/* ─── À propos : photo du bâtiment, texte, points forts ─── */}
+      <section className="py-20">
+        <div className="mx-auto grid max-w-[1200px] items-center gap-10 xl:max-w-none xl:grid-cols-[calc(max(0px,(100vw-1200px)/2)+400px)_minmax(0,1fr)_290px] xl:gap-12 xl:pr-[max(20px,calc((100vw-1200px)/2))]">
+          <div data-reveal="left" className="px-5 xl:px-0">
+            <img
+              src={photo('institut-facade')}
+              alt="Bâtiment de l’IUP-Santé"
+              loading="lazy"
+              className="aspect-[4/3] w-full rounded-2xl object-cover shadow-[0_18px_40px_rgba(35,1,78,0.12)] xl:rounded-l-none xl:rounded-r-[28px]"
+            />
           </div>
-        </div>
-        <div data-reveal="right">
-          <p
-            className={`${heading} flex items-center gap-3 text-[13px] font-semibold tracking-[3px] text-[#18862F] uppercase`}
+          <div data-reveal className="px-5 xl:px-0">
+            <p
+              className={`${heading} flex items-center gap-3 text-[17px] font-bold text-[#561C96]`}
+            >
+              <span className="h-[4px] w-10 rounded-full bg-[#36A900]" aria-hidden />
+              {h.aboutEyebrow}
+            </p>
+            <h2
+              className={`${heading} mt-4 text-[28px] leading-tight font-bold text-[#561C96] md:text-[32px]`}
+            >
+              {h.aboutTitle1} {h.aboutTitle2}
+            </h2>
+            <p className="mt-4 text-[16px] leading-7 text-[#24202A]">{h.aboutText}</p>
+            <Link
+              href="/institut"
+              className={`${heading} group mt-7 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#22A33A] to-[#36A900] px-7 py-3.5 text-[15px] font-semibold text-white shadow-[0_12px_26px_rgba(34,163,58,0.35)] transition hover:-translate-y-0.5`}
+            >
+              {t.formations.more}{' '}
+              <ArrowRight className="size-4 transition group-hover:translate-x-1" />
+            </Link>
+          </div>
+          <ul
+            data-reveal="right"
+            className="mx-5 divide-y divide-[#F1ECF7] rounded-2xl bg-white px-6 py-2 shadow-[0_16px_40px_rgba(35,1,78,0.09)] ring-1 ring-[#EFE8F8] xl:mx-0"
           >
-            <span className="h-[3px] w-8 rounded-full bg-[#22A33A]" aria-hidden />
-            {h.aboutEyebrow}
-          </p>
-          <h2
-            className={`${heading} mt-4 text-[30px] leading-tight font-bold text-[#561C96] md:text-[36px]`}
-          >
-            {h.aboutTitle1} <span className="text-[#22A33A]">{h.aboutTitle2}</span>
-          </h2>
-          <p className="mt-5 text-[16px] leading-7 text-[#333]">{h.aboutText}</p>
-          <ul className="mt-7 grid grid-cols-2 gap-5 sm:grid-cols-4">
-            {FEATURES.map(([icon, label], i) => (
-              <li key={label} className="group flex items-center gap-3">
-                <IconTile icon={icon} />
-                <span className="text-[14px] leading-snug text-[#2A0B52]">
-                  {h.features[i] ?? label}
-                </span>
+            {ABOUT_ICONS.map((Icon, i) => (
+              <li key={i} className="flex items-center gap-4 py-4">
+                <Icon className="size-7 shrink-0 stroke-[1.5] text-[#22A33A]" />
+                <span className="text-[14.5px] font-medium text-[#24202A]">{h.aboutPoints[i]}</span>
               </li>
             ))}
           </ul>
-          <div className="mt-8">
-            <OutlineButton href="/institut">
-              {h.aboutMore} <ArrowRight className="size-4" />
-            </OutlineButton>
-          </div>
         </div>
       </section>
 
-      {/* ─── L'IUP-Santé en chiffres ─── */}
+      {/* ─── L'IUP-Santé en chiffres : bande claire ─── */}
       {figures.length > 0 && (
-        <section className={`${wrap} pb-16`}>
+        <section className={`${wrap} pb-20`}>
           <div
             data-reveal
-            className="relative isolate flex flex-col gap-6 overflow-hidden rounded-[28px] bg-gradient-to-r from-[#3B0F73] via-[#5A14A8] to-[#7A22C9] px-8 py-8 text-white shadow-[0_24px_50px_rgba(86,28,150,0.3)] lg:flex-row lg:items-center lg:px-12"
+            className="flex flex-col gap-6 rounded-[24px] bg-[#F6F7F8] px-8 py-8 ring-1 ring-[#ECEEF2] lg:flex-row lg:items-center lg:px-12"
           >
-            <span className="site-crosses absolute inset-0 -z-10 opacity-40" aria-hidden />
-            <h2 className={`${heading} shrink-0 text-[26px] leading-tight font-bold lg:pr-4`}>
+            <h2
+              className={`${heading} shrink-0 text-[26px] leading-tight font-bold text-[#561C96] lg:pr-6`}
+            >
               {h.figuresBand[0]}
               <br />
-              {h.figuresBand[1]}
+              <span className="text-[#22A33A]">{h.figuresBand[1]}</span>
             </h2>
             <dl className="grid flex-1 grid-cols-2 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
               {figures.map((c) => {
@@ -251,13 +227,15 @@ export async function HomePage() {
                 return (
                   <div
                     key={c.label}
-                    className="flex flex-col items-center text-center lg:border-l lg:border-white/20"
+                    className="flex flex-col items-center text-center lg:border-l lg:border-[#DFE3EA]"
                   >
-                    <Icon className="size-7 stroke-[1.5] text-white/90" />
-                    <dd className={`${heading} mt-2 text-[28px] leading-none font-bold`}>
+                    <Icon className="size-7 stroke-[1.5] text-[#22A33A]" />
+                    <dd
+                      className={`${heading} mt-2 text-[28px] leading-none font-bold text-[#561C96]`}
+                    >
                       <CountUp value={c.value} />
                     </dd>
-                    <dt className="mt-1.5 text-[13.5px] text-white/85">
+                    <dt className="mt-1.5 text-[13.5px] text-[#64748B]">
                       {h.figures[c.label] ?? c.label.toLowerCase()}
                     </dt>
                   </div>
@@ -319,50 +297,8 @@ export async function HomePage() {
         </section>
       )}
 
-      {/* ─── Admissions ouvertes ─── */}
-      <section className="relative isolate overflow-hidden bg-gradient-to-r from-[#3B0F73] via-[#5A14A8] to-[#7A22C9] text-white">
-        <div className="relative lg:absolute lg:inset-y-0 lg:right-0 lg:w-[36%]">
-          <img
-            src={photo('campus-etudiantes')}
-            alt=""
-            loading="lazy"
-            className="h-56 w-full object-cover lg:h-full"
-          />
-        </div>
-        <svg
-          className="pointer-events-none absolute inset-y-0 right-[36%] hidden h-full w-[160px] translate-x-[120px] lg:block"
-          viewBox="0 0 160 300"
-          preserveAspectRatio="none"
-          aria-hidden
-        >
-          <path d="M0 0 H120 C90 110 70 210 30 300 H0 Z" fill="#6A1BB8" />
-          <path d="M120 0 H160 C130 110 108 210 64 300 H30 C70 210 90 110 120 0 Z" fill="#5DBE2F" />
-        </svg>
-        <div className={`${wrap} relative py-12 lg:py-16`}>
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-center lg:max-w-[64%]">
-            <span className="grid size-16 shrink-0 place-items-center rounded-full bg-white text-[#561C96] shadow-lg">
-              <GraduationCap className="size-8" />
-            </span>
-            <div className="flex-1">
-              <h2
-                className={`${heading} text-[30px] leading-tight font-bold md:text-[36px] lg:whitespace-nowrap`}
-              >
-                {h.admissionsTitle}
-              </h2>
-              <p className="mt-2 max-w-md text-[16px] leading-7 text-white/90">
-                {h.admissionsText}
-              </p>
-            </div>
-            <Link
-              href="/admission"
-              className={`${heading} group inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-6 py-3.5 text-[15px] font-semibold text-[#561C96] shadow-[0_12px_28px_rgba(0,0,0,0.2)] transition hover:-translate-y-0.5 hover:bg-[#F4EEFD]`}
-            >
-              {h.admissionsButton}
-              <ArrowRight className="size-4 transition group-hover:translate-x-1" />
-            </Link>
-          </div>
-        </div>
-      </section>
+      {/* ─── Admissions (ouvertes seulement si une campagne l'est dans EDUCORE) ─── */}
+      <AdmissionsBanner image={photo('campus-etudiantes')} />
     </>
   );
 }
