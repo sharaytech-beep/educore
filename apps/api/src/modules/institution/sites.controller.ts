@@ -21,6 +21,12 @@ import {
   updateCampusSchema,
   updateDepartmentSchema,
   updateRoomSchema,
+  buildingSchema,
+  updateBuildingSchema,
+  buildingListQuerySchema,
+  type BuildingInput,
+  type UpdateBuildingInput,
+  type BuildingListQuery,
   uuidSchema,
   type ArchivableListQuery,
   type CampusInput,
@@ -215,5 +221,53 @@ export class RoomsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async remove(@Param('id', idPipe) id: string): Promise<void> {
     await this.sites.deleteRoom(id);
+  }
+}
+
+/** Bâtiments des campus (module 23b) : structure campus → bâtiment → étage → salle. */
+@Controller('buildings')
+export class BuildingsController {
+  constructor(private readonly sites: SitesService) {}
+
+  @RequirePermission('institution.settings.read')
+  @Get()
+  list(@Query(new ZodValidationPipe(buildingListQuerySchema)) query: BuildingListQuery) {
+    return this.sites.listBuildings(query);
+  }
+
+  @RequirePermission('institution.room.manage')
+  @Post()
+  create(@Body(new ZodValidationPipe(buildingSchema)) body: BuildingInput) {
+    return this.sites.createBuilding(body);
+  }
+
+  @RequirePermission('institution.room.manage')
+  @Patch(':id')
+  update(
+    @Param('id', idPipe) id: string,
+    @Body(new ZodValidationPipe(updateBuildingSchema)) body: UpdateBuildingInput,
+  ) {
+    return this.sites.updateBuilding(id, body);
+  }
+
+  @RequirePermission('institution.room.manage')
+  @Post(':id/archive')
+  @HttpCode(HttpStatus.OK)
+  archive(@Param('id', idPipe) id: string) {
+    return this.sites.archiveBuilding(id, true);
+  }
+
+  @RequirePermission('institution.room.manage')
+  @Post(':id/restore')
+  @HttpCode(HttpStatus.OK)
+  restore(@Param('id', idPipe) id: string) {
+    return this.sites.archiveBuilding(id, false);
+  }
+
+  @RequirePermission('institution.room.manage')
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async remove(@Param('id', idPipe) id: string): Promise<void> {
+    await this.sites.deleteBuilding(id);
   }
 }

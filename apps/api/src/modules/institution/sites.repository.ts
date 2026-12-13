@@ -245,4 +245,46 @@ export class SitesRepository {
       include: { campus: { select: { name: true } } },
     });
   }
+
+  // ─── Bâtiments ───
+
+  listBuildings(params: { campusId?: string; includeArchived: boolean; q?: string }) {
+    return this.prisma.db.building.findMany({
+      where: {
+        ...notDeleted,
+        ...(params.includeArchived ? {} : { archivedAt: null }),
+        ...(params.campusId ? { campusId: params.campusId } : {}),
+        ...(params.q ? { name: { contains: params.q, mode: 'insensitive' } } : {}),
+      },
+      orderBy: [{ campus: { name: 'asc' } }, { name: 'asc' }],
+      include: { campus: { select: { name: true } }, _count: { select: { rooms: activeCount } } },
+    });
+  }
+
+  findBuilding(id: string) {
+    return this.prisma.db.building.findFirst({
+      where: { id, ...notDeleted },
+      include: { campus: { select: { name: true } }, _count: { select: { rooms: activeCount } } },
+    });
+  }
+
+  createBuilding(data: Prisma.BuildingUncheckedCreateInput) {
+    return this.prisma.db.building.create({
+      data,
+      include: { campus: { select: { name: true } }, _count: { select: { rooms: activeCount } } },
+    });
+  }
+
+  updateBuilding(id: string, data: Prisma.BuildingUncheckedUpdateInput) {
+    return this.prisma.db.building.update({
+      where: { id },
+      data,
+      include: { campus: { select: { name: true } }, _count: { select: { rooms: activeCount } } },
+    });
+  }
+
+  /** Recopie le nom d'un bâtiment renommé sur ses salles (affichage des emplois du temps, examens…). */
+  syncBuildingName(id: string, name: string) {
+    return this.prisma.db.room.updateMany({ where: { buildingId: id }, data: { building: name } });
+  }
 }

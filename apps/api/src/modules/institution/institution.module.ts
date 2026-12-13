@@ -16,7 +16,12 @@ import { SettingsService } from './settings.service';
 import { SignatoriesController } from './signatories.controller';
 import { SignatoriesRepository } from './signatories.repository';
 import { SignatoriesService } from './signatories.service';
-import { CampusesController, DepartmentsController, RoomsController } from './sites.controller';
+import {
+  BuildingsController,
+  CampusesController,
+  DepartmentsController,
+  RoomsController,
+} from './sites.controller';
 import { SitesRepository } from './sites.repository';
 import { SitesService } from './sites.service';
 
@@ -33,6 +38,7 @@ import { SitesService } from './sites.service';
     CampusesController,
     DepartmentsController,
     RoomsController,
+    BuildingsController,
     AcademicYearsController,
     AcademicPeriodsController,
     NumberingController,

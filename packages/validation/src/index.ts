@@ -18,6 +18,7 @@ export * from './finance';
 export * from './payments';
 export * from './communication';
 export * from './hr';
+export * from './facilities';
 export * from './portal';
 export * from './library';
 export * from './reporting';

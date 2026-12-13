@@ -196,6 +196,16 @@ export const ROOM_TYPE_LABELS: Record<RoomType, string> = {
 export const roomSchema = z.object({
   campusId: uuidSchema,
   building: optionalText(100),
+  /** Bâtiment du campus (module 23b) : son nom remplace le texte libre `building`. */
+  buildingId: z.string().uuid('Bâtiment invalide.').nullable().optional(),
+  /** Étage : 0 = rez-de-chaussée, négatif = sous-sol. */
+  floor: z
+    .number({ error: 'Étage invalide.' })
+    .int('L’étage est un nombre entier.')
+    .min(-5, 'Étage invalide.')
+    .max(100, 'Étage invalide.')
+    .nullable()
+    .optional(),
   name: required(100),
   type: z.enum(ROOM_TYPES, { error: 'Type de salle inconnu.' }),
   capacity: z.coerce
@@ -213,6 +223,25 @@ export const roomListQuerySchema = archivableListQuerySchema.extend({
   type: z.enum(ROOM_TYPES).optional(),
 });
 export type RoomListQuery = z.infer<typeof roomListQuerySchema>;
+
+export const buildingSchema = z.object({
+  campusId: z.string().uuid('Campus invalide.'),
+  name: required(100),
+  floors: z
+    .number({ error: 'Le nombre de niveaux est obligatoire.' })
+    .int('Nombre entier attendu.')
+    .min(1, 'Au moins 1 niveau (rez-de-chaussée).')
+    .max(100, 'Nombre de niveaux trop grand.'),
+  description: optionalText(500),
+});
+export const updateBuildingSchema = buildingSchema.partial();
+export type BuildingInput = z.infer<typeof buildingSchema>;
+export type UpdateBuildingInput = z.infer<typeof updateBuildingSchema>;
+
+export const buildingListQuerySchema = archivableListQuerySchema.extend({
+  campusId: z.string().uuid().optional(),
+});
+export type BuildingListQuery = z.infer<typeof buildingListQuerySchema>;
 
 export const departmentListQuerySchema = archivableListQuerySchema.extend({
   campusId: uuidSchema.optional(),
@@ -412,9 +441,22 @@ export interface RoomDto {
   campusId: string;
   campusName: string;
   building: string | null;
+  buildingId: string | null;
+  floor: number | null;
   name: string;
   type: RoomType;
   capacity: number;
+  archivedAt: string | null;
+}
+
+export interface BuildingDto {
+  id: string;
+  campusId: string;
+  campusName: string;
+  name: string;
+  floors: number;
+  description: string | null;
+  roomCount: number;
   archivedAt: string | null;
 }
 

@@ -318,6 +318,77 @@ export class CommunicationSubscribers implements OnModuleInit {
       });
     });
 
+    on<{
+      incidentId: string;
+      reporterId: string;
+      reporterName: string;
+      title: string;
+      place: string;
+      priority: string;
+    }>('facilities.incident_reported', async (e, tx) => {
+      const p = e.payload;
+      const ids = (
+        await this.repository.usersWithPermission(
+          e.institutionId,
+          'facilities.equipment.manage',
+          tx,
+        )
+      ).filter((id) => id !== p.reporterId);
+      const users = await this.repository.users(ids, tx);
+      if (users.length === 0) return;
+      await this.communication.dispatch(tx, {
+        eventKey: 'facilities.incident_reported',
+        recipients: users.map((u) => ({
+          userId: u.id,
+          firstName: u.firstName,
+          lastName: u.lastName,
+          email: u.email,
+          phone: null,
+          link: '/infrastructures/incidents',
+        })),
+        values: {
+          incident: p.title,
+          lieu: p.place,
+          priorite: p.priority.toLowerCase(),
+          declarant: p.reporterName,
+        },
+        link: '/infrastructures/incidents',
+        sourceId: e.id,
+      });
+    });
+
+    on<{
+      userId: string;
+      firstName: string;
+      lastName: string;
+      email: string;
+      title: string;
+      outcome: 'resolved' | 'rejected';
+      resolution: string;
+    }>('facilities.incident_closed', async (e, tx) => {
+      const p = e.payload;
+      await this.communication.dispatch(tx, {
+        eventKey: 'facilities.incident_closed',
+        recipients: [
+          {
+            userId: p.userId,
+            firstName: p.firstName,
+            lastName: p.lastName,
+            email: p.email,
+            phone: null,
+            link: '/incidents',
+          },
+        ],
+        values: {
+          incident: p.title,
+          etat: p.outcome === 'resolved' ? 'résolu' : 'classé sans suite',
+          reponse: p.resolution,
+        },
+        link: '/incidents',
+        sourceId: e.id,
+      });
+    });
+
     on<{ studentId: string; documentName: string }>('documents.request_ready', async (e, tx) => {
       await this.toStudents(
         tx,

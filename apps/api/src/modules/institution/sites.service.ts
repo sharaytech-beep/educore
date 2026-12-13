@@ -1,8 +1,11 @@
 import { PlanLimitsService } from '../../core/plans/plan-limits.service';
 import { Injectable } from '@nestjs/common';
-import type { Campus, Department, Room } from '@educore/database';
+import type { Building, Campus, Department, Room } from '@educore/database';
 import type {
   ArchivableListQuery,
+  BuildingDto,
+  BuildingInput,
+  BuildingListQuery,
   CampusDto,
   CampusOption,
   CampusInput,
@@ -13,6 +16,7 @@ import type {
   RoomDto,
   RoomInput,
   RoomListQuery,
+  UpdateBuildingInput,
   UpdateCampusInput,
   UpdateDepartmentInput,
   UpdateRoomInput,
@@ -72,9 +76,24 @@ function roomDto(row: WithCampus<Room>): RoomDto {
     campusId: row.campusId,
     campusName: row.campus.name,
     building: row.building,
+    buildingId: row.buildingId,
+    floor: row.floor,
     name: row.name,
     type: row.type,
     capacity: row.capacity,
+    archivedAt: row.archivedAt?.toISOString() ?? null,
+  };
+}
+
+function buildingDto(row: WithCampus<Building> & { _count: { rooms: number } }): BuildingDto {
+  return {
+    id: row.id,
+    campusId: row.campusId,
+    campusName: row.campus.name,
+    name: row.name,
+    floors: row.floors,
+    description: row.description,
+    roomCount: row._count.rooms,
     archivedAt: row.archivedAt?.toISOString() ?? null,
   };
 }
@@ -379,9 +398,11 @@ export class SitesService {
 
   async createRoom(input: RoomInput): Promise<RoomDto> {
     await this.usableCampus(input.campusId);
+    const location = await this.roomBuilding(input.campusId, input.buildingId, input.building);
     try {
       const row = await this.repository.createRoom({
         ...input,
+        ...location,
         institutionId: currentInstitutionId(),
         createdById: currentUserId(),
       });
@@ -399,10 +420,25 @@ export class SitesService {
 
   async updateRoom(id: string, input: UpdateRoomInput): Promise<RoomDto> {
     const before = await this.room(id);
-    if (input.campusId && input.campusId !== before.campusId)
-      await this.usableCampus(input.campusId);
+    const campusChanged = !!input.campusId && input.campusId !== before.campusId;
+    if (campusChanged) await this.usableCampus(input.campusId!);
+    const campusId = input.campusId ?? before.campusId;
+    // Bâtiment : choisi (ou retiré) ; un changement de campus sans nouveau bâtiment le retire.
+    const location =
+      input.buildingId !== undefined
+        ? await this.roomBuilding(campusId, input.buildingId, input.building)
+        : campusChanged && before.buildingId
+          ? { buildingId: null, building: null }
+          : input.building !== undefined && !before.buildingId
+            ? { building: input.building }
+            : {};
+    const { building: _text, buildingId: _id, ...rest } = input;
     try {
-      const row = await this.repository.updateRoom(id, { ...input, updatedById: currentUserId() });
+      const row = await this.repository.updateRoom(id, {
+        ...rest,
+        ...location,
+        updatedById: currentUserId(),
+      });
       await this.audit.log({
         action: InstitutionEvents.roomUpdated,
         entity: 'room',
@@ -441,6 +477,132 @@ export class SitesService {
       entityId: id,
       before: roomDto(before),
     });
+  }
+
+  // ─── Bâtiments (module 23b) ───
+
+  async listBuildings(query: BuildingListQuery): Promise<BuildingDto[]> {
+    const rows = await this.repository.listBuildings({
+      campusId: query.campusId,
+      includeArchived: query.includeArchived,
+      q: query.q,
+    });
+    return rows.map(buildingDto);
+  }
+
+  async createBuilding(input: BuildingInput): Promise<BuildingDto> {
+    await this.usableCampus(input.campusId);
+    try {
+      const row = await this.repository.createBuilding({
+        ...input,
+        description: input.description ?? null,
+        institutionId: currentInstitutionId(),
+        createdById: currentUserId(),
+      });
+      await this.audit.log({
+        action: InstitutionEvents.buildingCreated,
+        entity: 'building',
+        entityId: row.id,
+        after: input,
+      });
+      return buildingDto(row);
+    } catch (error) {
+      throw this.buildingError(error);
+    }
+  }
+
+  async updateBuilding(id: string, input: UpdateBuildingInput): Promise<BuildingDto> {
+    const before = await this.building(id);
+    if (input.campusId && input.campusId !== before.campusId) {
+      if (before._count.rooms > 0) {
+        throw conflict(
+          'BUILDING_IN_USE',
+          'Ce bâtiment a des salles : il ne peut pas changer de campus.',
+        );
+      }
+      await this.usableCampus(input.campusId);
+    }
+    try {
+      const row = await this.repository.updateBuilding(id, {
+        ...input,
+        updatedById: currentUserId(),
+      });
+      if (input.name && input.name !== before.name) {
+        await this.repository.syncBuildingName(id, row.name);
+      }
+      await this.audit.log({
+        action: InstitutionEvents.buildingUpdated,
+        entity: 'building',
+        entityId: id,
+        before: buildingDto(before),
+        after: input,
+      });
+      return buildingDto(row);
+    } catch (error) {
+      throw this.buildingError(error);
+    }
+  }
+
+  async archiveBuilding(id: string, archived: boolean): Promise<BuildingDto> {
+    const before = await this.building(id);
+    if (!archived) await this.usableCampus(before.campusId);
+    const row = await this.repository.updateBuilding(id, {
+      archivedAt: archived ? new Date() : null,
+      updatedById: currentUserId(),
+    });
+    await this.audit.log({
+      action: archived ? InstitutionEvents.buildingArchived : InstitutionEvents.buildingRestored,
+      entity: 'building',
+      entityId: id,
+    });
+    return buildingDto(row);
+  }
+
+  /** Un bâtiment qui a des salles s'archive, il ne se supprime pas. */
+  async deleteBuilding(id: string): Promise<void> {
+    const before = await this.building(id);
+    if (before._count.rooms > 0) {
+      throw conflict('BUILDING_IN_USE', 'Ce bâtiment a des salles : archivez-le plutôt.');
+    }
+    await this.repository.updateBuilding(id, {
+      deletedAt: new Date(),
+      updatedById: currentUserId(),
+    });
+    await this.audit.log({
+      action: InstitutionEvents.buildingDeleted,
+      entity: 'building',
+      entityId: id,
+      before: buildingDto(before),
+    });
+  }
+
+  private async building(id: string) {
+    const row = await this.repository.findBuilding(id);
+    if (!row) throw notFound('Bâtiment introuvable.');
+    return row;
+  }
+
+  /** Bâtiment d'une salle : du même campus et actif ; son nom est recopié dans `building`. */
+  private async roomBuilding(
+    campusId: string,
+    buildingId: string | null | undefined,
+    text: string | null | undefined,
+  ): Promise<{ buildingId?: string | null; building?: string | null }> {
+    if (!buildingId) return buildingId === null ? { buildingId: null, building: text ?? null } : {};
+    const row = await this.repository.findBuilding(buildingId);
+    if (!row) throw notFound('Bâtiment introuvable.');
+    if (row.campusId !== campusId) {
+      throw conflict('BUILDING_CAMPUS_MISMATCH', 'Ce bâtiment appartient à un autre campus.');
+    }
+    if (row.archivedAt) throw conflict('BUILDING_ARCHIVED', 'Ce bâtiment est archivé.');
+    return { buildingId: row.id, building: row.name };
+  }
+
+  private buildingError(error: unknown): unknown {
+    if (isUniqueViolation(error) || violatedConstraint(error, ['buildings_name_key'])) {
+      return conflict('BUILDING_NAME_TAKEN', 'Un bâtiment porte déjà ce nom sur ce campus.');
+    }
+    return error;
   }
 
   // ─── Outils ───

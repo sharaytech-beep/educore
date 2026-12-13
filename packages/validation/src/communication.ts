@@ -63,7 +63,14 @@ export interface CommunicationEventDef {
   description: string;
   /** Destinataires, en clair (affiché dans les réglages). */
   audience: string;
-  group: 'admissions' | 'scolarite' | 'finances' | 'pedagogie' | 'communication' | 'personnel';
+  group:
+    | 'admissions'
+    | 'scolarite'
+    | 'finances'
+    | 'pedagogie'
+    | 'communication'
+    | 'personnel'
+    | 'logistique';
   /** Obligatoire : les préférences de l'utilisateur ne s'appliquent pas. */
   mandatory: boolean;
   /** Canaux actifs tant que l'établissement n'a pas personnalisé le modèle du canal. */
@@ -259,6 +266,67 @@ export const COMMUNICATION_EVENTS = {
       },
       whatsapp: {
         body: 'Bonjour {{prenom}}, votre demande de {{conge}} du {{debut}} au {{fin}} ({{jours}} jours ouvrés) est {{decision}}. {{motif}}',
+      },
+    },
+  },
+  'facilities.incident_reported': {
+    label: 'Nouvel incident signalé',
+    description: 'Un membre du personnel signale un problème de salle ou de matériel (module 23).',
+    audience: 'Les responsables des infrastructures (gestion des équipements)',
+    group: 'logistique',
+    mandatory: false,
+    defaultChannels: ['in_app', 'email'],
+    variables: [
+      ...PERSON,
+      { key: 'incident', label: 'Titre de l’incident', example: 'Vidéoprojecteur en panne' },
+      { key: 'lieu', label: 'Lieu ou matériel', example: 'Amphi A · Bâtiment A' },
+      { key: 'priorite', label: 'Priorité', example: 'Haute' },
+      { key: 'declarant', label: 'Signalé par', example: 'Awa Ndiaye' },
+    ],
+    defaults: {
+      in_app: {
+        subject: 'Incident : {{incident}}',
+        body: '{{lieu}} · priorité {{priorite}} · signalé par {{declarant}}.',
+      },
+      email: {
+        subject: '{{etablissement}} — incident signalé : {{incident}}',
+        body: 'Bonjour {{prenom}},\n\n{{declarant}} a signalé un incident : {{incident}}.\nLieu ou matériel : {{lieu}}\nPriorité : {{priorite}}\n\nLe détail est dans EDUCORE, rubrique « Infrastructures › Incidents ».',
+      },
+      sms: {
+        body: '{{etablissement}} : incident « {{incident}} » ({{lieu}}), priorité {{priorite}}.',
+      },
+      whatsapp: {
+        body: 'Bonjour {{prenom}}, nouvel incident « {{incident}} » ({{lieu}}), priorité {{priorite}}, signalé par {{declarant}}.',
+      },
+    },
+  },
+  'facilities.incident_closed': {
+    label: 'Incident traité',
+    description: 'La logistique résout un incident signalé ou le classe sans suite (module 23).',
+    audience: 'La personne qui a signalé l’incident',
+    group: 'logistique',
+    mandatory: true,
+    defaultChannels: ['in_app', 'email'],
+    variables: [
+      ...PERSON,
+      { key: 'incident', label: 'Titre de l’incident', example: 'Vidéoprojecteur en panne' },
+      { key: 'etat', label: 'Issue', example: 'résolu' },
+      { key: 'reponse', label: 'Ce qui a été fait', example: 'Lampe remplacée' },
+    ],
+    defaults: {
+      in_app: {
+        subject: 'Incident {{etat}} : {{incident}}',
+        body: '{{reponse}}',
+      },
+      email: {
+        subject: '{{etablissement}} — votre signalement : {{incident}}',
+        body: 'Bonjour {{prenom}},\n\nL’incident que vous avez signalé (« {{incident}} ») est {{etat}}.\n{{reponse}}\n\nMerci pour votre signalement.',
+      },
+      sms: {
+        body: '{{etablissement}} : votre signalement « {{incident}} » est {{etat}}. {{reponse}}',
+      },
+      whatsapp: {
+        body: 'Bonjour {{prenom}}, votre signalement « {{incident}} » est {{etat}}. {{reponse}}',
       },
     },
   },
@@ -550,6 +618,7 @@ export const COMMUNICATION_GROUP_LABELS: Record<CommunicationEventDef['group'], 
   pedagogie: 'Pédagogie',
   communication: 'Communication',
   personnel: 'Personnel',
+  logistique: 'Logistique',
 };
 
 // ─── Modèles ───────────────────────────────────────────────────────────────────
