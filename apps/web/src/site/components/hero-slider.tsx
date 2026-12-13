@@ -145,10 +145,14 @@ export function HeroSlider({ slides, videoHref }: { slides: HeroSlide[]; videoHr
         />
       </svg>
 
-      {/* Accroche */}
-      <div className="relative bg-gradient-to-br from-[#3B0F73] via-[#5A14A8] to-[#7A22C9] lg:h-full lg:bg-none">
-        <div className="mx-auto flex h-full max-w-[1200px] items-center px-5 py-12 lg:py-0">
-          <div className="max-w-[480px] text-white">
+      {/* Accroche : sur ordinateur, couche transparente au-dessus du panneau violet (les clics passent aux photos) */}
+      <div className="relative lg:pointer-events-none lg:absolute lg:inset-0">
+        <span
+          className="absolute inset-0 bg-gradient-to-br from-[#3B0F73] via-[#5A14A8] to-[#7A22C9] lg:hidden"
+          aria-hidden
+        />
+        <div className="relative mx-auto flex h-full max-w-[1200px] items-center px-5 py-12 lg:py-0">
+          <div className="pointer-events-auto max-w-[480px] text-white">
             <p
               className="site-rise font-[family-name:var(--font-poppins)] text-[12.5px] font-medium tracking-[2.5px] text-white/85 uppercase"
               style={rise(0)}
