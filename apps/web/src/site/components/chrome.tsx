@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- images du site servies telles quelles depuis public/site */
-import { ArrowRight, Clock, Mail, MapPin } from 'lucide-react';
+import { ArrowRight, Clock, LogIn, Mail, MapPin, Phone } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { FORMATIONS } from '../content/formations';
@@ -65,26 +65,53 @@ export function RotatingBadge({ light, className = '' }: { light?: boolean; clas
 }
 
 function TopBar({ t }: { t: Dict }) {
+  const phone = SITE.phones[1] ?? SITE.phones[0] ?? '';
   return (
-    <div className="relative bg-gradient-to-r from-[#137A2A] via-[#3B0F73] to-[#561C96] text-white/90">
-      <div className="mx-auto flex min-h-[36px] max-w-[1200px] items-center justify-between gap-6 px-4 py-1 font-[family-name:var(--font-poppins)] text-[13px]">
-        <AnnouncementTicker />
-        <div className="hidden shrink-0 items-center gap-4 md:flex">
+    <div className="relative bg-[#1E0B3D] text-white/85">
+      <div className="mx-auto flex min-h-[42px] max-w-[1200px] items-center justify-between gap-6 px-4 py-1.5 font-[family-name:var(--font-poppins)] text-[13px]">
+        <div className="flex min-w-0 flex-1 items-center gap-5">
+          <div className="flex shrink-0 items-center gap-5">
+            <a
+              href={`tel:${phone.replace(/\s+/g, '')}`}
+              className="inline-flex items-center gap-2 transition hover:text-white"
+            >
+              <Phone className="size-3.5 text-[#7BEA72]" aria-hidden />
+              {phone}
+            </a>
+            <a
+              href={`mailto:${SITE.email}`}
+              className="hidden items-center gap-2 transition hover:text-white xl:inline-flex"
+            >
+              <Mail className="size-3.5 text-[#7BEA72]" aria-hidden />
+              {SITE.email}
+            </a>
+            <span className="hidden h-4 w-px bg-white/15 sm:block" aria-hidden />
+          </div>
+          <AnnouncementTicker />
+        </div>
+        <div className="hidden shrink-0 items-center gap-3 md:flex">
           <LangSwitch dark />
-          <span className="text-[#22A33A]">|</span>
-          <Link href="/bibliotheque-numerique" className="hover:underline">
+          <Link
+            href="/bibliotheque-numerique"
+            className="rounded-full px-3 py-1 transition hover:bg-white/10 hover:text-white"
+          >
             {t.top.library}
           </Link>
-          <span className="text-[#22A33A]">|</span>
+          <SocialLinks dark />
           {/* Entrée dans l'application EDUCORE (connexion du personnel, des étudiants, des enseignants et des parents). */}
-          <Link href="/connexion" className="font-semibold hover:underline">
+          <Link
+            href="/connexion"
+            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#22A33A] to-[#670CD7] px-4 py-1 font-semibold text-white shadow-[0_6px_16px_rgba(103,12,215,0.35)] transition hover:brightness-110"
+          >
+            <LogIn className="size-3.5" aria-hidden />
             EDUCORE
           </Link>
-          <span className="text-[#22A33A]">|</span>
-          <span className="hidden sm:inline">{t.top.follow}</span>
-          <SocialLinks dark />
         </div>
       </div>
+      <span
+        className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-[#22A33A] via-[#670CD7] to-[#22A33A]"
+        aria-hidden
+      />
     </div>
   );
 }

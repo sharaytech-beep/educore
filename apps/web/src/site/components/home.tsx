@@ -2,6 +2,7 @@
 import {
   Activity,
   ArrowRight,
+  ArrowUpRight,
   Award,
   BookOpen,
   CalendarDays,
@@ -135,6 +136,8 @@ export async function HomePage() {
   const h = t.home;
   const figures = publishedFigures();
   const formations = FORMATIONS.filter((f) => f.kind === 'universitaire').slice(0, 4);
+  const universityCount = FORMATIONS.filter((f) => f.kind === 'universitaire').length;
+  const professionalCount = FORMATIONS.length - universityCount;
   const life = [
     { label: 'Vie étudiante', image: photo('campus-cours') },
     ...CAMPUS_LIFE.map((c) => ({ label: c.label, image: c.image })),
@@ -156,7 +159,7 @@ export async function HomePage() {
         }))}
         icons={figures.map((c) => {
           const Icon = FIGURE_ICONS[c.label] ?? Activity;
-          return <Icon key={c.label} className="size-6" />;
+          return <Icon key={c.label} className="size-5" />;
         })}
       />
 
@@ -219,116 +222,191 @@ export async function HomePage() {
       </section>
 
       {/* ─── Formations ─── */}
-      <section className="relative isolate overflow-hidden bg-[#F7F2FE] py-16">
+      <section className="relative isolate overflow-hidden bg-[#FAF7FE] py-24">
         <span
-          className="site-blob absolute top-10 -right-24 -z-10 size-[360px] rounded-full bg-[#D9C2F7]/70"
+          className="site-blob absolute -top-24 -left-32 -z-10 size-[420px] rounded-full bg-[#E9DCFB]/70"
           aria-hidden
         />
-        <div className={wrap}>
-          <SectionHead
-            title={h.formationsTitle}
-            intro={h.formationsIntro}
-            link={{ href: '/formations', label: h.formationsAll }}
-          />
-          <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {formations.map((f, i) => (
-              <li
-                key={f.slug}
-                data-reveal
-                style={delay(i * 110)}
-                className="site-glow group flex flex-col rounded-2xl bg-white shadow-[0_10px_30px_rgba(35,1,78,0.08)] transition duration-300 hover:-translate-y-2 hover:shadow-[0_24px_50px_rgba(35,1,78,0.18)]"
-              >
-                <div className="relative overflow-hidden rounded-t-2xl">
-                  <img
-                    src={FORMATION_PHOTOS[f.slug] ?? img(f.card)}
-                    alt={f.name}
-                    loading="lazy"
-                    className="aspect-[16/10] w-full object-cover transition duration-700 group-hover:scale-110"
-                  />
-                  {monthlyFee(f.fees) && (
-                    <span className="absolute bottom-3 left-3 rounded-full bg-white/90 px-3 py-1 text-[12.5px] font-semibold text-[#561C96] shadow backdrop-blur">
-                      {monthlyFee(f.fees)} {t.fee.perMonth}
-                    </span>
-                  )}
-                </div>
-                <div className="flex flex-1 flex-col p-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <p
-                      className={`${heading} text-[16px] leading-snug font-semibold text-[#561C96]`}
+        <span
+          className="site-dots absolute right-6 bottom-10 -z-10 h-40 w-40 rounded-full"
+          aria-hidden
+        />
+        <div className={`${wrap} grid gap-12 lg:grid-cols-[0.8fr_2fr]`}>
+          <div className="lg:sticky lg:top-32 lg:self-start" data-reveal="left">
+            <p
+              className={`${heading} flex items-center gap-3 text-[13px] font-semibold tracking-[3px] text-[#18862F] uppercase`}
+            >
+              <span className="h-[3px] w-8 rounded-full bg-[#22A33A]" aria-hidden />
+              {t.formations.crumb}
+            </p>
+            <h2
+              className={`${heading} mt-4 text-[32px] leading-tight font-bold text-[#561C96] md:text-[40px]`}
+            >
+              {h.formationsTitle}
+            </h2>
+            <p className="mt-4 text-[16px] leading-7 text-[#54595F]">{h.formationsIntro}</p>
+            <dl className="mt-8 grid grid-cols-2 gap-3">
+              {[
+                [universityCount, t.formations.university],
+                [professionalCount, t.formations.professional],
+              ].map(([count, label]) => (
+                <div
+                  key={label}
+                  className="rounded-2xl border border-[#E7DDF6] bg-white px-4 py-4 shadow-[0_8px_24px_rgba(35,1,78,0.05)]"
+                >
+                  <dt className="sr-only">{label}</dt>
+                  <dd>
+                    <span
+                      className={`${heading} block text-[30px] leading-none font-bold text-[#561C96]`}
                     >
-                      {f.name}
-                      {f.option && <span className="block text-[14px]">{f.option}</span>}
-                    </p>
-                    <span className="shrink-0 rounded-full bg-[#E6F9E4] px-2.5 py-1 text-[12px] font-bold text-[#18862F]">
-                      {f.code.replace(/\s+/g, '')}
+                      {String(count).padStart(2, '0')}
                     </span>
-                  </div>
+                    <span className="mt-2 block text-[13px] leading-snug text-[#54595F]">
+                      {label}
+                    </span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link
+                href="/formations"
+                className={`${heading} inline-flex items-center gap-2 rounded-full bg-[#561C96] px-6 py-3 text-[14px] font-semibold text-white shadow-[0_12px_28px_rgba(86,28,150,0.3)] transition hover:bg-[#670CD7]`}
+              >
+                {h.formationsAll} <ArrowRight className="size-4" />
+              </Link>
+              <OutlineButton href="/admission">{h.apply}</OutlineButton>
+            </div>
+          </div>
+          <ul className="grid gap-6 sm:grid-cols-2">
+            {formations.map((f, i) => {
+              const fee = monthlyFee(f.fees);
+              return (
+                <li key={f.slug} data-reveal style={delay(i * 110)}>
                   <Link
                     href={`/${f.slug}`}
-                    className={`${heading} mt-auto inline-flex items-center gap-2 pt-5 text-[14px] font-semibold text-[#18862F] hover:text-[#561C96]`}
+                    className="group flex h-full flex-col rounded-[22px] border border-[#ECE4F7] bg-white p-3 shadow-[0_10px_30px_rgba(35,1,78,0.06)] transition duration-300 hover:-translate-y-1.5 hover:border-[#CDB4F0] hover:shadow-[0_24px_50px_rgba(35,1,78,0.14)]"
                   >
-                    {h.discoverOne} <ArrowRight className="size-4" />
+                    <div className="relative overflow-hidden rounded-2xl">
+                      <img
+                        src={FORMATION_PHOTOS[f.slug] ?? img(f.card)}
+                        alt=""
+                        loading="lazy"
+                        className="aspect-[16/9] w-full object-cover transition duration-700 group-hover:scale-105"
+                      />
+                      <span className="absolute top-3 left-3 rounded-full bg-white/95 px-3 py-1 text-[12px] font-bold tracking-wide text-[#561C96] shadow">
+                        {f.code.replace(/\s+/g, '')}
+                      </span>
+                    </div>
+                    <div className="flex flex-1 flex-col px-2 pt-5 pb-2">
+                      <p
+                        className={`${heading} text-[18px] leading-snug font-semibold text-[#2A0B52]`}
+                      >
+                        {f.name}
+                      </p>
+                      {f.option && (
+                        <p className="mt-1 text-[14px] font-medium text-[#18862F]">{f.option}</p>
+                      )}
+                      <div className="mt-auto flex items-center justify-between gap-3 border-t border-[#F1EBFA] pt-4">
+                        {fee ? (
+                          <span className="text-[13px] text-[#54595F]">
+                            <b className="text-[15px] font-semibold text-[#561C96]">{fee}</b>{' '}
+                            {t.fee.perMonth}
+                          </span>
+                        ) : (
+                          <span className="text-[13px] font-semibold text-[#561C96]">
+                            {h.discoverOne}
+                          </span>
+                        )}
+                        <span
+                          className="grid size-10 shrink-0 place-items-center rounded-full bg-[#F1E8FD] text-[#561C96] transition duration-300 group-hover:bg-[#561C96] group-hover:text-white"
+                          aria-hidden
+                        >
+                          <ArrowUpRight className="size-5 transition duration-300 group-hover:rotate-45" />
+                        </span>
+                      </div>
+                    </div>
                   </Link>
-                </div>
-                <span
-                  className="h-1 origin-left scale-x-50 rounded-b-2xl bg-gradient-to-r from-[#561C96] to-[#22A33A] transition duration-500 group-hover:scale-x-100"
-                  aria-hidden
-                />
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         </div>
       </section>
 
       {/* ─── Recherche & innovation ─── */}
-      <section className="relative overflow-hidden bg-gradient-to-r from-[#FBF8FF] to-[#F1E8FD]">
-        <div className="grid items-stretch lg:grid-cols-[0.7fr_1.3fr]">
-          <div className="relative min-h-[220px]">
-            <img
-              src={photo('formation-biologie')}
-              alt="Étudiante au microscope au laboratoire"
-              loading="lazy"
-              className="absolute inset-0 size-full object-cover lg:[clip-path:polygon(0_0,100%_0,82%_100%,0_100%)]"
-            />
-            <span
-              className="absolute inset-y-0 right-[6%] w-6 bg-[#22A33A] [clip-path:polygon(60%_0,100%_0,40%_100%,0_100%)] max-lg:hidden"
-              aria-hidden
-            />
+      <section className="relative isolate overflow-hidden bg-[#1E0B3D] py-24 text-white">
+        <span
+          className="site-blob absolute -top-32 -right-24 -z-10 size-[480px] rounded-full bg-[#670CD7]/45 blur-3xl"
+          aria-hidden
+        />
+        <span
+          className="site-blob-late absolute -bottom-40 -left-24 -z-10 size-[420px] rounded-full bg-[#22A33A]/30 blur-3xl"
+          aria-hidden
+        />
+        <span className="site-crosses absolute inset-0 -z-10 opacity-40" aria-hidden />
+        <div className={`${wrap} grid items-center gap-14 lg:grid-cols-[0.9fr_1.4fr]`}>
+          <div data-reveal="left">
+            <p
+              className={`${heading} flex items-center gap-3 text-[13px] font-semibold tracking-[3px] text-[#7BEA72] uppercase`}
+            >
+              <span className="h-[3px] w-8 rounded-full bg-[#22A33A]" aria-hidden />
+              {h.researchEyebrow}
+            </p>
+            <h2 className={`${heading} mt-5 text-[34px] leading-[1.15] font-bold md:text-[46px]`}>
+              {h.researchTitle}
+            </h2>
+            <p className="mt-5 max-w-md text-[16px] leading-7 text-white/75">{h.researchText}</p>
+            <ul className="mt-8 space-y-3">
+              {RESEARCH.map((r, i) => {
+                const Icon = RESEARCH_ICONS[i] ?? Lightbulb;
+                return (
+                  <li key={r.tag} className="flex items-center gap-3 text-[15px] text-white/90">
+                    <span className="grid size-9 place-items-center rounded-xl bg-white/10 text-[#7BEA72]">
+                      <Icon className="size-[18px]" />
+                    </span>
+                    <b className="font-semibold text-white">{r.tag}</b>
+                    <span className="text-white/60">·</span>
+                    {r.short}
+                  </li>
+                );
+              })}
+            </ul>
+            <Link
+              href="/politique-de-recherche"
+              className={`${heading} mt-10 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#22A33A] to-[#670CD7] px-7 py-3.5 text-[15px] font-semibold text-white shadow-[0_14px_34px_rgba(103,12,215,0.45)] transition hover:brightness-110`}
+            >
+              {h.researchMore} <ArrowRight className="size-4" />
+            </Link>
           </div>
-          <div className="grid items-center gap-8 px-5 py-12 lg:grid-cols-[1.1fr_1fr] lg:pr-[max(20px,calc((100vw-1200px)/2+20px))]">
-            <div>
-              <p
-                className={`${heading} text-[12px] font-semibold tracking-[3px] text-[#2A0B52] uppercase`}
+          <ul className="grid grid-cols-2 gap-5 sm:grid-cols-3">
+            {RESEARCH.map((r, i) => (
+              <li
+                key={r.tag}
+                data-reveal
+                style={delay(i * 140)}
+                className={`group relative overflow-hidden rounded-[24px] ring-1 ring-white/10 ${
+                  i === 1 ? 'sm:translate-y-10' : ''
+                } ${i === 2 ? 'max-sm:col-span-2' : ''}`}
               >
-                {h.researchEyebrow}
-              </p>
-              <h2 className={`${heading} mt-3 text-[26px] leading-tight font-bold text-[#561C96]`}>
-                {h.researchTitle}
-              </h2>
-              <p className="mt-3 text-[15px] leading-6 text-[#333]">{h.researchText}</p>
-            </div>
-            <div className="lg:border-l lg:border-[#DCCBF7] lg:pl-8">
-              <ul className="grid grid-cols-3 gap-4">
-                {RESEARCH.map((r, i) => {
-                  const Icon = RESEARCH_ICONS[i] ?? Lightbulb;
-                  return (
-                    <li key={r.tag} className="flex items-start gap-2">
-                      <Icon className="size-6 shrink-0 text-[#561C96]" />
-                      <span className="text-[12.5px] leading-snug text-[#2A0B52]">
-                        <b className="block font-semibold">{r.tag}</b>
-                        {r.short}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-              <div className="mt-6">
-                <OutlineButton href="/politique-de-recherche">
-                  {h.researchMore} <ArrowRight className="size-4" />
-                </OutlineButton>
-              </div>
-            </div>
-          </div>
+                <img
+                  src={r.image}
+                  alt=""
+                  loading="lazy"
+                  className="aspect-[3/4] w-full object-cover transition duration-700 group-hover:scale-110 max-sm:aspect-[4/3]"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#1E0B3D] via-[#1E0B3D]/30 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-5">
+                  <span className="rounded-full bg-[#22A33A] px-3 py-1 text-[11.5px] font-semibold tracking-wide uppercase">
+                    {r.tag}
+                  </span>
+                  <p className={`${heading} mt-3 text-[16px] leading-snug font-semibold`}>
+                    {r.label}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
