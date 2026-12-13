@@ -2,6 +2,7 @@
 import { House } from 'lucide-react';
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
+import { getDict } from '../i18n/server';
 
 const rise = (ms: number) => ({ '--rise-delay': `${ms}ms` }) as CSSProperties;
 
@@ -10,7 +11,7 @@ const rise = (ms: number) => ({ '--rise-delay': `${ms}ms` }) as CSSProperties;
  * motif de croix de santé, fil d'Ariane en verre dépoli, grand titre à empattements souligné d'un trait vert qui se
  * dessine, bord inférieur en vague. `children` (barre de recherche…) chevauche le bas de l'en-tête.
  */
-export function SiteHero({
+export async function SiteHero({
   title,
   crumb,
   crumbs,
@@ -34,6 +35,7 @@ export function SiteHero({
   aside?: ReactNode;
   children?: ReactNode;
 }) {
+  const { t } = await getDict();
   return (
     <section className="relative">
       <div className="relative isolate overflow-hidden bg-[#1E0B3D] text-white">
@@ -95,7 +97,7 @@ export function SiteHero({
             style={rise(0)}
           >
             <Link href="/accueil" className="flex items-center gap-1.5 hover:text-white">
-              <House className="size-4" /> Accueil
+              <House className="size-4" /> {t.menu.home}
             </Link>
             {(crumbs ?? [{ label: crumb ?? title }]).map((c) => (
               <span key={c.label} className="flex min-w-0 items-center gap-2">

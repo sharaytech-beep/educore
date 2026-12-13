@@ -39,11 +39,14 @@ export const SITE = {
       name: 'Campus Dakar',
       address: 'Nord Foire villa 10, Dakar',
       phones: ['+221 33 820 10 96', '+221 78 474 60 60'],
+      /** Numéro WhatsApp (sans + ni espaces) : bouton WhatsApp et assistant du site. */
+      whatsapp: '221784746060',
     },
     {
       name: 'Campus Thiés',
       address: 'Cité Malick SY villa 110, Thiés',
       phones: ['+221 78 768 18 18', '+221 33 999 16 13'],
+      whatsapp: '221787681818',
     },
   ],
   hours: [

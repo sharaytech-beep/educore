@@ -7,6 +7,8 @@ import type { Block, Formation } from '../content/types';
 import { Html, Title } from './chrome';
 import { FormationTabs } from './formation-tabs';
 import { FormationsCatalog, type CatalogItem } from './formations-catalog';
+import { translateFee } from '../i18n/dict';
+import { getDict } from '../i18n/server';
 import { monthlyFee } from './format';
 import { SiteHero } from './site-hero';
 
@@ -44,14 +46,15 @@ export function FormationCard({ f }: { f: Formation }) {
   );
 }
 
-export function FormationsPage() {
+export async function FormationsPage() {
+  const { lang, t } = await getDict();
   const items: CatalogItem[] = FORMATIONS.map((f) => ({
     slug: f.slug,
     code: f.code.replace(/\s+/g, ''),
     title: f.name,
     option: f.option,
     kind: f.kind,
-    level: f.kind === 'professionnel' ? 'Formation professionnelle' : f.name.split(' ')[0]!,
+    level: f.kind === 'professionnel' ? t.formations.professionalLevel : f.name.split(' ')[0]!,
     years: f.years,
     image: FORMATION_PHOTOS[f.slug] ?? img(f.card),
     monthly: monthlyFee(f.fees),
@@ -59,13 +62,13 @@ export function FormationsPage() {
   return (
     <>
       <SiteHero
-        title="Nos formations"
-        crumb="Formations"
-        subtitle="En devenant étudiant à l’IUP-Santé, vous sortez de votre zone de confort et entrez dans un environnement d’apprentissage rigoureux et actif."
+        title={t.formations.title}
+        crumb={t.formations.crumb}
+        subtitle={t.formations.subtitle}
         image={photo('formation-infirmier')}
-        alt="Étudiante de l’IUP-Santé en travaux pratiques de soins"
+        alt=""
       />
-      <section className="mx-auto max-w-[1200px] px-5 pt-10 pb-6">
+      <section className="mx-auto max-w-[1200px] px-5 pt-10 pb-6" lang={lang}>
         <FormationsCatalog items={items} />
       </section>
 
@@ -75,13 +78,13 @@ export function FormationsPage() {
             <BookOpen className="size-12 shrink-0 text-[#561C96]" strokeWidth={1.4} />
             <div className="md:border-l md:border-[#DCCBF7] md:pl-6">
               <h2 className="font-[family-name:var(--font-poppins)] text-[24px] font-bold text-[#561C96]">
-                Formations continues
+                {t.formations.continuing}
               </h2>
               <Link
                 href="/formations-continues"
                 className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#22A33A] px-5 py-2.5 font-[family-name:var(--font-poppins)] text-[14px] font-semibold text-white hover:bg-[#18862F]"
               >
-                En savoir plus <ArrowRight className="size-4" />
+                {t.formations.more} <ArrowRight className="size-4" />
               </Link>
             </div>
           </div>
@@ -100,17 +103,15 @@ export function FormationsPage() {
             </span>
             <div className="min-w-0 flex-1 md:border-l md:border-white/25 md:pl-6">
               <h2 className="font-[family-name:var(--font-poppins)] text-[24px] font-bold">
-                Candidature et admission
+                {t.formations.applyTitle}
               </h2>
-              <p className="mt-1 text-[15px] text-white/85">
-                Venez vite travailler pour la santé !
-              </p>
+              <p className="mt-1 text-[15px] text-white/85">{t.menu.ctaTitle}</p>
             </div>
             <Link
               href="/admission"
               className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-3 font-[family-name:var(--font-poppins)] text-[14px] font-semibold text-[#561C96] hover:bg-[#22A33A] hover:text-white"
             >
-              Déposer une candidature <ArrowRight className="size-4" />
+              {t.formations.applyButton} <ArrowRight className="size-4" />
             </Link>
           </div>
           <img
@@ -178,14 +179,15 @@ export function Blocks({ blocks }: { blocks: Block[] }) {
 
 const INFO_ICONS = [FileText, BookOpen, Clock, Users];
 
-export function FormationPage({ f }: { f: Formation }) {
+export async function FormationPage({ f }: { f: Formation }) {
+  const { lang, t } = await getDict();
   const others = FORMATIONS.filter((x) => x.slug !== f.slug).slice(0, 4);
   return (
     <>
       <SiteHero
         title={`${f.name}${f.option ? ` – ${f.option}` : ''}`}
         crumbs={[
-          { label: 'Formations', href: '/formations' },
+          { label: t.formations.crumb, href: '/formations' },
           { label: f.code.replace(/\s+/g, '') },
         ]}
         image={f.banner ? img(f.banner) : (FORMATION_PHOTOS[f.slug] ?? img(f.card))}
@@ -198,16 +200,19 @@ export function FormationPage({ f }: { f: Formation }) {
         subtitle={
           <ul className="flex flex-wrap gap-2.5">
             <li className="rounded-full bg-white/12 px-3.5 py-1.5 text-[14px] ring-1 ring-white/20 backdrop-blur">
-              Durée : <b className="font-semibold">{f.years}</b>
+              {t.fee.duration} : <b className="font-semibold">{f.years}</b>
             </li>
-            {f.fees.slice(0, 2).map((fee) => (
-              <li
-                key={fee.label}
-                className="rounded-full bg-white/12 px-3.5 py-1.5 text-[14px] ring-1 ring-white/20 backdrop-blur"
-              >
-                {fee.label} : <b className="font-semibold text-[#9BF292]">{fee.value}</b>
-              </li>
-            ))}
+            {f.fees.slice(0, 2).map((raw) => {
+              const fee = translateFee(t, raw);
+              return (
+                <li
+                  key={raw.label}
+                  className="rounded-full bg-white/12 px-3.5 py-1.5 text-[14px] ring-1 ring-white/20 backdrop-blur"
+                >
+                  {fee.label} : <b className="font-semibold text-[#9BF292]">{fee.value}</b>
+                </li>
+              );
+            })}
           </ul>
         }
         aside={
@@ -235,6 +240,14 @@ export function FormationPage({ f }: { f: Formation }) {
           );
         })}
       </section>
+
+      {lang !== 'fr' && (
+        <p className="mx-auto mb-2 max-w-[1140px] px-4">
+          <span className="inline-flex rounded-full bg-[#F1E8FD] px-4 py-1.5 text-[13.5px] font-medium text-[#561C96]">
+            {t.lang.partial}
+          </span>
+        </p>
+      )}
 
       <FormationTabs
         presentation={

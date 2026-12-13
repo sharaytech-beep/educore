@@ -27,6 +27,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { ARTICLES } from '../content/articles';
 import { FORMATIONS } from '../content/formations';
 import { CAMPUS_LIFE, COUNTERS, FORMATION_PHOTOS, RESEARCH, img, photo } from '../content/site';
+import { getDict } from '../i18n/server';
 import { CountUp } from './effects';
 import { articleDate, monthlyFee } from './format';
 
@@ -124,7 +125,9 @@ const FIGURE_ICONS: Record<string, LucideIcon> = {
   Insertion: Activity,
 };
 
-export function HomePage() {
+export async function HomePage() {
+  const { t } = await getDict();
+  const h = t.home;
   const formations = FORMATIONS.filter((f) => f.kind === 'universitaire').slice(0, 4);
   const life = [
     { label: 'Vie étudiante', image: photo('campus-cours') },
@@ -158,18 +161,22 @@ export function HomePage() {
                 <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#22A33A] opacity-60 motion-reduce:hidden" />
                 <span className="relative inline-flex size-2 rounded-full bg-[#22A33A]" />
               </span>
-              Formation • Recherche • Innovation
+              {h.eyebrow}
             </p>
             <h1
-              className={`${heading} site-rise mt-6 text-[36px] leading-[1.1] font-extrabold md:text-[48px] xl:text-[52px]`}
+              className={`${heading} site-rise mt-6 leading-[1.1] font-extrabold ${
+                h.title1.length + h.title2.length > 36
+                  ? 'text-[32px] md:text-[42px] xl:text-[46px]'
+                  : 'text-[36px] md:text-[48px] xl:text-[52px]'
+              }`}
               style={rise(120)}
             >
               <span className="bg-gradient-to-r from-[#3B0F73] via-[#561C96] to-[#7B2FD0] bg-clip-text text-transparent">
-                Venez vite travailler
+                {h.title1}
               </span>
               <br />
               <span className="relative inline-block text-[#22A33A]">
-                pour la santé !
+                {h.title2}
                 <svg
                   viewBox="0 0 300 14"
                   className="absolute -bottom-3 left-0 h-3 w-[70%] text-[#22A33A]"
@@ -192,22 +199,21 @@ export function HomePage() {
               className="site-rise mt-8 max-w-[480px] text-[17px] leading-7 text-[#333]"
               style={rise(240)}
             >
-              Une formation universitaire de qualité, adossée à la recherche et à l’innovation, pour
-              répondre aux défis de santé en Afrique de l’Ouest.
+              {h.intro}
             </p>
             <div className="site-rise mt-8 flex flex-wrap gap-3" style={rise(360)}>
               <Link
                 href="/formations"
                 className={`${heading} site-sheen group inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#561C96] to-[#3B0F73] px-6 py-3.5 text-[14px] font-semibold text-white shadow-[0_12px_28px_rgba(86,28,150,0.35)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(86,28,150,0.45)]`}
               >
-                <GraduationCap className="size-5" /> Découvrir nos formations
+                <GraduationCap className="size-5" /> {h.discover}
                 <ArrowRight className="size-4 transition group-hover:translate-x-1" />
               </Link>
               <Link
                 href="/admission"
                 className={`${heading} inline-flex items-center gap-2 rounded-full border-2 border-[#22A33A] bg-white/80 px-6 py-3 text-[14px] font-semibold text-[#18862F] backdrop-blur transition hover:-translate-y-0.5 hover:bg-[#22A33A] hover:text-white hover:shadow-[0_12px_28px_rgba(34,163,58,0.35)]`}
               >
-                <FileText className="size-5" /> Demande d’admission
+                <FileText className="size-5" /> {h.apply}
               </Link>
             </div>
           </div>
@@ -215,7 +221,7 @@ export function HomePage() {
             <div className="absolute inset-0 overflow-hidden lg:[mask-image:linear-gradient(90deg,transparent_0%,black_22%)]">
               <img
                 src={photo('hero-travaux-pratiques')}
-                alt="Étudiantes de l’IUP-Santé en travaux pratiques de soins"
+                alt={h.heroAlt}
                 fetchPriority="high"
                 className="site-kenburns size-full object-cover"
               />
@@ -235,14 +241,14 @@ export function HomePage() {
                 <ShieldCheck className="size-5" />
               </span>
               <div className={heading}>
-                <p className="text-[12px] text-[#54595F]">Agréé par l’État</p>
+                <p className="text-[12px] text-[#54595F]">{h.accredited}</p>
                 <p className="text-[14px] font-bold text-[#561C96]">MESRI · MFP</p>
               </div>
             </div>
             <div className="site-float-late absolute right-6 bottom-6 flex items-center gap-3 rounded-2xl bg-white/90 px-5 py-3.5 shadow-[0_16px_36px_rgba(35,1,78,0.2)] ring-1 ring-white backdrop-blur-md lg:right-[calc(max(20px,(100vw-1200px)/2+20px)+96px)]">
               <MapPin className="size-7 fill-[#22A33A] text-white" />
               <div className={heading}>
-                <p className="text-[14px] font-semibold text-[#561C96]">Nos campus</p>
+                <p className="text-[14px] font-semibold text-[#561C96]">{h.campuses}</p>
                 <p className="text-[16px] font-bold text-[#18862F]">
                   Dakar <span className="mx-1.5 font-normal text-[#ccc]">|</span> Thiès
                 </p>
@@ -273,9 +279,9 @@ export function HomePage() {
           <div className="site-float absolute -bottom-8 left-0 flex items-center gap-3 rounded-2xl bg-gradient-to-br from-[#561C96] to-[#3B0F73] px-6 py-4 text-white shadow-[0_18px_36px_rgba(86,28,150,0.4)]">
             <Award className="size-9 text-[#7BEA72]" />
             <div className={heading}>
-              <p className="text-[14px]">Plus de</p>
-              <p className="text-[28px] leading-none font-bold">10 ans</p>
-              <p className="text-[14px]">d’expérience</p>
+              <p className="text-[14px]">{h.moreThan}</p>
+              <p className="text-[28px] leading-none font-bold">{h.years}</p>
+              <p className="text-[14px]">{h.experience}</p>
             </div>
           </div>
         </div>
@@ -284,30 +290,27 @@ export function HomePage() {
             className={`${heading} flex items-center gap-3 text-[13px] font-semibold tracking-[3px] text-[#18862F] uppercase`}
           >
             <span className="h-[3px] w-8 rounded-full bg-[#22A33A]" aria-hidden />
-            Présentation de l’IUP-Santé
+            {h.aboutEyebrow}
           </p>
           <h2
             className={`${heading} mt-4 text-[30px] leading-tight font-bold text-[#561C96] md:text-[36px]`}
           >
-            Un institut de référence pour la formation en santé{' '}
-            <span className="text-[#22A33A]">en Afrique de l’Ouest</span>
+            {h.aboutTitle1} <span className="text-[#22A33A]">{h.aboutTitle2}</span>
           </h2>
-          <p className="mt-5 text-[16px] leading-7 text-[#333]">
-            L’IUP-Santé est un établissement d’enseignement supérieur dédié à la formation, à la
-            recherche et à l’innovation dans le domaine de la santé. Il forme des professionnels
-            compétents, responsables et engagés pour des systèmes de santé plus performants.
-          </p>
+          <p className="mt-5 text-[16px] leading-7 text-[#333]">{h.aboutText}</p>
           <ul className="mt-7 grid grid-cols-2 gap-5 sm:grid-cols-4">
-            {FEATURES.map(([icon, label]) => (
+            {FEATURES.map(([icon, label], i) => (
               <li key={label} className="group flex items-center gap-3">
                 <IconTile icon={icon} />
-                <span className="text-[14px] leading-snug text-[#2A0B52]">{label}</span>
+                <span className="text-[14px] leading-snug text-[#2A0B52]">
+                  {h.features[i] ?? label}
+                </span>
               </li>
             ))}
           </ul>
           <div className="mt-8">
             <OutlineButton href="/institut">
-              En savoir plus sur l’Institut <ArrowRight className="size-4" />
+              {h.aboutMore} <ArrowRight className="size-4" />
             </OutlineButton>
           </div>
         </div>
@@ -321,9 +324,9 @@ export function HomePage() {
         />
         <div className={wrap}>
           <SectionHead
-            title="Nos formations"
-            intro="Des parcours professionnalisants, adaptés aux besoins du système de santé."
-            link={{ href: '/formations', label: 'Voir toutes les formations' }}
+            title={h.formationsTitle}
+            intro={h.formationsIntro}
+            link={{ href: '/formations', label: h.formationsAll }}
           />
           <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {formations.map((f, i) => (
@@ -342,7 +345,7 @@ export function HomePage() {
                   />
                   {monthlyFee(f.fees) && (
                     <span className="absolute bottom-3 left-3 rounded-full bg-white/90 px-3 py-1 text-[12.5px] font-semibold text-[#561C96] shadow backdrop-blur">
-                      {monthlyFee(f.fees)} / mois
+                      {monthlyFee(f.fees)} {t.fee.perMonth}
                     </span>
                   )}
                 </div>
@@ -362,7 +365,7 @@ export function HomePage() {
                     href={`/${f.slug}`}
                     className={`${heading} mt-auto inline-flex items-center gap-2 pt-5 text-[14px] font-semibold text-[#18862F] hover:text-[#561C96]`}
                   >
-                    Découvrir la formation <ArrowRight className="size-4" />
+                    {h.discoverOne} <ArrowRight className="size-4" />
                   </Link>
                 </div>
                 <span
@@ -395,15 +398,12 @@ export function HomePage() {
               <p
                 className={`${heading} text-[12px] font-semibold tracking-[3px] text-[#2A0B52] uppercase`}
               >
-                Recherche & innovation
+                {h.researchEyebrow}
               </p>
               <h2 className={`${heading} mt-3 text-[26px] leading-tight font-bold text-[#561C96]`}>
-                Produire des connaissances pour une meilleure santé
+                {h.researchTitle}
               </h2>
-              <p className="mt-3 text-[15px] leading-6 text-[#333]">
-                L’IUP-Santé développe des activités de recherche et d’innovation au service des
-                priorités de santé en Afrique.
-              </p>
+              <p className="mt-3 text-[15px] leading-6 text-[#333]">{h.researchText}</p>
             </div>
             <div className="lg:border-l lg:border-[#DCCBF7] lg:pl-8">
               <ul className="grid grid-cols-3 gap-4">
@@ -422,7 +422,7 @@ export function HomePage() {
               </ul>
               <div className="mt-6">
                 <OutlineButton href="/politique-de-recherche">
-                  Découvrir nos projets <ArrowRight className="size-4" />
+                  {h.researchMore} <ArrowRight className="size-4" />
                 </OutlineButton>
               </div>
             </div>
@@ -433,9 +433,9 @@ export function HomePage() {
       {/* ─── Vie de campus ─── */}
       <section className={`${wrap} py-16`}>
         <SectionHead
-          title="Vie de campus"
-          intro="Un cadre d’études dynamique et épanouissant."
-          link={{ href: '/campus#vie-etudiante', label: 'Découvrir la vie étudiante' }}
+          title={h.lifeTitle}
+          intro={h.lifeIntro}
+          link={{ href: '/campus#vie-etudiante', label: h.lifeMore }}
         />
         <ul className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
           {life.map((l, i) => {
@@ -462,7 +462,7 @@ export function HomePage() {
                     className={`${heading} flex items-center gap-2.5 px-4 py-3.5 text-[14px] font-semibold text-[#561C96]`}
                   >
                     <Icon className="size-5 shrink-0" />
-                    {l.label}
+                    {h.life[l.label] ?? l.label}
                   </p>
                 </Link>
               </li>
@@ -475,9 +475,9 @@ export function HomePage() {
       {news.length > 0 && (
         <section className={`${wrap} pb-16`}>
           <SectionHead
-            title="Actualités"
-            intro="Suivez les temps forts, les innovations et les initiatives de l’IUP-Santé."
-            link={{ href: '/actualites', label: 'Voir toutes les actualités' }}
+            title={h.newsTitle}
+            intro={h.newsIntro}
+            link={{ href: '/actualites', label: h.newsAll }}
           />
           <ul className="mt-8 grid gap-5 lg:grid-cols-3">
             {news.map((a, i) => (
@@ -520,7 +520,8 @@ export function HomePage() {
 }
 
 /** Chiffres clés publiés par l'institut (accueil, Qui sommes-nous, Mission – Vision – Valeurs) ; rien d'inventé. */
-export function KeyFigures() {
+export async function KeyFigures() {
+  const { t } = await getDict();
   const figures = COUNTERS.filter((c) => c.value && !/^0+%?$/.test(c.value));
   if (figures.length === 0) return null;
   return (
@@ -537,7 +538,7 @@ export function KeyFigures() {
         <h2
           className={`${heading} shrink-0 text-[26px] font-bold lg:border-r lg:border-white/25 lg:pr-10`}
         >
-          Nos chiffres clés
+          {t.home.figuresTitle}
         </h2>
         <dl className="grid flex-1 grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-6">
           {figures.map((c, i) => {
@@ -556,7 +557,9 @@ export function KeyFigures() {
                   <dd className={`${heading} text-[26px] leading-none font-bold`}>
                     <CountUp value={c.value} />
                   </dd>
-                  <dt className="mt-1 text-[13px] text-white/80">{c.label.toLowerCase()}</dt>
+                  <dt className="mt-1 text-[13px] text-white/80">
+                    {t.home.figures[c.label] ?? c.label.toLowerCase()}
+                  </dt>
                 </div>
               </div>
             );

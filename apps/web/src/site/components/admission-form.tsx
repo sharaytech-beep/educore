@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { apiFetch, fieldError, type ApiError } from '@/lib/api-client';
 import { useApi } from '@/lib/use-api';
+import { useT } from '../i18n/client';
 
 const COUNTRIES = [
   'Sénégal',
@@ -103,6 +104,8 @@ const EMPTY = {
  * avec l'e-mail (lien pour choisir le mot de passe), les pièces s'ajoutent ensuite depuis l'espace candidat.
  */
 export function AdmissionForm({ slug }: { slug: string }) {
+  const { t: tr } = useT();
+  const a = tr.admission;
   const info = useApi<PublicAdmissionsDto>(`/public/admissions/${slug}`);
   const [form, setForm] = useState(EMPTY);
   const [consent, setConsent] = useState(false);
@@ -158,7 +161,7 @@ export function AdmissionForm({ slug }: { slug: string }) {
   if (done) {
     return (
       <div className="mt-6 rounded-md border-l-4 border-[#22A33A] bg-[#f1fbf0] p-6 text-[15px] text-[#54595F]">
-        <p className="font-bold text-[#2A0B52]">Merci, votre demande est envoyée.</p>
+        <p className="font-bold text-[#2A0B52]">{a.sent}</p>
         <p className="mt-2">{done}</p>
         <p className="mt-2">
           Pensez à vérifier vos courriers indésirables. Déjà un mot de passe ?{' '}
@@ -171,7 +174,7 @@ export function AdmissionForm({ slug }: { slug: string }) {
   }
 
   if (info.loading && !data) {
-    return <p className="mt-6 text-[15px] text-[#7a7a7a]">Chargement du formulaire…</p>;
+    return <p className="mt-6 text-[15px] text-[#7a7a7a]">{a.loading}</p>;
   }
   if (info.error || !data) {
     return (
@@ -199,8 +202,8 @@ export function AdmissionForm({ slug }: { slug: string }) {
         </Link>
       </p>
 
-      <Group title="Informations personnelles">
-        <Input label="Prénom (s)" error={e('firstName')}>
+      <Group title={a.personal}>
+        <Input label={a.firstName} error={e('firstName')}>
           <input
             className={line}
             value={form.firstName}
@@ -208,7 +211,7 @@ export function AdmissionForm({ slug }: { slug: string }) {
             autoComplete="given-name"
           />
         </Input>
-        <Input label="Nom" error={e('lastName')}>
+        <Input label={a.lastName} error={e('lastName')}>
           <input
             className={line}
             value={form.lastName}
@@ -216,7 +219,7 @@ export function AdmissionForm({ slug }: { slug: string }) {
             autoComplete="family-name"
           />
         </Input>
-        <Input label="Date de naissance" error={e('birthDate')}>
+        <Input label={a.birthDate} error={e('birthDate')}>
           <input
             type="date"
             className={line}
@@ -224,14 +227,14 @@ export function AdmissionForm({ slug }: { slug: string }) {
             onChange={(ev) => set('birthDate')(ev.target.value)}
           />
         </Input>
-        <Input label="Lieu de naissance" error={e('birthPlace')}>
+        <Input label={a.birthPlace} error={e('birthPlace')}>
           <input
             className={line}
             value={form.birthPlace}
             onChange={(ev) => set('birthPlace')(ev.target.value)}
           />
         </Input>
-        <Input label="Email" error={e('email')}>
+        <Input label={a.email} error={e('email')}>
           <input
             type="email"
             className={line}
@@ -240,7 +243,7 @@ export function AdmissionForm({ slug }: { slug: string }) {
             autoComplete="email"
           />
         </Input>
-        <Input label="Téléphone" error={e('phone')}>
+        <Input label={a.phone} error={e('phone')}>
           <input
             type="tel"
             className={line}
@@ -250,14 +253,14 @@ export function AdmissionForm({ slug }: { slug: string }) {
             autoComplete="tel"
           />
         </Input>
-        <Input label="Sexe" error={e('sex')}>
+        <Input label={a.sex} error={e('sex')}>
           <select className={line} value={form.sex} onChange={(ev) => set('sex')(ev.target.value)}>
-            <option value="">Renseignez votre sexe</option>
-            <option value="F">Féminin</option>
-            <option value="M">Masculin</option>
+            <option value="">{a.sexPlaceholder}</option>
+            <option value="F">{a.female}</option>
+            <option value="M">{a.male}</option>
           </select>
         </Input>
-        <Input label="Pays" error={e('nationality')}>
+        <Input label={a.country} error={e('nationality')}>
           <select
             className={line}
             value={form.nationality}
@@ -270,14 +273,14 @@ export function AdmissionForm({ slug }: { slug: string }) {
         </Input>
       </Group>
 
-      <Group title="Formation demandée">
-        <Input label="Filière choisie" error={e('programId') ?? e('campaignId')} wide>
+      <Group title={a.program}>
+        <Input label={a.programField} error={e('programId') ?? e('campaignId')} wide>
           <select
             className={line}
             value={form.choice}
             onChange={(ev) => set('choice')(ev.target.value)}
           >
-            <option value="">Sélectionner votre filière</option>
+            <option value="">{a.programPlaceholder}</option>
             {choices.map((c) => (
               <option key={c.value} value={c.value}>
                 {c.label}
@@ -287,14 +290,14 @@ export function AdmissionForm({ slug }: { slug: string }) {
         </Input>
       </Group>
 
-      <Group title="Niveau d'études">
-        <Input label="Diplôme obtenu" error={e('lastDiploma')} wide>
+      <Group title={a.studies}>
+        <Input label={a.diploma} error={e('lastDiploma')} wide>
           <select
             className={line}
             value={form.lastDiploma}
             onChange={(ev) => set('lastDiploma')(ev.target.value)}
           >
-            <option value="">Sélectionner votre diplôme obtenu</option>
+            <option value="">{a.diplomaPlaceholder}</option>
             {DIPLOMAS.map((d) => (
               <option key={d}>{d}</option>
             ))}
@@ -303,14 +306,14 @@ export function AdmissionForm({ slug }: { slug: string }) {
       </Group>
 
       {campuses.length > 1 && (
-        <Group title="Campus">
-          <Input label="Campus" error={e('campusId')} wide>
+        <Group title={a.campus}>
+          <Input label={a.campus} error={e('campusId')} wide>
             <select
               className={line}
               value={form.campusId}
               onChange={(ev) => set('campusId')(ev.target.value)}
             >
-              <option value="">Sélectionner votre campus</option>
+              <option value="">{a.campusPlaceholder}</option>
               {campuses.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -353,9 +356,7 @@ export function AdmissionForm({ slug }: { slug: string }) {
 
       {error && (
         <p className="mt-6 rounded-md bg-[#fdecec] px-4 py-3 text-[14px] text-[#DC2626]">
-          {Array.isArray(error.details) && error.details.length > 0
-            ? 'Vérifiez les champs signalés en rouge.'
-            : error.message}
+          {Array.isArray(error.details) && error.details.length > 0 ? a.checkFields : error.message}
         </p>
       )}
 
@@ -364,7 +365,7 @@ export function AdmissionForm({ slug }: { slug: string }) {
         disabled={busy || !consent}
         className="mt-6 rounded-[3px] bg-[#561C96] px-5 py-3 text-[14px] font-bold text-white transition hover:bg-[#2A0B52] disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {busy ? 'Envoi en cours…' : 'Soumettre'}
+        {busy ? a.sending : a.submit}
       </button>
     </form>
   );

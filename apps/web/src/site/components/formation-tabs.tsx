@@ -1,14 +1,12 @@
 'use client';
 import { useState, type ReactNode } from 'react';
+import { useT } from '../i18n/client';
 
-const TABS = [
-  { key: 'presentation', label: 'Présentation' },
-  { key: 'admission', label: 'Admission' },
-  { key: 'outlets', label: 'Débouchés' },
-] as const;
+const TABS = [{ key: 'presentation' }, { key: 'admission' }, { key: 'outlets' }] as const;
 
 /** Onglets d'une fiche formation (Présentation, Admission, Débouchés) sur la bande violette du logo ; le contenu apparaît en fondu. */
 export function FormationTabs(panels: Record<(typeof TABS)[number]['key'], ReactNode>) {
+  const { t } = useT();
   const [tab, setTab] = useState<(typeof TABS)[number]['key']>('presentation');
   return (
     <>
@@ -16,23 +14,23 @@ export function FormationTabs(panels: Record<(typeof TABS)[number]['key'], React
         <span className="site-crosses absolute inset-0 opacity-60" aria-hidden />
         <div
           role="tablist"
-          aria-label="Fiche de la formation"
+          aria-label={t.formations.tabsLabel}
           className="relative mx-auto flex max-w-[1140px] gap-2 overflow-x-auto px-4"
         >
-          {TABS.map((t) => (
+          {TABS.map((tab_) => (
             <button
-              key={t.key}
+              key={tab_.key}
               role="tab"
               type="button"
-              aria-selected={tab === t.key}
-              onClick={() => setTab(t.key)}
+              aria-selected={tab === tab_.key}
+              onClick={() => setTab(tab_.key)}
               className={`shrink-0 border-b-4 px-8 py-6 font-[family-name:var(--font-poppins)] text-[16px] font-semibold transition duration-300 ${
-                tab === t.key
+                tab === tab_.key
                   ? 'border-[#22A33A] bg-white/10 text-white'
                   : 'border-transparent text-white/75 hover:border-white/40 hover:bg-white/5 hover:text-white'
               }`}
             >
-              {t.label}
+              {t.formations.tabs[tab_.key]}
             </button>
           ))}
         </div>

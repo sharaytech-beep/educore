@@ -3,6 +3,7 @@
 import { ArrowRight, ChevronDown, GraduationCap, Search, Stethoscope } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState, type CSSProperties } from 'react';
+import { useT } from '../i18n/client';
 
 export interface CatalogItem {
   slug: string;
@@ -22,6 +23,7 @@ const normalize = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-�
 
 /** Catalogue des formations : onglets (ancres), recherche et filtre par niveau, appliqués aussitôt. */
 export function FormationsCatalog({ items }: { items: CatalogItem[] }) {
+  const { t } = useT();
   const [q, setQ] = useState('');
   const [level, setLevel] = useState('');
   const levels = [...new Set(items.map((i) => i.level))];
@@ -37,13 +39,13 @@ export function FormationsCatalog({ items }: { items: CatalogItem[] }) {
   const groups = [
     {
       key: 'universitaire',
-      title: 'Formations universitaires',
+      title: t.formations.university,
       icon: GraduationCap,
       list: shown.filter((i) => i.kind === 'universitaire'),
     },
     {
       key: 'professionnel',
-      title: 'Formations professionnelles',
+      title: t.formations.professional,
       icon: Stethoscope,
       list: shown.filter((i) => i.kind === 'professionnel'),
     },
@@ -73,23 +75,23 @@ export function FormationsCatalog({ items }: { items: CatalogItem[] }) {
         className="mt-6 grid gap-3 rounded-2xl bg-[#F1E8FD] p-4 md:grid-cols-[1.4fr_1fr_auto]"
       >
         <label className="relative">
-          <span className="sr-only">Rechercher une formation</span>
+          <span className="sr-only">{t.formations.search}</span>
           <Search className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-[#18862F]" />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Rechercher une formation…"
+            placeholder={t.formations.search}
             className="h-12 w-full rounded-xl border border-[#DCCBF7] bg-white pr-4 pl-12 text-[15px] outline-none focus:border-[#561C96]"
           />
         </label>
         <label className="relative">
-          <span className="sr-only">Niveau</span>
+          <span className="sr-only">{t.formations.level}</span>
           <select
             value={level}
             onChange={(e) => setLevel(e.target.value)}
             className="h-12 w-full appearance-none rounded-xl border border-[#DCCBF7] bg-white px-4 text-[15px] outline-none focus:border-[#561C96]"
           >
-            <option value="">Tous les niveaux</option>
+            <option value="">{t.formations.allLevels}</option>
             {levels.map((l) => (
               <option key={l} value={l}>
                 {l}
@@ -102,14 +104,12 @@ export function FormationsCatalog({ items }: { items: CatalogItem[] }) {
           type="submit"
           className={`${heading} inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#22A33A] px-6 text-[15px] font-semibold text-white hover:bg-[#18862F]`}
         >
-          Rechercher <ArrowRight className="size-4" />
+          {t.formations.searchButton} <ArrowRight className="size-4" />
         </button>
       </form>
 
       {shown.length === 0 && (
-        <p className="mt-10 text-center text-[16px] text-[#54595F]">
-          Aucune formation ne correspond à votre recherche.
-        </p>
+        <p className="mt-10 text-center text-[16px] text-[#54595F]">{t.formations.none}</p>
       )}
 
       {groups.map(
@@ -149,7 +149,7 @@ export function FormationsCatalog({ items }: { items: CatalogItem[] }) {
                         </span>
                         {f.monthly && (
                           <span className="absolute bottom-3 left-3 rounded-full bg-[#22A33A] px-3 py-1 text-[13px] font-semibold text-white shadow-[0_6px_16px_rgba(34,163,58,0.4)]">
-                            {f.monthly} / mois
+                            {f.monthly} {t.fee.perMonth}
                           </span>
                         )}
                       </div>
@@ -171,7 +171,7 @@ export function FormationsCatalog({ items }: { items: CatalogItem[] }) {
                         <span
                           className={`${heading} mt-auto inline-flex items-center gap-2 pt-5 text-[14px] font-semibold text-[#18862F]`}
                         >
-                          Découvrir la formation
+                          {t.home.discoverOne}
                           <ArrowRight className="size-4 transition group-hover:translate-x-1" />
                         </span>
                       </div>

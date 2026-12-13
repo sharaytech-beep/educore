@@ -2,7 +2,12 @@
 import { ArrowRight, Clock, Mail, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { FORMATIONS } from '../content/formations';
 import { FOOTER_HOME, SITE } from '../content/site';
+import { translateFee, type Dict } from '../i18n/dict';
+import { LangProvider, LangSwitch } from '../i18n/client';
+import { getDict } from '../i18n/server';
+import { ContactDock, type BotData } from './contact-dock';
 import { AnnouncementTicker } from './announcements';
 import { BackToTop } from './back-to-top';
 import { RevealObserver } from './effects';
@@ -59,14 +64,16 @@ export function RotatingBadge({ light, className = '' }: { light?: boolean; clas
   );
 }
 
-function TopBar() {
+function TopBar({ t }: { t: Dict }) {
   return (
     <div className="bg-[#2A0B52] text-white/90">
       <div className="mx-auto flex min-h-[36px] max-w-[1200px] items-center justify-between gap-6 px-4 py-1 font-[family-name:var(--font-poppins)] text-[13px]">
         <AnnouncementTicker />
         <div className="hidden shrink-0 items-center gap-4 md:flex">
+          <LangSwitch dark />
+          <span className="text-[#22A33A]">|</span>
           <Link href="/bibliotheque-numerique" className="hover:underline">
-            Bibliothèque numérique
+            {t.top.library}
           </Link>
           <span className="text-[#22A33A]">|</span>
           {/* Entrée dans l'application EDUCORE (connexion du personnel, des étudiants, des enseignants et des parents). */}
@@ -74,7 +81,7 @@ function TopBar() {
             EDUCORE
           </Link>
           <span className="text-[#22A33A]">|</span>
-          <span className="hidden sm:inline">Suivez-nous:</span>
+          <span className="hidden sm:inline">{t.top.follow}</span>
           <SocialLinks dark />
         </div>
       </div>
@@ -117,18 +124,16 @@ export function PageBanner({
 }
 
 /** Lettre d'information : l'inscription ouvre un e-mail prérempli vers l'institut. */
-function Newsletter() {
+function Newsletter({ t }: { t: Dict }) {
   return (
     <section className="bg-white px-5 pb-12">
       <div className="relative mx-auto grid max-w-[1200px] items-center gap-6 overflow-hidden rounded-2xl bg-gradient-to-r from-[#EAF9E8] to-[#F3FCF1] px-6 py-6 md:grid-cols-[auto_1fr_1.1fr] md:px-10">
         <Mail className="size-12 text-[#22A33A]" strokeWidth={1.5} aria-hidden />
         <div>
           <p className="font-[family-name:var(--font-poppins)] text-[20px] font-bold text-[#561C96]">
-            Restez informé de l’actualité de l’IUP-Santé
+            {t.footer.newsTitle}
           </p>
-          <p className="mt-1 text-[14px] text-[#333]">
-            Recevez nos actualités, nos évènements et nos nouvelles formations.
-          </p>
+          <p className="mt-1 text-[14px] text-[#333]">{t.footer.newsText}</p>
         </div>
         <form
           action={`mailto:${SITE.email}?subject=${encodeURIComponent('Inscription à la newsletter')}`}
@@ -137,21 +142,21 @@ function Newsletter() {
           className="flex flex-wrap items-center gap-3"
         >
           <label className="sr-only" htmlFor="newsletter-email">
-            Votre adresse e-mail
+            {t.footer.newsEmail}
           </label>
           <input
             id="newsletter-email"
             name="email"
             type="email"
             required
-            placeholder="Votre adresse e-mail"
+            placeholder={t.footer.newsEmail}
             className="h-12 min-w-0 flex-1 rounded-lg border border-[#D9D9D9] bg-white px-4 text-[15px] outline-none focus:border-[#561C96]"
           />
           <button
             type="submit"
             className="flex h-12 items-center gap-2 rounded-lg bg-[#561C96] px-6 font-[family-name:var(--font-poppins)] text-[14px] font-semibold text-white hover:bg-[#2A0B52]"
           >
-            S’abonner <ArrowRight className="size-4" />
+            {t.footer.subscribe} <ArrowRight className="size-4" />
           </button>
         </form>
         <span
@@ -168,15 +173,15 @@ function Newsletter() {
 }
 
 /** Liens de service vers des pages qui existent (aucun lien mort). */
-const SERVICES = [
-  { label: 'Espace EDUCORE (étudiants, enseignants)', href: '/connexion' },
-  { label: 'Bibliothèque numérique', href: '/bibliotheque-numerique' },
-  { label: 'Demande d’admission', href: '/admission' },
-  { label: 'Formations continues', href: '/formations-continues' },
-  { label: 'Publications', href: '/publication' },
+const services = (t: Dict) => [
+  { label: t.footer.educore, href: '/connexion' },
+  { label: t.top.library, href: '/bibliotheque-numerique' },
+  { label: t.menu.admissionRequest, href: '/admission' },
+  { label: t.footer.continuing, href: '/formations-continues' },
+  { label: t.footer.publications, href: '/publication' },
 ];
 
-function Footer() {
+function Footer({ t }: { t: Dict }) {
   return (
     <footer className="bg-gradient-to-br from-[#3B0F73] via-[#2A0B52] to-[#1E0640] text-[14px] text-white/80">
       <div className="mx-auto grid max-w-[1200px] gap-10 px-5 pt-14 pb-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_1.2fr_1fr_1.1fr_1fr] lg:divide-x lg:divide-white/15 [&>*]:lg:px-6 [&>*:first-child]:lg:pl-0">
@@ -184,15 +189,13 @@ function Footer() {
           <span className="inline-block rounded-xl bg-white p-2.5">
             <img src={SITE.logo} alt="IUP-Santé" className="h-[48px] w-auto" />
           </span>
-          <p className="mt-5 leading-6">
-            Former, rechercher et innover pour une meilleure santé en Afrique.
-          </p>
+          <p className="mt-5 leading-6">{t.footer.tagline}</p>
           <div className="mt-5">
             <SocialLinks />
           </div>
         </div>
         <div>
-          <FooterTitle>Nos campus</FooterTitle>
+          <FooterTitle>{t.footer.campuses}</FooterTitle>
           <ul className="space-y-5">
             {SITE.campuses.map((c) => (
               <li key={c.name} className="flex gap-3">
@@ -214,18 +217,27 @@ function Footer() {
             ))}
           </ul>
         </div>
-        <FooterColumn title="Liens rapides" links={FOOTER_HOME} />
-        <FooterColumn title="Services" links={SERVICES} />
+        <FooterColumn
+          title={t.footer.quick}
+          links={FOOTER_HOME.map((l) => ({
+            href: l.href,
+            label:
+              l.href === '/admission'
+                ? t.menu.admission
+                : (((t.menu as Record<string, unknown>)[l.href] as string | undefined) ?? l.label),
+          }))}
+        />
+        <FooterColumn title={t.footer.services} links={services(t)} />
         <div>
           <FooterTitle>
-            <Clock className="size-5 text-[#7BEA72]" /> Horaires d’accueil
+            <Clock className="size-5 text-[#7BEA72]" /> {t.footer.hours}
           </FooterTitle>
           <ul className="space-y-1.5">
             <li>
-              Lundi – Vendredi : <span className="text-white">08H - 18H</span>
+              {t.footer.weekdays} : <span className="text-white">08H - 18H</span>
             </li>
             <li>
-              Samedi : <span className="text-white">08H - 13H</span>
+              {t.footer.saturday} : <span className="text-white">08H - 13H</span>
             </li>
           </ul>
           <a
@@ -238,9 +250,11 @@ function Footer() {
       </div>
       <div className="border-t border-white/15">
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-5 py-5 text-[13px] text-white/60">
-          <p>© {new Date().getFullYear()} IUP-Santé. Tous droits réservés.</p>
           <p>
-            Développé par{' '}
+            © {new Date().getFullYear()} IUP-Santé. {t.footer.rights}
+          </p>
+          <p>
+            {t.footer.madeBy}{' '}
             <a
               href="https://digitalidentitysn.com/"
               target="_blank"
@@ -289,16 +303,39 @@ function FooterColumn({
 }
 
 /** Cadre de toutes les pages du site : barre de contact, en-tête, contenu, newsletter et pied de page. */
-export function SiteShell({ children }: { children: ReactNode }) {
+export async function SiteShell({ children }: { children: ReactNode }) {
+  const { lang, t } = await getDict();
+  const bot: BotData = {
+    formations: FORMATIONS.map((f) => ({
+      slug: f.slug,
+      code: f.code.replace(/\s+/g, ''),
+      name: `${f.name}${f.option ? ` – ${f.option}` : ''}`,
+      kind: f.kind,
+      years: f.years,
+      required: f.info.find((i) => /diplôme requis/i.test(i.label))?.value ?? null,
+      fees: f.fees.map((fee) => translateFee(t, fee)),
+    })),
+    campuses: SITE.campuses.map((c) => ({
+      name: c.name,
+      address: c.address,
+      phones: [...c.phones],
+      whatsapp: c.whatsapp,
+    })),
+    hours: SITE.hours,
+    email: SITE.email,
+  };
   return (
-    <div className="bg-white font-[family-name:var(--font-roboto)] text-[#54595F]">
-      <TopBar />
-      <SiteHeader />
-      <main>{children}</main>
-      <Newsletter />
-      <Footer />
-      <BackToTop />
-      <RevealObserver />
-    </div>
+    <LangProvider lang={lang}>
+      <div lang={lang} className="bg-white font-[family-name:var(--font-roboto)] text-[#54595F]">
+        <TopBar t={t} />
+        <SiteHeader />
+        <main>{children}</main>
+        <Newsletter t={t} />
+        <Footer t={t} />
+        <BackToTop />
+        <ContactDock data={bot} />
+        <RevealObserver />
+      </div>
+    </LangProvider>
   );
 }

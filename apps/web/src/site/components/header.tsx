@@ -26,6 +26,13 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { MENU, SITE, type MenuItem } from '../content/site';
+import { LangSwitch, useT } from '../i18n/client';
+import type { Dict } from '../i18n/dict';
+
+/** Libellé traduit d'une rubrique ou d'un lien du menu (les noms de diplômes restent tels quels). */
+const topLabel = (t: Dict, item: MenuItem) =>
+  ((t.menu as Record<string, unknown>)[item.href] as string | undefined) ?? item.label;
+const childLabel = (t: Dict, label: string) => t.menu.children[label] ?? label;
 
 /**
  * En-tête collant : logo, menu à méga-menus (survol ou clavier : liens de la rubrique avec icônes),
@@ -33,6 +40,7 @@ import { MENU, SITE, type MenuItem } from '../content/site';
  */
 export function SiteHeader() {
   const pathname = usePathname();
+  const { t } = useT();
   const [open, setOpen] = useState(false);
   // Au défilement, l'en-tête se resserre et passe en verre dépoli.
   const [scrolled, setScrolled] = useState(false);
@@ -65,7 +73,7 @@ export function SiteHeader() {
           />
         </Link>
 
-        <nav className="hidden items-center lg:flex" aria-label="Menu principal">
+        <nav className="hidden items-center lg:flex" aria-label={t.menu.main}>
           <Link
             href="/accueil"
             className={`group/nav relative px-3 font-[family-name:var(--font-poppins)] text-[14.5px] font-medium transition-[padding] duration-300 ${
@@ -76,7 +84,7 @@ export function SiteHeader() {
                 : 'text-[#2A0B52] hover:text-[#561C96]'
             }`}
           >
-            Accueil
+            {t.menu.home}
             <Underline on={pathname === '/accueil' || pathname === '/'} scrolled={scrolled} />
           </Link>
           {MENU.map((item) => (
@@ -87,13 +95,13 @@ export function SiteHeader() {
                   scrolled ? 'py-6' : 'py-8'
                 } ${active(item.href) ? 'text-[#561C96]' : 'text-[#2A0B52] hover:text-[#561C96]'}`}
               >
-                {item.label}
+                {topLabel(t, item)}
                 {item.children && (
                   <ChevronDown className="size-4 stroke-[1.75] transition group-hover:rotate-180" />
                 )}
                 <Underline on={active(item.href)} scrolled={scrolled} />
               </Link>
-              {item.children && <MegaPanel item={item} />}
+              {item.children && <MegaPanel item={item} t={t} />}
             </div>
           ))}
         </nav>
@@ -102,13 +110,13 @@ export function SiteHeader() {
           href="/admission"
           className="site-sheen hidden items-center gap-2 rounded-full bg-gradient-to-r from-[#22A33A] to-[#1B8A30] px-6 py-3 font-[family-name:var(--font-poppins)] text-[14px] font-semibold text-white shadow-[0_8px_22px_rgba(34,163,58,0.35)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(86,28,150,0.35)] hover:from-[#561C96] hover:to-[#3B0F73] lg:inline-flex"
         >
-          <GraduationCap className="size-5" /> Admission
+          <GraduationCap className="size-5" /> {t.menu.admission}
         </Link>
 
         <button
           type="button"
           className="p-2 text-[#561C96] lg:hidden"
-          aria-label={open ? 'Fermer le menu' : 'Ouvrir le menu'}
+          aria-label={open ? t.menu.close : t.menu.open}
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
         >
@@ -128,7 +136,7 @@ export function SiteHeader() {
                 onClick={() => setOpen(false)}
                 className="block py-2 font-[family-name:var(--font-poppins)] text-[16px] font-medium text-black"
               >
-                {item.label}
+                {topLabel(t, item)}
               </Link>
               {item.children?.map((child) => (
                 <Link
@@ -137,7 +145,7 @@ export function SiteHeader() {
                   onClick={() => setOpen(false)}
                   className="block py-1.5 pl-4 text-[14px] text-[#54595F]"
                 >
-                  {child.label}
+                  {childLabel(t, child.label)}
                 </Link>
               ))}
             </div>
@@ -147,11 +155,12 @@ export function SiteHeader() {
             onClick={() => setOpen(false)}
             className="mt-4 inline-block bg-[#22A33A] px-4 py-3 text-[14px] font-semibold text-white"
           >
-            Demande d&apos;admission
+            {t.menu.admissionRequest}
           </Link>
-          <div className="mt-4 flex gap-5 text-[14px] text-[#561C96]">
+          <div className="mt-4 flex flex-wrap items-center gap-5 text-[14px] text-[#561C96]">
+            <LangSwitch />
             <Link href="/bibliotheque-numerique" onClick={() => setOpen(false)}>
-              Bibliothèque numérique
+              {t.top.library}
             </Link>
             <Link href="/connexion" onClick={() => setOpen(false)} className="font-semibold">
               EDUCORE
@@ -197,7 +206,7 @@ function iconFor(href: string, label: string): LucideIcon {
 }
 
 /** Méga-menu d'une rubrique : liens par groupe, chacun avec son icône, et appel à candidater. */
-function MegaPanel({ item }: { item: MenuItem }) {
+function MegaPanel({ item, t }: { item: MenuItem; t: Dict }) {
   const children = item.children ?? [];
   const groups = [...new Set(children.map((c) => c.group ?? ''))];
   return (
@@ -208,7 +217,7 @@ function MegaPanel({ item }: { item: MenuItem }) {
             href={item.href}
             className="inline-flex items-center gap-2 font-[family-name:var(--font-poppins)] text-[20px] font-bold text-[#561C96] hover:text-[#22A33A]"
           >
-            {item.label} <ArrowRight className="size-5" />
+            {topLabel(t, item)} <ArrowRight className="size-5" />
           </Link>
           <div
             className={`mt-5 grid gap-x-8 gap-y-6 ${groups.length > 1 ? 'grid-cols-3' : 'grid-cols-1'}`}
@@ -217,7 +226,7 @@ function MegaPanel({ item }: { item: MenuItem }) {
               <div key={g || 'liens'}>
                 {g && (
                   <p className="mb-3 text-[12px] font-bold tracking-[2px] text-[#22A33A] uppercase">
-                    {g}
+                    {t.menu.groups[g] ?? g}
                   </p>
                 )}
                 <ul className={groups.length === 1 ? 'grid grid-cols-2 gap-3' : 'grid gap-2'}>
@@ -239,7 +248,7 @@ function MegaPanel({ item }: { item: MenuItem }) {
                               <Icon className="size-5" />
                             </span>
                             <span className="font-[family-name:var(--font-poppins)] text-[13.5px] leading-snug text-[#2A0B52] group-hover/link:text-[#561C96]">
-                              {c.label}
+                              {childLabel(t, c.label)}
                             </span>
                           </Link>
                         </li>
@@ -258,17 +267,15 @@ function MegaPanel({ item }: { item: MenuItem }) {
           <div>
             <GraduationCap className="size-9 text-[#7BEA72]" />
             <p className="mt-4 font-[family-name:var(--font-poppins)] text-[20px] leading-snug font-bold">
-              Venez vite travailler pour la santé !
+              {t.menu.ctaTitle}
             </p>
-            <p className="mt-2 text-[14px] text-white/80">
-              Déposez votre demande d’admission en ligne.
-            </p>
+            <p className="mt-2 text-[14px] text-white/80">{t.menu.ctaText}</p>
           </div>
           <Link
             href="/admission"
             className="mt-6 inline-flex items-center justify-center gap-2 rounded-lg bg-[#22A33A] px-4 py-3 font-[family-name:var(--font-poppins)] text-[14px] font-semibold text-white hover:bg-white hover:text-[#561C96]"
           >
-            Demande d’admission <ArrowRight className="size-4" />
+            {t.menu.admissionRequest} <ArrowRight className="size-4" />
           </Link>
         </div>
       </div>
