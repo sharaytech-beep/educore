@@ -1183,3 +1183,22 @@ d'insertion ne valent que par le taux de réponse, affiché à côté de chaque 
   déjà écrit dans la langue du visiteur.
 
 **Conséquences.** Les erreurs renvoyées par l'API au formulaire d'admission restent en français.
+
+## D-97 — Site public : refonte selon le prototype du client, données publiées uniquement (Acceptée le 13/12/2026, demande du client)
+
+**Contexte.** Le client juge le site trop plat et fournit une maquette puis un prototype HTML (blanc dominant, violet
+#710B83 / #4C075D, vert #36A900, polices DM Sans et Manrope).
+
+**Décision.**
+
+- Le site public suit le prototype : fond blanc, photos découpées en biais avec bande verte, cartes bordées. Les
+  polices Manrope et DM Sans remplacent Poppins et Roboto **sur le site public seulement** (les variables CSS gardent
+  leur nom) ; l'application EDUCORE reste en Calibri / Carlito (D-17).
+- Un seul en-tête (`SiteHero`) pour toutes les pages intérieures ; une seule carte de formation (`FormationTile`)
+  pour l'accueil et les fiches.
+- Aucune donnée inventée : chiffres, frais, adresses et textes viennent du contenu repris de iupsante.sn ; les
+  rubriques vides (Recherche, Publication, Formations continues) l'indiquent ; le bandeau d'admission ne dit pas que
+  les admissions sont ouvertes.
+
+**Conséquences.** Les captures de vérification ne sont pas versionnées. Pages légales absentes tant que le client ne
+fournit pas leur texte.
