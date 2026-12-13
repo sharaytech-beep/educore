@@ -23,6 +23,7 @@ const ROLE_BY_COLUMN: Record<string, string> = {
   ENS: 'teacher',
   ETU: 'student',
   PAR: 'guardian',
+  RH: 'hr_manager',
 };
 
 describe('isPermissionCode', () => {
@@ -77,19 +78,20 @@ describe('catalogue', () => {
 });
 
 describe('rôles par défaut', () => {
-  it('contient les 8 rôles du PRD avec des codes uniques', () => {
+  it('contient les 8 rôles du PRD et le Responsable RH (module 23), avec des codes uniques', () => {
     const codes = DEFAULT_ROLES.map((role) => role.code);
-    expect(codes).toHaveLength(8);
-    expect(new Set(codes).size).toBe(8);
+    expect(codes).toHaveLength(9);
+    expect(new Set(codes).size).toBe(9);
   });
 
-  it('marque comme sensibles (MFA) le Super Admin, les deux directeurs et le Comptable', () => {
+  it('marque comme sensibles (MFA) le Super Admin, les deux directeurs, le Comptable et le Responsable RH', () => {
     const sensitive = DEFAULT_ROLES.filter((role) => role.sensitive).map((role) => role.code);
     expect(sensitive).toEqual([
       'platform_admin',
       'institution_admin',
       'academic_director',
       'accountant',
+      'hr_manager',
     ]);
   });
 

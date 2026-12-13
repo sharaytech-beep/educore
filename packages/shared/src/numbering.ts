@@ -18,6 +18,7 @@ export const NUMBERING_TYPES = [
   'document',
   'vacation',
   'cash_voucher',
+  'employee_number',
 ] as const;
 export type NumberingType = (typeof NUMBERING_TYPES)[number];
 
@@ -30,6 +31,7 @@ export const NUMBERING_TYPE_LABELS: Record<NumberingType, string> = {
   document: 'Documents officiels',
   vacation: 'États de vacation des enseignants',
   cash_voucher: 'Pièces de caisse',
+  employee_number: 'Numéros des employés',
 };
 
 /** Format proposé par défaut pour chaque usage. */
@@ -45,6 +47,7 @@ export const DEFAULT_NUMBERING: Record<
   document: { prefix: 'DOC', format: '{PREFIX}-{YYYY}-{SEQ:6}', reset: 'yearly' },
   vacation: { prefix: 'VAC', format: '{PREFIX}-{YYYY}-{SEQ:5}', reset: 'yearly' },
   cash_voucher: { prefix: 'PC', format: '{PREFIX}-{YYYY}-{SEQ:6}', reset: 'yearly' },
+  employee_number: { prefix: 'EMP', format: '{PREFIX}-{SEQ:4}', reset: 'never' },
 };
 
 export type NumberingResetPolicy = 'never' | 'yearly' | 'academic_year';

@@ -222,6 +222,16 @@ model Institution {
   clinicalActs          ClinicalAct[]
   logbookEntries        LogbookEntry[]
   competencyEvaluations CompetencyEvaluation[]
+  hrPositions           HrPosition[]
+  employees             Employee[]
+  employmentContracts   EmploymentContract[]
+  leaveTypes            LeaveType[]
+  publicHolidays        PublicHoliday[]
+  leaveRequests         LeaveRequest[]
+  employeeAbsences      EmployeeAbsence[]
+  employeeDocuments     EmployeeDocument[]
+  payrollPeriods        PayrollPeriod[]
+  payrollItems          PayrollItem[]
 
   @@map("institutions")
 }
@@ -266,6 +276,7 @@ model User {
   dashboardLayouts DashboardLayout[]
 
   supervisorProfiles InternshipSupervisor[]
+  employeeProfiles   Employee[]
 
   @@map("users")
 }
@@ -597,9 +608,13 @@ model StoredFile {
   absenceJustifications AbsenceJustification[]
   discounts             Discount[]
 
-  partnerAgreements PartnerOrganization[]
-  internshipReports Internship[]
-  paymentProofs     PaymentDeclaration[]
+  partnerAgreements       PartnerOrganization[]
+  internshipReports       Internship[]
+  paymentProofs           PaymentDeclaration[]
+  employmentContractFiles EmploymentContract[]
+  leaveRequestFiles       LeaveRequest[]
+  employeeAbsenceFiles    EmployeeAbsence[]
+  employeeDocumentFiles   EmployeeDocument[]
 
   @@index([institutionId])
   @@map("files")
@@ -677,10 +692,12 @@ model Department {
   updatedById   String?   @map("updated_by_id") @db.Uuid
   deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
 
-  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  campus      Campus      @relation(fields: [campusId], references: [id], onDelete: Restrict)
+  institution Institution  @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  campus      Campus       @relation(fields: [campusId], references: [id], onDelete: Restrict)
   programs    Program[]
   teachers    Teacher[]
+  hrPositions HrPosition[]
+  employees   Employee[]
 
   @@index([institutionId])
   @@index([campusId])
@@ -2043,6 +2060,7 @@ model Teacher {
   scheduleSessions ScheduleSession[]
 
   tutoredInternships Internship[]
+  employee           Employee[]
 
   @@index([institutionId])
   @@index([institutionId, lastName, firstName])
@@ -4517,4 +4535,277 @@ model CompetencyEvaluation {
   @@index([internshipId, competencyId])
   @@index([institutionId])
   @@map("competency_evaluations")
+}
+
+// ─── Module 23a — Ressources humaines (PRD module 12) ─────────────────────────
+
+enum EmployeeStatus {
+  active
+  suspended
+  left
+}
+
+enum EmploymentContractType {
+  permanent
+  fixed_term
+  internship
+  service
+}
+
+enum LeaveRequestStatus {
+  pending
+  approved
+  rejected
+  cancelled
+}
+
+enum PayrollItemKind {
+  earning
+  deduction
+}
+
+/// Poste (intitulé de fonction), rattaché ou non à un département.
+model HrPosition {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  title         String
+  departmentId  String?   @map("department_id") @db.Uuid
+  description   String?
+  archivedAt    DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?   @map("created_by_id") @db.Uuid
+  updatedById   String?   @map("updated_by_id") @db.Uuid
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  department  Department? @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  employees   Employee[]
+
+  @@index([institutionId])
+  @@map("hr_positions")
+}
+
+/// Membre du personnel (administratif, technique ; un enseignant permanent est relié à sa fiche enseignant).
+model Employee {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId    String         @map("institution_id") @db.Uuid
+  /// Numéro d'employé (numérotation `employee_number`), jamais réutilisé.
+  employeeNumber   String         @map("employee_number")
+  firstName        String         @map("first_name")
+  lastName         String         @map("last_name")
+  gender           String?
+  birthDate        DateTime?      @map("birth_date") @db.Date
+  email            String?
+  phone            String?
+  address          String?
+  nationalId       String?        @map("national_id")
+  hireDate         DateTime       @map("hire_date") @db.Date
+  positionId       String?        @map("position_id") @db.Uuid
+  departmentId     String?        @map("department_id") @db.Uuid
+  status           EmployeeStatus @default(active)
+  leftOn           DateTime?      @map("left_on") @db.Date
+  leftReason       String?        @map("left_reason")
+  /// Compte EDUCORE de l'employé : ses demandes de congé (« Mes congés »).
+  userId           String?        @map("user_id") @db.Uuid
+  teacherId        String?        @map("teacher_id") @db.Uuid
+  emergencyContact String?        @map("emergency_contact")
+  notes            String?
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById      String?        @map("created_by_id") @db.Uuid
+  updatedById      String?        @map("updated_by_id") @db.Uuid
+  deletedAt        DateTime?      @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution          @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  position    HrPosition?          @relation(fields: [positionId], references: [id], onDelete: Restrict)
+  department  Department?          @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  user        User?                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  teacher     Teacher?             @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  contracts   EmploymentContract[]
+  leaves      LeaveRequest[]
+  absences    EmployeeAbsence[]
+  documents   EmployeeDocument[]
+  payroll     PayrollItem[]
+
+  @@unique([institutionId, employeeNumber])
+  @@index([institutionId, status])
+  @@index([userId])
+  @@map("employees")
+}
+
+/// Contrat de travail : salaire brut mensuel en FCFA entiers ; deux contrats d'un employé ne se chevauchent jamais.
+model EmploymentContract {
+  id            String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String                 @map("institution_id") @db.Uuid
+  employeeId    String                 @map("employee_id") @db.Uuid
+  type          EmploymentContractType
+  startDate     DateTime               @map("start_date") @db.Date
+  endDate       DateTime?              @map("end_date") @db.Date
+  grossSalary   Int?                   @map("gross_salary")
+  weeklyHours   Int?                   @map("weekly_hours")
+  reference     String?
+  notes         String?
+  fileId        String?                @map("file_id") @db.Uuid
+  createdAt     DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?                @map("created_by_id") @db.Uuid
+  updatedById   String?                @map("updated_by_id") @db.Uuid
+  deletedAt     DateTime?              @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  employee    Employee    @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  file        StoredFile? @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([employeeId])
+  @@map("employment_contracts")
+}
+
+/// Type de congé paramétré par établissement : droit annuel en jours ouvrés (null : non décompté).
+model LeaveType {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId    String    @map("institution_id") @db.Uuid
+  code             String
+  name             String
+  annualDays       Int?      @map("annual_days")
+  paid             Boolean   @default(true)
+  requiresDocument Boolean   @default(false) @map("requires_document")
+  archivedAt       DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution Institution    @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  requests    LeaveRequest[]
+
+  @@unique([institutionId, code])
+  @@map("leave_types")
+}
+
+/// Jour férié de l'établissement : exclu du décompte des jours de congé.
+model PublicHoliday {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String   @map("institution_id") @db.Uuid
+  date          DateTime @db.Date
+  name          String
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+
+  @@unique([institutionId, date])
+  @@map("public_holidays")
+}
+
+/// Demande de congé : jours ouvrés figés à la demande ; validée ou refusée avec motif, jamais supprimée.
+model LeaveRequest {
+  id            String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String             @map("institution_id") @db.Uuid
+  employeeId    String             @map("employee_id") @db.Uuid
+  leaveTypeId   String             @map("leave_type_id") @db.Uuid
+  startDate     DateTime           @map("start_date") @db.Date
+  endDate       DateTime           @map("end_date") @db.Date
+  days          Int
+  reason        String?
+  fileId        String?            @map("file_id") @db.Uuid
+  status        LeaveRequestStatus @default(pending)
+  decidedById   String?            @map("decided_by_id") @db.Uuid
+  decidedAt     DateTime?          @map("decided_at") @db.Timestamptz(3)
+  decisionNote  String?            @map("decision_note")
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?            @map("created_by_id") @db.Uuid
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  employee    Employee    @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  leaveType   LeaveType   @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+  file        StoredFile? @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId, status, startDate])
+  @@index([employeeId])
+  @@map("leave_requests")
+}
+
+/// Absence constatée d'un employé (hors congé), justifiée ou non.
+model EmployeeAbsence {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  employeeId    String    @map("employee_id") @db.Uuid
+  startDate     DateTime  @map("start_date") @db.Date
+  endDate       DateTime  @map("end_date") @db.Date
+  justified     Boolean   @default(false)
+  reason        String
+  fileId        String?   @map("file_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?   @map("created_by_id") @db.Uuid
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  employee    Employee    @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  file        StoredFile? @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId, startDate])
+  @@index([employeeId])
+  @@map("employee_absences")
+}
+
+/// Pièce du dossier RH (fichier chiffré).
+model EmployeeDocument {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  employeeId    String    @map("employee_id") @db.Uuid
+  category      String
+  title         String
+  fileId        String    @map("file_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdById   String?   @map("created_by_id") @db.Uuid
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  employee    Employee    @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  file        StoredFile  @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@index([employeeId])
+  @@map("employee_documents")
+}
+
+/// Mois de rémunération (AAAA-MM) : une fois clôturé, ses éléments ne changent plus ; il s'exporte vers la paie.
+model PayrollPeriod {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  period        String
+  closedAt      DateTime? @map("closed_at") @db.Timestamptz(3)
+  closedById    String?   @map("closed_by_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution Institution   @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  items       PayrollItem[]
+
+  @@unique([institutionId, period])
+  @@map("payroll_periods")
+}
+
+/// Élément de rémunération d'un mois (gain ou retenue, FCFA entiers) ; pas de calcul de paie (logiciel externe).
+model PayrollItem {
+  id            String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String          @map("institution_id") @db.Uuid
+  periodId      String          @map("period_id") @db.Uuid
+  employeeId    String          @map("employee_id") @db.Uuid
+  kind          PayrollItemKind
+  label         String
+  amount        Int
+  /// Élément créé depuis le salaire du contrat en cours (« Préparer le mois »).
+  fromContract  Boolean         @default(false) @map("from_contract")
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?         @map("created_by_id") @db.Uuid
+  deletedAt     DateTime?       @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution   @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  period      PayrollPeriod @relation(fields: [periodId], references: [id], onDelete: Restrict)
+  employee    Employee      @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@index([periodId, employeeId])
+  @@index([institutionId])
+  @@map("payroll_items")
 }

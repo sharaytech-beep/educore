@@ -528,8 +528,30 @@ export const PERMISSIONS = [
       student: 'policy',
     },
   },
-  { code: 'hr.employee.manage', roles: { institution_admin: 'full' } },
-  { code: 'hr.leave.approve', roles: { institution_admin: 'full' } },
+  { code: 'hr.employee.read', roles: { institution_admin: 'full', hr_manager: 'full' } },
+  { code: 'hr.employee.manage', roles: { institution_admin: 'full', hr_manager: 'full' } },
+  {
+    code: 'hr.leave.request',
+    description: 'ses propres congés (compte relié à une fiche employé)',
+    roles: {
+      institution_admin: 'policy',
+      academic_director: 'policy',
+      registrar: 'policy',
+      accountant: 'policy',
+      teacher: 'policy',
+      hr_manager: 'policy',
+    },
+  },
+  { code: 'hr.leave.approve', roles: { institution_admin: 'full', hr_manager: 'full' } },
+  {
+    code: 'hr.payroll.manage',
+    description: 'salaires : confidentiel',
+    roles: { institution_admin: 'full', hr_manager: 'full' },
+  },
+  {
+    code: 'hr.payroll.export',
+    roles: { institution_admin: 'full', hr_manager: 'full', accountant: 'full' },
+  },
   { code: 'facilities.equipment.manage', roles: { institution_admin: 'full' } },
   {
     code: 'facilities.incident.report',

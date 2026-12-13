@@ -107,6 +107,7 @@ const ACTIONS: Record<string, string> = {
   deactivate: 'Désactiver',
   declare: 'Déclarer',
   enter: 'Saisir',
+  export: 'Exporter',
   generate: 'Générer',
   invite: 'Inviter',
   manage: 'Gérer',

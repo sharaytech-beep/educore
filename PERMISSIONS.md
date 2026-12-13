@@ -295,24 +295,39 @@ notification ; le contenu des messages n'est visible que des participants.
 
 ### 3.14 Extensions (modules 20 à 23) — si le module est activé
 
-| Permission                                                                    | DG  | DE  | SCO | CPT | ENS          | ETU        | PAR |
-| ----------------------------------------------------------------------------- | --- | --- | --- | --- | ------------ | ---------- | --- |
-| `internships.company.manage` / `.internship.manage`                           | ✅  | ✅  | —   | —   | —            | —          | —   |
-| `internships.internship.read`                                                 | ✅  | ✅  | ✅  | —   | 🎯 encadrant | 🎯         | —   |
-| `internships.evaluation.submit`                                               | —   | —   | —   | —   | 🎯           | —          | —   |
-| `health.facility.manage` / `.rotation.manage`                                 | ✅  | ✅  | —   | —   | —            | —          | —   |
-| `health.logbook.declare`                                                      | —   | —   | —   | —   | —            | 🎯         | —   |
-| `health.logbook.validate` (encadreur, compte externe limité à ses stagiaires) | —   | ✅  | —   | —   | 🎯           | —          | —   |
-| `library.catalog.manage` (enseignant : ses ressources)                        | ✅  | ✅  | —   | —   | 🎯           | —          | —   |
-| `library.loan.manage`                                                         | ✅  | —   | —   | —   | —            | —          | —   |
-| `library.resource.read`                                                       | ✅  | ✅  | ✅  | —   | ✅           | 🎯         | —   |
-| `hr.employee.manage` / `.leave.approve`                                       | ✅  | —   | —   | —   | —            | —          | —   |
-| `facilities.equipment.manage`                                                 | ✅  | —   | —   | —   | —            | —          | —   |
-| `facilities.incident.report`                                                  | ✅  | ✅  | ✅  | ✅  | ✅           | —          | —   |
-| `alumni.profile.update_self`                                                  | —   | —   | —   | —   | —            | 🎯 diplômé | —   |
-| `alumni.directory.read`                                                       | ✅  | ✅  | —   | —   | —            | 🎯 opt-in  | —   |
+| Permission                                                                    | DG  | DE  | SCO | CPT | ENS          | ETU | PAR |
+| ----------------------------------------------------------------------------- | --- | --- | --- | --- | ------------ | --- | --- |
+| `internships.company.manage` / `.internship.manage`                           | ✅  | ✅  | —   | —   | —            | —   | —   |
+| `internships.internship.read`                                                 | ✅  | ✅  | ✅  | —   | 🎯 encadrant | 🎯  | —   |
+| `internships.evaluation.submit`                                               | —   | —   | —   | —   | 🎯           | —   | —   |
+| `health.facility.manage` / `.rotation.manage`                                 | ✅  | ✅  | —   | —   | —            | —   | —   |
+| `health.logbook.declare`                                                      | —   | —   | —   | —   | —            | 🎯  | —   |
+| `health.logbook.validate` (encadreur, compte externe limité à ses stagiaires) | —   | ✅  | —   | —   | 🎯           | —   | —   |
+| `library.catalog.manage` (enseignant : ses ressources)                        | ✅  | ✅  | —   | —   | 🎯           | —   | —   |
+| `library.loan.manage`                                                         | ✅  | —   | —   | —   | —            | —   | —   |
+| `library.resource.read`                                                       | ✅  | ✅  | ✅  | —   | ✅           | 🎯  | —   |
 
-Les rôles Bibliothécaire, Responsable des stages, Responsable RH, Surveillant et Caissier reçoivent ces permissions par des rôles personnalisés (voir §2).
+#### Ressources humaines (module 23a) — colonne RH : rôle « Responsable RH » (sensible, MFA)
+
+| Permission                                    | DG  | DE  | SCO | CPT | ENS | ETU | PAR | RH  |
+| --------------------------------------------- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `hr.employee.read`                            | ✅  | —   | —   | —   | —   | —   | —   | ✅  |
+| `hr.employee.manage`                          | ✅  | —   | —   | —   | —   | —   | —   | ✅  |
+| `hr.leave.request` (ses propres congés)       | 🎯  | 🎯  | 🎯  | 🎯  | 🎯  | —   | —   | 🎯  |
+| `hr.leave.approve`                            | ✅  | —   | —   | —   | —   | —   | —   | ✅  |
+| `hr.payroll.manage` (salaires : confidentiel) | ✅  | —   | —   | —   | —   | —   | —   | ✅  |
+| `hr.payroll.export`                           | ✅  | —   | —   | ✅  | —   | —   | —   | ✅  |
+
+`hr.leave.request` 🎯 : seulement pour la fiche employé reliée à son propre compte (« Mes congés »).
+
+| Permission                    | DG  | DE  | SCO | CPT | ENS | ETU        | PAR |
+| ----------------------------- | --- | --- | --- | --- | --- | ---------- | --- |
+| `facilities.equipment.manage` | ✅  | —   | —   | —   | —   | —          | —   |
+| `facilities.incident.report`  | ✅  | ✅  | ✅  | ✅  | ✅  | —          | —   |
+| `alumni.profile.update_self`  | —   | —   | —   | —   | —   | 🎯 diplômé | —   |
+| `alumni.directory.read`       | ✅  | ✅  | —   | —   | —   | 🎯 opt-in  | —   |
+
+Les rôles Bibliothécaire, Responsable des stages, Surveillant et Caissier reçoivent ces permissions par des rôles personnalisés (voir §2).
 
 ## 4. Tests exigés (CLAUDE.md §7)
 

@@ -37,6 +37,7 @@ export const DEFAULT_ROLES = [
   { code: 'teacher', label: 'Enseignant', sensitive: false, platform: false },
   { code: 'student', label: 'Étudiant', sensitive: false, platform: false },
   { code: 'guardian', label: 'Parent / Tuteur', sensitive: false, platform: false },
+  { code: 'hr_manager', label: 'Responsable RH', sensitive: true, platform: false },
 ] as const;
 
 export type DefaultRoleCode = (typeof DEFAULT_ROLES)[number]['code'];
