@@ -1163,3 +1163,23 @@ et le diplôme dépend des délibérations (module 08) et du dossier étudiant (
 
 **Conséquences.** Pas d'invitation des anciens importés en V1 (à prévoir si le client le demande). Les données
 d'insertion ne valent que par le taux de réponse, affiché à côté de chaque ligne.
+
+## D-96 — Site public : trois langues par cookie, assistant guidé sans IA, WhatsApp par campus (Acceptée le 13/12/2026)
+
+**Contexte.** Le client demande un site plus vivant, un bouton WhatsApp, un chatbot et le wolof.
+
+**Décision.**
+
+- **Langues** : français (référence), anglais et wolof, choisies par un cookie `site_lang` (un an) et non par un
+  préfixe d'adresse : les adresses de iupsante.sn restent identiques. Les pages du site sont donc rendues à la demande.
+  Les textes sont dans `apps/web/src/site/i18n/dict.ts` (le type du français impose toutes les clés aux autres
+  langues). Sont traduits : menu, pied de page, accueil, catalogue et en-têtes des formations, frais, demande
+  d'admission, assistant. Restent en français : pages longues (gouvernance, arrêtés, actualités), contenu détaillé des
+  fiches (une mention l'indique) et noms officiels des diplômes. Le wolof doit être relu par un locuteur de l'institut.
+- **Assistant guidé** (sans IA) : boutons de questions, réponses construites côté serveur à partir du contenu du site
+  (formations, frais, diplôme requis, campus, horaires), relais vers WhatsApp. Rien n'est envoyé ni enregistré. Un
+  assistant IA reste possible plus tard (clé API et budget à prévoir).
+- **WhatsApp** : un numéro par campus (`SITE.campuses[].whatsapp` : Dakar 78 474 60 60, Thiès 78 768 18 18), message
+  déjà écrit dans la langue du visiteur.
+
+**Conséquences.** Les erreurs renvoyées par l'API au formulaire d'admission restent en français.
