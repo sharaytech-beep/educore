@@ -5,9 +5,22 @@
 
 export const FULL_SHARE = 10_000;
 
-/** Répartit `total` selon des parts en points de base (total 10 000) ; le reste de la division va à la dernière. */
+/**
+ * Répartit `total` selon des parts en points de base (total 10 000) ; le reste de la division va à la dernière.
+ * Parts égales (chacune vaut 10 000 / n arrondi, ex. 11 mensualités de 909 ou 910) : le total est divisé en n
+ * montants égaux, car 10 000 / n n'est pas toujours entier (660 000 en 11 mois = 11 × 60 000, pas 59 994 et 60 060).
+ */
 export function splitByShares(total: bigint, shares: readonly number[]): bigint[] {
   if (shares.length === 0) return [];
+  const n = shares.length;
+  const low = Math.floor(FULL_SHARE / n);
+  const high = Math.ceil(FULL_SHARE / n);
+  if (n > 1 && shares.every((share) => share === low || share === high)) {
+    const each = total / BigInt(n);
+    const parts = shares.map(() => each);
+    parts[n - 1]! += total - each * BigInt(n);
+    return parts;
+  }
   const parts = shares.map((share) => (total * BigInt(share)) / BigInt(FULL_SHARE));
   const used = parts.reduce((s, p) => s + p, 0n);
   parts[parts.length - 1]! += total - used;

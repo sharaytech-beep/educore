@@ -272,7 +272,7 @@ describe('Facturation automatique', () => {
     expect(detail.body.structureName).toBe('Licence 1 — tarif standard');
     expect(detail.body.planName).toBe('3 tranches');
     expect(detail.body.installments.map((i: { amount: number }) => i.amount)).toEqual([
-      425_060, 299_970, 299_970,
+      425_000, 300_000, 300_000,
     ]);
     // La première tranche est échue depuis 10 jours : la facture est en retard.
     expect(detail.body.status).toBe('overdue');

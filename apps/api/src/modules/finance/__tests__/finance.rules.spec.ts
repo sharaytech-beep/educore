@@ -13,9 +13,15 @@ import {
 
 describe('splitByShares', () => {
   it('ne perd ni ne crée aucun franc (le reste va à la dernière part)', () => {
-    const parts = splitByShares(1_000_001n, [3334, 3333, 3333]);
-    expect(parts).toEqual([333_400n, 333_300n, 333_301n]);
+    const parts = splitByShares(1_000_001n, [5000, 3000, 2000]);
+    expect(parts).toEqual([500_000n, 300_000n, 200_001n]);
     expect(parts.reduce((s, p) => s + p, 0n)).toBe(1_000_001n);
+  });
+
+  it('parts égales : montants égaux même quand 10 000 / n n’est pas entier', () => {
+    expect(splitByShares(1_000_001n, [3334, 3333, 3333])).toEqual([333_333n, 333_333n, 333_335n]);
+    const months = splitByShares(660_000n, [...Array(10).fill(909), 910]);
+    expect(months).toEqual(Array(11).fill(60_000n));
   });
 
   it('montant entier unique', () => {
@@ -39,7 +45,7 @@ describe('buildSchedule', () => {
       ],
       steps,
     );
-    expect(s.map((x) => x.amount)).toEqual([425_060n, 299_970n, 299_970n]);
+    expect(s.map((x) => x.amount)).toEqual([425_000n, 300_000n, 300_000n]);
     expect(s.reduce((t, x) => t + x.amount, 0n)).toBe(1_025_000n);
   });
 
