@@ -745,4 +745,33 @@ Erreurs : `400 VALIDATION_ERROR`, `INVALID_DATE`, `DOCUMENT_REQUIRED`, `NO_WORKI
 | DELETE           | `/hr/payroll/items/:id`                                                 | `hr.payroll.manage`  | retrait d'un élément (mois ouvert)                                                    |
 | GET              | `/hr/payroll/:period/export`                                            | `hr.payroll.export`  | Excel (synthèse, détail)                                                              |
 
+### Module 23b : infrastructures et équipements
+
+Bâtiments (module 02), inventaire du matériel, maintenance et incidents (D-94). La photo d'un incident est envoyée en
+multipart (champ `file`, image ou PDF, 10 Mo) et servie par l'API au déclarant et à la logistique. Montants en FCFA
+entiers.
+
+Erreurs : `400 VALIDATION_ERROR` ; `403` ; `404` (y compris un incident d'un autre déclarant) ; `409
+BUILDING_NAME_TAKEN`, `BUILDING_IN_USE`, `BUILDING_CAMPUS_MISMATCH`, `BUILDING_ARCHIVED`, `EQUIPMENT_DISPOSED`,
+`MAINTENANCE_CLOSED`, `INCIDENT_CLOSED`.
+
+| Méthode      | Chemin                                                                             | Permission                    | Corps / réponse                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------- |
+| GET          | `/buildings` (`?campusId&includeArchived&q`)                                       | `institution.settings.read`   | `BuildingDto[]` (salles rattachées)                                                                      |
+| POST / PATCH | `/buildings` · `/buildings/:id`                                                    | `institution.room.manage`     | `{ campusId, name, floors, description? }` (renommage reporté sur les salles)                            |
+| POST / DEL   | `/buildings/:id/archive` · `/restore` · DELETE `/buildings/:id`                    | `institution.room.manage`     | archivage, restauration, suppression (refusée avec des salles)                                           |
+| POST / PATCH | `/rooms` · `/rooms/:id` (module 02)                                                | `institution.room.manage`     | en plus : `{ buildingId?, floor? }` (bâtiment du même campus)                                            |
+| GET          | `/facilities/options` · `/facilities/equipment-lookup?roomId=`                     | `facilities.incident.report`  | campus, salles, comptes (logistique seulement) · matériel d'une salle                                    |
+| GET          | `/facilities/overview`                                                             | `facilities.equipment.manage` | `FacilitiesOverviewDto`                                                                                  |
+| GET / POST   | `/facilities/equipment` (`?q&status&category&campusId&roomId&warrantyEnding&sort`) | `facilities.equipment.manage` | liste paginée (sans le réformé par défaut) · `EquipmentInput` → numéro `INV-`                            |
+| GET          | `/facilities/equipment/export`                                                     | `facilities.equipment.manage` | Excel de la liste filtrée                                                                                |
+| GET / PUT    | `/facilities/equipment/:id`                                                        | `facilities.equipment.manage` | fiche, historique, interventions, incidents · modification (refusée si réformé)                          |
+| POST         | `/facilities/equipment/:id/status`                                                 | `facilities.equipment.manage` | `{ status, condition?, date?, note? }` (réforme : date et motif)                                         |
+| GET / POST   | `/facilities/maintenance` (`?status&equipmentId&overdue&q`)                        | `facilities.equipment.manage` | liste paginée · `{ equipmentId? \| roomId?, incidentId?, kind, title, scheduledOn, provider?, cost? }`   |
+| POST         | `/facilities/maintenance/:id/close`                                                | `facilities.equipment.manage` | `{ status: done \| cancelled, completedOn?, cost?, report?, equipmentStatus? }`                          |
+| GET          | `/facilities/incidents` (`?state=open&status&priority&q`)                          | `facilities.equipment.manage` | incidents de l'établissement                                                                             |
+| GET / POST   | `/facilities/incidents/mine` · `/facilities/incidents`                             | `facilities.incident.report`  | ses signalements · multipart `{ title, description, priority, campusId?, roomId?, equipmentId?, file? }` |
+| GET          | `/facilities/incidents/:id` · `/facilities/incidents/:id/file`                     | `facilities.incident.report`  | détail et photo (déclarant ou logistique)                                                                |
+| PUT          | `/facilities/incidents/:id`                                                        | `facilities.equipment.manage` | `{ status, priority?, resolution? }` (clôture : réponse obligatoire, déclarant prévenu)                  |
+
 <!-- Les modules suivants ajoutent ici leurs routes : méthode, chemin, permission requise, corps, réponses. -->

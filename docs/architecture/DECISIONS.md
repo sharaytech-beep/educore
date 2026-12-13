@@ -1109,3 +1109,26 @@ jours fériés modifiable.
   paie ou chez le comptable. Le salaire n'est visible qu'avec `hr.payroll.manage`.
 - Une fiche employé n'est jamais supprimée (statut « sorti » avec date et motif) ; contrats, absences, pièces et
   éléments de paie sont retirés par suppression logique.
+
+## D-94 — Infrastructures : bâtiments dans l'établissement, inventaire tracé, incidents signalés par le personnel (Acceptée le 13/12/2026)
+
+**Contexte.** Le module 23 prévoit un bloc infrastructures (PRD module 13) : bâtiments, salles, équipements,
+maintenance, incidents. Les salles existent depuis le module 02, avec un champ texte « bâtiment ».
+
+**Décision.**
+
+- Les **bâtiments** sont gérés avec les salles dans le module 02 (mêmes permissions que les salles) ; une salle se
+  rattache à un bâtiment du même campus et à un étage. Le texte « bâtiment » des salles existantes a été repris par
+  la migration (un bâtiment par nom distinct) et reste rempli avec le nom du bâtiment pour les écrans existants.
+- **Inventaire** numéroté par établissement (`INV-00001`, type `equipment_tag`) ; chaque mouvement (déplacement,
+  attribution, état, intervention, incident) s'inscrit dans un **historique en ajout seul**. Le matériel n'est jamais
+  supprimé : il est **réformé** avec une date et un motif, puis ne se modifie plus.
+- **Maintenance** : une intervention corrective met le matériel en réparation ; sa clôture le remet en service ou le
+  déclare hors service. Coûts en FCFA entiers.
+- **Incidents** : tout le personnel (direction, études, scolarité, comptable, enseignants) peut signaler, et ne voit
+  que ses propres signalements (404 sinon) ; seule la logistique (`facilities.equipment.manage`, la direction par
+  défaut) traite. La clôture exige une réponse, envoyée au déclarant par une notification obligatoire ; un incident
+  clos ne se rouvre pas (on en signale un nouveau). Les étudiants ne signalent pas en V1.
+
+**Conséquences.** Pas de rôle « logistique » dédié en V1 : la direction peut donner `facilities.equipment.manage` à
+un rôle personnalisé. Pas d'amortissement comptable du matériel (la valeur affichée est le prix d'achat).
