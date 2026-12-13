@@ -50,16 +50,16 @@ export async function FormationsPage() {
       </section>
 
       <section className="mx-auto max-w-[1200px] space-y-6 px-5 py-10">
-        <div className="relative grid overflow-hidden rounded-2xl bg-gradient-to-r from-[#F1E8FD] to-[#FBF8FF] md:grid-cols-[1fr_340px]">
+        <div className="relative grid overflow-hidden rounded-[22px] border border-[#EEE9F1] bg-gradient-to-r from-[#F4EEFD] to-[#FBF8FF] md:grid-cols-[1fr_340px]">
           <div className="flex items-center gap-6 p-7">
-            <BookOpen className="size-12 shrink-0 text-[#561C96]" strokeWidth={1.4} />
-            <div className="md:border-l md:border-[#DCCBF7] md:pl-6">
-              <h2 className="font-[family-name:var(--font-poppins)] text-[24px] font-bold text-[#561C96]">
+            <BookOpen className="size-12 shrink-0 text-[#710B83]" strokeWidth={1.4} />
+            <div className="md:border-l md:border-[#E4D5F5] md:pl-6">
+              <h2 className="font-[family-name:var(--font-poppins)] text-[24px] font-bold text-[#710B83]">
                 {t.formations.continuing}
               </h2>
               <Link
                 href="/formations-continues"
-                className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#22A33A] px-5 py-2.5 font-[family-name:var(--font-poppins)] text-[14px] font-semibold text-white hover:bg-[#18862F]"
+                className="mt-4 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#36A900] to-[#278500] px-6 py-3 font-extrabold font-[family-name:var(--font-poppins)] text-[14px] font-semibold text-white hover:bg-[#278500]"
               >
                 {t.formations.more} <ArrowRight className="size-4" />
               </Link>
@@ -73,7 +73,7 @@ export async function FormationsPage() {
           />
         </div>
 
-        <div className="relative grid overflow-hidden rounded-2xl bg-gradient-to-r from-[#561C96] to-[#3B0F73] text-white md:grid-cols-[1fr_320px]">
+        <div className="relative grid overflow-hidden rounded-2xl bg-gradient-to-r from-[#710B83] to-[#4C075D] text-white md:grid-cols-[1fr_320px]">
           <div className="flex flex-wrap items-center gap-6 p-7">
             <span className="grid size-16 shrink-0 place-items-center rounded-full bg-white/15">
               <GraduationCap className="size-8" />
@@ -86,7 +86,7 @@ export async function FormationsPage() {
             </div>
             <Link
               href="/admission"
-              className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-3 font-[family-name:var(--font-poppins)] text-[14px] font-semibold text-[#561C96] hover:bg-[#22A33A] hover:text-white"
+              className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 font-extrabold font-[family-name:var(--font-poppins)] text-[14px] font-semibold text-[#710B83] hover:bg-[#36A900] hover:text-white"
             >
               {t.formations.applyButton} <ArrowRight className="size-4" />
             </Link>

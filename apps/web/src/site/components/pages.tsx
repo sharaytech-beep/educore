@@ -1,6 +1,12 @@
 /* eslint-disable @next/next/no-img-element -- images du site servies telles quelles depuis public/site */
 import {
   Activity,
+  ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  CircleCheck,
+  Clock3,
+  Lightbulb,
   Building2,
   Globe2,
   GraduationCap,
@@ -16,12 +22,10 @@ import Link from 'next/link';
 import { ARTICLES } from '../content/articles';
 import { CAMPUS, RESEARCH_POLICY, SITE, img } from '../content/site';
 import type { Article } from '../content/types';
-import { Html, Title } from './chrome';
+import { Html } from './chrome';
 import { Blocks } from './formations';
 import { articleDate } from './format';
 import { SectionTitle } from './section-title';
-
-const p = 'text-justify text-[15px] leading-6 text-[#7a7a7a]';
 
 const TRAIT_ICONS: LucideIcon[] = [Globe2, Sparkles, ShieldCheck, Rocket, Activity, GraduationCap];
 
@@ -158,32 +162,75 @@ export function CampusContent() {
 export function ResearchPolicyContent() {
   const r = RESEARCH_POLICY;
   return (
-    <section className="mx-auto max-w-[1140px] px-4 py-12">
-      <div className="grid items-start gap-10 md:grid-cols-2">
+    <>
+      <section className="mx-auto grid max-w-[1200px] items-center gap-12 px-5 py-14 lg:grid-cols-[1.1fr_0.9fr]">
         <div>
-          <Title>Préambule</Title>
-          <p className={`mt-4 ${p}`}>{r.preamble}</p>
-          <Title className="mt-10">Thèmatique</Title>
-          <p className="mt-4 text-[17px] leading-7 text-[#561C96] italic">{r.theme}</p>
-        </div>
-        <img src={r.image} alt="" className="w-full object-cover" />
-      </div>
-      <div className="mt-12 grid gap-10 md:grid-cols-2">
-        {r.sections.map((s) => (
-          <div key={s.title}>
-            <Title className="!text-[26px]">{s.title}</Title>
-            <ul className="mt-4 list-disc space-y-2 pl-6">
-              {s.items.map((t) => (
-                <li key={t} className={`${p} [&_strong]:text-[#333]`}>
-                  <Html html={t} />
-                </li>
-              ))}
-            </ul>
+          <SectionTitle eyebrow="Recherche">Préambule</SectionTitle>
+          <p className="mt-5 text-[15.5px] leading-7 text-[#5F5866]">{r.preamble}</p>
+          <div className="mt-8 rounded-[22px] bg-gradient-to-br from-[#710B83] to-[#4C075D] p-6 text-white shadow-[0_14px_30px_rgba(113,11,131,0.25)]">
+            <p className="flex items-center gap-2 font-[family-name:var(--font-poppins)] text-[13px] font-extrabold tracking-[0.18em] text-[#8BDB4C] uppercase">
+              <Lightbulb className="size-4" /> Thématique
+            </p>
+            <p className="mt-3 font-[family-name:var(--font-poppins)] text-[18px] leading-snug font-extrabold">
+              {r.theme}
+            </p>
           </div>
-        ))}
-      </div>
-      <img src={r.image2} alt="" className="mt-12 w-full object-cover" />
-    </section>
+        </div>
+        <div className="relative mx-3">
+          <span
+            className="absolute -top-3 -right-3 size-24 rotate-6 rounded-[22px] bg-[#36A900]"
+            aria-hidden
+          />
+          <span
+            className="absolute -bottom-3 -left-3 size-28 -rotate-6 rounded-[26px] bg-[#710B83]"
+            aria-hidden
+          />
+          <img
+            src={r.image}
+            alt=""
+            className="relative w-full rounded-[24px] border-[6px] border-white object-cover shadow-[0_18px_40px_rgba(37,19,45,0.16)]"
+          />
+        </div>
+      </section>
+      <section className="bg-gradient-to-b from-white via-[#FBF8FE] to-[#F6EFFC] pt-4 pb-20">
+        <div className="mx-auto grid max-w-[1200px] gap-6 px-5 md:grid-cols-2">
+          {r.sections.map((sec, i) => (
+            <article
+              key={sec.title}
+              className="rounded-[22px] border border-[#EEE9F1] bg-white p-7 shadow-[0_10px_28px_rgba(37,19,45,0.07)]"
+            >
+              <h2 className="flex items-center gap-3 font-[family-name:var(--font-poppins)] text-[21px] leading-tight font-extrabold text-[#4C075D]">
+                <span
+                  className={`grid size-11 shrink-0 place-items-center rounded-xl text-[16px] text-white ${i % 2 ? 'bg-[#36A900]' : 'bg-[#710B83]'}`}
+                >
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                {sec.title}
+              </h2>
+              <ul className="mt-5 space-y-3">
+                {sec.items.map((t) => (
+                  <li
+                    key={t}
+                    className="flex gap-3 text-[15px] leading-7 text-[#5F5866] [&_strong]:font-bold [&_strong]:text-[#4C075D]"
+                  >
+                    <CircleCheck className="mt-1 size-5 shrink-0 text-[#36A900]" />
+                    <span>
+                      <Html html={t} />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </div>
+        <img
+          src={r.image2}
+          alt=""
+          loading="lazy"
+          className="mx-auto mt-10 aspect-[21/9] w-[calc(100%-2.5rem)] max-w-[1160px] rounded-[24px] object-cover shadow-[0_14px_36px_rgba(37,19,45,0.1)]"
+        />
+      </section>
+    </>
   );
 }
 
@@ -195,7 +242,7 @@ export function NewsList() {
           <img src={img(a.cover)} alt="" className="aspect-[16/10] w-full object-cover" />
           <div className="p-10">
             <h2 className="text-[24px] leading-tight font-medium text-[#333]">
-              <Link href={`/actualites/${a.slug}`} className="hover:text-[#561C96]">
+              <Link href={`/actualites/${a.slug}`} className="hover:text-[#710B83]">
                 {a.title}
               </Link>
             </h2>
@@ -205,7 +252,7 @@ export function NewsList() {
             <p className="mt-4 text-[16px] leading-6 text-[#333]">{a.excerpt.slice(0, 110)}…</p>
             <Link
               href={`/actualites/${a.slug}`}
-              className="mt-6 inline-block bg-[#22A33A] px-6 py-3 text-[15px] text-white hover:bg-[#561C96]"
+              className="mt-6 inline-block bg-[#36A900] px-6 py-3 text-[15px] text-white hover:bg-[#710B83]"
             >
               En savoir plus
             </Link>
@@ -217,16 +264,98 @@ export function NewsList() {
 }
 
 export function ArticleContent({ a }: { a: Article }) {
+  const others = ARTICLES.filter((x) => x.slug !== a.slug).slice(0, 3);
   return (
-    <section className="mx-auto max-w-[1140px] px-4 py-10">
-      <div className="[&_h3]:!text-[30px]">
-        <Blocks blocks={a.body} />
-      </div>
-    </section>
+    <>
+      <section className="mx-auto max-w-[860px] px-5 pt-12 pb-14">
+        <article className="rounded-[26px] border border-[#EEE9F1] bg-white p-6 shadow-[0_14px_36px_rgba(37,19,45,0.08)] sm:p-10">
+          <Blocks blocks={a.body} />
+        </article>
+        <Link
+          href="/actualites"
+          className="group mt-8 inline-flex items-center gap-2 font-[family-name:var(--font-poppins)] text-[15px] font-extrabold text-[#710B83] hover:text-[#36A900]"
+        >
+          <ArrowLeft className="size-4 transition group-hover:-translate-x-1" /> Toutes les
+          actualités
+        </Link>
+      </section>
+      {others.length > 0 && (
+        <section className="bg-gradient-to-b from-white to-[#F6EFFC] pb-20">
+          <div className="mx-auto max-w-[1200px] px-5">
+            <SectionTitle eyebrow="Actu santé">À lire aussi</SectionTitle>
+            <ul className="mt-8 grid gap-[18px] md:grid-cols-3">
+              {others.map((o) => (
+                <li key={o.slug}>
+                  <Link
+                    href={`/actualites/${o.slug}`}
+                    className="group flex h-full flex-col overflow-hidden rounded-[22px] border border-[#EEE9F1] bg-white shadow-[0_10px_28px_rgba(37,19,45,0.07)] transition duration-300 hover:-translate-y-1.5"
+                  >
+                    <img
+                      src={img(o.cover)}
+                      alt=""
+                      loading="lazy"
+                      className="aspect-[16/10] w-full object-cover"
+                    />
+                    <div className="p-5">
+                      <p className="flex items-center gap-1.5 text-[12px] font-extrabold tracking-wide text-[#36A900] uppercase">
+                        <CalendarDays className="size-3.5" /> {articleDate(o.date)}
+                      </p>
+                      <h3 className="mt-2 font-[family-name:var(--font-poppins)] text-[16px] leading-snug font-extrabold text-[#4C075D] group-hover:text-[#710B83]">
+                        {o.title}
+                      </h3>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+    </>
   );
 }
 
-/** Page sans contenu sur le site d'origine (Recherche, Publication, Formations continues) : bandeau seul. */
-export function EmptyPage() {
-  return <div className="h-12" />;
+/**
+ * Rubrique encore sans contenu sur le site d'origine (Recherche, Publication, Formations continues) : on le dit
+ * franchement et on oriente vers des pages qui existent, sans rien inventer.
+ */
+export function EmptyPage({
+  links = [
+    { href: '/formations', label: 'Nos formations' },
+    { href: '/actualites', label: 'Actualités' },
+  ],
+}: {
+  links?: Array<{ href: string; label: string }>;
+}) {
+  return (
+    <section className="mx-auto max-w-[1200px] px-5 py-14">
+      <div className="relative overflow-hidden rounded-[26px] border border-[#EEE9F1] bg-gradient-to-br from-white to-[#F8F3FD] p-8 text-center shadow-[0_14px_36px_rgba(37,19,45,0.08)] sm:p-12">
+        <span className="mx-auto grid size-16 place-items-center rounded-2xl bg-[#F4EEFD] text-[#710B83]">
+          <Clock3 className="size-8" />
+        </span>
+        <h2 className="mt-5 font-[family-name:var(--font-poppins)] text-[24px] font-extrabold text-[#4C075D]">
+          Cette rubrique sera bientôt enrichie
+        </h2>
+        <p className="mx-auto mt-3 max-w-[520px] text-[15.5px] leading-7 text-[#5F5866]">
+          Les contenus de cette page seront publiés prochainement par l’IUP-Santé. En attendant,
+          découvrez nos autres pages.
+        </p>
+        <div className="mt-7 flex flex-wrap justify-center gap-3">
+          {links.map((l, i) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              className={`inline-flex items-center gap-2 rounded-full px-6 py-3 font-[family-name:var(--font-poppins)] text-[14px] font-extrabold transition hover:-translate-y-0.5 ${
+                i === 0
+                  ? 'bg-gradient-to-r from-[#36A900] to-[#278500] text-white shadow-[0_8px_18px_rgba(54,169,0,0.3)]'
+                  : 'border-2 border-[#710B83] text-[#710B83] hover:bg-[#710B83] hover:text-white'
+              }`}
+            >
+              {l.label} <ArrowRight className="size-4" />
+            </Link>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
 }

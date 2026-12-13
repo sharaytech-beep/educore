@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { AdmissionForm } from '@/site/components/admission-form';
-import { PageBanner, Title } from '@/site/components/chrome';
-import { DEFAULT_BANNER, SITE } from '@/site/content/site';
+import { SiteHero } from '@/site/components/site-hero';
+import { SITE, photo } from '@/site/content/site';
 import { getDict } from '@/site/i18n/server';
 
 export const metadata: Metadata = { title: { absolute: 'Admission – IUP-Santé' } };
@@ -14,14 +14,17 @@ export default async function Page() {
   const { t } = await getDict();
   return (
     <>
-      <PageBanner
+      <SiteHero
         title={t.admission.title}
         crumbs={[{ label: t.menu.admission }]}
-        image={DEFAULT_BANNER}
+        subtitle={t.home.admissionsText}
+        image={photo('admission-diplomee')}
+        alt=""
       />
-      <section className="mx-auto max-w-[1140px] px-4 py-8">
-        <Title>{t.admission.title}</Title>
-        <AdmissionForm slug={SITE.institutionSlug} />
+      <section className="mx-auto max-w-[1000px] px-5 pt-12 pb-20">
+        <div className="rounded-[26px] border border-[#EEE9F1] bg-white p-5 shadow-[0_14px_36px_rgba(37,19,45,0.08)] sm:p-9">
+          <AdmissionForm slug={SITE.institutionSlug} />
+        </div>
       </section>
     </>
   );

@@ -29,7 +29,7 @@ export function SiteLibrary() {
           }}
           className="flex items-center gap-2 rounded-full bg-white p-2 pl-6 shadow-[0_16px_40px_rgba(42,11,82,0.18)]"
         >
-          <Search className="size-6 shrink-0 text-[#18862F]" />
+          <Search className="size-6 shrink-0 text-[#278500]" />
           <label className="sr-only" htmlFor="library-q">
             Rechercher un ouvrage, un auteur, un thème
           </label>
@@ -43,7 +43,7 @@ export function SiteLibrary() {
           <button
             type="submit"
             aria-label="Rechercher"
-            className="grid size-12 shrink-0 place-items-center rounded-full bg-[#22A33A] text-white hover:bg-[#18862F]"
+            className="grid size-12 shrink-0 place-items-center rounded-full bg-[#36A900] text-white hover:bg-[#278500]"
           >
             <Search className="size-5" />
           </button>
@@ -56,11 +56,11 @@ export function SiteLibrary() {
             e.preventDefault();
             apply();
           }}
-          className="flex flex-wrap items-end gap-4 rounded-2xl bg-[#F1E8FD] p-5"
+          className="flex flex-wrap items-end gap-4 rounded-2xl bg-[#F4EEFD] p-5"
         >
           <label className="min-w-[220px] flex-1">
             <span
-              className={`${heading} flex items-center gap-2 text-[15px] font-semibold text-[#561C96]`}
+              className={`${heading} flex items-center gap-2 text-[15px] font-semibold text-[#710B83]`}
             >
               <FileText className="size-5" /> Type de ressource
             </span>
@@ -68,7 +68,7 @@ export function SiteLibrary() {
               <select
                 value={kind}
                 onChange={(e) => setKind(e.target.value as LibraryKind | '')}
-                className="h-12 w-full appearance-none rounded-xl border border-[#DCCBF7] bg-white px-4 text-[15px] outline-none focus:border-[#561C96]"
+                className="h-12 w-full appearance-none rounded-xl border border-[#E4D5F5] bg-white px-4 text-[15px] outline-none focus:border-[#710B83]"
               >
                 <option value="">Tous les types</option>
                 {LIBRARY_KINDS.map((k) => (
@@ -82,7 +82,7 @@ export function SiteLibrary() {
           </label>
           <button
             type="submit"
-            className={`${heading} inline-flex h-12 items-center gap-2 rounded-xl bg-[#22A33A] px-7 text-[15px] font-semibold text-white hover:bg-[#18862F]`}
+            className={`${heading} inline-flex h-12 items-center gap-2 rounded-xl bg-[#36A900] px-7 text-[15px] font-semibold text-white hover:bg-[#278500]`}
           >
             <Search className="size-5" /> Rechercher
           </button>
@@ -103,7 +103,7 @@ export function SiteLibrary() {
       </section>
 
       <section className="mx-auto max-w-[1200px] px-5 pb-12">
-        <div className="flex flex-wrap items-center gap-6 rounded-2xl bg-gradient-to-r from-[#561C96] to-[#3B0F73] p-7 text-white">
+        <div className="flex flex-wrap items-center gap-6 rounded-2xl bg-gradient-to-r from-[#710B83] to-[#4C075D] p-7 text-white">
           <span className="grid size-16 shrink-0 place-items-center rounded-full bg-white/15">
             <Headset className="size-8" />
           </span>
@@ -117,7 +117,7 @@ export function SiteLibrary() {
           </div>
           <a
             href={`mailto:${SITE.email}?subject=${encodeURIComponent('Bibliothèque numérique')}`}
-            className={`${heading} inline-flex items-center gap-2 rounded-lg bg-white px-5 py-3 text-[14px] font-semibold text-[#561C96] hover:bg-[#22A33A] hover:text-white`}
+            className={`${heading} inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 font-extrabold text-[14px] font-semibold text-[#710B83] hover:bg-[#36A900] hover:text-white`}
           >
             Contacter la bibliothèque <ArrowRight className="size-4" />
           </a>

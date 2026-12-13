@@ -49,13 +49,16 @@ const DIPLOMAS = [
 ];
 
 const line =
-  'w-full border-0 border-b border-[#c9c9c9] bg-transparent px-0 py-2 text-[15px] text-[#54595F] outline-none placeholder:text-[#9a9a9a] focus:border-[#561C96]';
+  'mt-1.5 h-12 w-full rounded-xl border border-[#E4DEE9] bg-white px-4 text-[15px] text-[#21172B] outline-none placeholder:text-[#9A93A0] focus:border-[#710B83] focus:ring-4 focus:ring-[#F4EEFD]';
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <fieldset className="mt-8">
-      <legend className="text-[13px] font-bold text-[#561C96]">{title}</legend>
-      <div className="mt-3 grid gap-x-8 gap-y-6 border-l-4 border-[#e7dcf8] py-4 pl-6 sm:grid-cols-2">
+      <legend className="flex items-center gap-2 font-[family-name:var(--font-poppins)] text-[17px] font-extrabold text-[#4C075D]">
+        <span className="h-[3px] w-6 rounded-full bg-[#36A900]" aria-hidden />
+        {title}
+      </legend>
+      <div className="mt-4 grid gap-x-6 gap-y-5 rounded-[20px] border border-[#EEE9F1] bg-[#FBF8FE] p-5 sm:grid-cols-2 sm:p-6">
         {children}
       </div>
     </fieldset>
@@ -75,7 +78,7 @@ function Input({
 }) {
   return (
     <label className={`block ${wide ? 'sm:col-span-2' : ''}`}>
-      <span className="text-[13px] font-semibold text-[#561C96]">
+      <span className="text-[13px] font-bold text-[#4C075D]">
         {label} <span className="text-[#DC2626]">*</span>
       </span>
       {children}
@@ -160,12 +163,12 @@ export function AdmissionForm({ slug }: { slug: string }) {
 
   if (done) {
     return (
-      <div className="mt-6 rounded-md border-l-4 border-[#22A33A] bg-[#f1fbf0] p-6 text-[15px] text-[#54595F]">
-        <p className="font-bold text-[#2A0B52]">{a.sent}</p>
+      <div className="mt-6 rounded-[20px] border border-[#CDEBB8] bg-[#EEF9E6] p-6 text-[15px] text-[#5F5866]">
+        <p className="font-bold text-[#4C075D]">{a.sent}</p>
         <p className="mt-2">{done}</p>
         <p className="mt-2">
           Pensez à vérifier vos courriers indésirables. Déjà un mot de passe ?{' '}
-          <Link href={portal} className="font-semibold text-[#561C96] underline">
+          <Link href={portal} className="font-semibold text-[#710B83] underline">
             Accéder à mon espace candidat
           </Link>
         </p>
@@ -174,7 +177,7 @@ export function AdmissionForm({ slug }: { slug: string }) {
   }
 
   if (info.loading && !data) {
-    return <p className="mt-6 text-[15px] text-[#7a7a7a]">{a.loading}</p>;
+    return <p className="mt-6 text-[15px] text-[#69636E]">{a.loading}</p>;
   }
   if (info.error || !data) {
     return (
@@ -186,7 +189,7 @@ export function AdmissionForm({ slug }: { slug: string }) {
   }
   if (choices.length === 0) {
     return (
-      <p className="mt-6 text-[15px] text-[#54595F]">
+      <p className="mt-6 text-[15px] text-[#5F5866]">
         Les candidatures ne sont pas ouvertes pour le moment. Revenez bientôt ou contactez-nous pour
         connaître les dates de la prochaine rentrée.
       </p>
@@ -194,10 +197,10 @@ export function AdmissionForm({ slug }: { slug: string }) {
   }
 
   return (
-    <form onSubmit={(ev) => void submit(ev)} noValidate className="text-[#54595F]">
+    <form onSubmit={(ev) => void submit(ev)} noValidate className="text-[#5F5866]">
       <p className="mt-2 text-[14px]">
         Vous avez déjà déposé une demande ?{' '}
-        <Link href={portal} className="font-semibold text-[#561C96] underline">
+        <Link href={portal} className="font-semibold text-[#710B83] underline">
           Suivre mon dossier
         </Link>
       </p>
@@ -336,13 +339,13 @@ export function AdmissionForm({ slug }: { slug: string }) {
       />
 
       <div className="mt-8">
-        <p className="text-[13px] font-bold text-[#561C96]">
+        <p className="font-[family-name:var(--font-poppins)] text-[15px] font-extrabold text-[#4C075D]">
           Consentement <span className="text-[#DC2626]">*</span>
         </p>
         <label className="mt-2 flex cursor-pointer items-start gap-3 text-[14px]">
           <input
             type="checkbox"
-            className="mt-0.5 size-4 accent-[#561C96]"
+            className="mt-0.5 size-4 accent-[#710B83]"
             checked={consent}
             onChange={(ev) => setConsent(ev.target.checked)}
           />
@@ -355,7 +358,7 @@ export function AdmissionForm({ slug }: { slug: string }) {
       </div>
 
       {error && (
-        <p className="mt-6 rounded-md bg-[#fdecec] px-4 py-3 text-[14px] text-[#DC2626]">
+        <p className="mt-6 rounded-2xl bg-[#fdecec] px-4 py-3 text-[14px] text-[#DC2626]">
           {Array.isArray(error.details) && error.details.length > 0 ? a.checkFields : error.message}
         </p>
       )}
@@ -363,7 +366,7 @@ export function AdmissionForm({ slug }: { slug: string }) {
       <button
         type="submit"
         disabled={busy || !consent}
-        className="mt-6 rounded-[3px] bg-[#561C96] px-5 py-3 text-[14px] font-bold text-white transition hover:bg-[#2A0B52] disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-8 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#36A900] to-[#278500] px-8 py-3.5 font-[family-name:var(--font-poppins)] text-[15px] font-extrabold text-white shadow-[0_8px_18px_rgba(54,169,0,0.3)] transition hover:-translate-y-0.5 hover:from-[#710B83] hover:to-[#4C075D] disabled:cursor-not-allowed disabled:opacity-60"
       >
         {busy ? a.sending : a.submit}
       </button>
