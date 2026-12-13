@@ -135,6 +135,7 @@ export function PaymentsList() {
         <div className="flex flex-wrap items-center gap-1">
           <PaymentStatusBadge status={r.status} />
           {r.channel === 'online' && <Badge tone="info">En ligne</Badge>}
+          {r.channel === 'declared' && <Badge tone="info">Déclaré</Badge>}
         </div>
       ),
     },
@@ -170,6 +171,7 @@ export function PaymentsList() {
               <option value="">Guichet et en ligne</option>
               <option value="counter">{PAYMENT_CHANNEL_LABELS.counter}</option>
               <option value="online">{PAYMENT_CHANNEL_LABELS.online}</option>
+              <option value="declared">{PAYMENT_CHANNEL_LABELS.declared}</option>
             </FilterSelect>
             <FilterSelect label="Trop-perçu" value={withCredit} onChange={setWithCredit}>
               <option value="">Avec ou sans trop-perçu</option>

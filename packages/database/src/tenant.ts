@@ -125,6 +125,7 @@ export const TENANT_MODELS: Readonly<Record<string, { platformRows?: boolean }>>
   CashSession: {},
   CashTransaction: {},
   PaymentIntent: {},
+  PaymentDeclaration: {},
   PaymentProviderEvent: {},
   PaymentReminder: {},
   OverdueNotice: {},

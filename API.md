@@ -570,13 +570,14 @@ Erreurs : `400 VALIDATION_FAILED`, `EXPORT_TOO_LARGE` ; `401 INVALID_SIGNATURE` 
 `NOT_YOUR_CASH` ; `409 ALLOCATION_EXCEEDS_BALANCE`, `ALLOCATION_EXCEEDS_PAYMENT`, `INVOICE_NOT_PAYABLE`,
 `NOTHING_TO_PAY`, `PAYMENT_CANCELLED`, `ALREADY_CANCELLED`, `PAYMENT_HAS_REFUNDS`, `CASH_SESSION_REQUIRED`,
 `CASH_SESSION_OPEN`, `CASH_SESSION_CLOSED`, `CASH_INSUFFICIENT`, `REFUND_EXCEEDS_CREDIT`, `REFUND_STATE`,
-`METHOD_DISABLED`, `DUPLICATE_LABEL`, `DUPLICATE_NAME`, `RECEIPT_UNAVAILABLE` ; `502 PROVIDER_ERROR` ;
+`METHOD_DISABLED`, `DUPLICATE_LABEL`, `DUPLICATE_NAME`, `RECEIPT_UNAVAILABLE`, `DUPLICATE_TRANSACTION`,
+`ALREADY_REVIEWED` ; `415 FILE_TYPE_NOT_ALLOWED` (capture) ; `502 PROVIDER_ERROR` ;
 `503 PROVIDER_UNAVAILABLE`.
 
 | Méthode      | Chemin                                                                                                      | Accès                 | Corps / réponse                                                                                 |
 | ------------ | ----------------------------------------------------------------------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------- |
 | GET          | `/finance/payment-methods` · `/finance/payment-methods/providers`                                           | lecture               | modes (système créés d'office) · état des opérateurs en ligne                                   |
-| POST / PATCH | `/finance/payment-methods` · `/finance/payment-methods/:id`                                                 | grilles               | `{ label, requiresReference, active }`                                                          |
+| POST / PATCH | `/finance/payment-methods` · `/finance/payment-methods/:id`                                                 | grilles               | `{ label, requiresReference, active, instructions? }` (consignes montrées à l'étudiant, D-91)   |
 | GET / POST   | `/payments` (`?status&channel&methodId&studentId&invoiceId&from&to&withCredit&q`)                           | lecture · création    | `{ studentId, methodId, amount, paidOn, externalReference?, payerName?, notes?, allocations? }` |
 | GET          | `/payments/export` · `/payments/export.pdf`                                                                 | lecture               | liste filtrée en Excel · PDF                                                                    |
 | GET          | `/payments/:id` · `/payments/:id/receipt`                                                                   | lecture               | `PaymentDetail` · reçu PDF (régénéré s'il manque)                                               |
@@ -596,6 +597,11 @@ Erreurs : `400 VALIDATION_FAILED`, `EXPORT_TOO_LARGE` ; `401 INVALID_SIGNATURE` 
 | POST         | `/invoices/:id/pay-online`                                                                                  | paiement en ligne     | `{ provider, amount? }` → `PaymentIntentDto` avec `checkoutUrl`                                 |
 | GET          | `/payment-intents/:id`                                                                                      | lecture               | état (interroge l'opérateur tant qu'il est en attente)                                          |
 | POST         | `/public/payments/webhooks/:provider`                                                                       | public (signé)        | webhook de l'opérateur ; 120 appels/min                                                         |
+| GET          | `/payment-declarations/methods`                                                                             | paiement en ligne     | modes Mobile Money actifs et leurs consignes (D-91)                                             |
+| POST         | `/invoices/:id/payment-declarations`                                                                        | paiement en ligne     | multipart `methodId, amount, paidOn, transactionReference, payerPhone?, note?, file` (capture)  |
+| GET          | `/payment-declarations` (`?status&invoiceId&studentId&q`) · `/payment-declarations/:id`                     | lecture               | `PaymentDeclarationDto` ; la liste ajoute `pending` (à vérifier) pour le service financier      |
+| GET          | `/payment-declarations/:id/proof`                                                                           | lecture               | capture d'écran (servie après contrôle des droits)                                              |
+| POST         | `/payment-declarations/:id/approve` · `/payment-declarations/:id/reject`                                    | création              | `{ amount? }` → paiement `declared` et reçu · `{ reason }`                                      |
 
 Émis : `finance.payment_received`, `finance.payment_cancelled`, `finance.invoice_paid`, `finance.payment_overdue`,
 `finance.refund_paid`.
@@ -671,5 +677,32 @@ Erreurs : `400 VALIDATION_ERROR` (période inversée, niveau d'une autre formati
 | GET          | `/reporting/compare/export/:format`            | rapport + export | `xlsx` ou `pdf`                                                                          |
 | GET          | `/dashboard` (`?refresh=1`)                    | connecté         | `DashboardDto` : cartes de l'utilisateur, cartes disponibles, `customized`               |
 | PUT / DELETE | `/dashboard/layout`                            | connecté         | `{ widgets: string[] }` (40 au plus, uniques, autorisées) · retour aux cartes par défaut |
+
+### Module 19 : console du Super Admin (plateforme)
+
+Routes hors établissement, réservées au Super Admin (permissions `platform.*`, MFA obligatoire). Un utilisateur
+d'établissement, même directeur, reçoit `403`. Prix en FCFA entiers ; limite `null` = illimité.
+
+Erreurs : `400 VALIDATION_ERROR`, `INVALID_NAME`, `UNKNOWN_MODULE` ; `404` (établissement, offre, module) ;
+`409 INSTITUTION_EXISTS`, `PLAN_CODE_EXISTS`, `SUBSCRIPTION_CLOSED`, `PAYMENT_CANCELLED`,
+`MODULE_REQUIRED_BY_OTHERS`, `MODULE_DEPENDENCY_DISABLED`, `MODULE_NOT_IN_PLAN`. Côté établissement :
+`403 PLAN_LIMIT_REACHED` (détails `kind`, `limit`, `used`) et `403 MODULE_DISABLED` pour un module hors offre.
+
+| Méthode          | Chemin                                                               | Permission                          | Corps / réponse                                                                                  |
+| ---------------- | -------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------ |
+| GET              | `/platform/stats`                                                    | `platform.stats.read`               | `PlatformStatsDto` : volumes agrégés, abonnements, santé (aucun contenu)                         |
+| GET              | `/platform/security-logs` (`?q&page&pageSize`)                       | `platform.security_log.read`        | opérations hors établissement (action, auteur, IP), sans avant / après                           |
+| GET / POST       | `/platform/institutions` (`?status&q`)                               | `stats.read` · `institution.create` | liste avec consommation · `{ name, directorEmail, planId? }` → `{ id, invitationSent }`          |
+| GET / PATCH      | `/platform/institutions/:id`                                         | `stats.read` · `institution.update` | `PlatformInstitutionDetail` · `{ name }`                                                         |
+| POST             | `/platform/institutions/:id/director-invitations`                    | `institution.create`                | `{ email }`                                                                                      |
+| POST             | `/platform/institutions/:id/suspend` · `/reactivate`                 | `institution.suspend`               | `{ reason }` · —                                                                                 |
+| PATCH            | `/platform/institutions/:id/modules/:code`                           | `module.manage`                     | `{ enabled }` (dépendances contrôlées, données conservées)                                       |
+| GET / PATCH      | `/platform/modules` · `/platform/modules/:code`                      | `module.manage`                     | registre · `{ status: available \| maintenance }`                                                |
+| GET / POST / PUT | `/platform/plans` · `/platform/plans/:id`                            | `plan.manage`                       | `PlanDto[]` · `{ code, name, description?, monthlyPrice, yearlyPrice, max*, modules, isActive }` |
+| POST / PATCH     | `/platform/institutions/:id/subscriptions` · `.../:subscriptionId`   | `subscription.manage`               | `{ planId, status, startsOn, endsOn?, extraModules, notes? }` · champs modifiables               |
+| POST             | `/platform/institutions/:id/subscriptions/:subscriptionId/payments`  | `subscription.manage`               | `{ amount, paidOn, method, externalRef?, periodStart?, periodEnd? }` → référence                 |
+| POST             | `/platform/institutions/:id/subscription-payments/:paymentId/cancel` | `subscription.manage`               | `{ reason }` (jamais de suppression)                                                             |
+| POST             | `/platform/exceptional-access`                                       | `exceptional_access.request`        | `{ institutionId, reason, durationMinutes ≤ 480 }` (module 01)                                   |
+| GET / POST       | `/exceptional-access` · `/exceptional-access/:id/revoke`             | `exceptional_access.review`         | accès à l'établissement courant (direction) · révocation                                         |
 
 <!-- Les modules suivants ajoutent ici leurs routes : méthode, chemin, permission requise, corps, réponses. -->

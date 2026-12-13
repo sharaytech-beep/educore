@@ -229,6 +229,39 @@ export const COMMUNICATION_EVENTS = {
       },
     },
   },
+  'finance.payment_declaration_rejected': {
+    label: 'Paiement déclaré refusé',
+    description:
+      'Le service financier refuse un paiement Mobile Money déclaré avec capture d’écran (D-91).',
+    audience: 'L’étudiant et ses parents/tuteurs autorisés à voir les finances',
+    group: 'finances',
+    mandatory: true,
+    defaultChannels: ['in_app', 'email'],
+    variables: [
+      ...PERSON,
+      ...STUDENT,
+      { key: 'montant', label: 'Montant déclaré', example: '200 000' },
+      { key: 'mode', label: 'Mode de paiement', example: 'Wave' },
+      { key: 'transaction', label: 'Référence de la transaction', example: 'T7K2M9P4QX' },
+      { key: 'motif', label: 'Motif du refus', example: 'Transaction introuvable sur le compte' },
+    ],
+    defaults: {
+      in_app: {
+        subject: 'Paiement déclaré refusé : {{montant}} FCFA',
+        body: '{{mode}}, transaction {{transaction}}. Motif : {{motif}}',
+      },
+      email: {
+        subject: '{{etablissement}} — paiement déclaré refusé',
+        body: 'Bonjour {{prenom}},\n\nLe paiement {{mode}} de {{montant}} FCFA que vous avez déclaré (transaction {{transaction}}) n’a pas pu être validé.\nMotif : {{motif}}\n\nVous pouvez le déclarer de nouveau depuis votre espace, ou contacter le service financier.',
+      },
+      sms: {
+        body: '{{etablissement}} : paiement {{mode}} de {{montant}} FCFA refusé. Motif : {{motif}}',
+      },
+      whatsapp: {
+        body: 'Bonjour {{prenom}}, votre paiement {{mode}} de {{montant}} FCFA (transaction {{transaction}}) n’a pas été validé. Motif : {{motif}}',
+      },
+    },
+  },
   'finance.payment_reminder': {
     label: 'Relance de paiement',
     description: 'Relance manuelle ou automatique (paliers des réglages financiers).',

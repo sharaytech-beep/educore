@@ -58,6 +58,7 @@ import { FinanceRepository, type InvoiceDetailRow } from './finance.repository';
 import { buildSchedule, NOT_INVOICED_ENROLLMENTS, settledStatus } from './finance.rules';
 import { FINANCE_TEMPLATES, type InvoicePdfData } from './finance.templates';
 import { paymentDto } from './payments.mapper';
+import { PaymentDeclarationsRepository } from './payment-declarations.repository';
 import { PaymentsRepository } from './payments.repository';
 
 type Tx = TenantTransactionClient;
@@ -120,6 +121,7 @@ export class InvoicesService implements OnModuleInit {
     private readonly ledger: AllocationLedger,
     private readonly payments: PaymentsRepository,
     private readonly providers: PaymentProviders,
+    private readonly declarations: PaymentDeclarationsRepository,
   ) {}
 
   onModuleInit(): void {
@@ -289,6 +291,7 @@ export class InvoicesService implements OnModuleInit {
       canPay,
       canPayOnline,
       paid,
+      declarable,
     ] = await Promise.all([
       this.repository.userNames([
         row.issuedById,
@@ -303,6 +306,7 @@ export class InvoicesService implements OnModuleInit {
       staff ? this.access.hasFull(P.paymentCreate) : false,
       staff ? false : holds(P.payOnline),
       this.payments.invoicePayments(row.id),
+      staff ? Promise.resolve([]) : this.declarations.declarableMethods(),
     ]);
     const isInvoice = row.kind === 'invoice';
     const open = isInvoice && (row.status === 'issued' || row.status === 'partially_paid');
@@ -373,6 +377,7 @@ export class InvoicesService implements OnModuleInit {
           balance > 0n &&
           canPayOnline &&
           this.providers.all().some((p) => p.availability().available),
+        declarePayment: open && balance > 0n && canPayOnline && declarable.length > 0,
       },
     };
   }

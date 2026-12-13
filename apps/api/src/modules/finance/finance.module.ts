@@ -14,6 +14,9 @@ import { FinanceIndicators } from './finance.indicators';
 import { FinanceStatsRepository } from './finance-stats.repository';
 import { FinanceWorkspace } from './finance.workspace';
 import { OnlinePaymentsService } from './online-payments.service';
+import { PaymentDeclarationsController } from './payment-declarations.controller';
+import { PaymentDeclarationsRepository } from './payment-declarations.repository';
+import { PaymentDeclarationsService } from './payment-declarations.service';
 import {
   CashController,
   CashSupervisionController,
@@ -43,8 +46,9 @@ import { InvoicesService } from './invoices.service';
  * finance.credit_note_issued.
  * Module 15 : paiements et affectations (verrous de ligne), trop-perçus, reçus vérifiables, remboursements validés,
  * caisse, impayés et relances (tâche périodique), paiement en ligne (Wave ; Orange Money désactivé, D-67),
- * tableaux financiers. Émet finance.payment_received, finance.payment_cancelled, finance.invoice_paid,
- * finance.payment_overdue et finance.refund_paid. Contrats publics : `InvoicesService`, `PaymentsService`.
+ * tableaux financiers, paiements Mobile Money déclarés avec capture d'écran (D-91). Émet finance.payment_received, finance.payment_cancelled, finance.invoice_paid,
+ * finance.payment_overdue, finance.refund_paid et
+ * finance.payment_declaration_rejected. Contrats publics : `InvoicesService`, `PaymentsService`.
  */
 @Module({
   imports: [
@@ -66,6 +70,7 @@ import { InvoicesService } from './invoices.service';
     CashSupervisionController,
     DebtsController,
     OnlinePaymentsController,
+    PaymentDeclarationsController,
   ],
   providers: [
     FinanceRepository,
@@ -80,6 +85,8 @@ import { InvoicesService } from './invoices.service';
     CashService,
     DebtsService,
     OnlinePaymentsService,
+    PaymentDeclarationsRepository,
+    PaymentDeclarationsService,
     FinanceReportsService,
     FinanceWorkspace,
     FinanceStatsRepository,

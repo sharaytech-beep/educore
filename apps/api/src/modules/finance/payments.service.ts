@@ -64,7 +64,7 @@ const SORT = ['createdAt', 'paidOn', 'reference', 'amount'] as const;
 export interface RecordPaymentData {
   studentId: string;
   methodId: string;
-  channel: 'counter' | 'online';
+  channel: 'counter' | 'online' | 'declared';
   amount: bigint;
   paidOn: string;
   externalReference: string | null;
@@ -162,6 +162,7 @@ export class PaymentsService implements OnModuleInit {
         requiresReference: m.requiresReference,
         isSystem: m.isSystem,
         active: m.active,
+        instructions: m.instructions,
         online: provider ? provider.availability() : null,
       };
     });
@@ -176,6 +177,7 @@ export class PaymentsService implements OnModuleInit {
           label: input.label,
           requiresReference: input.requiresReference,
           active: input.active,
+          instructions: input.instructions ?? null,
           updatedById: currentUserId(),
         })
         .catch((e: unknown) => {
@@ -203,6 +205,7 @@ export class PaymentsService implements OnModuleInit {
           label: input.label,
           requiresReference: input.requiresReference,
           active: input.active,
+          instructions: input.instructions ?? null,
           updatedById: currentUserId(),
         })
         .catch((e: unknown) => {
@@ -217,6 +220,7 @@ export class PaymentsService implements OnModuleInit {
             label: row.label,
             active: row.active,
             requiresReference: row.requiresReference,
+            instructions: row.instructions,
           },
           after: input,
         },

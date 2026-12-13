@@ -33,6 +33,7 @@ import { useToast } from '@/components/ui/toast';
 import { apiFetch, fieldError, type ApiError } from '@/lib/api-client';
 import { openPdf } from '@/lib/download';
 import { useApi } from '@/lib/use-api';
+import { DeclarePaymentDialog, InvoiceDeclarations } from './declarations';
 import { DiscountRequestDialog, DiscountsTable } from './discounts';
 import { InvoiceEditor } from './invoices';
 import { PaymentDialog } from './payments';
@@ -135,8 +136,9 @@ export function InvoiceView({ id }: { id: string }) {
   const canDiscount = useCan('finance.discount.request');
   const settings = useApi<FinanceSettingsDto>(canDiscount ? '/finance/settings' : null).data;
   const [dialog, setDialog] = useState<
-    'edit' | 'issue' | 'credit' | 'cancel' | 'discount' | 'pay' | 'online' | null
+    'edit' | 'issue' | 'credit' | 'cancel' | 'discount' | 'pay' | 'online' | 'declare' | null
   >(null);
+  const [declarations, setDeclarations] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<ApiError | null>(null);
   if (loading && !data) return <Loading />;
@@ -206,6 +208,15 @@ export function InvoiceView({ id }: { id: string }) {
             <Button onClick={() => setDialog('online')}>
               <Smartphone className="size-4" />
               Payer en ligne
+            </Button>
+          )}
+          {inv.can.declarePayment && (
+            <Button
+              variant={inv.can.payOnline ? 'secondary' : 'primary'}
+              onClick={() => setDialog('declare')}
+            >
+              <Smartphone className="size-4" />
+              J’ai payé par Mobile Money
             </Button>
           )}
           {inv.can.edit && (
@@ -416,6 +427,8 @@ export function InvoiceView({ id }: { id: string }) {
         </Card>
       )}
 
+      <InvoiceDeclarations key={declarations} invoiceId={inv.id} onChanged={reload} />
+
       {inv.discounts.length > 0 && (
         <Card title="Remises">
           <DiscountsTable rows={inv.discounts} onChanged={reload} />
@@ -476,6 +489,17 @@ export function InvoiceView({ id }: { id: string }) {
         />
       )}
       {dialog === 'online' && <PayOnlineDialog invoice={inv} onClose={() => setDialog(null)} />}
+      {dialog === 'declare' && (
+        <DeclarePaymentDialog
+          invoice={inv}
+          onClose={() => setDialog(null)}
+          onSaved={() => {
+            setDialog(null);
+            setDeclarations((v) => v + 1);
+            reload();
+          }}
+        />
+      )}
       {dialog === 'discount' && (
         <DiscountRequestDialog
           invoice={inv}

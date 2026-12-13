@@ -93,6 +93,31 @@ export class CommunicationSubscribers implements OnModuleInit {
 
     on<{
       studentId: string;
+      amount: string;
+      method: string;
+      transactionReference: string;
+      reason: string;
+    }>('finance.payment_declaration_rejected', async (e, tx) => {
+      await this.toStudents(
+        tx,
+        'finance.payment_declaration_rejected',
+        [e.payload.studentId],
+        'finance',
+        'finances',
+        {
+          values: {
+            montant: amount(e.payload.amount),
+            mode: e.payload.method,
+            transaction: e.payload.transactionReference,
+            motif: e.payload.reason,
+          },
+          sourceId: e.id,
+        },
+      );
+    });
+
+    on<{
+      studentId: string;
       invoiceNumber: string | null;
       dueDate: string;
       remaining: string;

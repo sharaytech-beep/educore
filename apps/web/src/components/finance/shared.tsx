@@ -14,6 +14,7 @@ import {
   FileText,
   Landmark,
   Settings2,
+  Smartphone,
   Table2,
   Undo2,
   Wallet,
@@ -62,6 +63,7 @@ export function FinanceTabs() {
   const canDiscounts = useCan('finance.discount.request');
   const canStructures = useCan('finance.fee_structure.manage');
   const canPayments = useCan('finance.payment.read');
+  const canReview = useCan('finance.payment.create');
   const canCash = useCan('finance.cash.operate');
   const canSupervise = useCan('finance.cash.supervise');
   const canDebts = useCan('finance.debt.read');
@@ -73,6 +75,15 @@ export function FinanceTabs() {
       tabs={[
         { href: '/finances', label: 'Factures', icon: FileText },
         ...(canPayments ? [{ href: '/finances/paiements', label: 'Paiements', icon: Wallet }] : []),
+        ...(canReview
+          ? [
+              {
+                href: '/finances/paiements-declares',
+                label: 'Paiements déclarés',
+                icon: Smartphone,
+              },
+            ]
+          : []),
         ...(canCash || canSupervise
           ? [{ href: '/finances/caisse', label: 'Caisse', icon: Landmark }]
           : []),

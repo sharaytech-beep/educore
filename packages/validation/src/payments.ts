@@ -56,6 +56,8 @@ export const paymentMethodSchema = z.object({
   label: required(80),
   requiresReference: z.boolean().default(false),
   active: z.boolean().default(true),
+  /** Consignes montrées à l'étudiant (numéro marchand, nom du compte…), D-91. */
+  instructions: optionalText(500),
 });
 export type PaymentMethodInput = z.infer<typeof paymentMethodSchema>;
 
@@ -66,6 +68,7 @@ export interface PaymentMethodDto {
   requiresReference: boolean;
   isSystem: boolean;
   active: boolean;
+  instructions: string | null;
   /** Mode en ligne : adaptateur de l'opérateur configuré (clés d'API présentes). */
   online: { available: boolean; reason: string | null } | null;
 }
@@ -78,11 +81,12 @@ export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   valid: 'Enregistré',
   cancelled: 'Annulé',
 };
-export const PAYMENT_CHANNELS = ['counter', 'online'] as const;
+export const PAYMENT_CHANNELS = ['counter', 'online', 'declared'] as const;
 export type PaymentChannel = (typeof PAYMENT_CHANNELS)[number];
 export const PAYMENT_CHANNEL_LABELS: Record<PaymentChannel, string> = {
   counter: 'Guichet',
   online: 'En ligne',
+  declared: 'Mobile Money déclaré',
 };
 
 export const allocationSchema = z.object({
@@ -435,6 +439,72 @@ export interface PaymentIntentDto {
   paymentId: string | null;
   paymentReference: string | null;
   createdAt: string;
+}
+
+// ─── Paiements Mobile Money déclarés (D-91) ────────────────────────────────────
+
+/** Modes que l'étudiant peut déclarer avec une capture d'écran (transfert Mobile Money). */
+export const DECLARABLE_METHOD_KINDS = ['wave', 'orange_money', 'free_money'] as const;
+
+/** Champs du formulaire (multipart, avec la capture d'écran dans `file`). */
+export const paymentDeclarationSchema = z.object({
+  methodId: uuidSchema,
+  amount: fcfaSchema,
+  paidOn: isoDateSchema,
+  transactionReference: required(80),
+  payerPhone: optionalText(30),
+  note: optionalText(500),
+});
+export type PaymentDeclarationInput = z.infer<typeof paymentDeclarationSchema>;
+
+export const PAYMENT_DECLARATION_STATUSES = ['pending', 'approved', 'rejected'] as const;
+export type PaymentDeclarationStatus = (typeof PAYMENT_DECLARATION_STATUSES)[number];
+export const PAYMENT_DECLARATION_STATUS_LABELS: Record<PaymentDeclarationStatus, string> = {
+  pending: 'À vérifier',
+  approved: 'Validé',
+  rejected: 'Refusé',
+};
+
+export const paymentDeclarationListQuerySchema = listQuerySchema.extend({
+  status: z.enum(PAYMENT_DECLARATION_STATUSES).optional(),
+  invoiceId: uuidSchema.optional(),
+  studentId: uuidSchema.optional(),
+});
+export type PaymentDeclarationListQuery = z.infer<typeof paymentDeclarationListQuerySchema>;
+
+/** Validation : le montant peut être corrigé d'après la capture (montant réellement reçu). */
+export const approveDeclarationSchema = z.object({ amount: fcfaSchema.optional() });
+export type ApproveDeclarationInput = z.infer<typeof approveDeclarationSchema>;
+
+export const rejectDeclarationSchema = z.object({ reason: required(500) });
+export type RejectDeclarationInput = z.infer<typeof rejectDeclarationSchema>;
+
+export interface DeclarableMethodDto {
+  id: string;
+  kind: PaymentMethodKind;
+  label: string;
+  instructions: string | null;
+}
+
+export interface PaymentDeclarationDto {
+  id: string;
+  student: { id: string; name: string; matricule: string | null };
+  invoice: { id: string; number: string | null; balance: number };
+  method: { id: string; label: string; kind: PaymentMethodKind };
+  amount: number;
+  paidOn: string;
+  transactionReference: string;
+  payerPhone: string | null;
+  note: string | null;
+  proofMimeType: string;
+  status: PaymentDeclarationStatus;
+  rejectReason: string | null;
+  reviewedAt: string | null;
+  reviewedBy: string | null;
+  payment: { id: string; reference: string } | null;
+  createdAt: string;
+  createdBy: string | null;
+  can: { review: boolean };
 }
 
 // ─── Tableaux financiers ───────────────────────────────────────────────────────

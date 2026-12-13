@@ -47,6 +47,9 @@ export const FinanceAudit = {
   paymentMethodUpdated: 'finance.payment_method.updated',
   paymentRecorded: 'finance.payment.recorded',
   paymentCancelled: 'finance.payment.cancelled',
+  paymentDeclared: 'finance.payment_declaration.submitted',
+  paymentDeclarationApproved: 'finance.payment_declaration.approved',
+  paymentDeclarationRejected: 'finance.payment_declaration.rejected',
   creditAllocated: 'finance.credit.allocated',
   refundRequested: 'finance.refund.requested',
   refundApproved: 'finance.refund.approved',
@@ -74,6 +77,8 @@ export const FinanceEvents = {
   /** Échéance constatée en retard (une fois par échéance) : relances et notifications du module 16. */
   paymentOverdue: 'finance.payment_overdue',
   refundPaid: 'finance.refund_paid',
+  /** Déclaration Mobile Money refusée (D-91) : l'étudiant et ses tuteurs sont prévenus avec le motif. */
+  paymentDeclarationRejected: 'finance.payment_declaration_rejected',
 } as const;
 
 /** Consommateur de students.enrollment_created (idempotence des livraisons). */

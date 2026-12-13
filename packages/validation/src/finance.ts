@@ -447,6 +447,8 @@ export interface InvoiceDetail extends InvoiceDto {
     pay: boolean;
     /** Payer en ligne (étudiant, tuteur ; adaptateur actif). */
     payOnline: boolean;
+    /** Déclarer un paiement Mobile Money avec sa capture d'écran (étudiant, tuteur ; D-91). */
+    declarePayment: boolean;
   };
 }
 

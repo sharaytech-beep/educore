@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  DECLARABLE_METHOD_KINDS,
   PAYMENT_METHOD_KIND_LABELS,
   type PaymentMethodDto,
   type PaymentProviderStatusDto,
@@ -66,7 +67,12 @@ export function PaymentMethods() {
           <tbody>
             {(data ?? []).map((m) => (
               <Tr key={m.id}>
-                <Td className="font-medium text-navy">{m.label}</Td>
+                <Td className="font-medium text-navy">
+                  {m.label}
+                  {m.instructions && (
+                    <p className="max-w-md text-xs font-normal text-muted">{m.instructions}</p>
+                  )}
+                </Td>
                 <Td>{PAYMENT_METHOD_KIND_LABELS[m.kind]}</Td>
                 <Td>{m.requiresReference ? 'Obligatoire' : 'Facultative'}</Td>
                 <Td>
@@ -140,6 +146,9 @@ function MethodDialog({
   const [label, setLabel] = useState(method?.label ?? '');
   const [requiresReference, setRequiresReference] = useState(method?.requiresReference ?? false);
   const [active, setActive] = useState(method?.active ?? true);
+  const [instructions, setInstructions] = useState(method?.instructions ?? '');
+  const mobileMoney =
+    method !== null && (DECLARABLE_METHOD_KINDS as readonly string[]).includes(method.kind);
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
   async function submit() {
@@ -147,7 +156,10 @@ function MethodDialog({
     setError(null);
     const result = await apiFetch<PaymentMethodDto[]>(
       method ? `/finance/payment-methods/${method.id}` : '/finance/payment-methods',
-      { method: method ? 'PATCH' : 'POST', body: { label, requiresReference, active } },
+      {
+        method: method ? 'PATCH' : 'POST',
+        body: { label, requiresReference, active, instructions },
+      },
     );
     setBusy(false);
     if (!result.ok) {
@@ -184,6 +196,18 @@ function MethodDialog({
           onChange={setRequiresReference}
         />
         <CheckboxField label="Actif" checked={active} onChange={setActive} />
+        <Field
+          label={mobileMoney ? 'Consignes pour l’étudiant (numéro marchand…)' : 'Consignes'}
+          value={instructions}
+          onChange={(e) => setInstructions(e.target.value)}
+          error={fieldError(error, 'instructions')}
+          placeholder={mobileMoney ? 'Ex. Payer au 77 000 00 00 au nom d’IUP-Santé' : undefined}
+          hint={
+            mobileMoney
+              ? 'Montrées à l’étudiant quand il déclare un paiement avec sa capture d’écran.'
+              : undefined
+          }
+        />
         {error && !error.details && <Alert tone="error">{error.message}</Alert>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>

@@ -977,6 +977,20 @@ détruisent le code et verrouillent le compte (verrouillage progressif existant)
 Remplace la partie MFA de D-07. **Conséquence** : la connexion des rôles sensibles dépend du serveur d'e-mails
 (en production : celui des projets Sharay, `srv200.arobase360.com`, certificat vérifié).
 
+## D-85 — Offres et abonnements : un établissement sans abonnement n'a aucune limite (Proposée le 13/12/2026, module 19 — à valider)
+
+**Décision.** Le module 19 rend les offres (Starter, Pro, Enterprise…) administrables par le Super Admin : modules
+inclus, limites (étudiants, campus, utilisateurs, stockage), prix en FCFA entiers, modules à la carte. Les limites
+sont appliquées côté serveur au moment d'ajouter (`PlanLimitsService.assertCanAdd`, erreur `PLAN_LIMIT_REACHED` avec
+un message clair) ; un module hors de l'offre est fermé comme un module désactivé (`MODULE_DISABLED`), sans toucher à
+ses données. **Un établissement sans abonnement en cours (essai ou actif) n'a aucune limite et garde tous ses
+modules** : c'est le cas d'IUP-Santé, client direct, qui n'a pas à souscrire d'offre. Un abonnement résilié ou expiré
+rend donc l'accès complet : pour couper un client, on le **suspend** (motif obligatoire, réactivation à
+l'identique). Les paiements d'abonnement s'annulent avec un motif, jamais supprimés. Le journal de sécurité de la
+plateforme (lignes sans établissement) est lu par une fonction `SECURITY DEFINER` en lecture seule, sans « avant /
+après ». L'accès exceptionnel aux données d'un établissement s'ouvre depuis la fiche de l'établissement (motif, 8 h
+au plus, lecture seule) ; la direction le voit dans Établissement › Accès exceptionnels et peut le révoquer.
+
 ## D-86 — Établissement de démonstration en production (Acceptée le 12/12/2026)
 
 **Décision.** Par exception à CLAUDE.md §5.3 (« données fictives seulement dans le seed de développement »), la
@@ -1038,3 +1052,22 @@ historisé (ajout seul). **Encadreur hospitalier** : compte externe avec le rôl
 à sa fiche d'encadreur ; il ne voit que ses stagiaires (404 sinon). **Aucune donnée de patient** : notes de 300
 caractères au plus, pas de champ identifiant. Les référentiels fournis sont des propositions tant que la direction des
 études ne les a pas validés. Désactiver l'extension retire ses permissions sans supprimer de données.
+
+## D-91 — Paiement Mobile Money déclaré avec capture d'écran (Acceptée le 13/12/2026, demande du client)
+
+**Contexte.** Les clés des paiements en ligne (Wave, Orange Money) ne sont pas encore disponibles (question 6), mais
+les étudiants paient déjà par Mobile Money au numéro de l'établissement.
+
+**Décision.** L'étudiant (ou son tuteur autorisé à voir les finances) déclare un paiement depuis la facture :
+mode (Wave, Orange Money, Free Money), montant, date, référence de la transaction, numéro payeur et **capture
+d'écran obligatoire** (PNG, JPEG, WebP ou PDF, 10 Mo, format réel vérifié, antivirus si branché, fichier chiffré).
+Les consignes de chaque mode (numéro marchand, nom du compte) se règlent dans Finances › Réglages › Modes de
+paiement. La déclaration est « à vérifier » : **aucun paiement n'est enregistré** tant que le service financier ne
+l'a pas comparée au relevé du compte marchand (Finances › Paiements déclarés). Validée, elle devient un paiement du
+canal `declared`, affecté à la facture, avec reçu numéroté et notification « paiement reçu » ; le montant peut être
+corrigé d'après la capture. Refusée, elle garde son motif et l'étudiant est prévenu
+(`finance.payment_declaration_rejected`). **Garde-fous** : le total déclaré en attente ne dépasse jamais le reste dû ;
+une référence de transaction ne sert qu'une fois par mode (index unique partiel, et contrôle des paiements déjà
+encaissés) ; une déclaration n'est traitée qu'une fois (verrou de ligne) ; rien n'est supprimé. **Permissions
+existantes** : déclarer = `finance.payment.pay_online` (étudiant, tuteur), vérifier = `finance.payment.create`.
+Quand les clés Wave arriveront, le paiement en ligne (D-67) s'ajoutera à côté, sans retirer la déclaration.

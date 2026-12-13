@@ -59,6 +59,17 @@ demandeur), versement (en espèces depuis la caisse ouverte), refus ou annulatio
   webhook à déclarer chez Wave : `https://<domaine>/api/v1/public/payments/webhooks/wave`.
 - Le bouton n'apparaît qu'aux détenteurs de `finance.payment.pay_online` (étudiant, parent : portail du module 17).
 
+### Paiements Mobile Money déclarés (`/finances/paiements-declares`, D-91)
+
+- En attendant les clés des paiements en ligne : l'étudiant ou son tuteur paie au numéro marchand de l'école, puis
+  clique « J'ai payé par Mobile Money » sur la facture (mode, montant, date, référence, capture d'écran obligatoire).
+- Les consignes de chaque mode (numéro, nom du compte) se règlent dans Réglages › Modes de paiement.
+- La déclaration reste « à vérifier » : aucun paiement n'existe tant que le service financier ne l'a pas comparée au
+  relevé du compte marchand. Validée : paiement du canal « Mobile Money déclaré », reçu numéroté, notification ;
+  le montant peut être corrigé. Refusée : motif visible et notification à l'étudiant.
+- Garde-fous : total en attente ≤ reste dû, référence de transaction unique par mode, traitement unique sous verrou,
+  capture chiffrée servie par l'API après contrôle des droits.
+
 ### Tableaux (`/finances/tableaux`)
 
 Encaissé sur la période (net des remboursements), taux de recouvrement, reste dû, échu ; série par jour, mois ou
@@ -74,7 +85,7 @@ référence obligatoire, ajouter) ; état des opérateurs en ligne.
 
 Tables (RLS, `institution_id`) : `payment_methods`, `payments`, `payment_allocations`, `refunds`, `cash_registers`,
 `cash_sessions`, `cash_transactions`, `payment_intents`, `payment_provider_events`, `payment_reminders`,
-`overdue_notices`. Garanties en base : pas de suppression de paiement, de remboursement ni de caisse ; champs d'un
+`overdue_notices`, `payment_declarations` (D-91). Garanties en base : pas de suppression de paiement, de remboursement ni de caisse ; champs d'un
 paiement immuables, paiement annulé figé ; affectations, mouvements de caisse, événements et relances en ajout seul ;
 `affecté + remboursé ≤ montant` ; session close figée ; une session ouverte par caisse et par caissier.
 
@@ -85,6 +96,10 @@ paiement immuables, paiement annulé figé ; affectations, mouvements de caisse,
 - Intégration (17) : scénario 3 (500 000 / 200 000 → 300 000 + reçu), sur-affectation refusée, paiements simultanés,
   annulation, caisse obligatoire pour les espèces, clôture avec écart, remboursement à deux personnes, webhook Wave
   (signature invalide, rejeu, montant), relances et retard, isolation entre établissements, permissions.
+- Intégration (10, `payment-declarations.integration.spec.ts`) : consignes, capture obligatoire et format réel,
+  mode non Mobile Money, date future, reste dû et déclarations en attente, référence unique, validation (paiement
+  `declared`, facture en partie payée, double traitement refusé), refus motivé avec notification, isolation,
+  permissions.
 - e2e `paiements.spec.ts` : scénario 3 à l'écran, ouverture des écrans du module.
 - Non couvert en e2e : la caisse (le seed n'a pas de compte comptable) — couverte par l'intégration.
 

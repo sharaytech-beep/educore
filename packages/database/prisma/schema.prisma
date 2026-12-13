@@ -191,6 +191,7 @@ model Institution {
   cashSessions            CashSession[]
   cashTransactions        CashTransaction[]
   paymentIntents          PaymentIntent[]
+  paymentDeclarations     PaymentDeclaration[]
   paymentProviderEvents   PaymentProviderEvent[]
   paymentReminders        PaymentReminder[]
   overdueNotices          OverdueNotice[]
@@ -597,6 +598,7 @@ model StoredFile {
 
   partnerAgreements PartnerOrganization[]
   internshipReports Internship[]
+  paymentProofs     PaymentDeclaration[]
 
   @@index([institutionId])
   @@map("files")
@@ -1731,6 +1733,7 @@ model Student {
   payments              Payment[]
   refunds               Refund[]
   paymentIntents        PaymentIntent[]
+  paymentDeclarations   PaymentDeclaration[]
   paymentReminders      PaymentReminder[]
 
   internships    Internship[]
@@ -3370,6 +3373,7 @@ model Invoice {
   discounts       Discount[]           @relation("DiscountTarget")
   allocations     PaymentAllocation[]
   paymentIntents  PaymentIntent[]
+  declarations    PaymentDeclaration[]
   reminders       PaymentReminder[]
 
   @@unique([institutionId, number])
@@ -3492,6 +3496,14 @@ enum PaymentStatus {
 enum PaymentChannel {
   counter
   online
+  /// Déclaré par l'étudiant avec la capture d'écran du transfert, vérifié par le service financier (D-91).
+  declared
+}
+
+enum PaymentDeclarationStatus {
+  pending
+  approved
+  rejected
 }
 
 enum RefundStatus {
@@ -3534,15 +3546,18 @@ model PaymentMethod {
   label             String
   /// Référence externe exigée (n° de chèque, de virement, de transaction).
   requiresReference Boolean           @default(false) @map("requires_reference")
+  /// Consignes montrées à l'étudiant pour payer par ce mode (numéro marchand, nom du compte…), D-91.
+  instructions      String?
   isSystem          Boolean           @default(false) @map("is_system")
   active            Boolean           @default(true)
   createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
   updatedById       String?           @map("updated_by_id") @db.Uuid
 
-  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  payments    Payment[]
-  refunds     Refund[]
+  institution  Institution          @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  payments     Payment[]
+  refunds      Refund[]
+  declarations PaymentDeclaration[]
 
   @@unique([institutionId, label])
   @@index([institutionId])
@@ -3586,6 +3601,7 @@ model Payment {
   allocations PaymentAllocation[]
   refunds     Refund[]
   cashLines   CashTransaction[]
+  declaration PaymentDeclaration?
 
   @@unique([institutionId, reference])
   @@index([institutionId])
@@ -3755,6 +3771,43 @@ model PaymentIntent {
   @@index([institutionId])
   @@index([invoiceId])
   @@map("payment_intents")
+}
+
+/// Paiement Mobile Money déclaré par l'étudiant ou son tuteur, avec la capture d'écran du transfert (D-91) :
+/// vérifié par le service financier. Validé, il devient un paiement (reçu numéroté) ; refusé, il garde son motif.
+/// Jamais supprimé. Une même référence de transaction ne sert qu'une fois par mode (index partiel).
+model PaymentDeclaration {
+  id                   String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId        String                   @map("institution_id") @db.Uuid
+  studentId            String                   @map("student_id") @db.Uuid
+  invoiceId            String                   @map("invoice_id") @db.Uuid
+  methodId             String                   @map("method_id") @db.Uuid
+  amount               BigInt
+  paidOn               DateTime                 @map("paid_on") @db.Date
+  transactionReference String                   @map("transaction_reference")
+  payerPhone           String?                  @map("payer_phone")
+  note                 String?
+  proofFileId          String                   @map("proof_file_id") @db.Uuid
+  status               PaymentDeclarationStatus @default(pending)
+  rejectReason         String?                  @map("reject_reason")
+  reviewedById         String?                  @map("reviewed_by_id") @db.Uuid
+  reviewedAt           DateTime?                @map("reviewed_at") @db.Timestamptz(3)
+  paymentId            String?                  @unique @map("payment_id") @db.Uuid
+  createdAt            DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById          String?                  @map("created_by_id") @db.Uuid
+
+  institution Institution   @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  student     Student       @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  invoice     Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  method      PaymentMethod @relation(fields: [methodId], references: [id], onDelete: Restrict)
+  proofFile   StoredFile    @relation(fields: [proofFileId], references: [id], onDelete: Restrict)
+  payment     Payment?      @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId, status, createdAt])
+  @@index([studentId])
+  @@index([invoiceId])
+  @@map("payment_declarations")
 }
 
 /// Journal des notifications des opérateurs (webhooks à signature valide et vérifications), en ajout seul.
