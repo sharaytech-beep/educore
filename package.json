@@ -6,11 +6,11 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "node scripts/with-memory-limit.mjs turbo run dev",
     "build": "turbo run build",
     "lint": "turbo run lint",
-    "typecheck": "turbo run typecheck",
-    "test": "turbo run test",
+    "typecheck": "node scripts/with-memory-limit.mjs turbo run typecheck",
+    "test": "node scripts/with-memory-limit.mjs turbo run test",
     "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
