@@ -75,6 +75,8 @@ const href = (slug: string) => `/${slug}`;
 export interface MenuItem {
   label: string;
   href: string;
+  /** Présentation de la rubrique dans son méga-menu (texte de iupsante.sn). */
+  description?: string;
   children?: Array<{ label: string; href: string; group?: string }>;
 }
 
@@ -82,6 +84,8 @@ export const MENU: MenuItem[] = [
   {
     label: 'Institut',
     href: '/institut',
+    description:
+      'L’Institut Universitaire Professionnel en Santé IUP-Santé) est un établissement d’enseignement privé qui participe à la mission de service public relative à la formation professionnelle, à l’enseignement supérieur et à la recherche dans le domaine de la santé.',
     children: [
       { label: 'Qui sommes-nous ?', href: '/qui-sommes-nous' },
       { label: 'Mission - Vision - Valeurs', href: '/mission-vision-valeurs' },
@@ -92,6 +96,8 @@ export const MENU: MenuItem[] = [
   {
     label: 'Formations',
     href: '/formations',
+    description:
+      'À l’IUP-Santé, notre offre de formation allie rigueur académique, innovation pédagogique et excellence professionnelle. Conçus selon les standards nationaux et régionaux, nos programmes préparent des professionnels de santé compétents et visionnaires, capables de relever les défis du secteur sanitaire et social.',
     children: [
       ...FORMATIONS.filter((f) => f.kind === 'universitaire').map((f) => ({
         label: `${f.name}${f.option ? ` – ${f.option}` : ''} (${f.code.replace(/ /g, '')})`,
@@ -109,6 +115,8 @@ export const MENU: MenuItem[] = [
   {
     label: 'Recherche',
     href: '/recherche',
+    description:
+      'L’Institut Universitaire Professionnel en Santé (IUP-Santé) s’engage à promouvoir une recherche scientifique de qualité, éthique et utile, au service de l’amélioration des systèmes de santé et du bien-être des populations.',
     children: [
       { label: 'Politique de recherche', href: '/politique-de-recherche' },
       { label: 'Publications', href: '/publication' },
@@ -117,6 +125,8 @@ export const MENU: MenuItem[] = [
   {
     label: 'Campus',
     href: '/campus',
+    description:
+      'Un cadre moderne et accueillant, propice à l’apprentissage, et à la vie étudiante épanouie.',
     children: [
       { label: 'Sites', href: '/campus' },
       { label: 'Vie étudiante', href: '/campus#vie-etudiante' },
@@ -125,40 +135,14 @@ export const MENU: MenuItem[] = [
   {
     label: 'Actualités',
     href: '/actualites',
+    description:
+      'Suivez toute l’actualité de la santé et de notre école : innovations, événements, réformes et initiatives qui façonnent l’avenir du secteur. »',
     children: [
       { label: 'Actu Santé', href: '/actualites' },
       { label: 'Vidéos', href: '/videos' },
     ],
   },
 ];
-/** Photos qui défilent dans le méga-menu, par rubrique. */
-export const MEGA_PHOTOS: Record<string, Array<{ src: string; caption: string }>> = {
-  Institut: [
-    { src: photo('institut-facade'), caption: 'L’IUP-Santé' },
-    { src: photo('institut-promotion'), caption: 'Une promotion de l’IUP-Santé' },
-    { src: photo('campus-iup-vue-du-ciel'), caption: 'Les étudiants forment « IUP »' },
-  ],
-  Formations: [
-    { src: photo('formation-infirmier'), caption: 'Soins infirmiers' },
-    { src: photo('formation-sage-femme'), caption: 'Sage-femme' },
-    { src: photo('formation-biologie'), caption: 'Biologie médicale' },
-    { src: photo('formation-master'), caption: 'Masters' },
-  ],
-  Recherche: [
-    { src: photo('recherche-anatomie'), caption: 'Séance d’anatomie' },
-    { src: photo('recherche-numerique'), caption: 'Santé et numérique' },
-  ],
-  Campus: [
-    { src: photo('campus-tp-soins'), caption: 'Travaux pratiques de soins' },
-    { src: photo('campus-cours'), caption: 'En cours' },
-    { src: photo('campus-simulation-obstetrique'), caption: 'Simulation en obstétrique' },
-  ],
-  Actualités: [
-    { src: photo('admission-diplomee'), caption: 'Remise des diplômes' },
-    { src: photo('hero-simulation'), caption: 'La vie de l’institut' },
-  ],
-};
-
 export const FOOTER_HOME = [
   { label: 'Institut', href: '/institut' },
   { label: 'Formations', href: '/formations' },

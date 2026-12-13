@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- images du site servies telles quelles depuis public/site */
-import { ArrowRight, House } from 'lucide-react';
+import { ArrowRight, House, Phone } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { FORMATIONS } from '../content/formations';
@@ -61,11 +61,34 @@ export function RotatingBadge({ light, className = '' }: { light?: boolean; clas
   );
 }
 
+/** Barre du haut comme sur iupsante.sn : téléphones à gauche, bibliothèque, EDUCORE et réseaux à droite. */
 function TopBar() {
+  const [phone, whatsapp] = SITE.phones;
   return (
     <div className="border-t-2 border-[#0ABA00] bg-[#670CD7] text-white">
-      <div className="mx-auto flex min-h-[48px] max-w-[1140px] items-center justify-between gap-6 px-4 py-1.5 font-[family-name:var(--font-poppins)] text-[14px]">
-        <AnnouncementTicker />
+      <div className="mx-auto flex min-h-[48px] max-w-[1140px] flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-1.5 font-[family-name:var(--font-poppins)] text-[14px]">
+        <div className="flex items-center gap-5 font-semibold">
+          {phone && (
+            <a
+              href={`tel:${phone.replace(/\s/g, '')}`}
+              className="flex items-center gap-1.5 hover:underline"
+            >
+              <Phone className="size-4" aria-hidden /> {phone}
+            </a>
+          )}
+          <span className="text-[#0ABA00]">|</span>
+          {whatsapp && (
+            <a
+              href={`https://wa.me/${whatsapp.replace(/\D/g, '')}`}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-1.5 hover:underline"
+            >
+              <Social icon="whatsapp" className="size-4" /> {whatsapp}
+            </a>
+          )}
+          <span className="hidden text-[#0ABA00] sm:inline">|</span>
+        </div>
         <div className="hidden shrink-0 items-center gap-4 md:flex">
           <Link href="/bibliotheque-numerique" className="hover:underline">
             Bibliothèque numérique
@@ -76,10 +99,12 @@ function TopBar() {
             EDUCORE
           </Link>
           <span className="text-[#0ABA00]">|</span>
-          <span className="hidden sm:inline">Suivez-nous:</span>
+          <span>Suivez-nous:</span>
           <SocialLinks dark />
         </div>
       </div>
+      {/* Annonces gérées dans EDUCORE (D-92) : bande affichée seulement s'il y en a. */}
+      <AnnouncementTicker />
     </div>
   );
 }

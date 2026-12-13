@@ -25,11 +25,11 @@ export function AnnouncementTicker() {
     return () => clearInterval(timer);
   }, [paused, count]);
   const go = (step: number) => setIndex((i) => (i + step + count) % count);
-  if (count === 0) return <div className="min-w-0 flex-1" aria-hidden />;
+  if (count === 0) return null;
 
   return (
     <div
-      className="flex min-w-0 flex-1 items-center gap-2"
+      className="mx-auto flex max-w-[1140px] items-center gap-2 border-t border-white/15 px-4 py-1.5 text-[14px]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >

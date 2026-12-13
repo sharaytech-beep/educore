@@ -1,14 +1,15 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- images du site servies telles quelles depuis public/site */
-import { ArrowRight, ChevronDown, Menu, X } from 'lucide-react';
+import { ChevronDown, Menu, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { MEGA_PHOTOS, MENU, SITE, type MenuItem } from '../content/site';
+import { useState } from 'react';
+import { MENU, SITE, type MenuItem } from '../content/site';
+import { Social } from './icons';
 
 /**
- * En-tête collant : logo, menu à méga-menus (survol ou clavier : liens de la rubrique et photos qui défilent),
- * bouton « Demande d'admission » ; menu repliable sur mobile.
+ * En-tête collant comme sur iupsante.sn : logo, menu à méga-menus (survol ou clavier), bouton « Demande
+ * d'admission » ; menu repliable sur mobile.
  */
 export function SiteHeader() {
   const pathname = usePathname();
@@ -104,92 +105,84 @@ export function SiteHeader() {
   );
 }
 
-/** Méga-menu d'une rubrique : présentation, liens (par groupe) et photos qui défilent à droite. */
+/**
+ * Méga-menu d'une rubrique, comme sur iupsante.sn : voile violet sur toute la largeur ; à gauche le titre, la
+ * présentation de la rubrique et les réseaux sociaux ; à droite les liens (groupes dépliables pour les formations).
+ */
 function MegaPanel({ item }: { item: MenuItem }) {
-  const photos = MEGA_PHOTOS[item.label] ?? [];
   const children = item.children ?? [];
   const groups = [...new Set(children.map((c) => c.group ?? ''))];
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const linkCls =
+    'block py-2.5 font-[family-name:var(--font-roboto)] text-[16px] text-white transition hover:text-[#0ABA00]';
   return (
-    <div className="invisible absolute inset-x-0 top-full z-50 border-t-2 border-[#0ABA00] bg-white opacity-0 shadow-[0_18px_40px_rgba(0,0,0,0.12)] transition duration-200 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
-      <div className="mx-auto grid max-w-[1140px] grid-cols-[1fr_360px] gap-10 px-4 py-8">
-        <div>
-          <Link
-            href={item.href}
-            className="inline-flex items-center gap-2 font-[family-name:var(--font-poppins)] text-[22px] font-semibold text-[#670CD7] hover:text-[#0ABA00]"
-          >
-            {item.label} <ArrowRight className="size-5" />
-          </Link>
-          <div
-            className={`mt-5 grid gap-x-10 gap-y-6 ${groups.length > 1 ? 'grid-cols-3' : 'grid-cols-2'}`}
-          >
-            {groups.map((g) => (
-              <div
-                key={g || 'liens'}
-                className={groups.length === 1 ? 'col-span-2 columns-2 gap-10' : ''}
+    <div className="invisible absolute inset-x-0 top-full z-50 opacity-0 transition duration-200 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+      <div className="bg-[#2B0763]/85 backdrop-blur-md">
+        <div className="mx-auto max-w-[1140px] px-4 pt-14 pb-20">
+          <div className="grid grid-cols-[minmax(0,550px)_1fr] gap-10 border-t border-[#0ABA00] pt-8">
+            <div>
+              <Link
+                href={item.href}
+                className="font-[family-name:var(--font-roboto)] text-[32px] font-semibold text-white hover:text-[#0ABA00]"
               >
-                {g && (
-                  <p className="mb-2 text-[12px] font-bold tracking-[2px] text-[#0ABA00] uppercase">
-                    {g}
-                  </p>
-                )}
-                {children
-                  .filter((c) => (c.group ?? '') === g)
-                  .map((c) => (
-                    <Link
-                      key={c.href + c.label}
-                      href={c.href}
-                      className="block break-inside-avoid border-b border-[#F0EAFB] py-2.5 font-[family-name:var(--font-poppins)] text-[14px] text-[#333] transition hover:pl-1 hover:text-[#670CD7]"
-                    >
+                {item.label}
+              </Link>
+              {item.description && (
+                <p className="mt-4 text-justify font-[family-name:var(--font-roboto)] text-[16px] leading-[1.65] text-white">
+                  {item.description}
+                </p>
+              )}
+              <div className="mt-8 border-t border-[#0ABA00]" />
+              <div className="mt-6 flex gap-2">
+                {SITE.social.map((s) => (
+                  <a
+                    key={s.icon}
+                    href={s.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={s.label}
+                    className="grid size-9 place-items-center rounded-full bg-[#670CD7] text-white transition hover:bg-[#0ABA00]"
+                  >
+                    <Social icon={s.icon} className="size-4" />
+                  </a>
+                ))}
+              </div>
+            </div>
+            <div className="pl-6">
+              {groups.length > 1
+                ? groups.map((g) => (
+                    <div key={g}>
+                      <button
+                        type="button"
+                        aria-expanded={openGroup === g}
+                        onClick={() => setOpenGroup((o) => (o === g ? null : g))}
+                        className="flex w-full items-center gap-2 py-4 font-[family-name:var(--font-roboto)] text-[16px] text-white hover:text-[#0ABA00]"
+                      >
+                        <ChevronDown
+                          className={`size-4 stroke-[2.5] transition ${openGroup === g ? 'rotate-180' : ''}`}
+                        />
+                        {g}
+                      </button>
+                      {openGroup === g && (
+                        <div className="pb-2 pl-6">
+                          {children
+                            .filter((c) => c.group === g)
+                            .map((c) => (
+                              <Link key={c.href + c.label} href={c.href} className={linkCls}>
+                                {c.label}
+                              </Link>
+                            ))}
+                        </div>
+                      )}
+                    </div>
+                  ))
+                : children.map((c) => (
+                    <Link key={c.href + c.label} href={c.href} className={`${linkCls} py-3`}>
                       {c.label}
                     </Link>
                   ))}
-              </div>
-            ))}
+            </div>
           </div>
-        </div>
-        {photos.length > 0 && <MegaSlider photos={photos} />}
-      </div>
-    </div>
-  );
-}
-
-/** Photos du méga-menu : fondu enchaîné toutes les 3,5 s, points de navigation. */
-function MegaSlider({ photos }: { photos: Array<{ src: string; caption: string }> }) {
-  const [index, setIndex] = useState(0);
-  useEffect(() => {
-    if (photos.length < 2) return;
-    const timer = setInterval(() => setIndex((i) => (i + 1) % photos.length), 3500);
-    return () => clearInterval(timer);
-  }, [photos.length]);
-  return (
-    <div className="relative h-[240px] overflow-hidden rounded-[10px] bg-[#F4EEFD]">
-      {photos.map((p, i) => (
-        <img
-          key={p.src}
-          src={p.src}
-          alt={p.caption}
-          loading="lazy"
-          className={`absolute inset-0 size-full object-cover transition-opacity duration-700 ${
-            i === index ? 'opacity-100' : 'opacity-0'
-          }`}
-        />
-      ))}
-      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-[#23014E]/80 to-transparent px-4 pt-10 pb-3">
-        <p className="font-[family-name:var(--font-poppins)] text-[14px] font-medium text-white">
-          {photos[index]?.caption}
-        </p>
-        <div className="flex gap-1.5">
-          {photos.map((p, i) => (
-            <button
-              key={p.src}
-              type="button"
-              aria-label={`Photo ${i + 1}`}
-              onClick={() => setIndex(i)}
-              className={`h-1.5 rounded-full transition-all ${
-                i === index ? 'w-5 bg-[#0ABA00]' : 'w-1.5 bg-white/70'
-              }`}
-            />
-          ))}
         </div>
       </div>
     </div>
