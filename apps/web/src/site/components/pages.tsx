@@ -1,84 +1,157 @@
 /* eslint-disable @next/next/no-img-element -- images du site servies telles quelles depuis public/site */
-import { ArrowRight } from 'lucide-react';
+import {
+  Activity,
+  Building2,
+  Globe2,
+  GraduationCap,
+  MapPin,
+  Phone,
+  Rocket,
+  ShieldCheck,
+  Sparkles,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 import Link from 'next/link';
 import { ARTICLES } from '../content/articles';
-import { CAMPUS, RESEARCH_POLICY, img } from '../content/site';
+import { CAMPUS, RESEARCH_POLICY, SITE, img } from '../content/site';
 import type { Article } from '../content/types';
 import { Html, Title } from './chrome';
 import { Blocks } from './formations';
 import { articleDate } from './format';
+import { SectionTitle } from './section-title';
 
 const p = 'text-justify text-[15px] leading-6 text-[#7a7a7a]';
 
-function GreenRule() {
-  return (
-    <div className="mt-3 flex items-center gap-1.5" aria-hidden>
-      <span className="size-1 rounded-full bg-[#22A33A]" />
-      <span className="size-1 rounded-full bg-[#22A33A]" />
-      <span className="h-[3px] w-16 rounded bg-[#22A33A]" />
-    </div>
-  );
-}
+const TRAIT_ICONS: LucideIcon[] = [Globe2, Sparkles, ShieldCheck, Rocket, Activity, GraduationCap];
 
 export function CampusContent() {
   return (
-    <section className="mx-auto max-w-[1140px] px-4 py-6">
-      <p className={p}>{CAMPUS.intro}</p>
-      <h2 className="mt-8 text-[30px] font-medium text-[#333]">Nos campus</h2>
-      <GreenRule />
-      <div className="mt-5 space-y-3">
-        {CAMPUS.ours.map((t) => (
-          <p key={t} className={p}>
-            {t}
-          </p>
-        ))}
-      </div>
-      <div className="mt-8 grid items-start gap-5 md:grid-cols-2">
-        {CAMPUS.sites.map((s) => (
-          <article key={s.name}>
-            <img src={s.image} alt={s.name} className="aspect-[5/3] w-full object-cover" />
-            <div className="bg-[#561C96] px-6 py-8 text-white">
-              <h3 className="text-center text-[24px] font-semibold">{s.name}</h3>
-              <span className="mx-auto mt-4 block h-[3px] w-40 bg-[#22A33A]" />
-              <div className="mt-6 space-y-4 text-justify text-[15px] leading-6">
-                {s.text.map((t) => (
-                  <p key={t}>{t}</p>
-                ))}
-              </div>
-            </div>
-          </article>
-        ))}
-      </div>
-      <h2 id="vie-etudiante" className="mt-12 scroll-mt-32 text-[30px] font-medium text-[#333]">
-        Vie étudiante
-      </h2>
-      <GreenRule />
-      <div className="mt-5 space-y-3">
-        {CAMPUS.life.map((t) => (
-          <p key={t} className={p}>
-            {t}
-          </p>
-        ))}
-      </div>
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {CAMPUS.traits.map((t) => (
-          <div
-            key={t.name}
-            className="relative min-h-[392px] overflow-hidden border-b-4 border-[#22A33A]"
-          >
-            <img src={t.image} alt="" className="absolute inset-0 size-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/55 to-transparent" />
-            <div className="absolute inset-x-4 bottom-6 text-white">
-              <div className="flex items-center justify-between">
-                <h3 className="text-[30px] font-bold">{t.name}</h3>
-                <ArrowRight className="size-10 stroke-[1.5] text-[#22A33A]" />
-              </div>
-              <p className="mt-5 text-justify text-[15px] leading-6">{t.text}</p>
+    <>
+      {/* ─── Nos campus ─── */}
+      <section className="mx-auto max-w-[1200px] px-5 py-14">
+        <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+          <SectionTitle eyebrow="Dakar · Thiès">Nos campus</SectionTitle>
+          <div className="space-y-3 text-[15.5px] leading-7 text-[#5F5866]">
+            {CAMPUS.ours.map((t) => (
+              <p key={t}>{t}</p>
+            ))}
+          </div>
+        </div>
+        <div className="mt-10 grid items-stretch gap-6 md:grid-cols-2">
+          {CAMPUS.sites.map((s, i) => {
+            const info = SITE.campuses[i];
+            return (
+              <article
+                key={s.name}
+                className="group flex flex-col overflow-hidden rounded-[24px] border border-[#EEE9F1] bg-white shadow-[0_10px_28px_rgba(37,19,45,0.07)] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_20px_40px_rgba(37,19,45,0.13)]"
+              >
+                <div className="relative h-[240px] overflow-hidden sm:h-[280px]">
+                  <img
+                    src={s.image}
+                    alt={s.name}
+                    loading="lazy"
+                    className="size-full object-cover transition duration-500 group-hover:scale-[1.05]"
+                  />
+                  <svg
+                    className="absolute inset-x-0 -bottom-px h-10 w-full"
+                    viewBox="0 0 400 40"
+                    preserveAspectRatio="none"
+                    aria-hidden
+                  >
+                    <path d="M0 40 L0 22 C120 44 270 2 400 14 L400 40 Z" fill="#fff" />
+                  </svg>
+                  <span
+                    className={`absolute -bottom-5 left-7 z-10 grid size-[60px] place-items-center rounded-2xl border-4 border-white text-white shadow-[0_8px_18px_rgba(35,1,78,0.18)] ${
+                      i % 2
+                        ? 'bg-gradient-to-br from-[#5CCB1A] to-[#36A900]'
+                        : 'bg-gradient-to-br from-[#8E16A0] to-[#710B83]'
+                    }`}
+                    aria-hidden
+                  >
+                    <Building2 className="size-7" />
+                  </span>
+                </div>
+                <div className="flex flex-1 flex-col px-7 pt-9 pb-7">
+                  <h3 className="font-[family-name:var(--font-poppins)] text-[23px] leading-tight font-extrabold text-[#710B83]">
+                    {s.name}
+                  </h3>
+                  <div className="mt-4 space-y-3 text-[15px] leading-7 text-[#5F5866]">
+                    {s.text.map((t) => (
+                      <p key={t}>{t}</p>
+                    ))}
+                  </div>
+                  {info && (
+                    <ul className="mt-auto flex flex-wrap gap-2 border-t border-[#EEE9F1] pt-5 text-[13.5px] font-semibold text-[#21172B]">
+                      <li className="flex items-center gap-1.5 rounded-full bg-[#F4EEFD] px-3 py-1.5">
+                        <MapPin className="size-4 text-[#710B83]" /> {info.address}
+                      </li>
+                      {info.phones.map((ph) => (
+                        <li key={ph}>
+                          <a
+                            href={`tel:${ph.replace(/\s+/g, '')}`}
+                            className="flex items-center gap-1.5 rounded-full bg-[#EEF9E6] px-3 py-1.5 hover:bg-[#36A900] hover:text-white"
+                          >
+                            <Phone className="size-4" /> {ph}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ─── Vie étudiante ─── */}
+      <section
+        id="vie-etudiante"
+        className="scroll-mt-28 bg-gradient-to-b from-white via-[#FBF8FE] to-[#F6EFFC] pt-6 pb-20"
+      >
+        <div className="mx-auto max-w-[1200px] px-5">
+          <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+            <SectionTitle eyebrow="Au quotidien">Vie étudiante</SectionTitle>
+            <div className="space-y-3 text-[15.5px] leading-7 text-[#5F5866]">
+              {CAMPUS.life.map((t) => (
+                <p key={t}>{t}</p>
+              ))}
             </div>
           </div>
-        ))}
-      </div>
-    </section>
+          <ul className="mt-10 grid gap-[18px] sm:grid-cols-2 lg:grid-cols-3">
+            {CAMPUS.traits.map((t, i) => {
+              const Icon = TRAIT_ICONS[i % TRAIT_ICONS.length] ?? Users;
+              return (
+                <li
+                  key={t.name}
+                  className="group flex flex-col overflow-hidden rounded-[22px] border border-[#EEE9F1] bg-white shadow-[0_10px_28px_rgba(37,19,45,0.07)] transition duration-300 hover:-translate-y-1.5"
+                >
+                  <div className="relative h-[200px] overflow-hidden">
+                    <img
+                      src={t.image}
+                      alt=""
+                      loading="lazy"
+                      className="size-full object-cover transition duration-500 group-hover:scale-[1.06]"
+                    />
+                    <span className="absolute inset-0 bg-gradient-to-t from-[#4C075D]/70 via-transparent to-transparent" />
+                    <h3 className="absolute bottom-4 left-5 flex items-center gap-2.5 font-[family-name:var(--font-poppins)] text-[22px] font-extrabold text-white">
+                      <span
+                        className={`grid size-10 place-items-center rounded-xl ${i % 2 ? 'bg-[#36A900]' : 'bg-[#710B83]'}`}
+                      >
+                        <Icon className="size-5" />
+                      </span>
+                      {t.name}
+                    </h3>
+                  </div>
+                  <p className="p-5 text-[14.5px] leading-7 text-[#5F5866]">{t.text}</p>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </section>
+    </>
   );
 }
 

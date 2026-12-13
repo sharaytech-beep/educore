@@ -1,11 +1,12 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- images du site servies telles quelles depuis public */
-import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Search, Star } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { ARTICLES } from '../content/articles';
 import { img } from '../content/site';
 import { articleDate } from './format';
+import { SectionTitle } from './section-title';
 
 const heading = 'font-[family-name:var(--font-poppins)]';
 const PAGE = 8;
@@ -22,26 +23,20 @@ const plain = (html: string) =>
 
 function Meta({ date }: { date: string }) {
   return (
-    <p className="flex flex-wrap items-center gap-3 text-[13.5px] text-[#54595F]">
-      <span className="flex items-center gap-1.5">
-        <CalendarDays className="size-4 text-[#561C96]" /> {articleDate(date)}
+    <p className="flex flex-wrap items-center gap-2.5 text-[12px] font-extrabold tracking-wide uppercase">
+      <span className="flex items-center gap-1.5 text-[#36A900]">
+        <CalendarDays className="size-3.5" /> {articleDate(date)}
       </span>
-      <span className="h-4 w-px bg-[#DCCBF7]" aria-hidden />
-      <span className="rounded-full bg-[#E9F8E7] px-2.5 py-0.5 text-[12.5px] font-semibold text-[#18862F]">
+      <span className="rounded-full bg-[#F4EEFD] px-2.5 py-0.5 text-[11px] text-[#710B83]">
         Actu santé
       </span>
     </p>
   );
 }
 
-function SectionTitle({ children }: { children: string }) {
-  return (
-    <h2 className={`${heading} flex items-center gap-4 text-[28px] font-bold text-[#561C96]`}>
-      <span className="h-[4px] w-10 rounded-full bg-[#22A33A]" aria-hidden />
-      {children}
-    </h2>
-  );
-}
+const card =
+  'rounded-[22px] border border-[#EEE9F1] bg-white shadow-[0_10px_28px_rgba(37,19,45,0.07)]';
+const greenButton = `${heading} inline-flex w-fit items-center gap-2 rounded-full bg-gradient-to-r from-[#36A900] to-[#278500] px-6 py-3 text-[14px] font-extrabold text-white shadow-[0_8px_18px_rgba(54,169,0,0.3)] transition group-hover:-translate-y-0.5 group-hover:from-[#710B83] group-hover:to-[#4C075D]`;
 
 /** Actualités (maquette validée) : article principal, « À la une », puis la liste complète avec recherche. */
 export function NewsPage() {
@@ -60,30 +55,34 @@ export function NewsPage() {
   const current = filtered.slice((page - 1) * PAGE, page * PAGE);
 
   return (
-    <div className="mx-auto max-w-[1200px] px-5 py-10">
+    <div className="mx-auto max-w-[1200px] px-5 pt-12 pb-16">
       {lead && (
         <Link
           href={`/actualites/${lead.slug}`}
-          className="group grid overflow-hidden rounded-2xl bg-gradient-to-r from-white to-[#F1E8FD] shadow-[0_14px_34px_rgba(42,11,82,0.1)] ring-1 ring-[#F1EAFB] md:grid-cols-[1fr_1.1fr]"
+          className={`${card} group relative grid overflow-hidden transition hover:shadow-[0_20px_40px_rgba(37,19,45,0.13)] md:grid-cols-[1.1fr_1fr]`}
         >
-          <div className="overflow-hidden p-3 md:p-4">
+          <div className="relative min-h-[240px] overflow-hidden md:[clip-path:polygon(0_0,100%_0,88%_100%,0_100%)]">
             <img
               src={img(lead.cover)}
               alt=""
-              className="aspect-[16/10] w-full rounded-xl object-cover transition duration-500 group-hover:scale-[1.02]"
+              className="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-[1.04]"
             />
+            <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-[#36A900] px-3.5 py-1.5 font-[family-name:var(--font-poppins)] text-[12.5px] font-extrabold text-white shadow-[0_8px_18px_rgba(54,169,0,0.3)]">
+              <Star className="size-3.5 fill-white" /> Dernière actualité
+            </span>
           </div>
           <div className="flex flex-col justify-center p-6 md:p-10">
             <Meta date={lead.date} />
             <h2
-              className={`${heading} mt-4 text-[26px] leading-tight font-bold text-[#561C96] md:text-[32px]`}
+              className={`${heading} mt-4 text-[24px] leading-tight font-extrabold tracking-[-0.01em] text-[#4C075D] md:text-[30px]`}
             >
               {lead.title}
             </h2>
-            <span className="mt-4 block h-[3px] w-20 rounded-full bg-[#22A33A]" aria-hidden />
             <span
-              className={`${heading} mt-6 inline-flex w-fit items-center gap-2 rounded-lg bg-[#22A33A] px-6 py-3 text-[15px] font-semibold text-white transition group-hover:bg-[#18862F]`}
-            >
+              className="mt-4 block h-[5px] w-24 rounded-full bg-gradient-to-r from-[#36A900] to-[#8BDB4C]"
+              aria-hidden
+            />
+            <span className={`${greenButton} mt-6`}>
               Lire l’article <ArrowRight className="size-4" />
             </span>
           </div>
@@ -91,37 +90,47 @@ export function NewsPage() {
       )}
 
       {featured.length > 0 && (
-        <section className="pt-12">
-          <SectionTitle>À la une</SectionTitle>
+        <section className="pt-14">
+          <SectionTitle eyebrow="Actu santé">À la une</SectionTitle>
           <ul className="mt-6 grid gap-6 md:grid-cols-3">
             {featured.map((a) => (
               <li key={a.slug}>
                 <Link
                   href={`/actualites/${a.slug}`}
-                  className="group relative flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-[0_12px_30px_rgba(42,11,82,0.1)] ring-1 ring-[#F1EAFB] transition hover:-translate-y-1"
+                  className={`${card} group relative flex h-full flex-col overflow-hidden transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_20px_40px_rgba(37,19,45,0.13)]`}
                 >
-                  <img
-                    src={img(a.cover)}
-                    alt=""
-                    loading="lazy"
-                    className="aspect-[16/10] w-full object-cover"
-                  />
+                  <div className="relative overflow-hidden">
+                    <img
+                      src={img(a.cover)}
+                      alt=""
+                      loading="lazy"
+                      className="aspect-[16/10] w-full object-cover transition duration-500 group-hover:scale-[1.06]"
+                    />
+                    <svg
+                      className="absolute inset-x-0 -bottom-px h-8 w-full"
+                      viewBox="0 0 400 40"
+                      preserveAspectRatio="none"
+                      aria-hidden
+                    >
+                      <path d="M0 40 L0 22 C120 44 270 2 400 14 L400 40 Z" fill="#fff" />
+                    </svg>
+                  </div>
                   <div className="flex flex-1 flex-col p-5 pb-6">
-                    <h3 className={`${heading} text-[17px] leading-snug font-bold text-[#561C96]`}>
+                    <Meta date={a.date} />
+                    <h3
+                      className={`${heading} mt-3 text-[17px] leading-snug font-extrabold text-[#4C075D] group-hover:text-[#710B83]`}
+                    >
                       {a.title}
                     </h3>
-                    <div className="mt-4">
-                      <Meta date={a.date} />
-                    </div>
                     <span
-                      className={`${heading} mt-auto inline-flex items-center gap-2 pt-5 text-[15px] font-semibold text-[#18862F]`}
+                      className={`${heading} mt-auto inline-flex items-center gap-2 pt-5 text-[14.5px] font-extrabold text-[#278500]`}
                     >
                       Lire l’article{' '}
                       <ArrowRight className="size-4 transition group-hover:translate-x-1" />
                     </span>
                   </div>
                   <span
-                    className="absolute right-0 bottom-0 size-12 bg-gradient-to-br from-[#8EE08A] to-[#22A33A] [clip-path:polygon(100%_0,100%_100%,0_100%)]"
+                    className="absolute right-0 bottom-0 h-10 w-32 bg-gradient-to-r from-[#C9F28F]/20 to-[#36A900] [clip-path:polygon(100%_0,100%_100%,0_100%)]"
                     aria-hidden
                   />
                 </Link>
@@ -131,12 +140,12 @@ export function NewsPage() {
         </section>
       )}
 
-      <section className="pt-12">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#F1E8FD] p-4">
-          <SectionTitle>Toutes les actualités</SectionTitle>
+      <section className="pt-14">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <SectionTitle eyebrow="Archives">Toutes les actualités</SectionTitle>
           <label className="relative w-full sm:w-[340px]">
             <span className="sr-only">Rechercher une actualité</span>
-            <Search className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-[#18862F]" />
+            <Search className="absolute top-1/2 left-5 size-5 -translate-y-1/2 text-[#710B83]" />
             <input
               value={q}
               onChange={(e) => {
@@ -144,12 +153,12 @@ export function NewsPage() {
                 setPage(1);
               }}
               placeholder="Rechercher une actualité…"
-              className="h-11 w-full rounded-xl border border-[#DCCBF7] bg-white pr-4 pl-12 text-[15px] outline-none focus:border-[#561C96]"
+              className="h-12 w-full rounded-full border border-[#EEE9F1] bg-white pr-5 pl-13 text-[15px] shadow-[0_4px_12px_rgba(44,22,48,0.04)] outline-none focus:border-[#710B83] focus:ring-4 focus:ring-[#F4EEFD]"
             />
           </label>
         </div>
         {current.length === 0 ? (
-          <p className="mt-8 text-center text-[16px] text-[#54595F]">
+          <p className="mt-8 rounded-[22px] border border-dashed border-[#E4D5F5] bg-[#FBF8FE] p-8 text-center text-[16px] text-[#5F5866]">
             Aucune actualité ne correspond à votre recherche.
           </p>
         ) : (
@@ -158,21 +167,21 @@ export function NewsPage() {
               <li key={a.slug}>
                 <Link
                   href={`/actualites/${a.slug}`}
-                  className="group grid items-center gap-4 rounded-2xl bg-white p-3 shadow-[0_8px_22px_rgba(42,11,82,0.08)] ring-1 ring-[#F1EAFB] sm:grid-cols-[150px_1fr_auto_auto]"
+                  className={`${card} group grid items-center gap-4 p-3 transition hover:border-[#E4D5F5] hover:shadow-[0_14px_30px_rgba(37,19,45,0.11)] sm:grid-cols-[150px_1fr_auto_auto]`}
                 >
                   <img
                     src={img(a.cover)}
                     alt=""
                     loading="lazy"
-                    className="aspect-[16/9] w-full rounded-xl object-cover"
+                    className="aspect-[16/9] w-full rounded-[14px] object-cover"
                   />
                   <p
-                    className={`${heading} text-[16px] leading-snug font-semibold text-[#561C96] group-hover:text-[#18862F]`}
+                    className={`${heading} text-[16px] leading-snug font-extrabold text-[#4C075D] group-hover:text-[#710B83]`}
                   >
                     {a.title}
                   </p>
                   <Meta date={a.date} />
-                  <span className="grid size-10 place-items-center rounded-full border border-[#22A33A] text-[#18862F] transition group-hover:bg-[#22A33A] group-hover:text-white max-sm:hidden">
+                  <span className="mr-2 grid size-10 place-items-center rounded-full bg-[#EEF9E6] text-[#278500] transition group-hover:bg-[#36A900] group-hover:text-white max-sm:hidden">
                     <ArrowRight className="size-4" />
                   </span>
                 </Link>
@@ -187,7 +196,7 @@ export function NewsPage() {
               aria-label="Page précédente"
               disabled={page === 1}
               onClick={() => setPage((p) => p - 1)}
-              className="grid size-10 place-items-center rounded-lg bg-white ring-1 ring-[#DCCBF7] disabled:opacity-40"
+              className="grid size-10 place-items-center rounded-full border border-[#EEE9F1] bg-white text-[#4C075D] hover:border-[#710B83] disabled:opacity-40"
             >
               <ChevronLeft className="size-4" />
             </button>
@@ -197,7 +206,7 @@ export function NewsPage() {
                 type="button"
                 aria-current={n === page ? 'page' : undefined}
                 onClick={() => setPage(n)}
-                className={`grid size-10 place-items-center rounded-lg text-[15px] ${n === page ? 'bg-[#561C96] text-white' : 'bg-white ring-1 ring-[#DCCBF7]'}`}
+                className={`grid size-10 place-items-center rounded-full font-[family-name:var(--font-poppins)] text-[15px] font-extrabold ${n === page ? 'bg-[#710B83] text-white shadow-[0_7px_18px_rgba(113,11,131,0.25)]' : 'border border-[#EEE9F1] bg-white text-[#4C075D] hover:border-[#710B83]'}`}
               >
                 {n}
               </button>
@@ -207,7 +216,7 @@ export function NewsPage() {
               aria-label="Page suivante"
               disabled={page === pages}
               onClick={() => setPage((p) => p + 1)}
-              className="grid size-10 place-items-center rounded-lg bg-white ring-1 ring-[#DCCBF7] disabled:opacity-40"
+              className="grid size-10 place-items-center rounded-full border border-[#EEE9F1] bg-white text-[#4C075D] hover:border-[#710B83] disabled:opacity-40"
             >
               <ChevronRight className="size-4" />
             </button>

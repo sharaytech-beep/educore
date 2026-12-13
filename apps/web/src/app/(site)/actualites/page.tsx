@@ -14,7 +14,7 @@ export default function Page() {
       <SiteHero
         title="Actualités"
         crumb="Actualités"
-        subtitle="Actu Santé"
+        subtitle="Les actualités santé publiées par l’IUP-Santé."
         image={photo('campus-etudiantes')}
         alt="Étudiantes de l’IUP-Santé en séance de travail"
       />

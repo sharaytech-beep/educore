@@ -15,10 +15,10 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
 import { ABOUT, DIRECTOR_WORD, GOVERNANCE, MISSION, SITE, photo } from '../content/site';
 import { getDict } from '../i18n/server';
 import { Html } from './chrome';
+import { SectionTitle } from './section-title';
 import { SiteHero } from './site-hero';
 
 /**
@@ -35,26 +35,6 @@ const firstSentence = (t: string) => {
   const end = t.indexOf('. ');
   return end > 0 ? t.slice(0, end + 1) : t;
 };
-
-function SectionTitle({ children, eyebrow }: { children: ReactNode; eyebrow?: string }) {
-  return (
-    <div>
-      {eyebrow && (
-        <p
-          className={`${heading} flex items-center gap-2 text-[13px] font-extrabold tracking-[0.18em] text-[#36A900] uppercase`}
-        >
-          <span className="h-[3px] w-6 rounded-full bg-[#36A900]" aria-hidden />
-          {eyebrow}
-        </p>
-      )}
-      <h2
-        className={`${heading} mt-2 text-[28px] leading-tight font-extrabold tracking-[-0.01em] text-[#4C075D] md:text-[34px]`}
-      >
-        {children}
-      </h2>
-    </div>
-  );
-}
 
 const VALUE_ICONS: LucideIcon[] = [Award, ShieldCheck, UsersRound, HeartHandshake];
 
