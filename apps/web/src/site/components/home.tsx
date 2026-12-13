@@ -2,25 +2,22 @@
 import {
   Activity,
   ArrowRight,
-  Award,
-  BadgeCheck,
   BookOpen,
   CalendarDays,
-  FlaskConical,
+  ClipboardCheck,
+  FileText,
   Globe2,
   GraduationCap,
   HandHeart,
-  MapPin,
   Medal,
   Users,
-  UsersRound,
   type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { ARTICLES } from '../content/articles';
 import { FORMATIONS } from '../content/formations';
-import { COUNTERS, SITE, SLIDES, img, photo } from '../content/site';
+import { CAMPUS_LIFE, COUNTERS, RESEARCH, SLIDES, STEPS, img, photo } from '../content/site';
 import { getChannelVideos } from '../content/youtube';
 import { getDict } from '../i18n/server';
 import { CountUp } from './effects';
@@ -86,9 +83,7 @@ function Heading({ title, link }: { title: string; link: { href: string; label: 
   );
 }
 
-const ABOUT_ICONS: LucideIcon[] = [BadgeCheck, Award, MapPin, BookOpen];
-
-const STRENGTH_ICONS: LucideIcon[] = [GraduationCap, FlaskConical, UsersRound, Globe2];
+const STEP_ICONS: LucideIcon[] = [GraduationCap, FileText, ClipboardCheck, BookOpen];
 
 const FIGURE_ICONS: Record<string, LucideIcon> = {
   Etudiants: Users,
@@ -118,13 +113,11 @@ export async function HomePage() {
       summary: intro && 'html' in intro ? intro.html.replace(/<[^>]+>/g, '') : undefined,
     };
   });
-  const youtube = SITE.social.find((s) => s.icon === 'youtube')?.href ?? '/actualites';
 
   return (
     <>
       {/* ─── Hero : accroche à gauche, diaporama découpé en biais à droite ─── */}
       <HeroSlider
-        videoHref={youtube}
         slides={SLIDES.map((sl) => ({
           ...sl,
           title: h.slides[sl.title] ?? sl.title,
@@ -132,29 +125,35 @@ export async function HomePage() {
         }))}
       />
 
-      {/* ─── Les quatre piliers ─── */}
+      {/* ─── Venez vite travailler pour la santé : les quatre étapes de l'admission (iupsante.sn) ─── */}
       <section className={`${wrap} mt-5`}>
-        <ul className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-          {STRENGTH_ICONS.map((Icon, i) => {
-            const [title, text] = h.strengths[i] ?? ['', ''];
+        <ol className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map((step, i) => {
+            const Icon = STEP_ICONS[i] ?? GraduationCap;
             return (
-              <li
-                key={title}
-                data-reveal
-                style={delay(i * 80)}
-                className={`${card} flex gap-3.5 p-[18px]`}
-              >
-                <Icon className="size-7 shrink-0 stroke-[1.6] text-[#36A900]" />
-                <div>
-                  <h3 className={`${heading} text-[14.5px] font-extrabold text-[#4C075D]`}>
-                    {title}
-                  </h3>
-                  <p className="mt-1.5 text-[13px] leading-[1.45] text-[#69636E]">{text}</p>
-                </div>
+              <li key={step.step} data-reveal style={delay(i * 80)}>
+                <Link
+                  href={step.href}
+                  className={`${card} group flex h-full items-center gap-3.5 p-[18px] transition hover:-translate-y-0.5 hover:border-[#36A900]/40`}
+                >
+                  <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[#EEF8E8] text-[#36A900] transition group-hover:bg-[#36A900] group-hover:text-white">
+                    <Icon className="size-6 stroke-[1.7]" />
+                  </span>
+                  <div>
+                    <p className="text-[11.5px] font-extrabold tracking-wide text-[#36A900] uppercase">
+                      {h.step(i + 1)}
+                    </p>
+                    <h3
+                      className={`${heading} mt-0.5 text-[15px] leading-snug font-extrabold text-[#4C075D]`}
+                    >
+                      {h.steps[i] ?? step.label}
+                    </h3>
+                  </div>
+                </Link>
               </li>
             );
           })}
-        </ul>
+        </ol>
       </section>
 
       {/* ─── Nos formations : introduction, formation à la une, cartes ─── */}
@@ -254,7 +253,7 @@ export async function HomePage() {
           <path d="M1000 120 C1180 100 1320 70 1440 40 L1440 120 Z" fill="#5E0A72" />
         </svg>
 
-        <div className="mx-auto grid max-w-[1320px] items-center gap-12 px-5 lg:grid-cols-[1.1fr_1fr] xl:grid-cols-[1.15fr_1.1fr_0.72fr] xl:gap-10">
+        <div className="mx-auto grid max-w-[1320px] items-center gap-12 px-5 lg:grid-cols-[1.05fr_1fr] xl:gap-14">
           {/* Photos */}
           <div data-reveal="left" className="relative px-3 pt-5 pb-24 sm:pb-28">
             <span
@@ -293,9 +292,9 @@ export async function HomePage() {
               {h.aboutEyebrow}
             </p>
             <h2
-              className={`${heading} mt-4 text-[30px] leading-[1.15] font-extrabold tracking-[-0.8px] text-[#710B83] md:text-[38px]`}
+              className={`${heading} mt-4 text-[26px] leading-[1.2] font-extrabold tracking-[-0.6px] text-balance text-[#710B83] md:text-[31px]`}
             >
-              {h.aboutTitle1} {h.aboutTitle2}
+              {h.aboutTitle1}
             </h2>
             <svg className="mt-2 ml-8 h-4 w-72" viewBox="0 0 300 16" aria-hidden>
               <path
@@ -306,9 +305,14 @@ export async function HomePage() {
                 strokeLinecap="round"
               />
             </svg>
-            <p className="mt-5 text-[17px] leading-[1.65] text-[#2B2335] md:text-[18.5px]">
-              {h.aboutText}
-            </p>
+            {h.aboutText.map((para) => (
+              <p
+                key={para}
+                className="mt-5 text-[16.5px] leading-[1.65] text-[#2B2335] md:text-[17.5px]"
+              >
+                {para}
+              </p>
+            ))}
             <Link
               href="/institut"
               className={`${heading} group mt-8 inline-flex items-center gap-4 rounded-full bg-gradient-to-r from-[#36A900] to-[#278500] px-9 py-4 text-[17px] font-extrabold text-white shadow-[0_14px_30px_rgba(54,169,0,0.35)] transition hover:-translate-y-0.5`}
@@ -317,31 +321,103 @@ export async function HomePage() {
               <ArrowRight className="size-5 transition group-hover:translate-x-1" />
             </Link>
           </div>
+        </div>
+      </section>
 
-          {/* Points forts */}
-          <ul
-            data-reveal="right"
-            className="rounded-[28px] bg-white/90 p-4 shadow-[0_18px_44px_rgba(35,1,78,0.09)] ring-1 ring-[#F0E9F6] backdrop-blur lg:col-span-2 lg:grid lg:grid-cols-2 lg:gap-x-6 xl:col-span-1 xl:block"
-          >
-            {ABOUT_ICONS.map((Icon, i) => (
+      {/* ─── Explorer : Recherche & Innovation (iupsante.sn) ─── */}
+      <section className={`${wrap} pt-14`}>
+        <div className="grid gap-8 lg:grid-cols-[34%_1fr] lg:items-center">
+          <div data-reveal="left">
+            <p
+              className={`${heading} flex items-center gap-3 text-[14px] font-extrabold tracking-[0.6px] text-[#278500] uppercase`}
+            >
+              <span className="h-1 w-[38px] rounded-full bg-[#36A900]" aria-hidden />
+              {h.researchEyebrow}
+            </p>
+            <h2
+              className={`${heading} mt-3 text-[30px] leading-[1.12] font-extrabold tracking-[-0.8px] text-[#4C075D] md:text-[36px]`}
+            >
+              {h.researchTitle}
+            </h2>
+            <p className="mt-4 text-[16px] leading-[1.6] text-[#514A5B]">{h.researchText}</p>
+            <Link
+              href="/recherche"
+              className={`${heading} group mt-6 inline-flex items-center gap-2 text-[14px] font-extrabold text-[#36A900] hover:text-[#2E9100]`}
+            >
+              {h.researchMore}{' '}
+              <ArrowRight className="size-4 transition group-hover:translate-x-1" />
+            </Link>
+          </div>
+          <ul className="grid gap-4 sm:grid-cols-3">
+            {RESEARCH.map((r, i) => (
               <li
-                key={i}
-                className="flex items-center gap-4 border-b border-[#EFE8F5] px-1 py-3.5 last:border-0 lg:[&:nth-last-child(2)]:border-0 xl:[&:nth-last-child(2)]:border-b"
+                key={r.tag}
+                data-reveal
+                style={delay(i * 100)}
+                className="group relative isolate aspect-[3/4] overflow-hidden rounded-[22px] shadow-[0_14px_34px_rgba(35,1,78,0.12)]"
               >
-                <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#F6EEFC] to-[#EBDDF8] text-[#710B83]">
-                  <Icon
-                    className={`size-7 stroke-[1.6] ${i % 2 ? 'text-[#36A900]' : 'text-[#710B83]'}`}
-                  />
-                </span>
-                <span
-                  className={`${heading} text-[16px] leading-snug font-extrabold text-[#2A0B52]`}
-                >
-                  {h.aboutPoints[i]}
-                </span>
+                <img
+                  src={r.image}
+                  alt=""
+                  loading="lazy"
+                  className="absolute inset-0 -z-10 size-full object-cover transition duration-700 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#2A0B52]/90 via-[#4C075D]/35 to-transparent" />
+                <div className="flex h-full flex-col justify-end p-5 text-white">
+                  <span className="w-fit rounded-full bg-[#36A900] px-3 py-1 text-[11px] font-extrabold tracking-wide uppercase">
+                    {r.tag}
+                  </span>
+                  <h3 className={`${heading} mt-3 text-[17px] leading-snug font-extrabold`}>
+                    {r.label}
+                  </h3>
+                </div>
               </li>
             ))}
           </ul>
         </div>
+      </section>
+
+      {/* ─── Communauté : Vie de campus (iupsante.sn) ─── */}
+      <section className={`${wrap} pt-14`}>
+        <div className="mb-6 max-w-2xl" data-reveal>
+          <p
+            className={`${heading} flex items-center gap-3 text-[14px] font-extrabold tracking-[0.6px] text-[#278500] uppercase`}
+          >
+            <span className="h-1 w-[38px] rounded-full bg-[#36A900]" aria-hidden />
+            {h.lifeEyebrow}
+          </p>
+          <h2
+            className={`${heading} mt-3 text-[30px] leading-[1.12] font-extrabold tracking-[-0.8px] text-[#4C075D] md:text-[36px]`}
+          >
+            {h.lifeTitle}
+          </h2>
+          <p className="mt-3 text-[16px] leading-[1.6] text-[#514A5B]">{h.lifeIntro}</p>
+        </div>
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {CAMPUS_LIFE.map((c, i) => (
+            <li
+              key={c.label}
+              data-reveal
+              style={delay(i * 90)}
+              className={`${card} group overflow-hidden`}
+            >
+              <div className="overflow-hidden">
+                <img
+                  src={c.image}
+                  alt=""
+                  loading="lazy"
+                  className="aspect-[4/3] w-full object-cover transition duration-700 group-hover:scale-105"
+                />
+              </div>
+              <div className="p-4">
+                <h3 className={`${heading} text-[16px] font-extrabold text-[#4C075D]`}>
+                  {h.life[c.label] ?? c.label}
+                </h3>
+                <p className="mt-1 text-[13.5px] text-[#69636E]">{c.text}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* ─── L'IUP-Santé en chiffres ─── */}
@@ -384,7 +460,7 @@ export async function HomePage() {
       {news.length > 0 && (
         <section className={`${wrap} pt-14`}>
           <Heading
-            title={`${h.newsBand[0]} ${h.newsBand[1]}`}
+            title={`${h.newsBand[0]} ${h.newsBand[1]}`.trim()}
             link={{ href: '/actualites', label: h.newsAllShort }}
           />
           <ul className="grid gap-[18px] md:grid-cols-3">
@@ -439,7 +515,9 @@ export async function HomePage() {
             <h2 className={`${heading} text-[24px] leading-tight font-extrabold`}>
               {h.admissionsTitle}
             </h2>
-            <p className="mt-1.5 text-[13.5px] text-white/90">{h.admissionsText}</p>
+            {h.admissionsText && (
+              <p className="mt-1.5 text-[13.5px] text-white/90">{h.admissionsText}</p>
+            )}
           </div>
           <Link
             href="/admission"

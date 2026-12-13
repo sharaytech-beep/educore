@@ -16,8 +16,8 @@ export function TypedWords({ words }: { words: readonly string[] }) {
   const [still, setStill] = useState(true);
 
   useEffect(() => {
-    setStill(words.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  }, [words.length]);
+    setStill(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }, []);
 
   useEffect(() => {
     if (still) return;

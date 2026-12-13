@@ -1,6 +1,6 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- images du site servies telles quelles depuis public */
-import { Award, ArrowRight, BadgeCheck, CalendarDays, MapPin, Play } from 'lucide-react';
+import { ArrowRight, CalendarDays } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { useT } from '../i18n/client';
@@ -21,7 +21,7 @@ const rise = (ms: number) => ({ '--rise-delay': `${ms}ms` }) as CSSProperties;
  * iupsante.sn en fondu, découpées en biais avec une bande verte (légende de la diapositive, puces). Défilement automatique, en pause au
  * survol et coupé si le visiteur demande moins d'animations.
  */
-export function HeroSlider({ slides, videoHref }: { slides: HeroSlide[]; videoHref: string }) {
+export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
   const { t } = useT();
   const h = t.home;
   const [index, setIndex] = useState(0);
@@ -87,39 +87,19 @@ export function HeroSlider({ slides, videoHref }: { slides: HeroSlide[]; videoHr
         </p>
         <div className="site-rise mt-6 flex flex-wrap gap-3" style={rise(350)}>
           <Link
-            href="/institut"
+            href="/admission"
             className="group inline-flex items-center gap-3 rounded-full bg-[#710B83] px-6 py-3.5 font-[family-name:var(--font-poppins)] text-[14px] font-extrabold text-white transition hover:-translate-y-0.5 hover:bg-[#4C075D]"
           >
             {h.discoverInstitute}
             <ArrowRight className="size-4 transition group-hover:translate-x-1" />
           </Link>
-          <a
-            href={videoHref}
-            target="_blank"
-            rel="noreferrer"
+          <Link
+            href="/institut"
             className="inline-flex items-center gap-3 rounded-full border border-[#36A900] px-6 py-3.5 font-[family-name:var(--font-poppins)] text-[14px] font-extrabold text-[#4C075D] transition hover:-translate-y-0.5 hover:bg-[#36A900] hover:text-white"
           >
-            <Play className="size-3.5 fill-current" />
             {h.watchVideo}
-          </a>
+          </Link>
         </div>
-        {/* Atouts vérifiables de l'institut */}
-        <ul
-          className="site-rise mt-8 flex flex-wrap gap-x-6 gap-y-3 border-t border-[#ECE8EF] pt-5"
-          style={rise(450)}
-        >
-          {[BadgeCheck, Award, MapPin].map((Icon, i) => (
-            <li
-              key={i}
-              className="flex items-center gap-2 text-[13px] font-semibold text-[#4C075D]"
-            >
-              <span className="grid size-8 place-items-center rounded-full bg-[#EEF8E8] text-[#36A900]">
-                <Icon className="size-4" />
-              </span>
-              {h.aboutPoints[i]}
-            </li>
-          ))}
-        </ul>
       </div>
 
       {/* Photos du diaporama, à droite : découpe en biais et bande verte */}
