@@ -6,6 +6,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Ressources humaines (module 23a, D-93) : fiches du personnel (matricule `EMP-`, poste, compte EDUCORE, fiche enseignant), contrats sans chevauchement (salaire réservé aux rémunérations), absences et dossier RH chiffré ; congés en jours ouvrés avec jours fériés, soldes, décision par un autre que le demandeur et notification ; « Mes congés » pour le personnel ; rémunérations du mois (salaires repris des contrats, primes, retenues, clôture, export Excel) ; rôle sensible « Responsable RH » ; 27 tests.
 - Bandeau d’annonces du site public géré dans EDUCORE (D-92) : Communication › Bandeau du site (texte, lien, période, ordre, pause, aperçu) ; le site le lit en direct au lieu d’une liste écrite dans le code ; permission `communication.site.manage` ; 8 tests d’intégration.
 
 - Kit de démarrage : CLAUDE.md, PRD, prompts par module, commandes Claude Code, docker-compose.

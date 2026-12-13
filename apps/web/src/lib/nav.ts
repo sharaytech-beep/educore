@@ -24,6 +24,8 @@ export type NavIcon =
   | 'library'
   | 'internships'
   | 'clinical'
+  | 'hr'
+  | 'leave'
   | 'platform';
 
 export interface NavItem {
@@ -195,6 +197,32 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
     ],
   },
   {
+    label: 'Ressources humaines',
+    items: [
+      {
+        label: 'Personnel',
+        href: '/rh',
+        icon: 'hr',
+        any: ['hr.employee.read'],
+        module: 'hr',
+      },
+      {
+        label: 'Congés du personnel',
+        href: '/rh/conges',
+        icon: 'leave',
+        any: ['hr.leave.approve'],
+        module: 'hr',
+      },
+      {
+        label: 'Rémunérations',
+        href: '/rh/remunerations',
+        icon: 'finance',
+        any: ['hr.payroll.manage'],
+        module: 'hr',
+      },
+    ],
+  },
+  {
     label: 'Communication',
     items: [
       // Annonces reçues : tout membre ; messagerie, modèles et journal selon les permissions (onglets).
@@ -250,7 +278,16 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
   },
   {
     label: 'Mon espace',
-    items: [{ label: 'Mon compte', href: '/mon-compte', icon: 'account' }],
+    items: [
+      {
+        label: 'Mes congés',
+        href: '/mes-conges',
+        icon: 'leave',
+        any: ['hr.leave.request'],
+        module: 'hr',
+      },
+      { label: 'Mon compte', href: '/mon-compte', icon: 'account' },
+    ],
   },
 ];
 

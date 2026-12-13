@@ -708,4 +708,41 @@ Erreurs : `400 VALIDATION_ERROR`, `INVALID_NAME`, `UNKNOWN_MODULE` ; `404` (éta
 | POST             | `/platform/exceptional-access`                                       | `exceptional_access.request`        | `{ institutionId, reason, durationMinutes ≤ 480 }` (module 01)                                   |
 | GET / POST       | `/exceptional-access` · `/exceptional-access/:id/revoke`             | `exceptional_access.review`         | accès à l'établissement courant (direction) · révocation                                         |
 
+### Module 23a : ressources humaines
+
+Fiches du personnel, contrats, absences, dossier RH, congés et rémunérations du mois (D-93). Les fichiers (contrat
+signé, justificatif, pièce du dossier) sont envoyés en multipart (champ `file`, PDF ou image, 10 Mo) et servis par
+l'API après contrôle des droits. `grossSalary` vaut `null` sans `hr.payroll.manage`.
+
+Erreurs : `400 VALIDATION_ERROR`, `INVALID_DATE`, `DOCUMENT_REQUIRED`, `NO_WORKING_DAY`, `EMPLOYEE_NOT_ACTIVE`,
+`PAYROLL_EMPTY` ; `403 NO_EMPLOYEE_PROFILE`, `SELF_APPROVAL` ; `404` ; `409 DUPLICATE_POSITION`,
+`ACCOUNT_ALREADY_LINKED`, `CONTRACT_OVERLAP`, `DUPLICATE_LEAVE_TYPE`, `DUPLICATE_HOLIDAY`, `LEAVE_OVERLAP`,
+`INSUFFICIENT_BALANCE` (détails `year`, `remaining`, `asked`), `LEAVE_ALREADY_DECIDED`, `LEAVE_NOT_CANCELLABLE`,
+`PAYROLL_CLOSED`.
+
+| Méthode          | Chemin                                                                  | Permission           | Corps / réponse                                                                       |
+| ---------------- | ----------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------- |
+| GET              | `/hr/options`                                                           | `hr.employee.manage` | départements, comptes membres, enseignants (choix du formulaire)                      |
+| GET / POST       | `/hr/positions` · PUT `/hr/positions/:id`                               | `read` · `manage`    | `{ title, departmentId?, description?, archived? }`                                   |
+| GET / POST       | `/hr/employees` (`?q&status&positionId&departmentId&page&sort`)         | `read` · `manage`    | liste paginée · `EmployeeInput` → `EmployeeDetailDto` (matricule `EMP-`)              |
+| GET              | `/hr/employees/export`                                                  | `hr.employee.read`   | Excel de la liste filtrée                                                             |
+| GET / PUT        | `/hr/employees/:id`                                                     | `read` · `manage`    | fiche complète (contrats, absences, dossier, soldes, congés, `can`)                   |
+| POST             | `/hr/employees/:id/status`                                              | `hr.employee.manage` | `{ status, date?, reason }` (sortie : date obligatoire)                               |
+| POST / PUT / DEL | `/hr/employees/:id/contracts` · `.../:contractId`                       | `hr.employee.manage` | `{ type, startDate, endDate?, grossSalary?, weeklyHours?, reference?, notes? }`       |
+| POST / GET       | `/hr/employees/:id/contracts/:contractId/file`                          | `manage` · `read`    | contrat signé (multipart) · fichier                                                   |
+| POST / DEL / GET | `/hr/employees/:id/absences` · `.../:absenceId` · `.../:absenceId/file` | `manage` · `read`    | multipart `{ startDate, endDate, justified, reason, file? }`                          |
+| POST / DEL / GET | `/hr/employees/:id/documents` · `.../:documentId` · `.../file`          | `manage` · `read`    | multipart `{ category, title, file }`                                                 |
+| GET / POST / PUT | `/hr/leave-types` · `/hr/leave-types/:id`                               | `request` · `manage` | `{ code, name, annualDays?, paid, requiresDocument, archived? }`                      |
+| GET / POST / DEL | `/hr/holidays?year=` · `/hr/holidays/:id`                               | `request` · `manage` | `{ date, name }`                                                                      |
+| POST             | `/hr/holidays/prefill`                                                  | `hr.employee.manage` | `{ year }` : fêtes à date fixe                                                        |
+| GET              | `/hr/leaves` (`?status&employeeId&from&to&q`)                           | `hr.leave.approve`   | demandes de l'établissement                                                           |
+| GET              | `/hr/leaves/mine` · `/hr/leaves/preview?startDate&endDate`              | `hr.leave.request`   | soldes, demandes, types · `{ days, holidays }`                                        |
+| POST             | `/hr/leaves`                                                            | `hr.leave.request`   | multipart `{ leaveTypeId, startDate, endDate, reason?, file? }` (fiche de l'appelant) |
+| POST             | `/hr/leaves/:id/decision`                                               | `hr.leave.approve`   | `{ decision: approved \| rejected, note? }` (jamais sa propre demande)                |
+| POST / GET       | `/hr/leaves/:id/cancel` · `/hr/leaves/:id/file`                         | `hr.leave.request`   | annulation · justificatif (l'employé ou les RH)                                       |
+| GET              | `/hr/payroll/:period` (`AAAA-MM`)                                       | `hr.payroll.manage`  | `PayrollPeriodDto` (éléments par employé, totaux, clôture)                            |
+| POST             | `/hr/payroll/:period/prepare` · `/items` · `/close`                     | `hr.payroll.manage`  | salaires des contrats · `{ employeeId, kind, label, amount }` · clôture               |
+| DELETE           | `/hr/payroll/items/:id`                                                 | `hr.payroll.manage`  | retrait d'un élément (mois ouvert)                                                    |
+| GET              | `/hr/payroll/:period/export`                                            | `hr.payroll.export`  | Excel (synthèse, détail)                                                              |
+
 <!-- Les modules suivants ajoutent ici leurs routes : méthode, chemin, permission requise, corps, réponses. -->

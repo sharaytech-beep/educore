@@ -25,6 +25,8 @@ import {
   Users,
   X,
   ServerCog,
+  Contact,
+  Palmtree,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -56,6 +58,8 @@ const ICONS: Record<NavIcon, typeof LayoutDashboard> = {
   internships: Briefcase,
   clinical: Stethoscope,
   platform: ServerCog,
+  hr: Contact,
+  leave: Palmtree,
 };
 
 export function Sidebar({

@@ -11,6 +11,7 @@ import type {
   EmployeeStatusInput,
   EmploymentContractDto,
   EmploymentContractInput,
+  HrOptionsDto,
   HrPositionDto,
   HrPositionInput,
   PaginatedResult,
@@ -138,6 +139,23 @@ export class EmployeesService {
       after: input,
     });
     return (await this.positions()).find((p) => p.id === id)!;
+  }
+
+  async options(): Promise<HrOptionsDto> {
+    const [departments, accounts, teachers] = await Promise.all([
+      this.repository.departments(),
+      this.repository.memberAccounts(),
+      this.repository.teachers(),
+    ]);
+    return {
+      departments,
+      accounts: accounts.map(({ user: u }) => ({
+        id: u.id,
+        name: `${u.lastName} ${u.firstName}`.trim() || u.email,
+        email: u.email,
+      })),
+      teachers: teachers.map((t) => ({ id: t.id, name: `${t.lastName} ${t.firstName}` })),
+    };
   }
 
   // ─── Employés ───

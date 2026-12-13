@@ -117,6 +117,15 @@ describe('personnel', () => {
     expect(list.body.meta.total).toBe(1);
   });
 
+  it('le formulaire liste les comptes membres et enseignants de l’établissement seulement', async () => {
+    const res = await rhA.get('/api/v1/hr/options');
+    expect(res.status).toBe(200);
+    const emails = res.body.accounts.map((a: { email: string }) => a.email);
+    expect(emails).toContain(profUser.email);
+    expect(emails.some((e: string) => e.startsWith('rh-dgb'))).toBe(false);
+    expect((await profA.get('/api/v1/hr/options')).status).toBe(403);
+  });
+
   it('contrats : un CDD a une fin, deux contrats ne se chevauchent pas, le salaire est réservé', async () => {
     const noEnd = await rhA
       .post(`/api/v1/hr/employees/${ids.prof}/contracts`)

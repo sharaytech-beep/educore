@@ -1088,3 +1088,24 @@ le journal d'audit. La migration reprend les cinq annonces du code pour l'établ
 
 **Distinct des annonces internes** (module 16, D-69) : celles-ci vont aux utilisateurs connectés (notification,
 e-mail, SMS) et ne sont jamais publiées sur le site.
+
+## D-93 — Ressources humaines : congés en jours ouvrés, rémunérations sans calcul de paie (Acceptée le 13/12/2026)
+
+**Contexte.** Le module 23 (extensions) prévoit un bloc RH : personnel, contrats, congés, éléments de paie. Le plan
+validé le 13/12/2026 fixe : un rôle sensible « Responsable RH », des congés comptés en jours ouvrés avec une liste de
+jours fériés modifiable.
+
+**Décision.**
+
+- Rôle `hr_manager` (sensible, MFA), ajouté aux établissements existants ; la direction garde tous les droits RH ; le
+  comptable n'a que l'export des rémunérations.
+- Congés en **jours ouvrés** (lundi–vendredi, hors jours fériés de l'établissement) ; droits annuels par type de
+  congé, solde vérifié sous verrou ; pas de report automatique d'une année sur l'autre (à paramétrer plus tard si le
+  règlement intérieur le demande).
+- **Personne ne décide de sa propre demande** (403 `SELF_APPROVAL`) ; un refus est motivé ; la décision reste tracée
+  même si le congé est ensuite annulé.
+- **Pas de moteur de paie** : EDUCORE prépare les éléments du mois (salaire de base repris des contrats, primes,
+  retenues), les clôture et les exporte. Cotisations (IPRES, CSS), impôt et bulletin légal restent dans le logiciel de
+  paie ou chez le comptable. Le salaire n'est visible qu'avec `hr.payroll.manage`.
+- Une fiche employé n'est jamais supprimée (statut « sorti » avec date et motif) ; contrats, absences, pièces et
+  éléments de paie sont retirés par suppression logique.

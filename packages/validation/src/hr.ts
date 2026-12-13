@@ -180,6 +180,13 @@ export const employeeStatusSchema = z
   });
 export type EmployeeStatusInput = z.infer<typeof employeeStatusSchema>;
 
+/** Choix du formulaire d'une fiche employé (lisibles par le responsable RH sans les droits des autres modules). */
+export interface HrOptionsDto {
+  departments: Array<{ id: string; name: string }>;
+  accounts: Array<{ id: string; name: string; email: string }>;
+  teachers: Array<{ id: string; name: string }>;
+}
+
 export interface EmployeeRowDto {
   id: string;
   employeeNumber: string;

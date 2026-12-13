@@ -120,6 +120,33 @@ export class HrRepository {
     });
   }
 
+  /** Choix du formulaire employé : départements, comptes membres, enseignants. */
+  departments() {
+    return this.prisma.db.department.findMany({
+      where: { deletedAt: null },
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true },
+    });
+  }
+
+  memberAccounts() {
+    return this.prisma.db.userInstitution.findMany({
+      where: { status: 'active' },
+      orderBy: { user: { lastName: 'asc' } },
+      select: { user: { select: { id: true, firstName: true, lastName: true, email: true } } },
+      take: 2000,
+    });
+  }
+
+  teachers() {
+    return this.prisma.db.teacher.findMany({
+      where: { deletedAt: null },
+      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+      select: { id: true, firstName: true, lastName: true },
+      take: 2000,
+    });
+  }
+
   findTeacher(id: string) {
     return this.prisma.db.teacher.findFirst({
       where: { id, deletedAt: null },

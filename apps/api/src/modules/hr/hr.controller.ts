@@ -77,6 +77,12 @@ const upload = () =>
 export class HrEmployeesController {
   constructor(private readonly employees: EmployeesService) {}
 
+  @RequirePermission(P.manage)
+  @Get('options')
+  options() {
+    return this.employees.options();
+  }
+
   @RequirePermission(P.read)
   @Get('positions')
   positions() {
