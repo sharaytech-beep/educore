@@ -363,3 +363,34 @@ html.site-reveal [data-reveal].is-visible {
     display: none;
   }
 }
+
+/* Bandeau défilant sous le hero (formations) : la piste contient deux copies, elle glisse d'une demi-largeur. */
+.site-marquee {
+  animation: site-marquee 45s linear infinite;
+}
+.site-marquee:hover {
+  animation-play-state: paused;
+}
+@keyframes site-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+/* Fond « aurore » du hero : lueurs violette et verte qui dérivent lentement. */
+.site-aurora {
+  animation: site-aurora 18s ease-in-out infinite alternate;
+}
+@keyframes site-aurora {
+  from {
+    transform: translate3d(-4%, -2%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(5%, 4%, 0) scale(1.12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-marquee,
+  .site-aurora {
+    animation: none;
+  }
+}
