@@ -15,6 +15,7 @@ import {
   MessageSquareQuote,
   Microscope,
   Newspaper,
+  MonitorPlay,
   RefreshCcw,
   Search,
   Stethoscope,
@@ -245,6 +246,7 @@ function iconFor(href: string, label: string): LucideIcon {
   if (/publication/.test(k)) return BookOpen;
   if (/vie-etudiante|vie étudiante/.test(k)) return UsersRound;
   if (/campus|sites/.test(k)) return MapPin;
+  if (/videos|vidéos/.test(k)) return MonitorPlay;
   if (/actualit/.test(k)) return Newspaper;
   return ArrowRight;
 }
@@ -254,6 +256,8 @@ function MegaPanel({ item, t }: { item: MenuItem; t: Dict }) {
   const children = item.children ?? [];
   const groups = [...new Set(children.map((c) => c.group ?? ''))];
   const wide = groups.length > 1;
+  /** Un seul groupe : ses liens sur deux colonnes dès qu'il y en a deux. */
+  const pair = !wide && children.length > 1;
   const [first, ...rest] = groups;
   const links = (g: string, cols: string) => (
     <ul className={`grid gap-1.5 ${cols}`}>
@@ -269,12 +273,12 @@ function MegaPanel({ item, t }: { item: MenuItem; t: Dict }) {
             >
               <Link
                 href={c.href}
-                className="group/link flex items-start gap-3 rounded-xl p-2 transition hover:bg-[#F7F2FE]"
+                className="group/link flex items-start gap-3 rounded-xl p-2 transition hover:bg-[#F8F3FD]"
               >
-                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#F1E8FD] text-[#561C96] transition group-hover/link:bg-[#561C96] group-hover/link:text-white">
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#F4EEFD] text-[#710B83] transition group-hover/link:bg-[#710B83] group-hover/link:text-white">
                   <Icon className="size-4" />
                 </span>
-                <span className="pt-1 font-[family-name:var(--font-poppins)] text-[13px] leading-snug font-semibold text-[#2A0B52] group-hover/link:text-[#561C96]">
+                <span className="pt-1 font-[family-name:var(--font-poppins)] text-[13px] leading-snug font-bold text-[#4C075D] group-hover/link:text-[#710B83]">
                   {childLabel(t, c.label)}
                 </span>
               </Link>
@@ -285,7 +289,7 @@ function MegaPanel({ item, t }: { item: MenuItem; t: Dict }) {
   );
   const groupTitle = (g: string) =>
     g ? (
-      <p className="mb-2 px-2 text-[11px] font-extrabold tracking-[1.8px] text-[#22A33A] uppercase">
+      <p className="mb-2 px-2 text-[11px] font-extrabold tracking-[1.8px] text-[#36A900] uppercase">
         {t.menu.groups[g] ?? g}
       </p>
     ) : null;
@@ -293,13 +297,17 @@ function MegaPanel({ item, t }: { item: MenuItem; t: Dict }) {
   return (
     <div
       className={`invisible absolute top-full left-1/2 z-50 -translate-x-1/2 -translate-y-2 overflow-hidden rounded-2xl border border-[#ECE8EF] bg-white opacity-0 shadow-[0_24px_50px_rgba(35,1,78,0.16)] transition duration-300 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 ${
-        wide ? 'w-[min(880px,calc(100vw-32px))]' : 'w-[min(460px,calc(100vw-32px))]'
+        wide
+          ? 'w-[min(880px,calc(100vw-32px))]'
+          : pair
+            ? 'w-[min(580px,calc(100vw-32px))]'
+            : 'w-[min(460px,calc(100vw-32px))]'
       }`}
     >
       <div className="px-5 pt-5 pb-4">
         <Link
           href={item.href}
-          className="inline-flex items-center gap-2 px-2 font-[family-name:var(--font-poppins)] text-[17px] font-extrabold text-[#561C96] hover:text-[#22A33A]"
+          className="inline-flex items-center gap-2 px-2 font-[family-name:var(--font-poppins)] text-[17px] font-extrabold text-[#710B83] hover:text-[#36A900]"
         >
           {topLabel(t, item)} <ArrowRight className="size-4" />
         </Link>
@@ -319,18 +327,18 @@ function MegaPanel({ item, t }: { item: MenuItem; t: Dict }) {
             </div>
           </div>
         ) : (
-          <div className="mt-3">{links(first ?? '', 'grid-cols-1')}</div>
+          <div className="mt-3">{links(first ?? '', pair ? 'grid-cols-2' : 'grid-cols-1')}</div>
         )}
       </div>
       {/* Bandeau d'admission en pied du menu */}
-      <div className="flex items-center justify-between gap-4 bg-[#F7F2FE] px-7 py-3">
+      <div className="flex items-center justify-between gap-4 bg-[#F8F3FD] px-7 py-3">
         <p className="flex items-center gap-2 text-[13px] font-semibold text-[#4C075D]">
-          <GraduationCap className="size-5 text-[#22A33A]" />
+          <GraduationCap className="size-5 text-[#36A900]" />
           {t.menu.ctaTitle}
         </p>
         <Link
           href="/admission"
-          className="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-extrabold text-[#22A33A] hover:text-[#561C96]"
+          className="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-extrabold text-[#36A900] hover:text-[#710B83]"
         >
           {t.menu.admissionRequest} <ArrowRight className="size-4" />
         </Link>
