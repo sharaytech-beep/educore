@@ -66,7 +66,7 @@ export function RotatingBadge({ light, className = '' }: { light?: boolean; clas
 
 function TopBar({ t }: { t: Dict }) {
   return (
-    <div className="bg-[#2A0B52] text-white/90">
+    <div className="relative bg-gradient-to-r from-[#137A2A] via-[#3B0F73] to-[#561C96] text-white/90">
       <div className="mx-auto flex min-h-[36px] max-w-[1200px] items-center justify-between gap-6 px-4 py-1 font-[family-name:var(--font-poppins)] text-[13px]">
         <AnnouncementTicker />
         <div className="hidden shrink-0 items-center gap-4 md:flex">

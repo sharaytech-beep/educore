@@ -89,11 +89,11 @@ export async function SiteHero({
         </span>
 
         <div
-          className={`relative mx-auto max-w-[1200px] px-5 pt-12 lg:pt-20 ${children ? 'pb-28 lg:pb-32' : 'pb-24 lg:pb-28'}`}
+          className={`relative mx-auto flex max-w-[1200px] flex-col justify-center px-5 pt-14 min-h-[460px] lg:min-h-[600px] lg:pt-20 ${children ? 'pb-32 lg:pb-36' : 'pb-28 lg:pb-32'}`}
         >
           <nav
             aria-label="Fil d'Ariane"
-            className="site-rise inline-flex max-w-full min-w-0 items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-[13.5px] text-white/85 ring-1 ring-white/15 backdrop-blur-md"
+            className="site-rise inline-flex max-w-full min-w-0 items-center gap-2 self-start rounded-full bg-white/10 px-4 py-1.5 text-[13.5px] text-white/85 ring-1 ring-white/15 backdrop-blur-md"
             style={rise(0)}
           >
             <Link href="/accueil" className="flex items-center gap-1.5 hover:text-white">
@@ -121,7 +121,7 @@ export async function SiteHero({
           )}
           <h1
             className={`site-rise ${eyebrow ? 'mt-3' : 'mt-6'} max-w-[680px] font-[family-name:var(--font-display)] leading-[1.08] drop-shadow-[0_4px_24px_rgba(20,4,45,0.45)] ${
-              title.length > 40 ? 'text-[30px] md:text-[40px]' : 'text-[42px] md:text-[64px]'
+              title.length > 40 ? 'text-[32px] md:text-[46px]' : 'text-[44px] md:text-[76px]'
             }`}
             style={rise(120)}
           >
@@ -133,7 +133,7 @@ export async function SiteHero({
           />
           {subtitle && (
             <div
-              className="site-rise mt-6 max-w-[540px] text-[16.5px] leading-7 text-white/90"
+              className="site-rise mt-6 max-w-[580px] text-[17.5px] leading-8 text-white/90"
               style={rise(260)}
             >
               {subtitle}

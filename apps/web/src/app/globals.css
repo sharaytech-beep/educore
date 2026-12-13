@@ -193,6 +193,15 @@ html.site-reveal [data-reveal].is-visible {
   transform: none;
 }
 
+@keyframes site-progress {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+
 /* Entrée en cascade des en-têtes (au chargement, sans attendre le défilement). */
 .site-rise {
   animation: site-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;

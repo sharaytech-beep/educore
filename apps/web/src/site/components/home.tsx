@@ -5,17 +5,14 @@ import {
   Award,
   BookOpen,
   CalendarDays,
-  FileText,
   FlaskConical,
   Globe2,
   GraduationCap,
   HandHeart,
   HeartPulse,
   Lightbulb,
-  MapPin,
   Medal,
   Music,
-  ShieldCheck,
   ShieldPlus,
   Trophy,
   Users,
@@ -26,14 +23,22 @@ import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { ARTICLES } from '../content/articles';
 import { FORMATIONS } from '../content/formations';
-import { CAMPUS_LIFE, COUNTERS, FORMATION_PHOTOS, RESEARCH, img, photo } from '../content/site';
+import {
+  CAMPUS_LIFE,
+  COUNTERS,
+  FORMATION_PHOTOS,
+  RESEARCH,
+  SLIDES,
+  img,
+  photo,
+} from '../content/site';
 import { getDict } from '../i18n/server';
 import { CountUp } from './effects';
+import { HeroSlider } from './hero-slider';
 import { articleDate, monthlyFee } from './format';
 
 const wrap = 'mx-auto max-w-[1200px] px-5';
 const heading = 'font-[family-name:var(--font-poppins)]';
-const rise = (ms: number) => ({ '--rise-delay': `${ms}ms` }) as CSSProperties;
 const delay = (ms: number) => ({ '--reveal-delay': `${ms}ms` }) as CSSProperties;
 
 /** Titre de section : trait vert, titre violet, sous-titre et lien à droite. */
@@ -128,6 +133,7 @@ const FIGURE_ICONS: Record<string, LucideIcon> = {
 export async function HomePage() {
   const { t } = await getDict();
   const h = t.home;
+  const figures = publishedFigures();
   const formations = FORMATIONS.filter((f) => f.kind === 'universitaire').slice(0, 4);
   const life = [
     { label: 'Vie étudiante', image: photo('campus-cours') },
@@ -137,126 +143,22 @@ export async function HomePage() {
 
   return (
     <>
-      {/* ─── Accueil ─── */}
-      <section className="relative isolate overflow-hidden bg-gradient-to-r from-[#F7F2FE] via-[#FBF8FF] to-white">
-        <span
-          className="site-blob absolute -top-32 -left-24 -z-10 size-[460px] rounded-full bg-[#B98AF0]/40"
-          aria-hidden
-        />
-        <span
-          className="site-blob site-blob-late absolute -bottom-40 left-[30%] -z-10 size-[380px] rounded-full bg-[#8EE08A]/35"
-          aria-hidden
-        />
-        <span
-          className="site-dots absolute inset-y-0 left-0 -z-10 w-1/2 [mask-image:radial-gradient(ellipse_at_30%_40%,#000_20%,transparent_70%)]"
-          aria-hidden
-        />
-        <div className={`${wrap} grid items-center gap-10 py-12 lg:grid-cols-[1fr_1.05fr] lg:py-0`}>
-          <div className="lg:py-16">
-            <p
-              className={`${heading} site-rise inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-1.5 text-[12px] font-semibold tracking-[2px] text-[#2A0B52] uppercase shadow-[0_6px_20px_rgba(86,28,150,0.10)] sm:tracking-[4px] ring-1 ring-[#E9DDFA] backdrop-blur`}
-              style={rise(0)}
-            >
-              <span className="relative flex size-2" aria-hidden>
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#22A33A] opacity-60 motion-reduce:hidden" />
-                <span className="relative inline-flex size-2 rounded-full bg-[#22A33A]" />
-              </span>
-              {h.eyebrow}
-            </p>
-            <h1
-              className={`${heading} site-rise mt-6 leading-[1.1] font-extrabold ${
-                h.title1.length + h.title2.length > 36
-                  ? 'text-[32px] md:text-[42px] xl:text-[46px]'
-                  : 'text-[36px] md:text-[48px] xl:text-[52px]'
-              }`}
-              style={rise(120)}
-            >
-              <span className="bg-gradient-to-r from-[#3B0F73] via-[#561C96] to-[#7B2FD0] bg-clip-text text-transparent">
-                {h.title1}
-              </span>
-              <br />
-              <span className="relative inline-block text-[#22A33A]">
-                {h.title2}
-                <svg
-                  viewBox="0 0 300 14"
-                  className="absolute -bottom-3 left-0 h-3 w-[70%] text-[#22A33A]"
-                  aria-hidden
-                  preserveAspectRatio="none"
-                >
-                  <path
-                    d="M2 10 C 80 2, 200 2, 298 8"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                    strokeLinecap="round"
-                    pathLength={320}
-                    className="site-draw-path"
-                  />
-                </svg>
-              </span>
-            </h1>
-            <p
-              className="site-rise mt-8 max-w-[480px] text-[17px] leading-7 text-[#333]"
-              style={rise(240)}
-            >
-              {h.intro}
-            </p>
-            <div className="site-rise mt-8 flex flex-wrap gap-3" style={rise(360)}>
-              <Link
-                href="/formations"
-                className={`${heading} site-sheen group inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#561C96] to-[#3B0F73] px-6 py-3.5 text-[14px] font-semibold text-white shadow-[0_12px_28px_rgba(86,28,150,0.35)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(86,28,150,0.45)]`}
-              >
-                <GraduationCap className="size-5" /> {h.discover}
-                <ArrowRight className="size-4 transition group-hover:translate-x-1" />
-              </Link>
-              <Link
-                href="/admission"
-                className={`${heading} inline-flex items-center gap-2 rounded-full border-2 border-[#22A33A] bg-white/80 px-6 py-3 text-[14px] font-semibold text-[#18862F] backdrop-blur transition hover:-translate-y-0.5 hover:bg-[#22A33A] hover:text-white hover:shadow-[0_12px_28px_rgba(34,163,58,0.35)]`}
-              >
-                <FileText className="size-5" /> {h.apply}
-              </Link>
-            </div>
-          </div>
-          <div className="relative -mx-5 h-[340px] overflow-hidden sm:h-[420px] lg:mr-[calc(-1*max(20px,(100vw-1200px)/2+20px))] lg:ml-0 lg:h-[580px]">
-            <div className="absolute inset-0 overflow-hidden lg:[mask-image:linear-gradient(90deg,transparent_0%,black_22%)]">
-              <img
-                src={photo('hero-travaux-pratiques')}
-                alt={h.heroAlt}
-                fetchPriority="high"
-                className="site-kenburns size-full object-cover"
-              />
-            </div>
-            {/* Bandes courbes vert et violet du bord droit (identité IUP). */}
-            <svg
-              viewBox="0 0 200 600"
-              preserveAspectRatio="none"
-              className="absolute top-0 right-0 h-full w-[120px] max-lg:hidden"
-              aria-hidden
-            >
-              <path d="M200 0 L130 0 C 170 180, 175 380, 95 600 L200 600 Z" fill="#22A33A" />
-              <path d="M200 120 C 205 330, 175 470, 120 600 L200 600 Z" fill="#561C96" />
-            </svg>
-            <div className="site-float absolute top-8 left-6 hidden items-center gap-3 rounded-2xl bg-white/90 px-4 py-3 shadow-[0_16px_36px_rgba(35,1,78,0.2)] ring-1 ring-white backdrop-blur-md sm:flex lg:left-[18%]">
-              <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-[#561C96] to-[#3B0F73] text-white">
-                <ShieldCheck className="size-5" />
-              </span>
-              <div className={heading}>
-                <p className="text-[12px] text-[#54595F]">{h.accredited}</p>
-                <p className="text-[14px] font-bold text-[#561C96]">MESRI · MFP</p>
-              </div>
-            </div>
-            <div className="site-float-late absolute right-6 bottom-6 flex items-center gap-3 rounded-2xl bg-white/90 px-5 py-3.5 shadow-[0_16px_36px_rgba(35,1,78,0.2)] ring-1 ring-white backdrop-blur-md lg:right-[calc(max(20px,(100vw-1200px)/2+20px)+96px)]">
-              <MapPin className="size-7 fill-[#22A33A] text-white" />
-              <div className={heading}>
-                <p className="text-[14px] font-semibold text-[#561C96]">{h.campuses}</p>
-                <p className="text-[16px] font-bold text-[#18862F]">
-                  Dakar <span className="mx-1.5 font-normal text-[#ccc]">|</span> Thiès
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* ─── Hero : diaporama et chiffres clés ─── */}
+      <HeroSlider
+        slides={SLIDES.map((sl) => ({
+          ...sl,
+          title: h.slides[sl.title] ?? sl.title,
+          subtitle: h.slides[sl.subtitle] ?? sl.subtitle,
+        }))}
+        stats={figures.map((c) => ({
+          value: c.value,
+          label: h.figures[c.label] ?? c.label.toLowerCase(),
+        }))}
+        icons={figures.map((c) => {
+          const Icon = FIGURE_ICONS[c.label] ?? Activity;
+          return <Icon key={c.label} className="size-6" />;
+        })}
+      />
 
       {/* ─── Présentation ─── */}
       <section className={`${wrap} grid items-center gap-14 py-20 lg:grid-cols-[0.95fr_1.05fr]`}>
@@ -513,16 +415,17 @@ export async function HomePage() {
           </ul>
         </section>
       )}
-
-      <KeyFigures />
     </>
   );
 }
 
+/** Chiffres publiés par l'institut (les compteurs vides ou à zéro du site d'origine sont écartés). */
+const publishedFigures = () => COUNTERS.filter((c) => c.value && !/^0+%?$/.test(c.value));
+
 /** Chiffres clés publiés par l'institut (accueil, Qui sommes-nous, Mission – Vision – Valeurs) ; rien d'inventé. */
 export async function KeyFigures() {
   const { t } = await getDict();
-  const figures = COUNTERS.filter((c) => c.value && !/^0+%?$/.test(c.value));
+  const figures = publishedFigures();
   if (figures.length === 0) return null;
   return (
     <section className="relative isolate overflow-hidden bg-gradient-to-r from-[#3B0F73] via-[#561C96] to-[#2A0B52] text-white">
