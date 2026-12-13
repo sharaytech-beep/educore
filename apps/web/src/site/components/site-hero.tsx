@@ -124,7 +124,7 @@ export async function SiteHero({
             aria-hidden
           />
           {aside && (
-            <div className="site-float absolute right-5 bottom-5 z-10 rounded-2xl bg-[#4C075D]/90 p-3 ring-1 ring-white/20 shadow-[0_18px_40px_rgba(37,19,45,0.18)] backdrop-blur lg:right-8 lg:bottom-8">
+            <div className="site-float absolute top-5 right-5 z-10 max-lg:[&_img]:h-[64px] lg:top-auto rounded-2xl bg-[#4C075D]/90 p-3 ring-1 ring-white/20 shadow-[0_18px_40px_rgba(37,19,45,0.18)] backdrop-blur lg:right-8 lg:bottom-8">
               {aside}
             </div>
           )}
