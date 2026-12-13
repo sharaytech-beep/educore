@@ -8,6 +8,7 @@ import { EventsModule } from './core/events/events.module';
 import { HealthModule } from './core/health/health.module';
 import { LoggerModule } from './core/logger/logger.module';
 import { MailModule } from './core/mail/mail.module';
+import { PlansModule } from './core/plans/plans.module';
 import { RateLimitModule } from './core/rate-limit/rate-limit';
 import { RedisModule } from './core/redis/redis.module';
 import { StorageModule } from './core/storage/storage.module';
@@ -31,6 +32,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { CommunicationModule } from './modules/communication/communication.module';
 import { PortalModule } from './modules/portal/portal.module';
 import { ReportingModule } from './modules/reporting/reporting.module';
+import { PlatformModule } from './modules/platform/platform.module';
 import { UsersModule } from './modules/users/users.module';
 
 /**
@@ -45,6 +47,7 @@ export class AppModule {
         ConfigModule.forRoot(env),
         LoggerModule,
         DatabaseModule,
+        PlansModule,
         RedisModule,
         MailModule,
         AuditModule,
@@ -74,6 +77,7 @@ export class AppModule {
         LibraryModule,
         InternshipsModule,
         ClinicalModule,
+        PlatformModule,
       ],
     };
   }

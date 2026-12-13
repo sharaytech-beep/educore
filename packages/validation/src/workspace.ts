@@ -16,6 +16,8 @@ export interface InstitutionModuleDto {
   /** maintenance : indisponible sur toute la plateforme, quel que soit le choix de l'établissement. */
   status: 'available' | 'maintenance';
   enabled: boolean;
+  /** Module 19 : inclus dans l'offre en cours (ou à la carte) ; null sans abonnement en cours. */
+  inPlan: boolean | null;
 }
 
 export const notificationListQuerySchema = listQuerySchema.extend({

@@ -30,6 +30,9 @@ class MemoryFiles {
   }
 }
 
+/** Sans abonnement en cours : aucune limite d'offre (module 19). */
+const noLimits = { assertCanAdd: () => Promise.resolve() } as never;
+
 describe('reconnaissance du format', () => {
   it('reconnaît PNG, JPEG et WebP par leur contenu', () => {
     expect(detectImage(PNG)?.mimeType).toBe('image/png');
@@ -66,6 +69,7 @@ describe('StorageService', () => {
       } as never,
       files as never,
       scanner,
+      noLimits,
     );
   });
   afterEach(() => rm(dir, { recursive: true, force: true }));
@@ -125,6 +129,7 @@ describe('StorageService', () => {
       } as never,
       files as never,
       scanner,
+      noLimits,
     );
     await expect(
       inTenant(() =>

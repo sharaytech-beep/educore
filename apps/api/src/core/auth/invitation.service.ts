@@ -1,3 +1,4 @@
+import { PlanLimitsService } from '../plans/plan-limits.service';
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { hashPassword } from '@educore/database';
 import type { AcceptInvitationInput, CreateInvitationInput } from '@educore/validation';
@@ -41,10 +42,16 @@ export class InvitationService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly mail: MailService,
+    private readonly limits: PlanLimitsService,
   ) {}
 
+  /**
+   * `trusted` : invitation du premier Directeur général par le Super Admin (module 19), qui a vérifié
+   * platform.institution.create ; le contrôle anti-escalade, fait sur les droits dans l'établissement, ne s'applique pas.
+   */
   async create(
     input: CreateInvitationInput,
+    options: { trusted?: boolean } = {},
   ): Promise<{ id: string; email: string; expiresAt: Date }> {
     const ctx = currentContext();
     const institutionId = ctx.institutionId;
@@ -56,7 +63,7 @@ export class InvitationService {
     // Pas d'escalade (PERMISSIONS.md §1) : sans roles.assignment.manage, on n'attribue pas un rôle qui donne
     // plus que ses propres droits. Le titulaire de roles.assignment.manage (Directeur général) attribue tous les
     // rôles de son établissement, y compris ceux dont il n'exerce pas les actions (saisie des notes, caisse…).
-    if (!ctx.permissions?.has('roles.assignment.manage')) {
+    if (!options.trusted && !ctx.permissions?.has('roles.assignment.manage')) {
       const granted = await this.repository.rolePermissionCodes(role.id);
       const missing = granted.filter((code) => !ctx.permissions?.has(code));
       if (missing.length > 0) {
@@ -81,6 +88,8 @@ export class InvitationService {
       }
     }
 
+    // Module 19 : limite d'utilisateurs de l'offre souscrite.
+    await this.limits.assertCanAdd('users');
     await this.repository.revokePending(input.email);
     const token = randomToken();
     const invitation = await this.repository.create({

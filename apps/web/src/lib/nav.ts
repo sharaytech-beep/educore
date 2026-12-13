@@ -23,7 +23,8 @@ export type NavIcon =
   | 'reports'
   | 'library'
   | 'internships'
-  | 'clinical';
+  | 'clinical'
+  | 'platform';
 
 export interface NavItem {
   label: string;
@@ -43,6 +44,18 @@ export interface NavItem {
  * Une entrée liée à un module disparaît quand l'établissement le désactive (registre des modules, module 05).
  */
 export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
+  {
+    // Module 19 : console du Super Admin (permissions de plateforme, hors établissement).
+    label: 'Plateforme',
+    items: [
+      {
+        label: 'Console plateforme',
+        href: '/admin-plateforme',
+        icon: 'platform',
+        any: ['platform.stats.read'],
+      },
+    ],
+  },
   {
     label: 'Pilotage',
     items: [

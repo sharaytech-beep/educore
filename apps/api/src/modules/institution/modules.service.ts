@@ -2,6 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { activationBlockers, isModuleCode, MODULE_CATALOG, type ModuleCode } from '@educore/shared';
 import type { InstitutionModuleDto } from '@educore/validation';
 import { AuditService } from '../../core/audit/audit.service';
+import { PlanLimitsService } from '../../core/plans/plan-limits.service';
 import { ApiException } from '../../core/errors/api-exception';
 import { currentInstitutionId, currentUserId, notFound } from './common';
 import { InstitutionEvents } from './institution.events';
@@ -16,12 +17,14 @@ export class ModulesService {
   constructor(
     private readonly repository: ModulesRepository,
     private readonly audit: AuditService,
+    private readonly plans: PlanLimitsService,
   ) {}
 
   async list(): Promise<InstitutionModuleDto[]> {
-    const [catalog, activations] = await Promise.all([
+    const [catalog, activations, allowed] = await Promise.all([
       this.repository.catalog(),
       this.repository.activations(currentInstitutionId()),
+      this.plans.allowedModules(currentInstitutionId()),
     ]);
     const choice = new Map(activations.map((a) => [a.moduleCode, a.enabled]));
     // Le registre du code fait foi : un module retiré du code n'est plus proposé.
@@ -35,6 +38,7 @@ export class ModulesService {
         dependencies: m.dependencies,
         status: m.status,
         enabled: choice.get(m.code) ?? true,
+        inPlan: allowed ? allowed.has(m.code) : null,
       }));
   }
 
@@ -44,6 +48,15 @@ export class ModulesService {
     const current = modules.find((m) => m.code === code);
     if (!current) throw notFound('Module introuvable.');
     if (current.enabled === enabled) return current;
+    // Module 19 : le directeur n'active que les modules de son offre (ou achetés à la carte).
+    const allowed = enabled ? await this.plans.allowedModules(currentInstitutionId()) : null;
+    if (allowed && !allowed.has(code)) {
+      throw new ApiException(
+        HttpStatus.FORBIDDEN,
+        'MODULE_NOT_IN_PLAN',
+        'Ce module ne fait pas partie de votre offre. Contactez EDUCORE pour l’ajouter.',
+      );
+    }
 
     const state = new Map(modules.map((m) => [m.code, m.enabled]));
     const blockers = activationBlockers(code, enabled, (c: ModuleCode) => state.get(c) ?? true);

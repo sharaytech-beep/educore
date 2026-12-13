@@ -1,6 +1,15 @@
 'use client';
 
-import { Blocks, Building2, CalendarDays, DoorOpen, Hash, PenLine, Settings2 } from 'lucide-react';
+import {
+  Blocks,
+  Building2,
+  CalendarDays,
+  DoorOpen,
+  Hash,
+  PenLine,
+  Settings2,
+  ShieldAlert,
+} from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useMe } from '@/components/providers/me-provider';
@@ -15,6 +24,7 @@ const ICONS: Record<string, typeof Settings2> = {
   '/etablissement/signataires': PenLine,
   '/etablissement/numerotation': Hash,
   '/etablissement/modules': Blocks,
+  '/etablissement/acces-exceptionnels': ShieldAlert,
 };
 
 export function InstitutionTabs() {

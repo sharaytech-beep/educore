@@ -20,4 +20,5 @@ export * from './communication';
 export * from './portal';
 export * from './library';
 export * from './reporting';
+export * from './platform';
 export * from './internships';

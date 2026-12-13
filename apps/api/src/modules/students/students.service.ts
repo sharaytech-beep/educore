@@ -59,6 +59,7 @@ import { toDetail, toListItem } from './students.mapper';
 import { ADMISSION_CONSUMER, StudentsAudit } from './students.events';
 import { StudentsRepository, type EnrollmentRow, type GuardianTopic } from './students.repository';
 import { StudentsScope } from './students.scope';
+import { PlanLimitsService } from '../../core/plans/plan-limits.service';
 
 const ADMISSION_ACCEPTED = 'admission.accepted';
 const SORTABLE = ['lastName', 'firstName', 'matricule', 'createdAt', 'status'] as const;
@@ -125,6 +126,7 @@ export class StudentsService implements OnModuleInit {
     private readonly events: DomainEventsService,
     private readonly admissions: AdmissionsContract,
     private readonly documents: DocumentsService,
+    private readonly limits: PlanLimitsService,
   ) {}
 
   onModuleInit(): void {
@@ -571,6 +573,8 @@ export class StudentsService implements OnModuleInit {
       applicationId?: string;
     },
   ) {
+    // Module 19 : limite d'étudiants de l'offre souscrite.
+    await this.limits.assertCanAdd('students');
     const institutionId = currentInstitutionId();
     const actor = currentUserId();
     // Le matricule dépend de l'année académique (remise à zéro annuelle) : année de l'inscription, sinon année de

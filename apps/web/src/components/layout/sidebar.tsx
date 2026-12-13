@@ -24,6 +24,7 @@ import {
   BarChart3,
   Users,
   X,
+  ServerCog,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -54,6 +55,7 @@ const ICONS: Record<NavIcon, typeof LayoutDashboard> = {
   library: Library,
   internships: Briefcase,
   clinical: Stethoscope,
+  platform: ServerCog,
 };
 
 export function Sidebar({

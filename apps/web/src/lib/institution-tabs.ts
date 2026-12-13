@@ -46,6 +46,11 @@ export const INSTITUTION_TABS: Array<{ href: string; label: string; any: Permiss
     label: 'Modules',
     any: ['institution.settings.read', 'institution.module.toggle'],
   },
+  {
+    href: '/etablissement/acces-exceptionnels',
+    label: 'Accès exceptionnels',
+    any: ['platform.exceptional_access.review'],
+  },
 ];
 
 /** Onglets visibles selon les permissions (affichage seulement : l'API vérifie chaque accès). */

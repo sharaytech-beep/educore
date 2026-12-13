@@ -1,3 +1,4 @@
+import { PlanLimitsService } from '../plans/plan-limits.service';
 import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve, sep } from 'node:path';
@@ -62,6 +63,7 @@ export class StorageService {
     @Inject(ENV) env: Env,
     private readonly files: FilesRepository,
     @Inject(FILE_SCANNER) private readonly scanner: FileScanner,
+    private readonly limits: PlanLimitsService,
   ) {
     this.root = resolve(env.FILES_STORAGE_DIR);
     this.key = Buffer.from(env.FILES_ENCRYPTION_KEY, 'base64');
@@ -187,6 +189,8 @@ export class StorageService {
     const ctx = requireContext();
     const institutionId = ctx.institutionId;
     if (!institutionId) throw new Error('Stockage sans établissement courant.');
+    // Module 19 : limite de stockage de l'offre souscrite.
+    await this.limits.assertCanAdd('storage', buffer.length);
 
     const id = randomUUID();
     const storageKey = `${institutionId}/${id}.bin`;

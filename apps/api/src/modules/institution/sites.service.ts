@@ -1,3 +1,4 @@
+import { PlanLimitsService } from '../../core/plans/plan-limits.service';
 import { Injectable } from '@nestjs/common';
 import type { Campus, Department, Room } from '@educore/database';
 import type {
@@ -91,6 +92,7 @@ export class SitesService {
     private readonly repository: SitesRepository,
     private readonly audit: AuditService,
     private readonly sessions: SessionService,
+    private readonly limits: PlanLimitsService,
   ) {}
 
   // ─── Sélecteur de campus du header (module 05) ───
@@ -153,6 +155,7 @@ export class SitesService {
   }
 
   async createCampus(input: CampusInput): Promise<CampusDto> {
+    await this.limits.assertCanAdd('campuses');
     try {
       const created = await this.repository.tx(async (tx) => {
         if (input.isMain) await this.repository.clearMainCampus(tx);
