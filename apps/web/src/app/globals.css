@@ -117,6 +117,53 @@
     transform: translateY(-10px);
   }
 }
+/* Constellation des modules : anneaux en rotation lente, icônes qui restent droites, halo de la marque. */
+.auth-orbit {
+  animation: auth-spin 60s linear infinite;
+}
+.auth-orbit-counter {
+  animation: auth-spin 60s linear infinite reverse;
+}
+.auth-orbit-slow {
+  animation: auth-spin 110s linear infinite reverse;
+}
+.auth-orbit-slow-counter {
+  animation: auth-spin 110s linear infinite;
+}
+.auth-halo {
+  filter: blur(18px);
+  animation: auth-halo 4s ease-in-out infinite;
+}
+.auth-dots {
+  background-color: #f8f7fc;
+  background-image: radial-gradient(rgb(103 12 215 / 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+@keyframes auth-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes auth-halo {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.25);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-orbit,
+  .auth-orbit-counter,
+  .auth-orbit-slow,
+  .auth-orbit-slow-counter,
+  .auth-halo {
+    animation: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .auth-aurora,
   .auth-float,
