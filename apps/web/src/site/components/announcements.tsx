@@ -1,23 +1,31 @@
 'use client';
 import { ChevronLeft, ChevronRight, Megaphone } from 'lucide-react';
 import Link from 'next/link';
+import type { PublicSiteAnnouncementDto } from '@educore/validation';
 import { useEffect, useState } from 'react';
-import { ANNOUNCEMENTS } from '../content/site';
+import { useApi } from '@/lib/use-api';
+import { SITE } from '../content/site';
 
 /**
- * Annonces de la barre du haut : une à la fois, glissement vertical toutes les 4 s (pause au survol), flèches pour
- * passer à la main. Mouvement réduit respecté.
+ * Annonces de la barre du haut, gérées dans EDUCORE (Communication › Bandeau du site, D-92) et lues en direct :
+ * une à la fois, glissement vertical toutes les 4 s (pause au survol), flèches pour passer à la main. Mouvement
+ * réduit respecté. Sans annonce affichée aujourd'hui, la place reste vide.
  */
 export function AnnouncementTicker() {
+  const { data } = useApi<PublicSiteAnnouncementDto[]>(
+    `/public/site/${SITE.institutionSlug}/announcements`,
+  );
+  const announcements = data ?? [];
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-  const count = ANNOUNCEMENTS.length;
+  const count = announcements.length;
   useEffect(() => {
     if (paused || count < 2) return;
     const timer = setInterval(() => setIndex((i) => (i + 1) % count), 4000);
     return () => clearInterval(timer);
   }, [paused, count]);
   const go = (step: number) => setIndex((i) => (i + step + count) % count);
+  if (count === 0) return <div className="min-w-0 flex-1" aria-hidden />;
 
   return (
     <div
@@ -27,7 +35,7 @@ export function AnnouncementTicker() {
     >
       <Megaphone className="size-4 shrink-0 text-[#22A33A]" aria-hidden />
       <div className="relative h-6 min-w-0 flex-1 overflow-hidden" aria-live="polite">
-        {ANNOUNCEMENTS.map((a, i) => {
+        {announcements.map((a, i) => {
           const position =
             i === index
               ? 'translate-y-0 opacity-100'
@@ -38,7 +46,7 @@ export function AnnouncementTicker() {
           const hidden = i !== index;
           return a.href ? (
             <Link
-              key={a.text}
+              key={`${i}-${a.text}`}
               href={a.href}
               className={`${cls} hover:underline`}
               aria-hidden={hidden}
@@ -47,7 +55,7 @@ export function AnnouncementTicker() {
               {a.text}
             </Link>
           ) : (
-            <span key={a.text} className={cls} aria-hidden={hidden}>
+            <span key={`${i}-${a.text}`} className={cls} aria-hidden={hidden}>
               {a.text}
             </span>
           );

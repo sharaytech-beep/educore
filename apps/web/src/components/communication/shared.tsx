@@ -6,7 +6,7 @@ import {
   type DeliveryStatusKey,
   type NotificationChannelKey,
 } from '@educore/validation';
-import { FileText, Megaphone, MessagesSquare, ScrollText, Settings2 } from 'lucide-react';
+import { FileText, Globe, Megaphone, MessagesSquare, ScrollText, Settings2 } from 'lucide-react';
 import { useCan } from '@/components/providers/me-provider';
 import { Badge } from '@/components/ui/badge';
 import { SectionTabs } from '@/components/ui/section-tabs';
@@ -15,6 +15,7 @@ export function CommunicationTabs() {
   const canMessage = useCan('communication.message.send');
   const canTemplates = useCan('communication.template.manage');
   const canDeliveries = useCan('communication.delivery_log.read');
+  const canSite = useCan('communication.site.manage');
   return (
     <SectionTabs
       label="Sections de la communication"
@@ -28,6 +29,9 @@ export function CommunicationTabs() {
           : []),
         ...(canDeliveries
           ? [{ href: '/communication/envois', label: 'Journal des envois', icon: ScrollText }]
+          : []),
+        ...(canSite
+          ? [{ href: '/communication/bandeau-du-site', label: 'Bandeau du site', icon: Globe }]
           : []),
         ...(canTemplates
           ? [{ href: '/communication/reglages', label: 'Réglages', icon: Settings2 }]

@@ -134,6 +134,7 @@ export const TENANT_MODELS: Readonly<Record<string, { platformRows?: boolean }>>
   NotificationDelivery: {},
   NotificationPreference: {},
   Announcement: {},
+  SiteAnnouncement: {},
   AnnouncementRecipient: {},
   Conversation: {},
   ConversationParticipant: {},

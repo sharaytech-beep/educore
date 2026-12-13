@@ -614,22 +614,25 @@ Permissions : `communication.template.manage`, `communication.announcement.publi
 Erreurs : `400 VALIDATION_FAILED`, `UNKNOWN_TEMPLATE_VARIABLES`, `MANDATORY_CHANNEL` ; `403 FORBIDDEN` (annonce hors
 de ses classes), `CONTACT_NOT_ALLOWED` ; `409 DELIVERY_NOT_RETRYABLE`, `ALREADY_WITHDRAWN`.
 
-| Méthode      | Chemin                                                                  | Accès       | Corps / réponse                                                       |
-| ------------ | ----------------------------------------------------------------------- | ----------- | --------------------------------------------------------------------- |
-| GET          | `/communication/events`                                                 | modèles     | événements, variables, modèle de chaque canal (`customized`)          |
-| PUT / DELETE | `/communication/templates/:eventKey/:channel`                           | modèles     | `{ subject?, body, active }` · retour au modèle par défaut            |
-| POST         | `/communication/templates/:eventKey/:channel/preview`                   | modèles     | `{ subject?, body }` → `{ subject, body, unknown }`                   |
-| GET / PUT    | `/communication/settings`                                               | modèles     | `{ signature?, includeLogo }` ; réponse avec l'état des canaux        |
-| GET / PUT    | `/communication/preferences`                                            | connecté    | `{ preferences: [{ eventKey, channel, enabled }] }`                   |
-| GET          | `/communication/deliveries` (`?status&channel&eventKey&from&to&q`)      | journal     | `DeliveryDto` paginés                                                 |
-| POST         | `/communication/deliveries/:id/retry`                                   | journal     | remet en file un envoi en échec ou non envoyé                         |
-| GET          | `/communication/announcements` · `/communication/announcements/:id`     | connecté    | annonces reçues · détail (marquée lue)                                |
-| GET          | `/communication/announcements/manage` · `/announcements/targets`        | publication | annonces publiées (les siennes en 🎯) · portées autorisées            |
-| POST         | `/communication/announcements` · `/announcements/:id/withdraw`          | publication | `{ title, body, scope, scopeId?, audience, channels }` · `{ reason }` |
-| GET          | `/communication/contacts?q=`                                            | messagerie  | contacts autorisés                                                    |
-| GET / POST   | `/communication/conversations` · GET `/communication/conversations/:id` | messagerie  | `{ subject, participantIds, body }` ; ouverture = lecture             |
-| POST         | `/communication/conversations/:id/messages`                             | messagerie  | `{ body }`                                                            |
-| GET          | `/communication/summary` · `/notifications/stream` (SSE)                | connecté    | messages et annonces non lus · flux de la cloche                      |
+| Méthode      | Chemin                                                                  | Accès       | Corps / réponse                                                                    |
+| ------------ | ----------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------- |
+| GET          | `/communication/events`                                                 | modèles     | événements, variables, modèle de chaque canal (`customized`)                       |
+| PUT / DELETE | `/communication/templates/:eventKey/:channel`                           | modèles     | `{ subject?, body, active }` · retour au modèle par défaut                         |
+| POST         | `/communication/templates/:eventKey/:channel/preview`                   | modèles     | `{ subject?, body }` → `{ subject, body, unknown }`                                |
+| GET / PUT    | `/communication/settings`                                               | modèles     | `{ signature?, includeLogo }` ; réponse avec l'état des canaux                     |
+| GET / PUT    | `/communication/preferences`                                            | connecté    | `{ preferences: [{ eventKey, channel, enabled }] }`                                |
+| GET / POST   | `/communication/site-announcements`                                     | site        | bandeau du site (D-92) : `{ text, href?, startsOn?, endsOn?, position?, active? }` |
+| PUT / DELETE | `/communication/site-announcements/:id`                                 | site        | modification · suppression (tracée), 204                                           |
+| GET          | `/public/site/:slug/announcements`                                      | public      | annonces visibles aujourd'hui `[{ text, href }]` ; module désactivé → `[]`         |
+| GET          | `/communication/deliveries` (`?status&channel&eventKey&from&to&q`)      | journal     | `DeliveryDto` paginés                                                              |
+| POST         | `/communication/deliveries/:id/retry`                                   | journal     | remet en file un envoi en échec ou non envoyé                                      |
+| GET          | `/communication/announcements` · `/communication/announcements/:id`     | connecté    | annonces reçues · détail (marquée lue)                                             |
+| GET          | `/communication/announcements/manage` · `/announcements/targets`        | publication | annonces publiées (les siennes en 🎯) · portées autorisées                         |
+| POST         | `/communication/announcements` · `/announcements/:id/withdraw`          | publication | `{ title, body, scope, scopeId?, audience, channels }` · `{ reason }`              |
+| GET          | `/communication/contacts?q=`                                            | messagerie  | contacts autorisés                                                                 |
+| GET / POST   | `/communication/conversations` · GET `/communication/conversations/:id` | messagerie  | `{ subject, participantIds, body }` ; ouverture = lecture                          |
+| POST         | `/communication/conversations/:id/messages`                             | messagerie  | `{ body }`                                                                         |
+| GET          | `/communication/summary` · `/notifications/stream` (SSE)                | connecté    | messages et annonces non lus · flux de la cloche                                   |
 
 Consommés : `students.enrollment_created`, `finance.payment_received`, `finance.payment_overdue`,
 `grades.assessment_validated`, `results.published`, `attendance.taken`, `attendance.threshold_reached`,

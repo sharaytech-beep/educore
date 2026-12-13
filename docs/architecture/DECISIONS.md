@@ -1071,3 +1071,20 @@ une référence de transaction ne sert qu'une fois par mode (index unique partie
 encaissés) ; une déclaration n'est traitée qu'une fois (verrou de ligne) ; rien n'est supprimé. **Permissions
 existantes** : déclarer = `finance.payment.pay_online` (étudiant, tuteur), vérifier = `finance.payment.create`.
 Quand les clés Wave arriveront, le paiement en ligne (D-67) s'ajoutera à côté, sans retirer la déclaration.
+
+## D-92 — Bandeau d'annonces du site public géré dans EDUCORE (Acceptée le 13/12/2026, demande du client)
+
+**Contexte.** Les annonces qui défilent en haut du site public d'IUP-Santé étaient écrites dans le code du site
+(`site/content`) : impossible de les changer sans développeur, et contraire à la règle « aucune donnée codée en dur
+dans l'UI » (CLAUDE.md §5.3). Le client a signalé que « les annonces ne marchent pas ».
+
+**Décision.** Table `site_announcements` (texte de 160 caractères au plus, lien facultatif, période facultative,
+ordre, active ou en pause), gérée dans Communication › Bandeau du site par la permission `communication.site.manage`
+(Directeur général et scolarité). Le site lit `GET /api/v1/public/site/:slug/announcements` sans session : seulement
+le texte et le lien des annonces actives dans leur période (date de Dakar), dans l'ordre ; module Communication
+désactivé → bandeau vide (les annonces sont conservées). Liens permis : chemin du site, `https://`, `tel:`,
+`mailto:` (jamais `javascript:`). Ce ne sont pas des données officielles : la suppression est permise et tracée dans
+le journal d'audit. La migration reprend les cinq annonces du code pour l'établissement `iup-sante`.
+
+**Distinct des annonces internes** (module 16, D-69) : celles-ci vont aux utilisateurs connectés (notification,
+e-mail, SMS) et ne sont jamais publiées sur le site.

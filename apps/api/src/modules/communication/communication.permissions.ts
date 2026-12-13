@@ -8,6 +8,7 @@ export const CommunicationPermissions = {
   announce: 'communication.announcement.publish',
   message: 'communication.message.send',
   deliveries: 'communication.delivery_log.read',
+  site: 'communication.site.manage',
 } as const;
 
 /** Actions écrites dans le journal d'audit. Le contenu des messages privés n'y figure pas. */
@@ -18,6 +19,9 @@ export const CommunicationAudit = {
   announcementPublished: 'communication.announcement.published',
   announcementWithdrawn: 'communication.announcement.withdrawn',
   deliveryRetried: 'communication.delivery.retried',
+  siteAnnouncementCreated: 'communication.site_announcement.created',
+  siteAnnouncementUpdated: 'communication.site_announcement.updated',
+  siteAnnouncementDeleted: 'communication.site_announcement.deleted',
 } as const;
 
 /** Nom stable de l'abonné aux événements métier. */

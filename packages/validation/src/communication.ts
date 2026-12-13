@@ -762,3 +762,53 @@ export interface CommunicationSummaryDto {
   unreadMessages: number;
   unreadAnnouncements: number;
 }
+
+// ─── Bandeau du site public (D-92) ───────────────────────────────────────────
+
+/** Lien d'une annonce : chemin du site (« /admission »), adresse https, téléphone ou e-mail. */
+const siteLinkSchema = z
+  .string()
+  .trim()
+  .max(300)
+  .regex(
+    /^(\/[^\s]*|https:\/\/[^\s]+|tel:\+?[0-9 ]{6,20}|mailto:[^\s@]+@[^\s@]+)$/,
+    'Lien invalide : chemin du site (/admission), adresse https://…, tel:+221… ou mailto:…',
+  );
+
+export const siteAnnouncementSchema = z
+  .object({
+    text: z
+      .string()
+      .trim()
+      .min(1, 'Le texte est obligatoire.')
+      .max(160, 'Le bandeau affiche 160 caractères au plus.'),
+    href: siteLinkSchema.nullable().optional(),
+    startsOn: isoDateSchema.nullable().optional(),
+    endsOn: isoDateSchema.nullable().optional(),
+    position: z.number().int().min(0).max(9999).optional(),
+    active: z.boolean().optional(),
+  })
+  .refine((v) => !v.startsOn || !v.endsOn || v.endsOn >= v.startsOn, {
+    path: ['endsOn'],
+    message: 'La fin doit suivre le début.',
+  });
+export type SiteAnnouncementInput = z.infer<typeof siteAnnouncementSchema>;
+
+export interface SiteAnnouncementDto {
+  id: string;
+  text: string;
+  href: string | null;
+  startsOn: string | null;
+  endsOn: string | null;
+  position: number;
+  active: boolean;
+  /** Affichée sur le site aujourd'hui (active et dans sa période). */
+  visibleToday: boolean;
+  updatedAt: string;
+}
+
+/** Ce que le site public reçoit : seulement le texte et le lien des annonces visibles aujourd'hui. */
+export interface PublicSiteAnnouncementDto {
+  text: string;
+  href: string | null;
+}

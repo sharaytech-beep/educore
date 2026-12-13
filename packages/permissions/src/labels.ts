@@ -82,6 +82,7 @@ const RESOURCES: Record<string, string> = {
   session: 'sessions',
   settings: 'paramètres',
   signatory: 'signataires',
+  site: 'bandeau du site public',
   stats: 'statistiques',
   status: 'statuts',
   structure: 'structure académique',

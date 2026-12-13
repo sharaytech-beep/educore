@@ -125,22 +125,6 @@ export const MENU: MenuItem[] = [
     children: [{ label: 'Actu Santé', href: '/actualites' }],
   },
 ];
-
-/**
- * Annonces qui défilent dans la barre du haut (texte court, lien facultatif). À tenir à jour : rentrée,
- * candidatures, évènements, numéros utiles.
- */
-export const ANNOUNCEMENTS: Array<{ text: string; href?: string }> = [
-  { text: 'Rentrée académique 2026 - 2027 : lundi 05 octobre 2026', href: '/admission' },
-  { text: 'Demande d’admission en ligne : déposez votre dossier', href: '/admission' },
-  { text: 'Campus Dakar : +221 33 820 10 96 · +221 78 474 60 60', href: 'tel:+221338201096' },
-  { text: 'Campus Thiès : +221 78 768 18 18 · +221 33 999 16 13', href: 'tel:+221787681818' },
-  {
-    text: 'Bibliothèque numérique : ouvrages et ressources en santé',
-    href: '/bibliotheque-numerique',
-  },
-];
-
 export const FOOTER_HOME = [
   { label: 'Institut', href: '/institut' },
   { label: 'Formations', href: '/formations' },

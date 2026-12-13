@@ -61,6 +61,14 @@ Un interrupteur par événement et par canal proposé ; les événements obligat
   enseignants, personnel), canaux en plus de la notification. L'enseignant publie pour ses classes uniquement.
 - Retrait avec motif ; l'annonce reste dans l'historique.
 
+### Bandeau du site public (`/communication/bandeau-du-site`, D-92)
+
+Annonces courtes qui défilent en haut du site public (texte, lien facultatif, période facultative, ordre, pause),
+avec un aperçu fidèle au site. Le site les lit en direct par `GET /public/site/:slug/announcements` (seulement
+celles affichées aujourd'hui). Permission `communication.site.manage` (Directeur général, scolarité). Migration
+`20261228090000_site_announcements` (RLS, contraintes de longueur et de période, reprise des annonces du code).
+Tests : `site-announcements.integration.spec.ts` (8).
+
 ### Messagerie (`/communication/messages`, D-73)
 
 Conversations avec un ou plusieurs contacts autorisés, réponses, compteur de non-lus, notification aux participants.

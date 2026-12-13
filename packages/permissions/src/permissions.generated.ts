@@ -455,6 +455,11 @@ export const PERMISSIONS = [
   },
   { code: 'communication.delivery_log.read', roles: { institution_admin: 'full' } },
   {
+    code: 'communication.site.manage',
+    description: 'bandeau d’annonces du site public (D-92)',
+    roles: { institution_admin: 'full', registrar: 'full' },
+  },
+  {
     code: 'reporting.admin.read',
     description: 'effectifs, admissions',
     roles: { institution_admin: 'full', academic_director: 'full', registrar: 'full' },

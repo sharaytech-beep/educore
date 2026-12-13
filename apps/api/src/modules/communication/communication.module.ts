@@ -1,3 +1,4 @@
+import { AuthModule } from '../../core/auth/auth.module';
 import { Module } from '@nestjs/common';
 import { NotificationChannels } from '../../integrations/notifications/notification-channels';
 import { InstitutionModule } from '../institution/institution.module';
@@ -16,9 +17,13 @@ import { CommunicationTemplatesService } from './templates.service';
  * Module 16 — communication et notifications. Contrat public : CommunicationService.dispatch() (envoi lié à un
  * événement, dans la transaction de l'appelant) et NotificationChannels (état des canaux).
  */
+import { PublicSiteController, SiteAnnouncementsController } from './site-announcements.controller';
+import { SiteAnnouncementsRepository } from './site-announcements.repository';
+import { SiteAnnouncementsService } from './site-announcements.service';
+
 @Module({
-  imports: [NotificationsModule, InstitutionModule, TeachersModule],
-  controllers: [CommunicationController],
+  imports: [AuthModule, NotificationsModule, InstitutionModule, TeachersModule],
+  controllers: [CommunicationController, SiteAnnouncementsController, PublicSiteController],
   providers: [
     NotificationChannels,
     CommunicationRepository,
@@ -28,6 +33,8 @@ import { CommunicationTemplatesService } from './templates.service';
     AnnouncementsService,
     MessagingService,
     DeliveryWorker,
+    SiteAnnouncementsRepository,
+    SiteAnnouncementsService,
   ],
   exports: [CommunicationService, NotificationChannels],
 })

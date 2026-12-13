@@ -205,6 +205,7 @@ model Institution {
   notificationDeliveries  NotificationDelivery[]
   notificationPreferences NotificationPreference[]
   announcements           Announcement[]
+  siteAnnouncements       SiteAnnouncement[]
   announcementRecipients  AnnouncementRecipient[]
   conversations           Conversation[]
   conversationMembers     ConversationParticipant[]
@@ -4017,6 +4018,30 @@ model Announcement {
 
   @@index([institutionId, publishedAt(sort: Desc)])
   @@map("announcements")
+}
+
+/// Annonces du bandeau du site public (D-92) : gérées dans EDUCORE (Communication › Bandeau du site), lues sans
+/// session par le site de l'établissement. Texte court, lien facultatif, période d'affichage facultative.
+model SiteAnnouncement {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  text          String
+  /// Lien interne (« /admission »), externe (https://…), téléphone (tel:) ou e-mail (mailto:).
+  href          String?
+  startsOn      DateTime? @map("starts_on") @db.Date
+  endsOn        DateTime? @map("ends_on") @db.Date
+  /// Ordre de passage dans le bandeau (croissant).
+  position      Int       @default(0)
+  active        Boolean   @default(true)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?   @map("created_by_id") @db.Uuid
+  updatedById   String?   @map("updated_by_id") @db.Uuid
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId, position])
+  @@map("site_announcements")
 }
 
 model AnnouncementRecipient {
