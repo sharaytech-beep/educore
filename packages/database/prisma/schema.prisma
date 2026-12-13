@@ -232,6 +232,11 @@ model Institution {
   employeeDocuments     EmployeeDocument[]
   payrollPeriods        PayrollPeriod[]
   payrollItems          PayrollItem[]
+  buildings             Building[]
+  equipment             Equipment[]
+  equipmentEvents       EquipmentEvent[]
+  maintenanceJobs       MaintenanceJob[]
+  incidents             Incident[]
 
   @@map("institutions")
 }
@@ -277,6 +282,8 @@ model User {
 
   supervisorProfiles InternshipSupervisor[]
   employeeProfiles   Employee[]
+  assignedEquipment  Equipment[]            @relation("EquipmentAssignee")
+  reportedIncidents  Incident[]             @relation("IncidentReporter")
 
   @@map("users")
 }
@@ -615,6 +622,7 @@ model StoredFile {
   leaveRequestFiles       LeaveRequest[]
   employeeAbsenceFiles    EmployeeAbsence[]
   employeeDocumentFiles   EmployeeDocument[]
+  incidentFiles           Incident[]
 
   @@index([institutionId])
   @@map("files")
@@ -667,6 +675,9 @@ model Campus {
   departments  Department[]
   applications Application[]
   rooms        Room[]
+  buildings    Building[]
+  equipment    Equipment[]
+  incidents    Incident[]
   classes      AcademicClass[]
 
   studentEnrollments StudentEnrollment[]
@@ -709,7 +720,11 @@ model Room {
   id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   institutionId String    @map("institution_id") @db.Uuid
   campusId      String    @map("campus_id") @db.Uuid
+  /// Nom du bâtiment, recopié du bâtiment relié (affichage) ; texte libre avant le module 23b.
   building      String?
+  buildingId    String?   @map("building_id") @db.Uuid
+  /// Étage : 0 = rez-de-chaussée, négatif = sous-sol.
+  floor         Int?
   name          String
   type          RoomType  @default(classroom)
   capacity      Int
@@ -722,12 +737,17 @@ model Room {
 
   institution      Institution       @relation(fields: [institutionId], references: [id], onDelete: Restrict)
   campus           Campus            @relation(fields: [campusId], references: [id], onDelete: Restrict)
+  buildingRef      Building?         @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  equipment        Equipment[]
+  maintenanceJobs  MaintenanceJob[]
+  incidents        Incident[]
   scheduleSeries   ScheduleSeries[]
   scheduleSessions ScheduleSession[]
   roomBookings     RoomBooking[]
 
   @@index([institutionId])
   @@index([campusId])
+  @@index([buildingId])
   @@map("rooms")
 }
 
@@ -4808,4 +4828,204 @@ model PayrollItem {
   @@index([periodId, employeeId])
   @@index([institutionId])
   @@map("payroll_items")
+}
+
+// ─── Module 23b : bâtiments (module 02), équipements, maintenance, incidents ───
+
+/// Bâtiment d'un campus (module 02 : structure campus → bâtiment → étage → salle).
+model Building {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  campusId      String    @map("campus_id") @db.Uuid
+  name          String
+  /// Nombre de niveaux hors sous-sol (1 = rez-de-chaussée seul).
+  floors        Int       @default(1)
+  description   String?
+  archivedAt    DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?   @map("created_by_id") @db.Uuid
+  updatedById   String?   @map("updated_by_id") @db.Uuid
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  campus      Campus      @relation(fields: [campusId], references: [id], onDelete: Restrict)
+  rooms       Room[]
+
+  @@index([institutionId, campusId])
+  @@map("buildings")
+}
+
+enum EquipmentCategory {
+  computer
+  projector
+  audiovisual
+  network
+  furniture
+  medical
+  lab
+  vehicle
+  other
+}
+
+enum EquipmentStatus {
+  in_service
+  in_repair
+  out_of_service
+  disposed
+}
+
+enum EquipmentCondition {
+  new
+  good
+  fair
+  poor
+}
+
+/// Matériel inventorié (numéro d'inventaire de l'établissement), placé dans une salle et confié à une personne.
+model Equipment {
+  id              String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId   String             @map("institution_id") @db.Uuid
+  inventoryNumber String             @map("inventory_number")
+  name            String
+  category        EquipmentCategory
+  brand           String?
+  model           String?
+  serialNumber    String?            @map("serial_number")
+  campusId        String             @map("campus_id") @db.Uuid
+  roomId          String?            @map("room_id") @db.Uuid
+  assignedUserId  String?            @map("assigned_user_id") @db.Uuid
+  status          EquipmentStatus    @default(in_service)
+  condition       EquipmentCondition @default(good)
+  purchasedOn     DateTime?          @map("purchased_on") @db.Date
+  /// Prix d'achat en FCFA entiers.
+  purchaseCost    Int?               @map("purchase_cost")
+  supplier        String?
+  warrantyEndsOn  DateTime?          @map("warranty_ends_on") @db.Date
+  notes           String?
+  disposedOn      DateTime?          @map("disposed_on") @db.Date
+  disposalReason  String?            @map("disposal_reason")
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById     String?            @map("created_by_id") @db.Uuid
+  updatedById     String?            @map("updated_by_id") @db.Uuid
+  deletedAt       DateTime?          @map("deleted_at") @db.Timestamptz(3)
+
+  institution     Institution      @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  campus          Campus           @relation(fields: [campusId], references: [id], onDelete: Restrict)
+  room            Room?            @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  assignedUser    User?            @relation("EquipmentAssignee", fields: [assignedUserId], references: [id], onDelete: Restrict)
+  events          EquipmentEvent[]
+  maintenanceJobs MaintenanceJob[]
+  incidents       Incident[]
+
+  @@unique([institutionId, inventoryNumber])
+  @@index([institutionId, status])
+  @@index([roomId])
+  @@map("equipment")
+}
+
+/// Historique d'un équipement (ajout seul) : création, déplacement, attribution, état, maintenance, incident.
+model EquipmentEvent {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String   @map("institution_id") @db.Uuid
+  equipmentId   String   @map("equipment_id") @db.Uuid
+  kind          String
+  summary       String
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdById   String?  @map("created_by_id") @db.Uuid
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  equipment   Equipment   @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+
+  @@index([equipmentId, createdAt])
+  @@map("equipment_events")
+}
+
+enum MaintenanceKind {
+  preventive
+  corrective
+}
+
+enum MaintenanceStatus {
+  planned
+  done
+  cancelled
+}
+
+/// Intervention de maintenance sur un équipement ou une salle (planifiée, réalisée, annulée).
+model MaintenanceJob {
+  id            String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String            @map("institution_id") @db.Uuid
+  equipmentId   String?           @map("equipment_id") @db.Uuid
+  roomId        String?           @map("room_id") @db.Uuid
+  incidentId    String?           @map("incident_id") @db.Uuid
+  kind          MaintenanceKind
+  status        MaintenanceStatus @default(planned)
+  title         String
+  scheduledOn   DateTime          @map("scheduled_on") @db.Date
+  completedOn   DateTime?         @map("completed_on") @db.Date
+  provider      String?
+  /// Coût en FCFA entiers.
+  cost          Int?
+  report        String?
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?           @map("created_by_id") @db.Uuid
+  updatedById   String?           @map("updated_by_id") @db.Uuid
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  equipment   Equipment?  @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  room        Room?       @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  incident    Incident?   @relation(fields: [incidentId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId, status, scheduledOn])
+  @@index([equipmentId])
+  @@map("maintenance_jobs")
+}
+
+enum IncidentPriority {
+  low
+  normal
+  high
+  urgent
+}
+
+enum IncidentStatus {
+  open
+  in_progress
+  resolved
+  rejected
+}
+
+/// Signalement d'un problème (salle, matériel) par un membre du personnel, traité par la logistique.
+model Incident {
+  id            String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String           @map("institution_id") @db.Uuid
+  title         String
+  description   String
+  priority      IncidentPriority @default(normal)
+  status        IncidentStatus   @default(open)
+  campusId      String?          @map("campus_id") @db.Uuid
+  roomId        String?          @map("room_id") @db.Uuid
+  equipmentId   String?          @map("equipment_id") @db.Uuid
+  fileId        String?          @map("file_id") @db.Uuid
+  reportedById  String           @map("reported_by_id") @db.Uuid
+  resolvedAt    DateTime?        @map("resolved_at") @db.Timestamptz(3)
+  resolvedById  String?          @map("resolved_by_id") @db.Uuid
+  resolution    String?
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution     Institution      @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  campus          Campus?          @relation(fields: [campusId], references: [id], onDelete: Restrict)
+  room            Room?            @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  equipment       Equipment?       @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  file            StoredFile?      @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  reportedBy      User             @relation("IncidentReporter", fields: [reportedById], references: [id], onDelete: Restrict)
+  maintenanceJobs MaintenanceJob[]
+
+  @@index([institutionId, status, createdAt])
+  @@index([reportedById])
+  @@map("incidents")
 }
