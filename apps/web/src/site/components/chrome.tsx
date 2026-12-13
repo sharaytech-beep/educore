@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { FOOTER_HOME, SITE } from '../content/site';
 import { AnnouncementTicker } from './announcements';
 import { BackToTop } from './back-to-top';
+import { RevealObserver } from './effects';
 import { SiteHeader } from './header';
 import { SiteHero } from './site-hero';
 import { Social } from './icons';
@@ -297,6 +298,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
       <Newsletter />
       <Footer />
       <BackToTop />
+      <RevealObserver />
     </div>
   );
 }

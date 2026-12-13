@@ -8,3 +8,8 @@ export function articleDate(iso: string): string {
     timeZone: 'UTC',
   }).format(d);
 }
+
+/** Mensualité publiée d'une formation (« 60 000 FCFA »), reprise des frais scolaires du site ; null si absente. */
+export function monthlyFee(fees: Array<{ label: string; value: string }>): string | null {
+  return fees.find((f) => /mensualit/i.test(f.label))?.value ?? null;
+}

@@ -7,6 +7,7 @@ import type { Block, Formation } from '../content/types';
 import { Html, Title } from './chrome';
 import { FormationTabs } from './formation-tabs';
 import { FormationsCatalog, type CatalogItem } from './formations-catalog';
+import { monthlyFee } from './format';
 import { SiteHero } from './site-hero';
 
 /** Carte de formation : photo, sigle, durée, « 40 Cours », intitulé, option et lien vers la fiche. */
@@ -53,6 +54,7 @@ export function FormationsPage() {
     level: f.kind === 'professionnel' ? 'Formation professionnelle' : f.name.split(' ')[0]!,
     years: f.years,
     image: FORMATION_PHOTOS[f.slug] ?? img(f.card),
+    monthly: monthlyFee(f.fees),
   }));
   return (
     <>
@@ -180,38 +182,42 @@ export function FormationPage({ f }: { f: Formation }) {
   const others = FORMATIONS.filter((x) => x.slug !== f.slug).slice(0, 4);
   return (
     <>
-      <section className="relative overflow-hidden bg-[#561C96]">
-        {f.banner && (
-          <img src={img(f.banner)} alt="" className="absolute inset-0 size-full object-cover" />
-        )}
-        <div className="absolute inset-0 bg-[#561C96]/75" />
-        <div className="relative mx-auto flex min-h-[296px] max-w-[1140px] items-center justify-between gap-6 px-4 py-10 text-white">
-          <div>
-            <nav aria-label="Fil d'Ariane" className="text-[16px]">
-              <Link href="/accueil" className="hover:underline">
-                IUP-Santé
-              </Link>
-              <span className="mx-5 text-white/70">/</span>
-              <span>
-                {f.name}
-                {f.option ? ` – ${f.option}` : ''} ({f.code.replace(/ /g, '')})
-              </span>
-            </nav>
-            <p className="mt-12 font-[family-name:var(--font-poppins)] text-[32px] font-semibold">
-              {f.code}
-            </p>
-            <h1 className="mt-3 font-[family-name:var(--font-poppins)] text-[32px] leading-tight font-semibold">
-              {f.name}
-              {f.option ? ` – ${f.option}` : ''}
-            </h1>
-          </div>
+      <SiteHero
+        title={`${f.name}${f.option ? ` – ${f.option}` : ''}`}
+        crumbs={[
+          { label: 'Formations', href: '/formations' },
+          { label: f.code.replace(/\s+/g, '') },
+        ]}
+        image={f.banner ? img(f.banner) : (FORMATION_PHOTOS[f.slug] ?? img(f.card))}
+        alt=""
+        eyebrow={
+          <span className="inline-flex items-center gap-2 rounded-full bg-[#22A33A] px-4 py-1.5 font-[family-name:var(--font-poppins)] text-[14px] font-bold tracking-wide text-white shadow-[0_8px_20px_rgba(34,163,58,0.4)]">
+            {f.code.replace(/\s+/g, '')}
+          </span>
+        }
+        subtitle={
+          <ul className="flex flex-wrap gap-2.5">
+            <li className="rounded-full bg-white/12 px-3.5 py-1.5 text-[14px] ring-1 ring-white/20 backdrop-blur">
+              Durée : <b className="font-semibold">{f.years}</b>
+            </li>
+            {f.fees.slice(0, 2).map((fee) => (
+              <li
+                key={fee.label}
+                className="rounded-full bg-white/12 px-3.5 py-1.5 text-[14px] ring-1 ring-white/20 backdrop-blur"
+              >
+                {fee.label} : <b className="font-semibold text-[#9BF292]">{fee.value}</b>
+              </li>
+            ))}
+          </ul>
+        }
+        aside={
           <img
             src={SITE.badge}
             alt="Habilitation de l'ANAQ-Sup"
-            className="hidden h-[170px] w-auto md:block"
+            className="h-[170px] w-auto drop-shadow-[0_18px_40px_rgba(20,4,45,0.6)]"
           />
-        </div>
-      </section>
+        }
+      />
 
       <section className="mx-auto grid max-w-[1140px] gap-6 px-4 py-5 sm:grid-cols-2 lg:grid-cols-4">
         {f.info.map((i, k) => {

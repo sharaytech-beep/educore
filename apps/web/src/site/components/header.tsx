@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { MENU, SITE, type MenuItem } from '../content/site';
 
 /**
@@ -34,44 +34,64 @@ import { MENU, SITE, type MenuItem } from '../content/site';
 export function SiteHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  // Au défilement, l'en-tête se resserre et passe en verre dépoli.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const active = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <header className="sticky top-0 z-40 bg-white shadow-[0_1px_0_rgba(0,0,0,0.04)]">
-      <div className="mx-auto flex h-[80px] max-w-[1200px] items-center justify-between px-4">
+    <header
+      className={`sticky top-0 z-40 transition-[background-color,box-shadow] duration-300 ${
+        scrolled
+          ? 'bg-white/85 shadow-[0_10px_30px_rgba(35,1,78,0.10)] backdrop-blur-xl backdrop-saturate-150'
+          : 'bg-white shadow-[0_1px_0_rgba(0,0,0,0.04)]'
+      }`}
+    >
+      <div
+        className={`mx-auto flex max-w-[1200px] items-center justify-between px-4 transition-[height] duration-300 ${
+          scrolled ? 'h-[66px]' : 'h-[80px]'
+        }`}
+      >
         <Link href="/accueil" aria-label="IUP-Santé, accueil">
-          <img src={SITE.logo} alt="IUP-Santé" className="h-[70px] w-auto" />
+          <img
+            src={SITE.logo}
+            alt="IUP-Santé"
+            className={`w-auto transition-[height] duration-300 ${scrolled ? 'h-[54px]' : 'h-[70px]'}`}
+          />
         </Link>
 
         <nav className="hidden items-center lg:flex" aria-label="Menu principal">
           <Link
             href="/accueil"
-            className={`relative px-3 py-8 font-[family-name:var(--font-poppins)] text-[14.5px] font-medium ${
+            className={`group/nav relative px-3 font-[family-name:var(--font-poppins)] text-[14.5px] font-medium transition-[padding] duration-300 ${
+              scrolled ? 'py-6' : 'py-8'
+            } ${
               pathname === '/accueil' || pathname === '/'
                 ? 'text-[#561C96]'
                 : 'text-[#2A0B52] hover:text-[#561C96]'
             }`}
           >
             Accueil
-            {(pathname === '/accueil' || pathname === '/') && (
-              <span className="absolute inset-x-3 bottom-6 h-[3px] rounded-full bg-[#22A33A]" />
-            )}
+            <Underline on={pathname === '/accueil' || pathname === '/'} scrolled={scrolled} />
           </Link>
           {MENU.map((item) => (
             <div key={item.label} className="group">
               <Link
                 href={item.href}
-                className={`relative flex items-center gap-1 px-3 py-8 font-[family-name:var(--font-poppins)] text-[14.5px] font-medium ${
-                  active(item.href) ? 'text-[#561C96]' : 'text-[#2A0B52] hover:text-[#561C96]'
-                }`}
+                className={`group/nav relative flex items-center gap-1 px-3 font-[family-name:var(--font-poppins)] text-[14.5px] font-medium transition-[padding] duration-300 ${
+                  scrolled ? 'py-6' : 'py-8'
+                } ${active(item.href) ? 'text-[#561C96]' : 'text-[#2A0B52] hover:text-[#561C96]'}`}
               >
                 {item.label}
                 {item.children && (
                   <ChevronDown className="size-4 stroke-[1.75] transition group-hover:rotate-180" />
                 )}
-                {active(item.href) && (
-                  <span className="absolute inset-x-3 bottom-6 h-[3px] rounded-full bg-[#22A33A]" />
-                )}
+                <Underline on={active(item.href)} scrolled={scrolled} />
               </Link>
               {item.children && <MegaPanel item={item} />}
             </div>
@@ -80,7 +100,7 @@ export function SiteHeader() {
 
         <Link
           href="/admission"
-          className="hidden items-center gap-2 rounded-lg bg-[#22A33A] px-5 py-3 font-[family-name:var(--font-poppins)] text-[14px] font-semibold text-white shadow-[0_6px_16px_rgba(34,163,58,0.3)] transition hover:bg-[#561C96] lg:inline-flex"
+          className="site-sheen hidden items-center gap-2 rounded-full bg-gradient-to-r from-[#22A33A] to-[#1B8A30] px-6 py-3 font-[family-name:var(--font-poppins)] text-[14px] font-semibold text-white shadow-[0_8px_22px_rgba(34,163,58,0.35)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(86,28,150,0.35)] hover:from-[#561C96] hover:to-[#3B0F73] lg:inline-flex"
         >
           <GraduationCap className="size-5" /> Admission
         </Link>
@@ -143,6 +163,18 @@ export function SiteHeader() {
   );
 }
 
+/** Trait vert sous un lien du menu : présent sur la rubrique active, qui s'étire au survol pour les autres. */
+function Underline({ on, scrolled }: { on: boolean; scrolled: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={`absolute inset-x-3 h-[3px] origin-center rounded-full bg-gradient-to-r from-[#22A33A] to-[#7BEA72] transition-[transform,bottom] duration-300 ${
+        scrolled ? 'bottom-4' : 'bottom-6'
+      } ${on ? 'scale-x-100' : 'scale-x-0 group-hover/nav:scale-x-100'}`}
+    />
+  );
+}
+
 /** Icône d'un lien du méga-menu, d'après son adresse ou son libellé. */
 function iconFor(href: string, label: string): LucideIcon {
   const k = `${href} ${label}`.toLowerCase();
@@ -169,7 +201,7 @@ function MegaPanel({ item }: { item: MenuItem }) {
   const children = item.children ?? [];
   const groups = [...new Set(children.map((c) => c.group ?? ''))];
   return (
-    <div className="invisible absolute inset-x-0 top-full z-50 border-t-[3px] border-[#22A33A] bg-white opacity-0 shadow-[0_18px_40px_rgba(35,1,78,0.14)] transition duration-200 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+    <div className="invisible absolute inset-x-0 top-full z-50 origin-top -translate-y-2 border-t-[3px] border-[#22A33A] bg-white opacity-0 shadow-[0_24px_50px_rgba(35,1,78,0.18)] transition duration-300 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
       <div className="mx-auto grid max-w-[1200px] grid-cols-[1fr_300px] gap-10 px-4 py-8">
         <div>
           <Link
@@ -191,10 +223,14 @@ function MegaPanel({ item }: { item: MenuItem }) {
                 <ul className={groups.length === 1 ? 'grid grid-cols-2 gap-3' : 'grid gap-2'}>
                   {children
                     .filter((c) => (c.group ?? '') === g)
-                    .map((c) => {
+                    .map((c, i) => {
                       const Icon = iconFor(c.href, c.label);
                       return (
-                        <li key={c.href + c.label}>
+                        <li
+                          key={c.href + c.label}
+                          className="site-mega-item"
+                          style={{ '--rise-delay': `${60 + i * 45}ms` } as CSSProperties}
+                        >
                           <Link
                             href={c.href}
                             className="group/link flex items-center gap-3 rounded-xl p-2 transition hover:bg-[#F7F2FE]"
@@ -214,7 +250,11 @@ function MegaPanel({ item }: { item: MenuItem }) {
             ))}
           </div>
         </div>
-        <div className="flex flex-col justify-between rounded-2xl bg-gradient-to-br from-[#561C96] to-[#2A0B52] p-6 text-white">
+        <div className="relative isolate flex flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-[#561C96] to-[#2A0B52] p-6 text-white">
+          <span
+            className="site-blob absolute -right-16 -bottom-16 -z-10 size-48 rounded-full bg-[#22A33A]/45"
+            aria-hidden
+          />
           <div>
             <GraduationCap className="size-9 text-[#7BEA72]" />
             <p className="mt-4 font-[family-name:var(--font-poppins)] text-[20px] leading-snug font-bold">

@@ -168,3 +168,189 @@ html:has(.lp-scroll) {
     scroll-behavior: auto;
   }
 }
+
+/* ─── Site public IUP-Santé : effets (apparitions, halos, en-têtes vivants) ─── */
+/* Les éléments `data-reveal` ne sont masqués que si le script d'apparition tourne (classe posée sur <html>). */
+html.site-reveal [data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0);
+  transition:
+    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+html.site-reveal [data-reveal='left'] {
+  transform: translate3d(-36px, 0, 0);
+}
+html.site-reveal [data-reveal='right'] {
+  transform: translate3d(36px, 0, 0);
+}
+html.site-reveal [data-reveal='zoom'] {
+  transform: scale(0.94);
+}
+html.site-reveal [data-reveal].is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Entrée en cascade des en-têtes (au chargement, sans attendre le défilement). */
+.site-rise {
+  animation: site-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--rise-delay, 0ms);
+}
+@keyframes site-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Trait vert qui se dessine sous les titres. */
+.site-draw {
+  transform-origin: left;
+  animation: site-draw 1.1s cubic-bezier(0.65, 0, 0.35, 1) 0.45s both;
+}
+@keyframes site-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+.site-draw-path {
+  stroke-dasharray: 320;
+  animation: site-draw-path 1.4s cubic-bezier(0.65, 0, 0.35, 1) 0.6s both;
+}
+@keyframes site-draw-path {
+  from {
+    stroke-dashoffset: 320;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* Photo des en-têtes : zoom lent. */
+.site-kenburns {
+  animation: site-kenburns 22s ease-in-out infinite alternate;
+}
+@keyframes site-kenburns {
+  from {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.12) translate3d(-1.5%, -1%, 0);
+  }
+}
+/* Halos violet et vert qui dérivent. */
+.site-blob {
+  filter: blur(60px);
+  animation: site-blob 16s ease-in-out infinite alternate;
+}
+.site-blob-late {
+  animation-duration: 20s;
+  animation-delay: -7s;
+}
+@keyframes site-blob {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(40px, -30px, 0) scale(1.15);
+  }
+  100% {
+    transform: translate3d(-30px, 20px, 0) scale(0.95);
+  }
+}
+.site-float {
+  animation: auth-float 6s ease-in-out infinite;
+}
+.site-float-late {
+  animation: auth-float 7.5s ease-in-out -3s infinite;
+}
+.site-spin-slow {
+  animation: spin 40s linear infinite;
+}
+/* Motif de croix de santé (en-têtes sombres). */
+.site-crosses {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cpath d='M20 15h4v5h5v4h-5v5h-4v-5h-5v-4h5z' fill='%23ffffff' fill-opacity='0.07'/%3E%3C/svg%3E");
+  mask-image: linear-gradient(90deg, #000 0%, #000 45%, transparent 80%);
+}
+.site-dots {
+  background-image: radial-gradient(rgb(86 28 150 / 0.14) 1.3px, transparent 1.3px);
+  background-size: 22px 22px;
+}
+/* Reflet qui balaie un bouton au survol. */
+.site-sheen {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.site-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    110deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.35) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  transition: transform 0.7s ease;
+}
+.site-sheen:hover::after {
+  transform: translateX(120%);
+}
+/* Carte avec liseré dégradé violet → vert qui s'allume au survol. */
+.site-glow {
+  position: relative;
+}
+.site-glow::before {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  z-index: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(135deg, #7b2fd0, #22a33a);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+.site-glow:hover::before,
+.site-glow:focus-within::before {
+  opacity: 1;
+}
+/* Méga-menu : les liens arrivent en cascade. */
+.group:hover .site-mega-item,
+.group:focus-within .site-mega-item {
+  animation: site-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--rise-delay, 0ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-rise,
+  .site-draw,
+  .site-draw-path,
+  .site-kenburns,
+  .site-blob,
+  .site-float,
+  .site-float-late,
+  .site-spin-slow,
+  .group:hover .site-mega-item,
+  .group:focus-within .site-mega-item {
+    animation: none;
+  }
+  .site-draw-path {
+    stroke-dashoffset: 0;
+  }
+  .site-sheen::after {
+    display: none;
+  }
+}

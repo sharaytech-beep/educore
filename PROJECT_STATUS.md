@@ -244,8 +244,8 @@ D-09 (outbox + BullMQ), D-11 (worker PDF séparé) et D-13 (déploiement k8s com
 0. **Demandes du 13/12/2026 (site public et console)** :
    - Super Admin : la console devient un vrai tableau de bord (graphiques, activité, état des services) ; `/` y mène directement. ✅ fait et vérifié à l'écran.
    - Annonces du bandeau du site public : ✅ gérées dans Communication › Bandeau du site (D-92) et lues en direct par le site. À vérifier en ligne : le slug de l'établissement réel doit être `iup-sante` (celui du site).
-   - Site public jugé « trop plat » : refaire les en-têtes (headers) des pages et ajouter des effets (apparition, survols, profondeur, dégradés) aux couleurs du logo ; Claude est le designer du site.
-   - Prix des formations : ils figurent sur le site iupsante.sn ; les reprendre sur les pages formations (réponse partielle à la question 15).
+   - Site public jugé « trop plat » : ✅ en-têtes refaits et effets ajoutés (apparitions, halos, survols, menu en verre, chiffres animés), vérifiés à l'écran sur ordinateur et mobile ; à faire valider par le client avant la mise en ligne.
+   - Prix des formations : ✅ déjà repris de iupsante.sn (onglet « Frais ») ; la mensualité s'affiche maintenant sur les cartes et dans l'en-tête des fiches.
    - Traductions du site (et de l'application ?) à prévoir : langues à confirmer (question 11).
    - Module 23 : RH ✅, infrastructures ✅ et anciens étudiants ✅ (API, écrans, tests, vérifiés à l'écran).
 1. Vérifier à l'écran la console Super Admin et les paiements Mobile Money déclarés, puis les déployer ; renseigner les numéros marchands Wave / Orange Money d'IUP-Santé dans les modes de paiement. En parallèle : modèle de facture et tarifs d'IUP-Santé (question 15), clés Wave (question 6), fournisseur SMS (question 7).

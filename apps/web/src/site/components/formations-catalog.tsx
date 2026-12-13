@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- photos du site servies telles quelles depuis public */
 import { ArrowRight, ChevronDown, GraduationCap, Search, Stethoscope } from 'lucide-react';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 
 export interface CatalogItem {
   slug: string;
@@ -13,6 +13,8 @@ export interface CatalogItem {
   level: string;
   years: string;
   image: string;
+  /** Mensualité publiée (« 60 000 FCFA »). */
+  monthly: string | null;
 }
 
 const heading = 'font-[family-name:var(--font-poppins)]';
@@ -121,22 +123,35 @@ export function FormationsCatalog({ items }: { items: CatalogItem[] }) {
                 {g.title}
               </h2>
               <ul className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {g.list.map((f) => (
-                  <li key={f.slug}>
+                {g.list.map((f, i) => (
+                  <li
+                    key={f.slug}
+                    data-reveal
+                    style={{ '--reveal-delay': `${(i % 3) * 110}ms` } as CSSProperties}
+                  >
                     <Link
                       href={`/${f.slug}`}
-                      className="group relative flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-[0_12px_30px_rgba(42,11,82,0.1)] ring-1 ring-[#F1EAFB] transition hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(42,11,82,0.16)]"
+                      className="site-glow group relative flex h-full flex-col rounded-2xl bg-white shadow-[0_12px_30px_rgba(42,11,82,0.1)] ring-1 ring-[#F1EAFB] transition hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(42,11,82,0.16)]"
                     >
-                      <div className="relative overflow-hidden">
+                      <div className="relative overflow-hidden rounded-t-2xl">
                         <img
                           src={f.image}
                           alt={f.title}
                           loading="lazy"
                           className="aspect-[16/9] w-full object-cover transition duration-500 group-hover:scale-105"
                         />
-                        <span className="absolute top-3 right-3 rounded-full bg-[#E9F8E7] px-3 py-1 text-[13px] font-bold text-[#18862F] shadow">
+                        <span
+                          className="absolute inset-0 bg-gradient-to-t from-[#2A0B52]/70 via-transparent to-transparent opacity-60 transition duration-500 group-hover:opacity-90"
+                          aria-hidden
+                        />
+                        <span className="absolute top-3 right-3 rounded-full bg-white/90 px-3 py-1 text-[13px] font-bold text-[#18862F] shadow backdrop-blur">
                           {f.code}
                         </span>
+                        {f.monthly && (
+                          <span className="absolute bottom-3 left-3 rounded-full bg-[#22A33A] px-3 py-1 text-[13px] font-semibold text-white shadow-[0_6px_16px_rgba(34,163,58,0.4)]">
+                            {f.monthly} / mois
+                          </span>
+                        )}
                       </div>
                       <div className="flex flex-1 flex-col p-5 pb-6">
                         <p
@@ -161,7 +176,7 @@ export function FormationsCatalog({ items }: { items: CatalogItem[] }) {
                         </span>
                       </div>
                       <span
-                        className="absolute right-0 bottom-0 size-12 bg-gradient-to-br from-[#8EE08A] to-[#22A33A] [clip-path:polygon(100%_0,100%_100%,0_100%)]"
+                        className="absolute right-0 bottom-0 size-12 rounded-br-2xl bg-gradient-to-br from-[#8EE08A] to-[#22A33A] [clip-path:polygon(100%_0,100%_100%,0_100%)]"
                         aria-hidden
                       />
                     </Link>
