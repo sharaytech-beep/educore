@@ -3,7 +3,6 @@ import {
   Activity,
   ArrowRight,
   Award,
-  CalendarClock,
   BadgeCheck,
   BookOpen,
   CalendarDays,
@@ -13,7 +12,6 @@ import {
   HandHeart,
   MapPin,
   Medal,
-  Star,
   Users,
   UsersRound,
   type LucideIcon,
@@ -26,7 +24,7 @@ import { COUNTERS, FORMATION_PHOTOS, SITE, SLIDES, img, photo } from '../content
 import { getDict } from '../i18n/server';
 import { CountUp } from './effects';
 import { HeroSlider } from './hero-slider';
-import { HomeFormations } from './home-formations';
+import { FeaturedFormations, HomeFormations } from './home-formations';
 import { articleDate } from './format';
 
 const wrap = 'mx-auto max-w-[1200px] px-5';
@@ -93,13 +91,14 @@ export async function HomePage() {
       professional,
     };
   });
-  // Formation à la une : la première formation universitaire, avec le début de sa présentation officielle.
-  const first = FORMATIONS.find((f) => f.kind === 'universitaire');
-  const intro = first?.presentation.find((b) => b.t === 'p');
-  const featured = first && {
-    ...formationCards.find((c) => c.slug === first.slug)!,
-    summary: intro && 'html' in intro ? intro.html.replace(/<[^>]+>/g, '') : undefined,
-  };
+  // Formations à la une : les formations universitaires, avec le début de leur présentation officielle.
+  const featuredItems = FORMATIONS.filter((f) => f.kind === 'universitaire').map((f) => {
+    const intro = f.presentation.find((b) => b.t === 'p');
+    return {
+      ...formationCards.find((c) => c.slug === f.slug)!,
+      summary: intro && 'html' in intro ? intro.html.replace(/<[^>]+>/g, '') : undefined,
+    };
+  });
   const youtube = SITE.social.find((s) => s.icon === 'youtube')?.href ?? '/actualites';
 
   return (
@@ -140,9 +139,9 @@ export async function HomePage() {
       </section>
 
       {/* ─── Nos formations : introduction, formation à la une, cartes ─── */}
-      <section className="mt-12 bg-[radial-gradient(circle_at_90%_5%,#F5EAFA_0,transparent_28%)] pt-10 pb-14">
-        <div className={wrap}>
-          <div className="grid items-center gap-8 lg:grid-cols-[36%_1fr] lg:gap-4">
+      <section className="mt-12 bg-gradient-to-b from-[#FAF7FC] to-white pt-10 pb-14">
+        <div className="mx-auto max-w-[1320px] px-5">
+          <div className="grid items-center gap-10 rounded-[30px] bg-white p-6 shadow-[0_18px_50px_rgba(35,1,78,0.07)] ring-1 ring-[#F1ECF5] sm:p-8 lg:grid-cols-[32%_1fr] lg:gap-10">
             <div data-reveal="left">
               <p
                 className={`${heading} flex items-center gap-3 text-[15px] font-extrabold tracking-[0.5px] text-[#278500] uppercase`}
@@ -151,7 +150,7 @@ export async function HomePage() {
                 {h.formationsTitle}
               </p>
               <h2
-                className={`${heading} my-4 text-[32px] leading-[1.12] font-extrabold tracking-[-1.2px] text-[#4C075D] lg:text-[clamp(32px,3.2vw,44px)]`}
+                className={`${heading} my-4 text-[30px] leading-[1.12] font-extrabold tracking-[-1px] text-balance text-[#4C075D] lg:text-[clamp(28px,2.6vw,38px)]`}
               >
                 {h.formationsHeadline}
               </h2>
@@ -162,7 +161,7 @@ export async function HomePage() {
               <p className="mt-4 max-w-[430px] text-[16.5px] leading-[1.55] text-[#514A5B]">
                 {h.formationsLead}
               </p>
-              <dl className="mt-7 flex flex-wrap gap-x-5 gap-y-3">
+              <dl className="mt-7 flex flex-wrap gap-x-4 gap-y-3">
                 {[
                   {
                     icon: GraduationCap,
@@ -195,66 +194,9 @@ export async function HomePage() {
               </dl>
             </div>
 
-            {featured && (
-              <article
-                data-reveal="right"
-                className="grid overflow-hidden rounded-[25px] bg-[linear-gradient(120deg,#4C075D,#8E16A0)] shadow-[0_15px_35px_rgba(81,6,93,0.13)] sm:grid-cols-[43%_57%] lg:min-h-[350px]"
-              >
-                <div className="relative min-h-[220px]">
-                  <img
-                    src={featured.image}
-                    alt=""
-                    loading="lazy"
-                    className="absolute inset-0 size-full object-cover"
-                  />
-                </div>
-                <div className="relative flex flex-col justify-center overflow-hidden px-6 py-7 text-white sm:px-10 sm:py-9">
-                  <span
-                    className="absolute -top-[15%] -left-[45px] hidden h-[130%] w-20 rotate-12 bg-[#36A900] sm:block"
-                    aria-hidden
-                  />
-                  <span className="relative mb-4 inline-flex w-fit items-center gap-1.5 rounded-full border border-white/45 px-4 py-1.5 text-[12px] font-bold">
-                    <Star className="size-3.5 fill-current" /> {h.featured}
-                  </span>
-                  <h3
-                    className={`${heading} relative text-[24px] leading-[1.2] font-extrabold lg:text-[clamp(24px,2.3vw,32px)]`}
-                  >
-                    {featured.name}
-                    {featured.option && (
-                      <span className="mt-1 block text-[17px] font-bold text-[#C8F5AE]">
-                        {featured.option}
-                      </span>
-                    )}
-                  </h3>
-                  {featured.summary && (
-                    <p className="relative mt-3 line-clamp-3 max-w-[500px] text-[15px] leading-[1.6] text-[#F5EAFA]">
-                      {featured.summary}
-                    </p>
-                  )}
-                  <div className="relative mt-4 mb-6 flex flex-wrap gap-5 text-[13px] font-bold">
-                    {featured.duration && (
-                      <span className="flex items-center gap-1.5">
-                        <CalendarClock className="size-4" /> {featured.duration}
-                      </span>
-                    )}
-                    <span className="flex items-center gap-1.5">
-                      <GraduationCap className="size-4" /> {featured.level}
-                    </span>
-                    {featured.mode && (
-                      <span className="flex items-center gap-1.5">
-                        <MapPin className="size-4" /> {featured.mode}
-                      </span>
-                    )}
-                  </div>
-                  <Link
-                    href={`/${featured.slug}`}
-                    className={`${heading} relative inline-flex w-fit items-center gap-2 rounded-full bg-white px-6 py-3 text-[14px] font-extrabold text-[#4C075D] transition hover:-translate-y-0.5 hover:bg-[#36A900] hover:text-white`}
-                  >
-                    {t.formations.more} <ArrowRight className="size-4" />
-                  </Link>
-                </div>
-              </article>
-            )}
+            <div data-reveal="right">
+              <FeaturedFormations items={featuredItems} />
+            </div>
           </div>
 
           <HomeFormations items={formationCards} />
