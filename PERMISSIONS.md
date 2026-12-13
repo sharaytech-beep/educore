@@ -326,6 +326,11 @@ notification ; le contenu des messages n'est visible que des participants.
 | `facilities.incident.report`  | ✅  | ✅  | ✅  | ✅  | ✅  | —          | —   |
 | `alumni.profile.update_self`  | —   | —   | —   | —   | —   | 🎯 diplômé | —   |
 | `alumni.directory.read`       | ✅  | ✅  | —   | —   | —   | 🎯 opt-in  | —   |
+| `alumni.graduate.manage`      | ✅  | —   | ✅  | —   | —   | —          | —   |
+| `alumni.offer.manage`         | ✅  | ✅  | ✅  | —   | —   | —          | —   |
+| `alumni.stats.read`           | ✅  | ✅  | —   | —   | —   | —          | —   |
+
+`alumni.profile.update_self` 🎯 : seulement pour un compte qui a un diplôme enregistré (module 23c). `alumni.directory.read` 🎯 : un ancien voit l'annuaire seulement s'il y figure lui-même (consentement et inscription à l'annuaire), et n'y voit que les anciens qui l'ont accepté.
 
 Les rôles Bibliothécaire, Responsable des stages, Surveillant et Caissier reçoivent ces permissions par des rôles personnalisés (voir §2).
 

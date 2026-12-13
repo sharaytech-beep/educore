@@ -237,6 +237,9 @@ model Institution {
   equipmentEvents       EquipmentEvent[]
   maintenanceJobs       MaintenanceJob[]
   incidents             Incident[]
+  alumniRecords         AlumniRecord[]
+  alumniProfiles        AlumniProfile[]
+  alumniJobOffers       AlumniJobOffer[]
 
   @@map("institutions")
 }
@@ -284,6 +287,8 @@ model User {
   employeeProfiles   Employee[]
   assignedEquipment  Equipment[]            @relation("EquipmentAssignee")
   reportedIncidents  Incident[]             @relation("IncidentReporter")
+  alumniRecords      AlumniRecord[]
+  alumniProfile      AlumniProfile[]
 
   @@map("users")
 }
@@ -1113,6 +1118,8 @@ model Program {
 
   studentEnrollments   StudentEnrollment[]
   attendanceThresholds AttendanceThreshold[]
+  alumniRecords        AlumniRecord[]
+  alumniJobOffers      AlumniJobOffer[]
   feeStructures        FeeStructure[]
 
   competencyFrameworks CompetencyFramework[]
@@ -1776,6 +1783,7 @@ model Student {
 
   internships    Internship[]
   logbookEntries LogbookEntry[]
+  alumniRecords  AlumniRecord[]
 
   @@unique([institutionId, matricule])
   @@index([institutionId])
@@ -5028,4 +5036,126 @@ model Incident {
   @@index([institutionId, status, createdAt])
   @@index([reportedById])
   @@map("incidents")
+}
+
+// ─── Module 23c — Anciens étudiants (PRD module 20) ──────────────────────────
+
+enum AlumniSource {
+  deliberation
+  manual
+  import
+}
+
+enum AlumniSituation {
+  employed
+  self_employed
+  job_seeking
+  further_studies
+  other
+}
+
+enum AlumniOfferKind {
+  job
+  internship
+}
+
+enum AlumniOfferStatus {
+  draft
+  published
+  closed
+}
+
+/// Diplôme obtenu dans l'établissement : confirmé par la scolarité après la délibération du dernier niveau,
+/// saisi pour un étudiant passé « diplômé », ou importé (anciens d'avant EDUCORE). Jamais supprimé physiquement.
+model AlumniRecord {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String       @map("institution_id") @db.Uuid
+  studentId      String?      @map("student_id") @db.Uuid
+  /// Compte EDUCORE de l'ancien (celui de l'étudiant) : accès à l'espace anciens.
+  userId         String?      @map("user_id") @db.Uuid
+  firstName      String       @map("first_name")
+  lastName       String       @map("last_name")
+  matricule      String?
+  email          String?
+  phone          String?
+  programId      String?      @map("program_id") @db.Uuid
+  /// Intitulé de la formation au moment du diplôme (aussi pour les formations importées hors catalogue).
+  programName    String       @map("program_name")
+  graduationYear Int          @map("graduation_year")
+  mention        String?
+  source         AlumniSource
+  deliberationId String?      @map("deliberation_id") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById    String?      @map("created_by_id") @db.Uuid
+  updatedById    String?      @map("updated_by_id") @db.Uuid
+  deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  student     Student?    @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  user        User?       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  program     Program?    @relation(fields: [programId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId])
+  @@index([institutionId, graduationYear])
+  @@index([userId])
+  @@index([studentId])
+  @@map("alumni_records")
+}
+
+/// Profil professionnel déclaratif et volontaire (loi 2008-12) : rien n'est enregistré sans consentement daté ;
+/// le retrait du consentement efface les données professionnelles. L'annuaire et les offres sont des choix séparés.
+model AlumniProfile {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId  String           @map("institution_id") @db.Uuid
+  userId         String           @map("user_id") @db.Uuid
+  consentedAt    DateTime?        @map("consented_at") @db.Timestamptz(3)
+  situation      AlumniSituation?
+  employer       String?
+  jobTitle       String?          @map("job_title")
+  sector         String?
+  city           String?
+  country        String?
+  linkedinUrl    String?          @map("linkedin_url")
+  bio            String?
+  directoryOptIn Boolean          @default(false) @map("directory_opt_in")
+  offersOptIn    Boolean          @default(false) @map("offers_opt_in")
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([institutionId, userId])
+  @@index([institutionId])
+  @@map("alumni_profiles")
+}
+
+/// Offre d'emploi ou de stage publiée par l'établissement pour ses anciens.
+model AlumniJobOffer {
+  id            String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String            @map("institution_id") @db.Uuid
+  kind          AlumniOfferKind
+  status        AlumniOfferStatus @default(draft)
+  title         String
+  organization  String
+  location      String?
+  description   String
+  /// Formation visée (absente : tous les anciens).
+  programId     String?           @map("program_id") @db.Uuid
+  contactEmail  String?           @map("contact_email")
+  applyUrl      String?           @map("apply_url")
+  closesOn      DateTime?         @map("closes_on") @db.Date
+  publishedAt   DateTime?         @map("published_at") @db.Timestamptz(3)
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById   String?           @map("created_by_id") @db.Uuid
+  updatedById   String?           @map("updated_by_id") @db.Uuid
+  deletedAt     DateTime?         @map("deleted_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  program     Program?    @relation(fields: [programId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId, status])
+  @@map("alumni_job_offers")
 }

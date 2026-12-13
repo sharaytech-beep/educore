@@ -568,4 +568,10 @@ export const PERMISSIONS = [
     code: 'alumni.directory.read',
     roles: { institution_admin: 'full', academic_director: 'full', student: 'policy' },
   },
+  { code: 'alumni.graduate.manage', roles: { institution_admin: 'full', registrar: 'full' } },
+  {
+    code: 'alumni.offer.manage',
+    roles: { institution_admin: 'full', academic_director: 'full', registrar: 'full' },
+  },
+  { code: 'alumni.stats.read', roles: { institution_admin: 'full', academic_director: 'full' } },
 ] as const;
