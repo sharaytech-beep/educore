@@ -20,12 +20,13 @@ import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { ARTICLES } from '../content/articles';
 import { FORMATIONS } from '../content/formations';
-import { COUNTERS, FORMATION_PHOTOS, SITE, SLIDES, img, photo } from '../content/site';
+import { COUNTERS, SITE, SLIDES, img, photo } from '../content/site';
 import { getDict } from '../i18n/server';
 import { CountUp } from './effects';
 import { HeroSlider } from './hero-slider';
 import { FeaturedFormations, HomeFormations } from './home-formations';
 import { articleDate } from './format';
+import { formationCardData } from './formation-card-data';
 
 const wrap = 'mx-auto max-w-[1200px] px-5';
 const heading = 'font-[family-name:var(--font-poppins)]';
@@ -101,26 +102,7 @@ export async function HomePage() {
   const h = t.home;
   const figures = publishedFigures();
   const news = ARTICLES.slice(0, 3);
-  const level = (name: string, professional: boolean) =>
-    professional
-      ? t.formations.professionalLevel
-      : name.startsWith('Master')
-        ? h.levelMaster
-        : h.levelLicence;
-  const formationCards = FORMATIONS.map((f) => {
-    const professional = f.kind !== 'universitaire';
-    return {
-      slug: f.slug,
-      name: f.name,
-      option: f.option,
-      subtitle: f.option ?? level(f.name, professional),
-      image: FORMATION_PHOTOS[f.slug] ?? img(f.card),
-      duration: f.info.find((i) => i.label === 'Durée')?.value,
-      level: level(f.name, professional),
-      mode: f.info.find((i) => i.label === 'Formation initiale')?.value,
-      professional,
-    };
-  });
+  const formationCards = FORMATIONS.map((f) => formationCardData(f, t));
   // Formations à la une : les formations universitaires, avec le début de leur présentation officielle.
   const featuredItems = FORMATIONS.filter((f) => f.kind === 'universitaire').map((f) => {
     const intro = f.presentation.find((b) => b.t === 'p');

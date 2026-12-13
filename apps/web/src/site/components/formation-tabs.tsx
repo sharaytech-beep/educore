@@ -1,41 +1,47 @@
 'use client';
+import { BookOpenText, BriefcaseMedical, ClipboardCheck, type LucideIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useT } from '../i18n/client';
 
-const TABS = [{ key: 'presentation' }, { key: 'admission' }, { key: 'outlets' }] as const;
+const TABS: ReadonlyArray<{ key: 'presentation' | 'admission' | 'outlets'; icon: LucideIcon }> = [
+  { key: 'presentation', icon: BookOpenText },
+  { key: 'admission', icon: ClipboardCheck },
+  { key: 'outlets', icon: BriefcaseMedical },
+];
 
-/** Onglets d'une fiche formation (Présentation, Admission, Débouchés) sur la bande violette du logo ; le contenu apparaît en fondu. */
+/** Onglets d'une fiche formation (Présentation, Admission, Débouchés) en pastilles ; le contenu apparaît en fondu. */
 export function FormationTabs(panels: Record<(typeof TABS)[number]['key'], ReactNode>) {
   const { t } = useT();
   const [tab, setTab] = useState<(typeof TABS)[number]['key']>('presentation');
   return (
     <>
-      <div className="relative bg-gradient-to-r from-[#561C96] via-[#4A1585] to-[#3B0F73]">
-        <span className="site-crosses absolute inset-0 opacity-60" aria-hidden />
-        <div
-          role="tablist"
-          aria-label={t.formations.tabsLabel}
-          className="relative mx-auto flex max-w-[1140px] gap-2 overflow-x-auto px-4"
-        >
-          {TABS.map((tab_) => (
+      <div
+        role="tablist"
+        aria-label={t.formations.tabsLabel}
+        className="inline-flex max-w-full gap-1.5 overflow-x-auto rounded-full border border-[#EEE9F1] bg-white p-1.5 shadow-[0_6px_18px_rgba(44,22,48,0.05)]"
+      >
+        {TABS.map(({ key, icon: Icon }) => {
+          const active = tab === key;
+          return (
             <button
-              key={tab_.key}
+              key={key}
               role="tab"
               type="button"
-              aria-selected={tab === tab_.key}
-              onClick={() => setTab(tab_.key)}
-              className={`shrink-0 border-b-4 px-8 py-6 font-[family-name:var(--font-poppins)] text-[16px] font-semibold transition duration-300 ${
-                tab === tab_.key
-                  ? 'border-[#22A33A] bg-white/10 text-white'
-                  : 'border-transparent text-white/75 hover:border-white/40 hover:bg-white/5 hover:text-white'
+              aria-selected={active}
+              onClick={() => setTab(key)}
+              className={`inline-flex shrink-0 items-center gap-2 rounded-full px-5 py-2.5 font-[family-name:var(--font-poppins)] text-[14.5px] font-extrabold transition duration-300 sm:px-6 ${
+                active
+                  ? 'bg-[#710B83] text-white shadow-[0_7px_18px_rgba(113,11,131,0.25)]'
+                  : 'text-[#4C075D] hover:bg-[#F4EEFD]'
               }`}
             >
-              {t.formations.tabs[tab_.key]}
+              <Icon className="size-4" />
+              {t.formations.tabs[key]}
             </button>
-          ))}
-        </div>
+          );
+        })}
       </div>
-      <div key={tab} role="tabpanel" className="site-rise mx-auto max-w-[1140px] px-4 py-12">
+      <div key={tab} role="tabpanel" className="site-rise pt-8">
         {panels[tab]}
       </div>
     </>

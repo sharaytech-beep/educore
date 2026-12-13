@@ -199,6 +199,79 @@ export function FeaturedFormations({ items }: { items: HomeFormation[] }) {
   );
 }
 
+/** Carte d'une formation (photo à bord courbe, icône du métier, durée · niveau · mode, virgule décorative). */
+export function FormationTile({ f, i }: { f: HomeFormation; i: number }) {
+  const { t } = useT();
+  return (
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-[22px] border border-[#EEE9F1] bg-white shadow-[0_10px_28px_rgba(37,19,45,0.07)] transition duration-300 hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(37,19,45,0.13)]">
+      <div className="relative h-[210px] sm:h-[190px]">
+        <div className="size-full overflow-hidden">
+          <img
+            src={f.image}
+            alt=""
+            loading="lazy"
+            className="size-full object-cover transition duration-500 group-hover:scale-[1.06]"
+          />
+        </div>
+        {/* Bord inférieur courbe de la photo */}
+        <svg
+          className="absolute inset-x-0 -bottom-px h-9 w-full"
+          viewBox="0 0 400 40"
+          preserveAspectRatio="none"
+          aria-hidden
+        >
+          <path d="M0 40 L0 22 C120 44 270 2 400 14 L400 40 Z" fill="#fff" />
+        </svg>
+        {(() => {
+          const Icon = iconOf(f.slug);
+          return (
+            <span
+              className={`absolute -bottom-4 left-6 z-10 grid size-[58px] place-items-center rounded-2xl border-4 border-white text-white shadow-[0_8px_18px_rgba(35,1,78,0.18)] ${
+                i % 2
+                  ? 'bg-gradient-to-br from-[#5CCB1A] to-[#36A900]'
+                  : 'bg-gradient-to-br from-[#8E16A0] to-[#710B83]'
+              }`}
+              aria-hidden
+            >
+              <Icon className="size-7" />
+            </span>
+          );
+        })()}
+      </div>
+      <div className="relative flex flex-1 flex-col px-5 pt-7 pb-6">
+        <h3 className="font-[family-name:var(--font-poppins)] text-[19px] leading-[1.25] font-extrabold text-[#710B83]">
+          {f.name}
+        </h3>
+        <p className="mt-1.5 mb-4 text-[14.5px] text-[#4C4356]">{f.option ?? ''}</p>
+        <div className="mt-auto border-t border-[#EEE9F1] pt-4">
+          <Meta f={f} />
+        </div>
+        <Link
+          href={`/${f.slug}`}
+          className="relative z-10 mt-5 inline-flex w-fit items-center gap-3 rounded-full bg-gradient-to-r from-[#36A900] to-[#278500] px-6 py-3 font-[family-name:var(--font-poppins)] text-[14px] font-extrabold text-white shadow-[0_8px_18px_rgba(54,169,0,0.3)] transition hover:-translate-y-0.5 hover:from-[#710B83] hover:to-[#4C075D]"
+        >
+          {t.formations.more} <ArrowRight className="size-4" />
+        </Link>
+        {/* Virgule décorative dans le coin */}
+        <svg
+          className="pointer-events-none absolute right-0 bottom-0 h-12 w-44"
+          viewBox="0 0 176 48"
+          preserveAspectRatio="none"
+          aria-hidden
+        >
+          <defs>
+            <linearGradient id={`corner-${f.slug}`} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor={i % 2 ? '#C9F28F' : '#E9C7F0'} stopOpacity="0.2" />
+              <stop offset="1" stopColor={i % 2 ? '#36A900' : '#710B83'} />
+            </linearGradient>
+          </defs>
+          <path d="M176 0 C130 30 70 44 0 48 L176 48 Z" fill={`url(#corner-${f.slug})`} />
+        </svg>
+      </div>
+    </article>
+  );
+}
+
 const PER_PAGE = 4;
 
 /**
@@ -270,76 +343,7 @@ export function HomeFormations({ items }: { items: HomeFormation[] }) {
             className="site-rise"
             style={{ '--rise-delay': `${i * 70}ms` } as CSSProperties}
           >
-            <article className="group relative flex h-full flex-col overflow-hidden rounded-[22px] border border-[#EEE9F1] bg-white shadow-[0_10px_28px_rgba(37,19,45,0.07)] transition duration-300 hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(37,19,45,0.13)]">
-              <div className="relative h-[210px] sm:h-[190px]">
-                <div className="size-full overflow-hidden">
-                  <img
-                    src={f.image}
-                    alt=""
-                    loading="lazy"
-                    className="size-full object-cover transition duration-500 group-hover:scale-[1.06]"
-                  />
-                </div>
-                {/* Bord inférieur courbe de la photo */}
-                <svg
-                  className="absolute inset-x-0 -bottom-px h-9 w-full"
-                  viewBox="0 0 400 40"
-                  preserveAspectRatio="none"
-                  aria-hidden
-                >
-                  <path d="M0 40 L0 22 C120 44 270 2 400 14 L400 40 Z" fill="#fff" />
-                </svg>
-                {(() => {
-                  const Icon = iconOf(f.slug);
-                  return (
-                    <span
-                      className={`absolute -bottom-4 left-6 z-10 grid size-[58px] place-items-center rounded-2xl border-4 border-white text-white shadow-[0_8px_18px_rgba(35,1,78,0.18)] ${
-                        i % 2
-                          ? 'bg-gradient-to-br from-[#5CCB1A] to-[#36A900]'
-                          : 'bg-gradient-to-br from-[#8E16A0] to-[#710B83]'
-                      }`}
-                      aria-hidden
-                    >
-                      <Icon className="size-7" />
-                    </span>
-                  );
-                })()}
-              </div>
-              <div className="relative flex flex-1 flex-col px-5 pt-7 pb-6">
-                <h3 className="font-[family-name:var(--font-poppins)] text-[19px] leading-[1.25] font-extrabold text-[#710B83]">
-                  {f.name}
-                </h3>
-                <p className="mt-1.5 mb-4 text-[14.5px] text-[#4C4356]">{f.option ?? ''}</p>
-                <div className="mt-auto border-t border-[#EEE9F1] pt-4">
-                  <Meta f={f} />
-                </div>
-                <Link
-                  href={`/${f.slug}`}
-                  className="relative z-10 mt-5 inline-flex w-fit items-center gap-3 rounded-full bg-gradient-to-r from-[#36A900] to-[#278500] px-6 py-3 font-[family-name:var(--font-poppins)] text-[14px] font-extrabold text-white shadow-[0_8px_18px_rgba(54,169,0,0.3)] transition hover:-translate-y-0.5 hover:from-[#710B83] hover:to-[#4C075D]"
-                >
-                  {t.formations.more} <ArrowRight className="size-4" />
-                </Link>
-                {/* Virgule décorative dans le coin */}
-                <svg
-                  className="pointer-events-none absolute right-0 bottom-0 h-12 w-44"
-                  viewBox="0 0 176 48"
-                  preserveAspectRatio="none"
-                  aria-hidden
-                >
-                  <defs>
-                    <linearGradient id={`corner-${i}`} x1="0" y1="0" x2="1" y2="0">
-                      <stop
-                        offset="0"
-                        stopColor={i % 2 ? '#C9F28F' : '#E9C7F0'}
-                        stopOpacity="0.2"
-                      />
-                      <stop offset="1" stopColor={i % 2 ? '#36A900' : '#710B83'} />
-                    </linearGradient>
-                  </defs>
-                  <path d="M176 0 C130 30 70 44 0 48 L176 48 Z" fill={`url(#corner-${i})`} />
-                </svg>
-              </div>
-            </article>
+            <FormationTile f={f} i={i} />
           </li>
         ))}
       </ul>

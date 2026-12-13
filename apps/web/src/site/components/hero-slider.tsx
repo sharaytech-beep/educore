@@ -4,6 +4,7 @@ import { Award, ArrowRight, BadgeCheck, CalendarDays, MapPin, Play } from 'lucid
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { useT } from '../i18n/client';
+import { TypedWords } from './typed-words';
 
 export interface HeroSlide {
   title: string;
@@ -72,7 +73,7 @@ export function HeroSlider({ slides, videoHref }: { slides: HeroSlide[]; videoHr
           className="site-rise mt-5 mb-2 max-w-[600px] font-[family-name:var(--font-poppins)] text-[36px] leading-[1.08] font-extrabold tracking-[-1.2px] text-balance text-[#4C075D] md:text-[44px] xl:text-[50px]"
           style={rise(100)}
         >
-          {h.heroTitle1} <span className="text-[#36A900]">{h.heroTitle2}.</span>
+          {h.heroTitle1} <TypedWords words={h.heroWords} />
         </h1>
         <span
           className="site-draw my-3 block h-[5px] w-[110px] -rotate-2 rounded-full bg-[#36A900]"

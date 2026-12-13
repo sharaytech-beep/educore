@@ -394,3 +394,18 @@ html.site-reveal [data-reveal].is-visible {
     animation: none;
   }
 }
+
+/* Curseur du mot qui s'écrit dans le titre de l'accueil */
+@keyframes site-caret {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0;
+  }
+}
+.site-caret {
+  animation: site-caret 0.9s step-end infinite;
+}

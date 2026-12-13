@@ -38,7 +38,7 @@ export function Eyebrow({ children, light }: { children: ReactNode; light?: bool
 export function Title({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
     <h2
-      className={`font-[Arial,Helvetica,sans-serif] text-[32px] leading-tight font-bold text-[#561C96] ${className}`}
+      className={`font-[family-name:var(--font-poppins)] text-[28px] leading-tight font-extrabold tracking-[-0.01em] text-[#4C075D] md:text-[32px] ${className}`}
     >
       {children}
     </h2>

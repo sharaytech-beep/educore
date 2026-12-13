@@ -101,6 +101,7 @@ const fr = {
     figuresTitle: 'Nos chiffres clés',
     heroTitle1: 'Former aujourd’hui les professionnels de santé de',
     heroTitle2: 'demain',
+    heroWords: ['demain', 'qualité', 'l’Afrique'],
     heroText:
       'Un institut universitaire engagé pour une formation de qualité, la recherche et l’amélioration de la santé en Afrique.',
     discoverInstitute: 'Découvrir l’Institut',
@@ -182,6 +183,12 @@ const fr = {
     applyButton: 'Déposer une candidature',
     tabs: { presentation: 'Présentation', admission: 'Admission', outlets: 'Débouchés' },
     tabsLabel: 'Fiche de la formation',
+    enroll: 'S’inscrire',
+    brochure: (code: string) => `Télécharger la brochure ${code}`,
+    fees: 'Frais scolaires',
+    extraFees: 'Frais extra-scolaires',
+    others: 'Découvrez aussi',
+    othersTitle: 'Nos autres formations',
   },
   admission: {
     title: 'Demande d’admission',
@@ -368,6 +375,7 @@ const en: Dict = {
     figuresTitle: 'Key figures',
     heroTitle1: 'Training today the health professionals of',
     heroTitle2: 'tomorrow',
+    heroWords: ['tomorrow', 'quality', 'Africa'],
     heroText:
       'A university institute committed to quality education, research and better health in Africa.',
     discoverInstitute: 'Discover the Institute',
@@ -446,6 +454,12 @@ const en: Dict = {
     applyButton: 'Apply now',
     tabs: { presentation: 'Overview', admission: 'Admission', outlets: 'Careers' },
     tabsLabel: 'Programme details',
+    enroll: 'Enrol',
+    brochure: (code: string) => `Download the ${code} brochure`,
+    fees: 'Tuition fees',
+    extraFees: 'Additional fees',
+    others: 'See also',
+    othersTitle: 'Our other programmes',
   },
   admission: {
     title: 'Application for admission',
@@ -630,6 +644,7 @@ const wo: Dict = {
     figuresTitle: 'Sunuy lim yu am solo',
     heroTitle1: 'Tey lanuy tàggat ñiy liggéey ci wàllu wér-gi-yaram ci',
     heroTitle2: 'ëllëg',
+    heroWords: ['ëllëg', 'Afrig'],
     heroText:
       'Benn institi inifersite bu jàppandi ngir jàng bu baax, gëstu ak wér-gi-yaram bu gën ci Afrig.',
     discoverInstitute: 'Xam Institi bi',
@@ -707,6 +722,12 @@ const wo: Dict = {
     applyButton: 'Yónnee sa laaj',
     tabs: { presentation: 'Xamal', admission: 'Bindu', outlets: 'Liggéey yi mu ubbi' },
     tabsLabel: 'Xëtu njàngale bi',
+    enroll: 'Bindu',
+    brochure: (code: string) => `Yebal brochure ${code}`,
+    fees: 'Peyu njàng mi',
+    extraFees: 'Yeneen fay',
+    others: 'Xoolal itam',
+    othersTitle: 'Sunuy yeneen njàngale',
   },
   admission: {
     title: 'Laaj bindu',
