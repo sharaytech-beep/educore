@@ -122,7 +122,7 @@ export function CampaignsList() {
                   </Td>
                   <Td>{c.academicYearName}</Td>
                   <Td>
-                    {frDate(c.opensOn)} → {frDate(c.closesOn)}
+                    {frDate(c.opensOn)} → {c.closesOn ? frDate(c.closesOn) : 'en continu'}
                   </Td>
                   <Td>{c.programs.map((p) => p.programName).join(', ') || '—'}</Td>
                   <Td align="right">
@@ -176,6 +176,8 @@ function CampaignForm({
     closesOn: campaign?.closesOn ?? '',
     applicationFee: campaign?.applicationFee ?? '0',
   });
+  // Admissions en continu : la campagne reste ouverte sans date de clôture.
+  const [continuous, setContinuous] = useState(!!campaign && campaign.closesOn === null);
   const [criteria, setCriteria] = useState<EvaluationCriterion[]>(campaign?.criteria ?? []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
@@ -189,6 +191,7 @@ function CampaignForm({
     const body = {
       ...rest,
       ...(campaign ? {} : { academicYearId }),
+      closesOn: continuous ? null : form.closesOn,
       applicationFee: Number(form.applicationFee.replace(/\s/g, '') || 0),
       criteria,
     };
@@ -244,13 +247,31 @@ function CampaignForm({
           onChange={(e) => set('opensOn', e.target.value)}
           error={fieldError(error, 'opensOn')}
         />
-        <Field
-          label="Clôture *"
-          type="date"
-          value={form.closesOn}
-          onChange={(e) => set('closesOn', e.target.value)}
-          error={fieldError(error, 'closesOn')}
-        />
+        <div className="space-y-2">
+          {!continuous && (
+            <Field
+              label="Clôture *"
+              type="date"
+              value={form.closesOn}
+              onChange={(e) => set('closesOn', e.target.value)}
+              error={fieldError(error, 'closesOn')}
+            />
+          )}
+          <label className="flex items-start gap-2 text-sm text-navy">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-4 accent-[#670CD7]"
+              checked={continuous}
+              onChange={(e) => setContinuous(e.target.checked)}
+            />
+            <span>
+              Admissions en continu
+              <span className="block text-muted">
+                Pas de date de clôture : les candidatures restent ouvertes toute l’année.
+              </span>
+            </span>
+          </label>
+        </div>
         <div className="sm:col-span-2">
           <TextArea
             label="Présentation"
@@ -394,7 +415,11 @@ export function CampaignDetailView({ id }: { id: string }) {
     <div className="space-y-6">
       <Card
         title={data.title}
-        description={`${data.academicYearName} · du ${frDate(data.opensOn)} au ${frDate(data.closesOn)}`}
+        description={`${data.academicYearName} · ${
+          data.closesOn
+            ? `du ${frDate(data.opensOn)} au ${frDate(data.closesOn)}`
+            : `admissions en continu depuis le ${frDate(data.opensOn)}`
+        }`}
         actions={
           <>
             <Button

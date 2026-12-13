@@ -69,7 +69,7 @@ export function toApplicationDto(
     campaign: {
       id: row.campaign.id,
       title: row.campaign.title,
-      closesOn: toIsoDate(row.campaign.closesOn),
+      closesOn: row.campaign.closesOn ? toIsoDate(row.campaign.closesOn) : null,
       applicationFee: row.campaign.applicationFee.toString(),
       isOpen: open,
     },

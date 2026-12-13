@@ -181,7 +181,8 @@ const campaignBase = z.object({
   description: optionalText(2000),
   conditions: optionalText(5000),
   opensOn: isoDateSchema,
-  closesOn: isoDateSchema,
+  /** Absente ou nulle : admissions en continu (pas de date de clôture). */
+  closesOn: isoDateSchema.nullable().optional(),
   applicationFee: fcfaAmountSchema.default(0),
   criteria: z
     .array(evaluationCriterionSchema)
@@ -190,7 +191,7 @@ const campaignBase = z.object({
     .default([]),
 });
 
-export const campaignSchema = campaignBase.refine((c) => c.closesOn >= c.opensOn, {
+export const campaignSchema = campaignBase.refine((c) => !c.closesOn || c.closesOn >= c.opensOn, {
   path: ['closesOn'],
   message: 'La clôture doit suivre l’ouverture.',
 });
@@ -440,7 +441,8 @@ export interface CampaignDto {
   description: string | null;
   conditions: string | null;
   opensOn: string;
-  closesOn: string;
+  /** Nulle : admissions en continu. */
+  closesOn: string | null;
   /** FCFA, en texte (D-14). */
   applicationFee: string;
   criteria: EvaluationCriterion[];
@@ -588,7 +590,8 @@ export interface PublicCampaignDto {
   description: string | null;
   conditions: string | null;
   opensOn: string;
-  closesOn: string;
+  /** Nulle : admissions en continu. */
+  closesOn: string | null;
   applicationFee: string;
   academicYearName: string;
   programs: { id: string; name: string; levelName: string | null }[];

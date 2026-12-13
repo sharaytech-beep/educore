@@ -193,7 +193,8 @@ function Campaigns({ campaigns }: { campaigns: PublicCampaignDto[] }) {
                 <div>
                   <p className="font-semibold text-navy">{c.title}</p>
                   <p className="text-sm text-muted">
-                    Année {c.academicYearName} · jusqu’au {frDate(c.closesOn)}
+                    Année {c.academicYearName} ·{' '}
+                    {c.closesOn ? `jusqu’au ${frDate(c.closesOn)}` : 'admissions toute l’année'}
                   </p>
                 </div>
                 <span className="rounded-full bg-primary-light px-3 py-1 text-sm font-medium text-primary">

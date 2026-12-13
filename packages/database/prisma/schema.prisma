@@ -1465,7 +1465,8 @@ model AdmissionCampaign {
   /// Conditions d'admission affichées aux candidats.
   conditions     String?
   opensOn        DateTime       @map("opens_on") @db.Date
-  closesOn       DateTime       @map("closes_on") @db.Date
+  /// Nulle : admissions en continu, la campagne reste ouverte sans date de clôture.
+  closesOn       DateTime?      @map("closes_on") @db.Date
   /// Frais de candidature en FCFA (entier, D-14) ; 0 = gratuit.
   applicationFee BigInt         @default(0) @map("application_fee")
   /// Grille d'évaluation de la commission : [{ key, label, max }].

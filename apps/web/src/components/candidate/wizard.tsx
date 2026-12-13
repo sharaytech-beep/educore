@@ -213,7 +213,9 @@ function Editor({
   return (
     <Card
       title={app.campaign.title}
-      description={`Dossier ${app.number ?? 'en brouillon'} · à déposer avant le ${frDate(app.campaign.closesOn)}`}
+      description={`Dossier ${app.number ?? 'en brouillon'}${
+        app.campaign.closesOn ? ` · à déposer avant le ${frDate(app.campaign.closesOn)}` : ''
+      }`}
     >
       {app.status === 'incomplete' && (
         <div className="mb-4">

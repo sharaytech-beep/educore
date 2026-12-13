@@ -44,11 +44,13 @@ export function todayIso(timeZone = 'Africa/Dakar'): string {
 }
 
 export function isCampaignOpen(
-  c: { status: CampaignStatus; opensOn: Date; closesOn: Date },
+  c: { status: CampaignStatus; opensOn: Date; closesOn: Date | null },
   today = todayIso(),
 ): boolean {
   return (
-    c.status === 'published' && toIsoDate(c.opensOn) <= today && today <= toIsoDate(c.closesOn)
+    c.status === 'published' &&
+    toIsoDate(c.opensOn) <= today &&
+    (c.closesOn === null || today <= toIsoDate(c.closesOn))
   );
 }
 
@@ -121,7 +123,7 @@ export class CampaignsService {
       description: input.description ?? null,
       conditions: input.conditions ?? null,
       opensOn: fromIsoDate(input.opensOn),
-      closesOn: fromIsoDate(input.closesOn),
+      closesOn: input.closesOn ? fromIsoDate(input.closesOn) : null,
       applicationFee: BigInt(input.applicationFee),
       criteria: input.criteria as unknown as Prisma.InputJsonValue,
       createdById: currentUserId(),
@@ -141,8 +143,13 @@ export class CampaignsService {
       throw conflict('CAMPAIGN_ARCHIVED', 'Une campagne archivée ne se modifie plus.');
     }
     const opensOn = input.opensOn ?? toIsoDate(before.opensOn);
-    const closesOn = input.closesOn ?? toIsoDate(before.closesOn);
-    if (closesOn < opensOn) {
+    const closesOn =
+      input.closesOn !== undefined
+        ? input.closesOn
+        : before.closesOn
+          ? toIsoDate(before.closesOn)
+          : null;
+    if (closesOn !== null && closesOn < opensOn) {
       throw conflict('INVALID_DATES', 'La clôture doit suivre l’ouverture.');
     }
     await this.repository.updateCampaign(id, {
@@ -150,7 +157,9 @@ export class CampaignsService {
       ...(input.description !== undefined ? { description: input.description } : {}),
       ...(input.conditions !== undefined ? { conditions: input.conditions } : {}),
       ...(input.opensOn ? { opensOn: fromIsoDate(input.opensOn) } : {}),
-      ...(input.closesOn ? { closesOn: fromIsoDate(input.closesOn) } : {}),
+      ...(input.closesOn !== undefined
+        ? { closesOn: input.closesOn ? fromIsoDate(input.closesOn) : null }
+        : {}),
       ...(input.applicationFee !== undefined
         ? { applicationFee: BigInt(input.applicationFee) }
         : {}),
@@ -341,7 +350,7 @@ export function toCampaignDto(row: CampaignRow): CampaignDto {
     description: row.description,
     conditions: row.conditions,
     opensOn: toIsoDate(row.opensOn),
-    closesOn: toIsoDate(row.closesOn),
+    closesOn: row.closesOn ? toIsoDate(row.closesOn) : null,
     applicationFee: row.applicationFee.toString(),
     criteria: parseCriteria(row.criteria),
     status: row.status,

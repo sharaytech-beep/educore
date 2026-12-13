@@ -31,6 +31,8 @@ Référence : PRD §2.3 et §15 (scénario 1) ; prompt `docs/prompts/06-admissio
   - **inscription de l'étudiant**.
 - **Campagnes** :
   - année, dates, frais en FCFA, présentation, conditions et grille d'évaluation de la commission ;
+  - **admissions en continu** : une campagne sans date de clôture reste ouverte toute l'année (demandé par
+    IUP-Santé, qui reçoit des candidatures à tout moment) ;
   - formations ouvertes, avec le niveau d'entrée et le nombre de places ;
   - publication, clôture et archivage ;
   - dossiers par statut ;

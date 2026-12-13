@@ -94,9 +94,9 @@ export class ApplicantService {
         {
           status: 'published',
           opensOn: { lte: fromIsoDate(today) },
-          closesOn: { gte: fromIsoDate(today) },
+          OR: [{ closesOn: null }, { closesOn: { gte: fromIsoDate(today) } }],
         },
-        [{ closesOn: 'asc' }],
+        [{ closesOn: { sort: 'asc', nulls: 'last' } }],
       );
       return {
         institution: {
@@ -111,7 +111,7 @@ export class ApplicantService {
           description: c.description,
           conditions: c.conditions,
           opensOn: toIsoDate(c.opensOn),
-          closesOn: toIsoDate(c.closesOn),
+          closesOn: c.closesOn ? toIsoDate(c.closesOn) : null,
           applicationFee: c.applicationFee.toString(),
           academicYearName: c.academicYear.name,
           programs: c.programs.map((p) => ({
