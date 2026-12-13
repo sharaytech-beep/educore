@@ -80,7 +80,8 @@
   background-image:
     radial-gradient(60% 50% at 85% 10%, rgb(139 61 255 / 0.55), transparent 70%),
     radial-gradient(50% 45% at 10% 95%, rgb(103 12 215 / 0.55), transparent 70%),
-    radial-gradient(40% 35% at 50% 55%, rgb(201 166 255 / 0.18), transparent 70%);
+    radial-gradient(40% 35% at 50% 55%, rgb(201 166 255 / 0.18), transparent 70%),
+    radial-gradient(35% 30% at 95% 85%, rgb(22 163 74 / 0.32), transparent 70%);
   background-size: 140% 140%;
   animation: auth-aurora 18s ease-in-out infinite alternate;
 }

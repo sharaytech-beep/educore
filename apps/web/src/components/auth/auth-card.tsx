@@ -62,39 +62,40 @@ function Ring({
   spin,
   offset = 0,
   tone,
-  small = false,
+  size,
 }: {
   chips: Chip[];
   radius: number;
   spin: string;
   offset?: number;
   tone: 'light' | 'glass';
-  small?: boolean;
+  /** Taille d'une icône en % du décor : elle suit la taille des anneaux. */
+  size: number;
 }) {
   return (
     <div className={`absolute inset-0 ${spin}`}>
       {chips.map(({ icon: Icon, label }, i) => {
+        const green = i % 2 === 1;
         const angle = ((360 / chips.length) * i + offset) * (Math.PI / 180);
         return (
           <div
             key={label}
-            className="absolute -translate-x-1/2 -translate-y-1/2"
+            className="absolute aspect-square -translate-x-1/2 -translate-y-1/2"
             style={{
+              width: `${size}%`,
               left: `calc(50% + ${Math.cos(angle) * radius}%)`,
               top: `calc(50% + ${Math.sin(angle) * radius}%)`,
             }}
           >
             <span
-              className={`${spin}-counter grid place-items-center rounded-2xl shadow-xl shadow-black/25 ${
-                small
-                  ? 'size-7 rounded-lg bg-white text-primary'
-                  : tone === 'light'
-                    ? 'size-14 bg-white text-primary'
-                    : 'size-12 bg-white/10 text-[#D4B8FF] ring-1 ring-white/20 backdrop-blur-md'
+              className={`${spin}-counter grid size-full place-items-center rounded-[28%] shadow-xl shadow-black/25 ${
+                tone === 'light'
+                  ? `bg-white ${green ? 'text-success' : 'text-primary'}`
+                  : `bg-white/10 ring-1 ring-white/20 backdrop-blur-md ${green ? 'text-[#86EFAC]' : 'text-[#D4B8FF]'}`
               }`}
               title={label}
             >
-              <Icon className={small ? 'size-3.5' : tone === 'light' ? 'size-6' : 'size-5'} />
+              <Icon className="size-[44%]" />
             </span>
           </div>
         );
@@ -110,7 +111,7 @@ function Ring({
 export function Showcase({ compact = false }: { compact?: boolean }) {
   return (
     <div
-      className={`relative mx-auto aspect-square w-full ${compact ? 'max-w-[15rem]' : 'max-w-[min(26rem,44vh)]'}`}
+      className={`relative mx-auto aspect-square ${compact ? 'w-full' : ''} ${compact ? 'max-w-[15rem]' : 'h-full max-h-[26rem] max-w-full'}`}
       aria-hidden
     >
       {/* Anneaux */}
@@ -124,11 +125,18 @@ export function Showcase({ compact = false }: { compact?: boolean }) {
           strokeWidth=".3"
           strokeDasharray="1 1.6"
         />
-        <circle cx="50" cy="50" r="29" fill="none" stroke="rgba(255,255,255,.2)" strokeWidth=".3" />
+        <circle cx="50" cy="50" r="29" fill="none" stroke="rgba(74,222,128,.35)" strokeWidth=".3" />
         <circle cx="50" cy="50" r="15" fill="rgba(139,61,255,.18)" />
       </svg>
       {!compact && (
-        <Ring chips={OUTER} radius={46} spin="auth-orbit-slow" offset={-90} tone="glass" />
+        <Ring
+          chips={OUTER}
+          radius={46}
+          spin="auth-orbit-slow"
+          offset={-90}
+          tone="glass"
+          size={11.5}
+        />
       )}
       <Ring
         chips={INNER}
@@ -136,12 +144,14 @@ export function Showcase({ compact = false }: { compact?: boolean }) {
         spin="auth-orbit"
         offset={-45}
         tone="light"
-        small={compact}
+        size={compact ? 20 : 13.5}
       />
       {/* Marque au centre */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
-        <span className="auth-halo absolute inset-0 rounded-[1.6rem] bg-[#8B3DFF]" />
-        <EducoreMark className={`relative drop-shadow-2xl ${compact ? 'size-10' : 'size-20'}`} />
+      <div
+        className={`absolute top-1/2 left-1/2 aspect-square -translate-x-1/2 -translate-y-1/2 ${compact ? 'w-[34%]' : 'w-[20%]'}`}
+      >
+        <span className="auth-halo absolute inset-0 rounded-[28%] bg-gradient-to-br from-[#8B3DFF] to-[#16A34A]" />
+        <EducoreMark className="relative size-full drop-shadow-2xl" />
       </div>
     </div>
   );
@@ -158,26 +168,26 @@ export function AuthCard({
   children: ReactNode;
 }) {
   return (
-    <main className="min-h-screen bg-white lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:bg-white lg:p-3">
-      <aside className="auth-aurora relative hidden overflow-hidden rounded-[1.75rem] px-12 py-8 text-white lg:flex lg:flex-col">
+    <main className="min-h-dvh bg-white lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:overflow-hidden lg:p-3">
+      <aside className="auth-aurora relative hidden overflow-hidden rounded-[1.75rem] px-12 py-8 text-white lg:flex lg:min-h-0 lg:flex-col">
         <div className="auth-grain pointer-events-none absolute inset-0" aria-hidden />
 
         <div className="relative">
           <Logo inverse />
         </div>
 
-        <div className="relative my-auto py-6">
+        <div className="relative flex min-h-0 flex-1 items-center justify-center py-5">
           <Showcase />
         </div>
 
         <div className="relative max-w-xl">
           <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white/80 ring-1 ring-white/15">
-            <span className="size-1.5 rounded-full bg-[#C9A6FF]" />
+            <span className="size-1.5 rounded-full bg-[#4ADE80]" />
             ERP de l’enseignement supérieur
           </p>
-          <h2 className="mt-4 text-[2.4rem] font-bold leading-[1.1] tracking-tight">
+          <h2 className="mt-4 text-[2.25rem] font-bold leading-[1.1] tracking-tight">
             De l’admission au diplôme,{' '}
-            <span className="bg-gradient-to-r from-[#D4B8FF] to-[#9F6BFF] bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-[#D4B8FF] via-[#A97BFF] to-[#4ADE80] bg-clip-text text-transparent">
               tout votre établissement
             </span>{' '}
             au même endroit.
@@ -188,7 +198,7 @@ export function AuthCard({
                 key={label}
                 className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1.5 text-xs font-medium text-white/85 ring-1 ring-white/10"
               >
-                <Icon className="size-3.5" aria-hidden />
+                <Icon className="size-3.5 text-[#86EFAC]" aria-hidden />
                 {label}
               </li>
             ))}
@@ -199,25 +209,25 @@ export function AuthCard({
         </div>
       </aside>
 
-      <div className="auth-dots relative flex min-h-screen flex-col lg:min-h-0">
-        <div className="auth-aurora relative overflow-hidden px-6 pt-8 pb-20 lg:hidden">
+      <div className="auth-dots relative flex min-h-dvh flex-col lg:min-h-0">
+        <div className="auth-aurora relative overflow-hidden px-6 pt-6 pb-16 lg:hidden [@media(max-height:720px)]:pt-4 [@media(max-height:720px)]:pb-14">
           <div className="auth-grain pointer-events-none absolute inset-0" aria-hidden />
           <div className="relative flex items-center justify-between gap-4">
             <div>
               <Logo inverse />
-              <p className="mt-5 max-w-[14rem] text-[1.3rem] leading-snug font-bold text-white">
+              <p className="mt-5 max-w-[14rem] text-[1.3rem] leading-snug font-bold text-white [@media(max-height:720px)]:hidden">
                 De l’admission au diplôme, tout votre établissement au même endroit.
               </p>
             </div>
-            <div className="w-28 shrink-0 sm:w-36">
+            <div className="w-28 shrink-0 sm:w-36 [@media(max-height:720px)]:hidden">
               <Showcase compact />
             </div>
           </div>
         </div>
-        <div className="-mt-12 flex flex-1 items-start justify-center px-4 pb-8 sm:px-6 lg:mt-0 lg:items-center lg:px-12 lg:py-6">
-          <div className="relative w-full max-w-[27rem] rounded-[1.75rem] bg-white p-6 shadow-[0_24px_60px_rgba(30,11,61,0.12)] ring-1 ring-line sm:p-9">
+        <div className="-mt-10 flex flex-1 items-start justify-center px-4 pb-4 sm:px-6 lg:mt-0 lg:items-center lg:px-12 lg:py-6">
+          <div className="relative w-full max-w-[27rem] rounded-[1.75rem] bg-white p-6 shadow-[0_24px_60px_rgba(30,11,61,0.12)] ring-1 ring-line sm:p-8 [@media(max-height:720px)]:p-5">
             <span
-              className="absolute inset-x-9 -top-px h-[3px] rounded-full bg-gradient-to-r from-transparent via-primary to-transparent"
+              className="absolute inset-x-9 -top-px h-[3px] rounded-full bg-gradient-to-r from-primary via-[#8B3DFF] to-success"
               aria-hidden
             />
             <div className="mb-5 hidden lg:block">
@@ -227,14 +237,14 @@ export function AuthCard({
               {title}
             </h1>
             {description && <div className="mt-2 text-[0.95rem] text-muted">{description}</div>}
-            <div className="mt-8">{children}</div>
-            <p className="mt-8 flex items-center justify-center gap-2 border-t border-line pt-5 text-xs text-muted">
+            <div className="mt-6 [@media(max-height:720px)]:mt-4">{children}</div>
+            <p className="mt-6 flex items-center justify-center gap-2 border-t border-line pt-4 text-xs text-muted">
               <LockKeyhole className="size-3.5 text-success" aria-hidden />
               Connexion chiffrée · données de chaque établissement isolées
             </p>
           </div>
         </div>
-        <footer className="relative flex flex-wrap items-center justify-center gap-x-5 gap-y-2 px-6 pb-6 text-xs text-muted">
+        <footer className="relative flex flex-wrap items-center justify-center gap-x-5 gap-y-2 px-6 pb-4 text-xs text-muted [@media(max-height:720px)]:pb-1">
           <Link href="/verifier" className="inline-flex items-center gap-1.5 hover:text-primary">
             <ShieldCheck className="size-3.5" aria-hidden />
             Vérifier l’authenticité d’un document

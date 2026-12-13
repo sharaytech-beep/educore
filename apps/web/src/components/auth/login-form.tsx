@@ -38,7 +38,7 @@ export function LoginForm({ next }: { next?: string }) {
     setCapsLock(e.getModifierState('CapsLock'));
 
   return (
-    <form onSubmit={onSubmit} className="space-y-5" noValidate>
+    <form onSubmit={onSubmit} className="space-y-5 [@media(max-height:720px)]:space-y-3" noValidate>
       {error && !error.details && <Alert tone="error">{error.message}</Alert>}
       <Field
         label="Adresse e-mail"
