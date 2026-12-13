@@ -345,3 +345,11 @@ export interface FacilitiesOptionsDto {
   }>;
   accounts: Array<{ id: string; name: string; email: string }>;
 }
+
+/** Libellé d'un niveau : « Sous-sol 1 », « Rez-de-chaussée », « 1er étage », « 2e étage ». */
+export function floorLabel(floor: number | null | undefined): string {
+  if (floor === null || floor === undefined) return '';
+  if (floor < 0) return `Sous-sol ${-floor}`;
+  if (floor === 0) return 'Rez-de-chaussée';
+  return floor === 1 ? '1er étage' : `${floor}e étage`;
+}

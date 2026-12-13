@@ -18,7 +18,7 @@ export const INSTITUTION_TABS: Array<{ href: string; label: string; any: Permiss
   },
   {
     href: '/etablissement/salles',
-    label: 'Salles',
+    label: 'Bâtiments et salles',
     any: ['institution.settings.read', 'institution.room.manage'],
   },
   {

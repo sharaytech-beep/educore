@@ -26,6 +26,8 @@ export type NavIcon =
   | 'clinical'
   | 'hr'
   | 'leave'
+  | 'facilities'
+  | 'incident'
   | 'platform';
 
 export interface NavItem {
@@ -223,6 +225,18 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
     ],
   },
   {
+    label: 'Infrastructures',
+    items: [
+      {
+        label: 'Infrastructures',
+        href: '/infrastructures',
+        icon: 'facilities',
+        any: ['facilities.equipment.manage'],
+        module: 'facilities',
+      },
+    ],
+  },
+  {
     label: 'Communication',
     items: [
       // Annonces reçues : tout membre ; messagerie, modèles et journal selon les permissions (onglets).
@@ -285,6 +299,13 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
         icon: 'leave',
         any: ['hr.leave.request'],
         module: 'hr',
+      },
+      {
+        label: 'Signaler un incident',
+        href: '/incidents',
+        icon: 'incident',
+        any: ['facilities.incident.report'],
+        module: 'facilities',
       },
       { label: 'Mon compte', href: '/mon-compte', icon: 'account' },
     ],

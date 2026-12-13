@@ -3,6 +3,8 @@
 import {
   ROOM_TYPES,
   ROOM_TYPE_LABELS,
+  floorLabel,
+  type BuildingDto,
   type PaginatedResult,
   type RoomDto,
 } from '@educore/validation';
@@ -21,17 +23,37 @@ import { fieldError } from '@/lib/api-client';
 import { useApi } from '@/lib/use-api';
 import { EntityForm, nullsToEmpty, useCampusOptions } from './campuses';
 import { ListToolbar, useListQuery } from './list-toolbar';
+import { Buildings, useBuildings } from './buildings';
 import { RowActions } from './row-actions';
 
 const emptyRoom = {
   campusId: '',
-  building: '',
+  buildingId: '',
+  floor: '',
   name: '',
   type: 'classroom',
   capacity: '' as string | number,
 };
 
+/** Niveaux proposés pour un bâtiment : deux sous-sols, puis du rez-de-chaussée au dernier étage. */
+function floorOptions(building: BuildingDto | undefined): number[] {
+  const top = (building?.floors ?? 1) - 1;
+  return [-2, -1, ...Array.from({ length: top + 1 }, (_, i) => i)];
+}
+
+/** Bâtiments puis salles : la page « Salles » de l'établissement. */
+export function RoomsAndBuildings() {
+  const [version, setVersion] = useState(0);
+  return (
+    <div className="space-y-6">
+      <Buildings onChange={() => setVersion((v) => v + 1)} />
+      <Rooms key={version} />
+    </div>
+  );
+}
+
 export function Rooms() {
+  const buildings = useBuildings();
   const canManage = useCan('institution.room.manage');
   const campuses = useCampusOptions();
   const [campusId, setCampusId] = useState('');
@@ -129,7 +151,12 @@ export function Rooms() {
                     <span className="font-medium">{r.name}</span>{' '}
                     {r.archivedAt && <Badge>Archivée</Badge>}
                   </Td>
-                  <Td>{r.building ?? '—'}</Td>
+                  <Td>
+                    {r.building ?? '—'}
+                    {r.floor !== null && (
+                      <span className="block text-xs text-muted">{floorLabel(r.floor)}</span>
+                    )}
+                  </Td>
                   <Td>{r.campusName}</Td>
                   <Td>{ROOM_TYPE_LABELS[r.type]}</Td>
                   <Td align="right">
@@ -167,13 +194,18 @@ export function Rooms() {
             initial={
               editing === 'new'
                 ? { ...emptyRoom, campusId: campusId || campuses[0]?.id || '' }
-                : { ...emptyRoom, ...nullsToEmpty(editing) }
+                : {
+                    ...emptyRoom,
+                    ...nullsToEmpty(editing),
+                    floor: editing.floor === null ? '' : String(editing.floor),
+                  }
             }
             path={editing === 'new' ? '/rooms' : `/rooms/${editing.id}`}
             method={editing === 'new' ? 'POST' : 'PATCH'}
             transform={(f) => ({
               campusId: f.campusId,
-              building: f.building,
+              buildingId: f.buildingId || null,
+              floor: f.buildingId && f.floor !== '' ? Number(f.floor) : null,
               name: f.name,
               type: f.type,
               capacity: f.capacity === '' ? undefined : Number(f.capacity),
@@ -188,7 +220,11 @@ export function Rooms() {
                 <SelectField
                   label="Campus *"
                   value={form.campusId}
-                  onChange={(e) => set('campusId', e.target.value)}
+                  onChange={(e) => {
+                    set('campusId', e.target.value);
+                    set('buildingId', '');
+                    set('floor', '');
+                  }}
                   error={fieldError(error, 'campusId')}
                 >
                   {campuses.map((c) => (
@@ -197,12 +233,44 @@ export function Rooms() {
                     </option>
                   ))}
                 </SelectField>
-                <Field
+                <SelectField
                   label="Bâtiment"
-                  value={form.building}
-                  onChange={(e) => set('building', e.target.value)}
-                  error={fieldError(error, 'building')}
-                />
+                  value={form.buildingId}
+                  onChange={(e) => {
+                    set('buildingId', e.target.value);
+                    set('floor', e.target.value ? '0' : '');
+                  }}
+                  error={fieldError(error, 'buildingId')}
+                >
+                  <option value="">Aucun bâtiment</option>
+                  {(buildings.data ?? [])
+                    .filter(
+                      (b) =>
+                        b.campusId === form.campusId &&
+                        (b.archivedAt === null || b.id === form.buildingId),
+                    )
+                    .map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                </SelectField>
+                {form.buildingId && (
+                  <SelectField
+                    label="Étage"
+                    value={form.floor}
+                    onChange={(e) => set('floor', e.target.value)}
+                    error={fieldError(error, 'floor')}
+                  >
+                    {floorOptions(buildings.data?.find((b) => b.id === form.buildingId)).map(
+                      (n) => (
+                        <option key={n} value={String(n)}>
+                          {floorLabel(n)}
+                        </option>
+                      ),
+                    )}
+                  </SelectField>
+                )}
                 <Field
                   label="Nom de la salle *"
                   value={form.name}

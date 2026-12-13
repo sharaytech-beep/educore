@@ -316,7 +316,7 @@ describe('incidents', () => {
       .field('title', 'Vidéoprojecteur ne s’allume plus')
       .field('description', 'Écran noir depuis ce matin, cours de 10 h annulé.')
       .field('priority', 'high')
-      .field('equipmentId', ids.projector)
+      .field('equipmentId', ids.projector!)
       .attach(
         'file',
         Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Array(64).fill(0)]),
@@ -332,7 +332,7 @@ describe('incidents', () => {
             .field('title', 'Vidéoprojecteur ne s’allume plus')
             .field('description', 'Écran noir depuis ce matin, cours de 10 h annulé.')
             .field('priority', 'high')
-            .field('equipmentId', ids.projector);
+            .field('equipmentId', ids.projector!);
     expect(incident.status).toBe(201);
     expect(incident.body).toMatchObject({
       status: 'open',
@@ -445,7 +445,7 @@ describe('réforme, isolation et module', () => {
       .post('/api/v1/facilities/incidents')
       .field('title', 'Intrusion')
       .field('description', 'Tentative sur la salle de A.')
-      .field('roomId', ids.room);
+      .field('roomId', ids.room!);
     expect(report.status).toBe(404);
   });
 

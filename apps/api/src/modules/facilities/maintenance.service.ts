@@ -169,7 +169,7 @@ export class MaintenanceService {
           equipment.id,
           'maintenance',
           input.status === 'done'
-            ? `Intervention réalisée le ${fr(input.completedOn!)} : ${job.title}${cost ? ` (${formatFcfa(cost)})` : ''}${input.report ? ` — ${input.report}` : ''}.`
+            ? `Intervention réalisée le ${fr(input.completedOn!)} : ${job.title}${cost ? ` (${formatFcfa(cost)})` : ''}${input.report ? ` — ${input.report.replace(/[.\s]+$/, '')}` : ''}.`
             : `Intervention annulée : ${job.title}.`,
         );
       }

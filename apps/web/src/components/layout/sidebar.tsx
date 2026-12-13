@@ -27,6 +27,8 @@ import {
   ServerCog,
   Contact,
   Palmtree,
+  TriangleAlert,
+  Warehouse,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -60,6 +62,8 @@ const ICONS: Record<NavIcon, typeof LayoutDashboard> = {
   platform: ServerCog,
   hr: Contact,
   leave: Palmtree,
+  facilities: Warehouse,
+  incident: TriangleAlert,
 };
 
 export function Sidebar({
