@@ -1,6 +1,6 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- images du site servies telles quelles depuis public */
-import { ArrowRight, CalendarDays, Play } from 'lucide-react';
+import { Award, ArrowRight, BadgeCheck, CalendarDays, MapPin, Play } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { useT } from '../i18n/client';
@@ -44,7 +44,7 @@ export function HeroSlider({ slides, videoHref }: { slides: HeroSlide[]; videoHr
     <section
       aria-roledescription="carousel"
       aria-label={h.carousel}
-      className="flex flex-col bg-white lg:grid lg:min-h-[480px] lg:grid-cols-[43%_57%]"
+      className="flex flex-col bg-white lg:grid lg:min-h-[500px] lg:grid-cols-[46%_54%]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onKeyDown={(e) => {
@@ -53,25 +53,33 @@ export function HeroSlider({ slides, videoHref }: { slides: HeroSlide[]; videoHr
       }}
     >
       {/* Accroche, à gauche */}
-      <div className="px-5 pt-10 pb-8 lg:py-14 lg:pr-8 lg:pl-[max(20px,calc((100vw-1200px)/2))]">
+      <div className="relative isolate flex flex-col justify-center overflow-hidden px-5 pt-10 pb-8 lg:py-12 lg:pr-10 lg:pl-[max(20px,calc((100vw-1200px)/2))]">
+        <span
+          className="absolute -top-24 -left-24 -z-10 size-[340px] rounded-full bg-[#F4EEFD]"
+          aria-hidden
+        />
+        <span
+          className="site-dots absolute right-6 bottom-6 -z-10 h-28 w-40 opacity-60"
+          aria-hidden
+        />
         <p
-          className="site-rise font-[family-name:var(--font-poppins)] text-[11.5px] font-extrabold tracking-[1.5px] text-[#710B83] uppercase"
+          className="site-rise inline-flex w-fit items-center gap-2 rounded-full bg-[#F4EEFD] px-3.5 py-1.5 font-[family-name:var(--font-poppins)] text-[11px] font-extrabold tracking-[1.5px] text-[#710B83] uppercase"
           style={rise(0)}
         >
           {h.eyebrow}
         </p>
         <h1
-          className="site-rise mt-5 mb-3 font-[family-name:var(--font-poppins)] text-[38px] leading-[1.07] font-extrabold tracking-[-1.5px] text-[#4C075D] md:text-[48px] xl:text-[56px]"
+          className="site-rise mt-5 mb-2 max-w-[600px] font-[family-name:var(--font-poppins)] text-[36px] leading-[1.08] font-extrabold tracking-[-1.2px] text-balance text-[#4C075D] md:text-[44px] xl:text-[50px]"
           style={rise(100)}
         >
           {h.heroTitle1} <span className="text-[#36A900]">{h.heroTitle2}.</span>
         </h1>
         <span
-          className="site-draw my-4 block h-[5px] w-[130px] -rotate-3 rounded-full bg-[#36A900]"
+          className="site-draw my-3 block h-[5px] w-[110px] -rotate-2 rounded-full bg-[#36A900]"
           aria-hidden
         />
         <p
-          className="site-rise max-w-[430px] text-[16px] leading-[1.6] text-[#514B56]"
+          className="site-rise max-w-[480px] text-[16px] leading-[1.6] text-[#514B56]"
           style={rise(250)}
         >
           {h.heroText}
@@ -94,6 +102,23 @@ export function HeroSlider({ slides, videoHref }: { slides: HeroSlide[]; videoHr
             {h.watchVideo}
           </a>
         </div>
+        {/* Atouts vérifiables de l'institut */}
+        <ul
+          className="site-rise mt-8 flex flex-wrap gap-x-6 gap-y-3 border-t border-[#ECE8EF] pt-5"
+          style={rise(450)}
+        >
+          {[BadgeCheck, Award, MapPin].map((Icon, i) => (
+            <li
+              key={i}
+              className="flex items-center gap-2 text-[13px] font-semibold text-[#4C075D]"
+            >
+              <span className="grid size-8 place-items-center rounded-full bg-[#EEF8E8] text-[#36A900]">
+                <Icon className="size-4" />
+              </span>
+              {h.aboutPoints[i]}
+            </li>
+          ))}
+        </ul>
       </div>
 
       {/* Photos du diaporama, à droite : découpe en biais et bande verte */}

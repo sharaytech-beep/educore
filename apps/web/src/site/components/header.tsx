@@ -90,7 +90,7 @@ export function SiteHeader() {
             <Underline on={pathname === '/accueil' || pathname === '/'} scrolled={scrolled} />
           </Link>
           {MENU.map((item) => (
-            <div key={item.label} className="group">
+            <div key={item.label} className="group relative">
               <Link
                 href={item.href}
                 className={`group/nav relative flex items-center gap-1 px-3 font-[family-name:var(--font-poppins)] text-[14.5px] font-medium transition-[padding] duration-300 ${
@@ -253,75 +253,87 @@ function iconFor(href: string, label: string): LucideIcon {
 function MegaPanel({ item, t }: { item: MenuItem; t: Dict }) {
   const children = item.children ?? [];
   const groups = [...new Set(children.map((c) => c.group ?? ''))];
+  const wide = groups.length > 1;
+  const [first, ...rest] = groups;
+  const links = (g: string, cols: string) => (
+    <ul className={`grid gap-1.5 ${cols}`}>
+      {children
+        .filter((c) => (c.group ?? '') === g)
+        .map((c, i) => {
+          const Icon = iconFor(c.href, c.label);
+          return (
+            <li
+              key={c.href + c.label}
+              className="site-mega-item"
+              style={{ '--rise-delay': `${40 + i * 40}ms` } as CSSProperties}
+            >
+              <Link
+                href={c.href}
+                className="group/link flex items-start gap-3 rounded-xl p-2 transition hover:bg-[#F7F2FE]"
+              >
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#F1E8FD] text-[#561C96] transition group-hover/link:bg-[#561C96] group-hover/link:text-white">
+                  <Icon className="size-4" />
+                </span>
+                <span className="pt-1 font-[family-name:var(--font-poppins)] text-[13px] leading-snug font-semibold text-[#2A0B52] group-hover/link:text-[#561C96]">
+                  {childLabel(t, c.label)}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+    </ul>
+  );
+  const groupTitle = (g: string) =>
+    g ? (
+      <p className="mb-2 px-2 text-[11px] font-extrabold tracking-[1.8px] text-[#22A33A] uppercase">
+        {t.menu.groups[g] ?? g}
+      </p>
+    ) : null;
+
   return (
-    <div className="invisible absolute inset-x-0 top-full z-50 origin-top -translate-y-2 border-t-[3px] border-[#22A33A] bg-white opacity-0 shadow-[0_24px_50px_rgba(35,1,78,0.18)] transition duration-300 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
-      <div className="mx-auto grid max-w-[1200px] grid-cols-[1fr_300px] gap-10 px-4 py-8">
-        <div>
-          <Link
-            href={item.href}
-            className="inline-flex items-center gap-2 font-[family-name:var(--font-poppins)] text-[20px] font-bold text-[#561C96] hover:text-[#22A33A]"
-          >
-            {topLabel(t, item)} <ArrowRight className="size-5" />
-          </Link>
-          <div
-            className={`mt-5 grid gap-x-8 gap-y-6 ${groups.length > 1 ? 'grid-cols-3' : 'grid-cols-1'}`}
-          >
-            {groups.map((g) => (
-              <div key={g || 'liens'}>
-                {g && (
-                  <p className="mb-3 text-[12px] font-bold tracking-[2px] text-[#22A33A] uppercase">
-                    {t.menu.groups[g] ?? g}
-                  </p>
-                )}
-                <ul className={groups.length === 1 ? 'grid grid-cols-2 gap-3' : 'grid gap-2'}>
-                  {children
-                    .filter((c) => (c.group ?? '') === g)
-                    .map((c, i) => {
-                      const Icon = iconFor(c.href, c.label);
-                      return (
-                        <li
-                          key={c.href + c.label}
-                          className="site-mega-item"
-                          style={{ '--rise-delay': `${60 + i * 45}ms` } as CSSProperties}
-                        >
-                          <Link
-                            href={c.href}
-                            className="group/link flex items-center gap-3 rounded-xl p-2 transition hover:bg-[#F7F2FE]"
-                          >
-                            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#F1E8FD] text-[#561C96] transition group-hover/link:bg-[#561C96] group-hover/link:text-white">
-                              <Icon className="size-5" />
-                            </span>
-                            <span className="font-[family-name:var(--font-poppins)] text-[13.5px] leading-snug text-[#2A0B52] group-hover/link:text-[#561C96]">
-                              {childLabel(t, c.label)}
-                            </span>
-                          </Link>
-                        </li>
-                      );
-                    })}
-                </ul>
-              </div>
-            ))}
+    <div
+      className={`invisible absolute top-full left-1/2 z-50 -translate-x-1/2 -translate-y-2 overflow-hidden rounded-2xl border border-[#ECE8EF] bg-white opacity-0 shadow-[0_24px_50px_rgba(35,1,78,0.16)] transition duration-300 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 ${
+        wide ? 'w-[min(880px,calc(100vw-32px))]' : 'w-[min(460px,calc(100vw-32px))]'
+      }`}
+    >
+      <div className="px-5 pt-5 pb-4">
+        <Link
+          href={item.href}
+          className="inline-flex items-center gap-2 px-2 font-[family-name:var(--font-poppins)] text-[17px] font-extrabold text-[#561C96] hover:text-[#22A33A]"
+        >
+          {topLabel(t, item)} <ArrowRight className="size-4" />
+        </Link>
+        {wide ? (
+          <div className="mt-3 grid grid-cols-[2fr_1fr] gap-5">
+            <div>
+              {groupTitle(first ?? '')}
+              {links(first ?? '', 'grid-cols-2')}
+            </div>
+            <div className="space-y-4 border-l border-[#F1ECF7] pl-5">
+              {rest.map((g) => (
+                <div key={g || 'liens'}>
+                  {groupTitle(g)}
+                  {links(g, 'grid-cols-1')}
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-        <div className="relative isolate flex flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-[#561C96] to-[#2A0B52] p-6 text-white">
-          <span
-            className="site-blob absolute -right-16 -bottom-16 -z-10 size-48 rounded-full bg-[#22A33A]/45"
-            aria-hidden
-          />
-          <div>
-            <GraduationCap className="size-9 text-[#7BEA72]" />
-            <p className="mt-4 font-[family-name:var(--font-poppins)] text-[20px] leading-snug font-bold">
-              {t.menu.ctaTitle}
-            </p>
-            <p className="mt-2 text-[14px] text-white/80">{t.menu.ctaText}</p>
-          </div>
-          <Link
-            href="/admission"
-            className="mt-6 inline-flex items-center justify-center gap-2 rounded-lg bg-[#22A33A] px-4 py-3 font-[family-name:var(--font-poppins)] text-[14px] font-semibold text-white hover:bg-white hover:text-[#561C96]"
-          >
-            {t.menu.admissionRequest} <ArrowRight className="size-4" />
-          </Link>
-        </div>
+        ) : (
+          <div className="mt-3">{links(first ?? '', 'grid-cols-1')}</div>
+        )}
+      </div>
+      {/* Bandeau d'admission en pied du menu */}
+      <div className="flex items-center justify-between gap-4 bg-[#F7F2FE] px-7 py-3">
+        <p className="flex items-center gap-2 text-[13px] font-semibold text-[#4C075D]">
+          <GraduationCap className="size-5 text-[#22A33A]" />
+          {t.menu.ctaTitle}
+        </p>
+        <Link
+          href="/admission"
+          className="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-extrabold text-[#22A33A] hover:text-[#561C96]"
+        >
+          {t.menu.admissionRequest} <ArrowRight className="size-4" />
+        </Link>
       </div>
     </div>
   );
