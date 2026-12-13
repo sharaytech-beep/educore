@@ -65,6 +65,10 @@ export const FORMATIONS: Formation[] = [
         label: 'Nombres de mois payable',
         value: '11 mois/an',
       },
+      {
+        label: 'Total',
+        value: '810 000 FCFA/an',
+      },
     ],
     extraFees: [
       {
@@ -236,6 +240,10 @@ export const FORMATIONS: Formation[] = [
       {
         label: 'Nombres de mois payable',
         value: '11 mois/an',
+      },
+      {
+        label: 'Total',
+        value: '810 000 FCFA/an',
       },
     ],
     extraFees: [
@@ -413,6 +421,10 @@ export const FORMATIONS: Formation[] = [
         label: 'Nombres de mois payable',
         value: '10 mois/an',
       },
+      {
+        label: 'Total',
+        value: '975 000 FCFA/an',
+      },
     ],
     extraFees: [
       {
@@ -546,8 +558,8 @@ export const FORMATIONS: Formation[] = [
         value: '2 ans',
       },
       {
-        label: 'Formation initiale',
-        value: 'En présentiel',
+        label: 'Formation continue',
+        value: 'Mixte',
       },
     ],
     presentation: [
@@ -588,6 +600,10 @@ export const FORMATIONS: Formation[] = [
       {
         label: 'Nombres de mois payable',
         value: '10 mois/an',
+      },
+      {
+        label: 'Total',
+        value: '1 200 000 FCFA/an',
       },
     ],
     extraFees: [
@@ -734,8 +750,8 @@ export const FORMATIONS: Formation[] = [
         value: '2 ans',
       },
       {
-        label: 'Formation initiale',
-        value: 'En présentiel',
+        label: 'Formation continue',
+        value: 'Mixte',
       },
     ],
     presentation: [
@@ -772,6 +788,10 @@ export const FORMATIONS: Formation[] = [
       {
         label: 'Nombres de mois payable',
         value: '10 mois/an',
+      },
+      {
+        label: 'Total',
+        value: '1 200 000 FCFA/an',
       },
     ],
     extraFees: [
@@ -977,6 +997,10 @@ export const FORMATIONS: Formation[] = [
         label: 'Nombres de mois payable',
         value: '10 mois/an',
       },
+      {
+        label: 'Total',
+        value: '575 000 FCFA/an',
+      },
     ],
     extraFees: [
       {
@@ -1153,6 +1177,10 @@ export const FORMATIONS: Formation[] = [
         label: 'Nombres de mois payable',
         value: '10 mois/an',
       },
+      {
+        label: 'Total',
+        value: '475 000 FCFA/an',
+      },
     ],
     extraFees: [
       {
@@ -1272,7 +1300,7 @@ export const FORMATIONS: Formation[] = [
     name: 'Délégué Médical',
     option: null,
     kind: 'professionnel',
-    years: '03 ans',
+    years: '6 mois',
     color: '#555555',
     card: '2025-08-IUP-Sante-images-_3_-e1755793559258.webp',
     banner: '2025-09-Signature-1.webp',
@@ -1287,7 +1315,7 @@ export const FORMATIONS: Formation[] = [
       },
       {
         label: 'Durée',
-        value: '10 Mois',
+        value: '6 mois',
       },
       {
         label: 'Formation initiale',
@@ -1327,7 +1355,11 @@ export const FORMATIONS: Formation[] = [
       },
       {
         label: 'Nombres de mois payable',
-        value: '10 mois/an',
+        value: '6 mois',
+      },
+      {
+        label: 'Total',
+        value: '400 000 FCFA',
       },
     ],
     extraFees: [

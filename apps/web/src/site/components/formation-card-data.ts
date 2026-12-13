@@ -19,7 +19,7 @@ export function formationCardData(f: Formation, t: Dict): HomeFormation {
     image: FORMATION_PHOTOS[f.slug] ?? img(f.card),
     duration: f.info.find((i) => i.label === 'Durée')?.value,
     level,
-    mode: f.info.find((i) => i.label === 'Formation initiale')?.value,
+    mode: f.info.find((i) => i.label.startsWith('Formation '))?.value,
     professional,
   };
 }
