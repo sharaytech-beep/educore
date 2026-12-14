@@ -52,15 +52,14 @@ type Metric = Extract<IndicatorResult, { kind: 'metric' }>;
 type Series = Extract<IndicatorResult, { kind: 'series' }>;
 type Breakdown = Extract<IndicatorResult, { kind: 'breakdown' }>;
 
-function DeltaPill({ w, dark = false }: { w: DashboardWidgetDto; dark?: boolean }) {
+function DeltaPill({ w }: { w: DashboardWidgetDto }) {
   const r = w.result as Metric;
   const d = w.previous ? delta(r.value, w.previous.value, w.unit) : null;
   if (!d || !w.previous) return null;
   const Icon =
     d.direction === 'up' ? ArrowUpRight : d.direction === 'down' ? ArrowDownRight : ArrowRight;
-  const tone = dark
-    ? 'bg-white/15 text-white'
-    : d.direction === 'up'
+  const tone =
+    d.direction === 'up'
       ? 'bg-success/10 text-success'
       : d.direction === 'down'
         ? 'bg-danger/10 text-danger'
@@ -75,9 +74,7 @@ function DeltaPill({ w, dark = false }: { w: DashboardWidgetDto; dark?: boolean 
     >
       <Icon className="size-3.5" aria-hidden />
       {d.label}
-      <span className={cn('font-normal', dark ? 'text-white/70' : 'text-muted')}>
-        &nbsp;vs {w.previous.yearName}
-      </span>
+      <span className={'font-normal text-muted'}>&nbsp;vs {w.previous.yearName}</span>
     </span>
   );
 }
@@ -91,34 +88,34 @@ function HeadlineCard({ w, trend }: { w: DashboardWidgetDto; trend?: DashboardWi
   const body = (
     <>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-medium text-white/80">{w.label}</span>
-        <span className="grid size-8 place-items-center rounded-lg bg-white/10">
-          <Icon className="size-4 text-white" aria-hidden />
+        <span className="text-sm font-medium text-muted">{w.label}</span>
+        <span className="grid size-8 place-items-center rounded-lg" style={{ background: d.soft }}>
+          <Icon className="size-4" style={{ color: d.color }} aria-hidden />
         </span>
       </div>
-      <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums">
+      <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-navy">
         {formatValue(r.value, w.unit)}
       </p>
       <div className="mt-1.5 flex min-h-6 flex-wrap items-center gap-2">
-        <DeltaPill w={w} dark />
-        {r.hint && <span className="truncate text-xs text-white/70">{r.hint}</span>}
+        <DeltaPill w={w} />
+        {r.hint && <span className="truncate text-xs text-muted">{r.hint}</span>}
       </div>
       {w.unit === 'percent' && r.value !== null ? (
-        <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/15">
+        <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface">
           <div
-            className="h-full rounded-full bg-white"
-            style={{ width: `${Math.min(100, Math.max(0, r.value))}%` }}
+            className="h-full rounded-full"
+            style={{ width: `${Math.min(100, Math.max(0, r.value))}%`, background: d.color }}
           />
         </div>
       ) : points.length > 1 ? (
         <div className="-mx-1 mt-2">
-          <Sparkline points={points} />
+          <Sparkline points={points} color={d.color} filled={false} />
         </div>
       ) : null}
     </>
   );
   const classes =
-    'relative block overflow-hidden rounded-2xl bg-gradient-to-br from-navy via-[#3A1380] to-primary p-5 text-white shadow-card';
+    'relative block overflow-hidden rounded-2xl border border-line bg-white p-5 shadow-card';
   return w.href ? (
     <Link
       href={w.href}

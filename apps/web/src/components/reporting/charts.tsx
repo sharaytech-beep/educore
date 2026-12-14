@@ -334,9 +334,12 @@ export function YearBars({
 export function Sparkline({
   points,
   color = '#FFFFFF',
+  filled = true,
 }: {
   points: Array<{ value: number }>;
   color?: string;
+  /** false : la courbe seule, sans fond dégradé dessous. */
+  filled?: boolean;
 }) {
   const gradient = `spark-${useId().replace(/:/g, '')}`;
   return (
@@ -353,7 +356,7 @@ export function Sparkline({
             dataKey="value"
             stroke={color}
             strokeWidth={2}
-            fill={`url(#${gradient})`}
+            fill={filled ? `url(#${gradient})` : 'none'}
             dot={false}
             isAnimationActive={false}
           />
