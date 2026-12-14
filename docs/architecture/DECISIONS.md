@@ -1242,3 +1242,26 @@ CR80 d'EDUCORE (D-32) ne lui ressemblait pas.
 **Conséquences.** Deux colonnes `card_front_file_id` et `card_back_file_id` dans `institutions` ; format de page
 `A6` dans le moteur de documents ; nouvelles variables de modèle (jour, mois et année de naissance en chiffres,
 années de début et de fin, fonds de carte, photo).
+
+## D-100 — Import d'une promotion passée : notes enregistrées par la direction, sans événements (Acceptée le 15/12/2026, demande du client)
+
+**Contexte.** IUP-Santé veut reprendre ses promotions passées depuis son classeur Excel (un onglet par semestre) pour
+produire relevés, attestations et diplômes avec EDUCORE (docs/modules/24-import-promotions.md). Le circuit normal ne
+le permet pas : la saisie des notes est réservée à l'enseignant affecté (D-51), les examens ne se créent que sur
+l'année active, et une inscription déclenche facture et notifications.
+
+**Décision.**
+
+- L'import passe par des services dédiés des modules concernés (`GradesHistoryService`, `StudentsHistoryService`),
+  appelés par le module délibérations ; il est réservé à la permission `deliberations.history.import` (DG, DE).
+- Les notes du fichier sont enregistrées directement **validées et verrouillées**, sans passer par l'enseignant
+  (exception à D-51, limitée à l'historique) ; tout est tracé dans `audit_logs` (`grades.assessment.imported`,
+  `students.student.created` avec `source: history_import`).
+- Aucun événement métier n'est publié pour ces inscriptions et ces notes : ni facture, ni relance, ni notification.
+- Les étudiants gardent le matricule du fichier (la numérotation de l'établissement n'est pas consommée).
+- Les résultats ne sont **pas** repris du fichier : EDUCORE les recalcule avec la règle de la formation et les fait
+  valider en délibération ; les colonnes de résultats du fichier servent seulement de contrôle à l'analyse.
+- Tous les étudiants du fichier sont importés, redoublants compris (décision du client du 14/12/2026).
+
+**Conséquences.** Une correction ultérieure d'une note importée suit le circuit normal de correction tracée. Une
+année académique close ne peut pas recevoir d'import.

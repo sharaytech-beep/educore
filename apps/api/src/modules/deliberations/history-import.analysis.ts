@@ -262,10 +262,24 @@ function unitCoefficients(shares: number[]): number[] {
 
 // ─── Analyse ───
 
-interface StudentSemester {
+/** Notes lues dans le fichier (indépendantes de la règle) : null = cellule vide ou rejetée. */
+export interface HistoryMarks {
+  /** Par EC, clé `UE:EC`. */
+  subjects: Record<string, MarkValue>;
+  /** Examen de chaque UE. */
+  unitExams: Record<string, MarkValue>;
+  /** Rattrapage de chaque UE (seulement les UE rattrapées). */
+  retakes: Record<string, MarkValue>;
+}
+
+export interface StudentSemester {
   sheet: string;
   row: number;
   matricule: string;
+  lastName: string;
+  firstName: string;
+  identityLine: string | null;
+  raw: HistoryMarks;
   input: GradingInput | null;
   marks: Map<string, number | null>;
   average: number | null;
@@ -274,7 +288,7 @@ interface StudentSemester {
   yearCredits: number | null;
 }
 
-interface SemesterCalc {
+export interface SemesterCalc {
   dto: HistorySemesterDto;
   period: GradingPeriod;
   rows: StudentSemester[];
@@ -293,6 +307,26 @@ export function analyzeHistory(
   mapping: HistoryImportMapping,
   rule: AnalysisRule | null,
 ): Omit<HistoryAnalysisDto, 'sheets' | 'mapping'> {
+  const read = readHistory(sheets, mapping, rule);
+  return {
+    semesters: read.semesters.map((s) => s.dto),
+    students: read.students,
+    anomalies: read.anomalies,
+    comparison: rule ? compare(rule, read.semesters, read.anomaly) : null,
+  };
+}
+
+/** Lecture du classeur selon la correspondance : maquette déduite, notes de chaque étudiant, anomalies. */
+export function readHistory(
+  sheets: SheetData[],
+  mapping: HistoryImportMapping,
+  rule: AnalysisRule | null,
+): {
+  semesters: SemesterCalc[];
+  students: HistoryStudentDto[];
+  anomalies: HistoryAnomalyDto[];
+  anomaly: (a: HistoryAnomalyDto) => void;
+} {
   const anomalies: HistoryAnomalyDto[] = [];
   const anomaly = (a: HistoryAnomalyDto) => {
     if (anomalies.length < MAX_ANOMALIES) anomalies.push(a);
@@ -457,9 +491,11 @@ export function analyzeHistory(
             message: `Note hors barème (0 à ${max}).`,
           });
           readable = false;
+          return null;
         }
         return p.value;
       };
+      const raw: HistoryMarks = { subjects: {}, unitExams: {}, retakes: {} };
       const input: GradingInput = {
         periods: [period],
         marks: {},
@@ -471,19 +507,21 @@ export function analyzeHistory(
       for (const u of units) {
         for (const sub of u.layout.subjects) {
           const v = read(sub.col);
+          raw.subjects[`${u.layout.code}:${sub.code}`] = v;
           input.marks[`${u.layout.code}:${sub.code}`] = Object.fromEntries(
             subjectKeys.map((k) => [k, v]),
           );
         }
         if (u.layout.cols.unitExam !== undefined) {
           const v = read(u.layout.cols.unitExam);
+          raw.unitExams[u.layout.code] = v;
           input.unitMarks![u.layout.code] = Object.fromEntries(unitKeys.map((k) => [k, v]));
         }
         const retakeText = cell(r.cells, u.layout.cols.retake);
         if (retakeText !== '') {
-          input.unitRetakeMarks![u.layout.code] = mapping.retakeFromMark
-            ? read(u.layout.cols.mark)
-            : read(u.layout.cols.retake);
+          const v = mapping.retakeFromMark ? read(u.layout.cols.mark) : read(u.layout.cols.retake);
+          raw.retakes[u.layout.code] = v;
+          input.unitRetakeMarks![u.layout.code] = v;
         }
         marks.set(u.layout.code, toNumber(cell(r.cells, u.layout.cols.mark)));
       }
@@ -491,6 +529,13 @@ export function analyzeHistory(
         sheet: s.sheet,
         row: r.line,
         matricule,
+        lastName: cell(r.cells, layout.identity.lastName),
+        firstName: cell(r.cells, layout.identity.firstName),
+        identityLine:
+          layout.identity.identityLine === null
+            ? null
+            : cell(r.cells, layout.identity.identityLine) || null,
+        raw,
         input: readable ? input : null,
         marks,
         average: toNumber(cell(r.cells, layout.trailer.average)),
@@ -518,12 +563,7 @@ export function analyzeHistory(
     });
   }
 
-  return {
-    semesters: semesters.map((s) => s.dto),
-    students: [...students.values()],
-    anomalies,
-    comparison: rule ? compare(rule, semesters, anomaly) : null,
-  };
+  return { semesters, students: [...students.values()], anomalies, anomaly };
 }
 
 // ─── Recalcul et comparaison ───

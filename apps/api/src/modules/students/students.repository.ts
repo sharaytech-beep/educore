@@ -296,6 +296,35 @@ export class StudentsRepository {
     });
   }
 
+  /** Dossiers retrouvés par matricule (import d'une promotion). */
+  findByMatricules(client: Client, matricules: string[]) {
+    return client.student.findMany({
+      where: { matricule: { in: matricules }, deletedAt: null },
+      select: { id: true, matricule: true, status: true },
+    });
+  }
+
+  /** Inscriptions (non annulées) de ces étudiants dans une classe. */
+  classEnrollmentsOf(client: Client, classId: string, studentIds: string[]) {
+    return client.studentEnrollment.findMany({
+      where: { classId, studentId: { in: studentIds }, status: { not: 'cancelled' } },
+      select: { id: true, studentId: true, status: true },
+    });
+  }
+
+  /** Clôt les inscriptions actives d'une classe créées par l'import d'une promotion. */
+  completeImportedEnrollments(
+    client: Client,
+    classId: string,
+    marker: string,
+    actorUserId: string | null,
+  ) {
+    return client.studentEnrollment.updateMany({
+      where: { classId, status: 'active', notes: marker },
+      data: { status: 'completed', updatedById: actorUserId },
+    });
+  }
+
   createEnrollment(client: Client, data: Prisma.StudentEnrollmentUncheckedCreateInput) {
     return client.studentEnrollment.create({ data });
   }

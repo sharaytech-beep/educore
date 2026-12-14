@@ -16,6 +16,7 @@ import {
   SubjectAveragesController,
   UnitMarksController,
 } from './grades.controller';
+import { GradesHistoryService } from './grades.history';
 import { GradesImport } from './grades.import';
 import { GradesIndicators } from './grades.indicators';
 import { GradesStatsRepository } from './grades-stats.repository';
@@ -45,10 +46,11 @@ import { GradesService } from './grades.service';
     GradesRepository,
     GradesService,
     GradesImport,
+    GradesHistoryService,
     ExamsService,
     GradesStatsRepository,
     GradesIndicators,
   ],
-  exports: [GradesService],
+  exports: [GradesService, GradesHistoryService],
 })
 export class GradesModule {}

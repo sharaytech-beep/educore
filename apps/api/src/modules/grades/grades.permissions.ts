@@ -24,6 +24,7 @@ export const GradesAudit = {
   assessmentValidated: 'grades.assessment.validated',
   gradesSaved: 'grades.grade.saved',
   gradesImported: 'grades.grade.imported',
+  assessmentImported: 'grades.assessment.imported',
   correctionRequested: 'grades.correction.requested',
   correctionApproved: 'grades.correction.approved',
   correctionRejected: 'grades.correction.rejected',

@@ -204,3 +204,78 @@ export interface HistoryAnalysisDto {
   anomalies: HistoryAnomalyDto[];
   comparison: HistoryComparisonDto | null;
 }
+
+// ─── Enregistrement ───
+
+/** Étapes de l'enregistrement, pour chaque année du cursus, dans l'ordre. */
+export const HISTORY_IMPORT_PHASES = [
+  'structure',
+  'students',
+  'grades',
+  'deliberations',
+  'complete',
+] as const;
+export type HistoryImportPhase = (typeof HISTORY_IMPORT_PHASES)[number];
+
+export const HISTORY_IMPORT_PHASE_LABELS: Record<HistoryImportPhase, string> = {
+  structure: 'Classe et maquette',
+  students: 'Étudiants et inscriptions',
+  grades: 'Notes',
+  deliberations: 'Délibérations',
+  complete: 'Clôture de l’année',
+};
+
+export const historyImportSetupSchema = z.object({
+  programId: uuidSchema,
+  /** Règle choisie pour l'analyse : elle doit être celle qui s'applique à la formation chaque année. */
+  gradingRuleId: uuidSchema,
+  /** Président du jury, inscrit sur les délibérations importées. */
+  juryPresident: z.string().trim().min(1, 'Indiquez le président du jury.').max(150),
+  years: z
+    .array(
+      z.object({
+        year: z.number().int().min(1).max(8),
+        academicYearId: uuidSchema,
+        levelId: uuidSchema,
+        classCode: z.string().trim().min(1, 'Code de la classe obligatoire.').max(20),
+        className: z.string().trim().min(1, 'Nom de la classe obligatoire.').max(150),
+      }),
+    )
+    .min(1)
+    .max(8),
+});
+export type HistoryImportSetup = z.infer<typeof historyImportSetupSchema>;
+
+const jsonField = <T extends z.ZodType>(schema: T, label: string) =>
+  z
+    .string()
+    .max(20_000)
+    .transform((v, ctx) => {
+      try {
+        return JSON.parse(v) as unknown;
+      } catch {
+        ctx.addIssue({ code: 'custom', message: `${label} illisible.` });
+        return z.NEVER;
+      }
+    })
+    .pipe(schema);
+
+/** Corps multipart d'une étape : fichier, correspondance, réglages, année du cursus et étape. */
+export const historyImportRunSchema = z.object({
+  mapping: jsonField(historyImportMappingSchema, 'Correspondance'),
+  setup: jsonField(historyImportSetupSchema, 'Réglages'),
+  year: z.coerce.number().int().min(1).max(8),
+  phase: z.enum(HISTORY_IMPORT_PHASES),
+});
+export type HistoryImportRunInput = z.infer<typeof historyImportRunSchema>;
+
+export interface HistoryImportStepDto {
+  year: number;
+  phase: HistoryImportPhase;
+  /** Résumé en français (« 153 étudiants inscrits, 12 dossiers créés »). */
+  summary: string;
+  /** Points à vérifier (étudiants ignorés, décisions en attente…). */
+  warnings: string[];
+  /** L'étape n'a pas pu aller au bout (ex. décisions en attente) : l'import s'arrête là. */
+  blocked: boolean;
+}

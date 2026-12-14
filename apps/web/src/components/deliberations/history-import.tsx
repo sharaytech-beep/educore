@@ -1,12 +1,21 @@
 'use client';
 
 import {
+  HISTORY_IMPORT_PHASE_LABELS,
+  HISTORY_IMPORT_PHASES,
   HISTORY_TRAILER_ROLE_LABELS,
   HISTORY_UNIT_ROLE_LABELS,
   type GradingRuleDto,
   type HistoryAnalysisDto,
   type HistoryCounterDto,
+  type AcademicYearOption,
   type HistoryImportMapping,
+  type HistoryImportPhase,
+  type HistoryImportSetup,
+  type HistoryImportStepDto,
+  type PaginatedResult,
+  type ProgramDetail,
+  type ProgramDto,
   type HistorySemesterDto,
   type HistoryTrailerRole,
   type HistoryUnitRole,
@@ -14,15 +23,20 @@ import {
 import {
   AlertTriangle,
   CheckCircle2,
+  CircleDashed,
+  Database,
   FileSearch,
   GitCompare,
+  Loader2,
   RefreshCw,
   Users,
+  XCircle,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { KpiCard } from '@/components/ui/kpi-card';
 import { SelectField } from '@/components/ui/select';
@@ -30,6 +44,7 @@ import { Card, EmptyState } from '@/components/ui/states';
 import { LabeledSwitch } from '@/components/ui/switch';
 import { Table, Td, Th, THead, Tr } from '@/components/ui/table';
 import { apiFetch, apiForm } from '@/lib/api-client';
+import { useApi } from '@/lib/use-api';
 
 const percent = (c: HistoryCounterDto) =>
   c.checked === 0 ? '—' : `${Math.floor((c.equal / c.checked) * 1000) / 10} %`.replace('.', ',');
@@ -46,6 +61,8 @@ export function HistoryImport() {
   const [ruleId, setRuleId] = useState('');
   const [mapping, setMapping] = useState<HistoryImportMapping | null>(null);
   const [analysis, setAnalysis] = useState<HistoryAnalysisDto | null>(null);
+  /** Règle utilisée par la dernière analyse : l'enregistrement reprend exactement ce qui a été vérifié. */
+  const [analyzedRuleId, setAnalyzedRuleId] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -71,6 +88,7 @@ export function HistoryImport() {
     if (!res.ok) return setError(res.error.message);
     setAnalysis(res.data);
     setMapping(res.data.mapping);
+    setAnalyzedRuleId(ruleId);
   }
 
   return (
@@ -89,6 +107,7 @@ export function HistoryImport() {
                 setFile(e.target.files?.[0] ?? null);
                 setAnalysis(null);
                 setMapping(null);
+                setAnalyzedRuleId('');
               }}
               className="block w-full text-sm text-navy file:mr-3 file:rounded-md file:border-0 file:bg-surface file:px-3 file:py-2 file:text-sm file:font-medium file:text-primary"
             />
@@ -143,8 +162,352 @@ export function HistoryImport() {
       )}
 
       {analysis?.mapping && <Results analysis={analysis} />}
+
+      {analysis?.mapping && file && (
+        <RecordCard
+          file={file}
+          analysis={analysis}
+          mapping={analysis.mapping}
+          ruleId={analyzedRuleId}
+        />
+      )}
     </div>
   );
+}
+
+// ─── Enregistrement ───
+
+type YearSetup = HistoryImportSetup['years'][number];
+type StepState = { year: number; phase: HistoryImportPhase } & (
+  | { status: 'running' }
+  | { status: 'done' | 'blocked'; result: HistoryImportStepDto }
+  | { status: 'error'; message: string }
+);
+
+/**
+ * Étape 2 : enregistrement de la promotion analysée. Pour chaque année du cursus, dans l'ordre : classe et maquette,
+ * étudiants, notes, délibérations (calculées par EDUCORE puis validées), clôture de l'année. Chaque étape peut être
+ * relancée sans doublon : en cas d'arrêt, corrigez puis cliquez à nouveau sur « Enregistrer ».
+ */
+function RecordCard({
+  file,
+  analysis,
+  mapping,
+  ruleId,
+}: {
+  file: File;
+  analysis: HistoryAnalysisDto;
+  mapping: HistoryImportMapping;
+  ruleId: string;
+}) {
+  const cursusYears = [...new Set(analysis.semesters.map((s) => s.year))].sort((a, b) => a - b);
+  const programs = useApi<PaginatedResult<ProgramDto>>('/programs?pageSize=100&sort=name');
+  const years = useApi<{ years: AcademicYearOption[] }>('/academic-years/options');
+  const [programId, setProgramId] = useState('');
+  const program = useApi<ProgramDetail>(programId ? `/programs/${programId}` : null);
+  const [president, setPresident] = useState('');
+  const [rows, setRows] = useState<Record<number, Partial<YearSetup>>>({});
+  const [steps, setSteps] = useState<StepState[]>([]);
+  const [running, setRunning] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+
+  const levels = [...(program.data?.levels ?? [])].sort((a, b) => a.rank - b.rank);
+  const yearOptions = [...(years.data?.years ?? [])].sort((a, b) => a.name.localeCompare(b.name));
+
+  // Niveau proposé : celui dont le rang est l'année du cursus ; classe : code et nom tirés de la formation.
+  useEffect(() => {
+    if (!program.data) return;
+    const p = program.data;
+    setRows((prev) =>
+      Object.fromEntries(
+        cursusYears.map((y) => {
+          const level = p.levels.find((l) => l.rank === y);
+          return [
+            y,
+            {
+              ...prev[y],
+              levelId: level?.id ?? '',
+              classCode: prev[y]?.classCode || `${p.code}${y}`,
+              className: prev[y]?.className || `${p.code} ${level?.code ?? y}`,
+            },
+          ];
+        }),
+      ),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [program.data]);
+
+  const set = (year: number, patch: Partial<YearSetup>) =>
+    setRows((prev) => ({ ...prev, [year]: { ...prev[year], ...patch } }));
+
+  const complete = (y: number): y is number => {
+    const r = rows[y];
+    return !!(r?.academicYearId && r.levelId && r.classCode?.trim() && r.className?.trim());
+  };
+  const ready = !!ruleId && !!programId && president.trim() !== '' && cursusYears.every(complete);
+  const yearName = (id: string | undefined) => yearOptions.find((y) => y.id === id)?.name ?? '';
+
+  async function record() {
+    setConfirm(false);
+    setRunning(true);
+    setSteps([]);
+    const setup: HistoryImportSetup = {
+      programId,
+      gradingRuleId: ruleId,
+      juryPresident: president.trim(),
+      years: cursusYears.map((year) => ({ year, ...(rows[year] as Omit<YearSetup, 'year'>) })),
+    };
+    const update = (state: StepState) =>
+      setSteps((prev) => [
+        ...prev.filter((s) => !(s.year === state.year && s.phase === state.phase)),
+        state,
+      ]);
+    outer: for (const year of cursusYears) {
+      for (const phase of HISTORY_IMPORT_PHASES) {
+        update({ year, phase, status: 'running' });
+        const form = new FormData();
+        form.append('file', file);
+        form.append('mapping', JSON.stringify(mapping));
+        form.append('setup', JSON.stringify(setup));
+        form.append('year', String(year));
+        form.append('phase', phase);
+        const res = await apiForm<HistoryImportStepDto>('/history-imports/run', form);
+        if (!res.ok) {
+          update({ year, phase, status: 'error', message: res.error.message });
+          break outer;
+        }
+        update({ year, phase, status: res.data.blocked ? 'blocked' : 'done', result: res.data });
+        if (res.data.blocked) break outer;
+      }
+    }
+    setRunning(false);
+  }
+
+  const total = cursusYears.length * HISTORY_IMPORT_PHASES.length;
+  const done = steps.filter((s) => s.status === 'done').length;
+  const stopped = steps.find((s) => s.status === 'error' || s.status === 'blocked');
+
+  return (
+    <Card
+      title="Enregistrer la promotion"
+      description="Pour chaque année : classe et maquette, étudiants (avec les matricules du fichier), notes validées, délibérations calculées par EDUCORE puis validées, clôture de l’année. Aucune facture ni notification n’est envoyée."
+    >
+      {!ruleId ? (
+        <Alert tone="warning">
+          Choisissez la règle de calcul de la formation et analysez à nouveau : l’enregistrement
+          reprend la règle vérifiée par l’analyse.
+        </Alert>
+      ) : (
+        <div className="space-y-6">
+          <div className="grid gap-4 md:grid-cols-2">
+            <SelectField
+              label="Formation"
+              value={programId}
+              onChange={(e) => setProgramId(e.target.value)}
+              hint="La règle choisie doit être celle qui s’applique à cette formation."
+            >
+              <option value="">Choisir…</option>
+              {(programs.data?.data ?? [])
+                .filter((p) => !p.archivedAt)
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.code})
+                  </option>
+                ))}
+            </SelectField>
+            <Field
+              label="Président du jury"
+              value={president}
+              onChange={(e) => setPresident(e.target.value)}
+              hint="Inscrit sur les délibérations importées."
+            />
+          </div>
+
+          {programId && (
+            <Table>
+              <THead>
+                <Tr>
+                  <Th>Année du cursus</Th>
+                  <Th>Année académique</Th>
+                  <Th>Niveau</Th>
+                  <Th>Code de la classe</Th>
+                  <Th>Nom de la classe</Th>
+                </Tr>
+              </THead>
+              <tbody>
+                {cursusYears.map((y) => {
+                  const r = rows[y] ?? {};
+                  const sems = analysis.semesters.filter((s) => s.year === y);
+                  return (
+                    <Tr key={y}>
+                      <Td className="font-medium text-navy">
+                        Année {y}
+                        <span className="block text-xs font-normal text-muted">
+                          {sems.map((s) => `S${(s.year - 1) * 2 + s.semester}`).join(', ')}
+                        </span>
+                      </Td>
+                      <Td>
+                        <select
+                          aria-label={`Année académique de l’année ${y}`}
+                          className="rounded-md border border-line bg-white px-2 py-1 text-sm text-navy"
+                          value={r.academicYearId ?? ''}
+                          onChange={(e) => set(y, { academicYearId: e.target.value })}
+                        >
+                          <option value="">Choisir…</option>
+                          {yearOptions.map((o) => (
+                            <option key={o.id} value={o.id} disabled={o.status === 'closed'}>
+                              {o.name}
+                              {o.status === 'closed' ? ' (close)' : ''}
+                            </option>
+                          ))}
+                        </select>
+                      </Td>
+                      <Td>
+                        <select
+                          aria-label={`Niveau de l’année ${y}`}
+                          className="rounded-md border border-line bg-white px-2 py-1 text-sm text-navy"
+                          value={r.levelId ?? ''}
+                          onChange={(e) => set(y, { levelId: e.target.value })}
+                        >
+                          <option value="">Choisir…</option>
+                          {levels.map((l) => (
+                            <option key={l.id} value={l.id}>
+                              {l.name}
+                            </option>
+                          ))}
+                        </select>
+                      </Td>
+                      <Td>
+                        <input
+                          aria-label={`Code de la classe de l’année ${y}`}
+                          className="w-32 rounded-md border border-line bg-white px-2 py-1 text-sm text-navy"
+                          maxLength={20}
+                          value={r.classCode ?? ''}
+                          onChange={(e) => set(y, { classCode: e.target.value })}
+                        />
+                      </Td>
+                      <Td>
+                        <input
+                          aria-label={`Nom de la classe de l’année ${y}`}
+                          className="w-full min-w-48 rounded-md border border-line bg-white px-2 py-1 text-sm text-navy"
+                          maxLength={150}
+                          value={r.className ?? ''}
+                          onChange={(e) => set(y, { className: e.target.value })}
+                        />
+                      </Td>
+                    </Tr>
+                  );
+                })}
+              </tbody>
+            </Table>
+          )}
+
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              disabled={!ready || running}
+              loading={running}
+              icon={<Database className="size-4" />}
+              onClick={() => setConfirm(true)}
+            >
+              {steps.length > 0 ? 'Reprendre l’enregistrement' : 'Enregistrer la promotion'}
+            </Button>
+            {steps.length > 0 && (
+              <span className="text-sm text-muted">
+                {done} étape(s) sur {total}
+              </span>
+            )}
+          </div>
+
+          {stopped && !running && (
+            <Alert tone={stopped.status === 'error' ? 'error' : 'warning'}>
+              Enregistrement arrêté à l’année {stopped.year}, étape «{' '}
+              {HISTORY_IMPORT_PHASE_LABELS[stopped.phase]} ». Corrigez le point signalé puis
+              reprenez : les étapes déjà faites ne sont pas refaites en double.
+            </Alert>
+          )}
+          {!stopped && !running && done === total && total > 0 && (
+            <Alert tone="success">
+              Promotion enregistrée : résultats calculés par EDUCORE et validés pour toutes les
+              années. Les relevés, attestations et diplômes se génèrent depuis les délibérations.
+            </Alert>
+          )}
+
+          {steps.length > 0 && (
+            <StepList steps={steps} yearName={(y) => yearName(rows[y]?.academicYearId)} />
+          )}
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={confirm}
+        title="Enregistrer la promotion ?"
+        message={
+          <p>
+            EDUCORE va créer les classes, les maquettes, {analysis.students.length} dossiers
+            d’étudiants (s’ils n’existent pas déjà), leurs notes validées et verrouillées, puis
+            calculer et valider les délibérations de {cursusYears.length} année(s). Les notes
+            validées ne se modifient ensuite que par une correction tracée.
+          </p>
+        }
+        confirmLabel="Enregistrer"
+        onConfirm={() => void record()}
+        onClose={() => setConfirm(false)}
+      />
+    </Card>
+  );
+}
+
+function StepList({ steps, yearName }: { steps: StepState[]; yearName: (year: number) => string }) {
+  const years = [...new Set(steps.map((s) => s.year))].sort((a, b) => a - b);
+  return (
+    <div className="space-y-4">
+      {years.map((y) => (
+        <div key={y}>
+          <h3 className="mb-2 text-sm font-semibold text-navy">
+            Année {y}
+            {yearName(y) ? ` · ${yearName(y)}` : ''}
+          </h3>
+          <ol className="space-y-2">
+            {HISTORY_IMPORT_PHASES.map((phase) => {
+              const s = steps.find((x) => x.year === y && x.phase === phase);
+              return (
+                <li key={phase} className="flex gap-3 rounded-lg border border-line px-3 py-2">
+                  <StepIcon state={s} />
+                  <div className="min-w-0 text-sm">
+                    <p className="font-medium text-navy">{HISTORY_IMPORT_PHASE_LABELS[phase]}</p>
+                    {s?.status === 'error' && <p className="text-danger">{s.message}</p>}
+                    {(s?.status === 'done' || s?.status === 'blocked') && (
+                      <>
+                        <p className="text-muted">{s.result.summary}</p>
+                        {s.result.warnings.length > 0 && (
+                          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-navy">
+                            {s.result.warnings.map((w, i) => (
+                              <li key={i}>{w}</li>
+                            ))}
+                          </ul>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function StepIcon({ state }: { state: StepState | undefined }) {
+  if (!state) return <CircleDashed className="mt-0.5 size-4 shrink-0 text-muted" />;
+  if (state.status === 'running')
+    return <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-primary" />;
+  if (state.status === 'done')
+    return <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" />;
+  if (state.status === 'blocked')
+    return <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />;
+  return <XCircle className="mt-0.5 size-4 shrink-0 text-danger" />;
 }
 
 // ─── Correspondance ───

@@ -10,6 +10,7 @@ import {
   GuardiansController,
   StudentsController,
 } from './students.controller';
+import { StudentsHistoryService } from './students.history';
 import { StudentsImportService } from './students.import';
 import { StudentsRepository } from './students.repository';
 import { StudentsScope } from './students.scope';
@@ -31,10 +32,11 @@ import { StudentsWorkspace } from './students.workspace';
     StudentsService,
     EnrollmentsService,
     StudentsImportService,
+    StudentsHistoryService,
     StudentsWorkspace,
     StudentsStatsRepository,
     StudentsIndicators,
   ],
-  exports: [StudentsService, EnrollmentsService],
+  exports: [StudentsService, EnrollmentsService, StudentsHistoryService],
 })
 export class StudentsModule {}

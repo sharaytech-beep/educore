@@ -1,6 +1,7 @@
 # Import d'une promotion (historique) — conception
 
-Statut : étape 1 (analyse) faite le 15/12/2026 ; enregistrement, documents et export à faire.
+Statut : étape 1 (analyse) et étape 2 (enregistrement) faites le 15/12/2026 ; documents (attestations, diplômes) et
+export à faire.
 
 **Étape 1 — analyse** (`/deliberations/import`, permission `deliberations.history.import`, DG et DE) : dépôt du
 classeur, correspondance proposée (`detectMapping`) puis modifiable, maquette déduite des notes, anomalies et
@@ -8,6 +9,32 @@ comparaison avec le recalcul du moteur (`history-import.analysis.ts`, fonction p
 Sur le fichier P2223LSIO-I avec la règle vérifiée : 5 496 notes d'UE sur 5 496, 827 moyennes et décisions de semestre
 sur 827, 412 années sur 413 (un arrondi à 0,005), une anomalie (23/20). Tests : `history-import.analysis.spec.ts`
 (unitaires) et `history-import.integration.spec.ts` (API, isolation 404, permission 403).
+
+**Étape 2 — enregistrement** (même écran, carte « Enregistrer la promotion » ; `POST /history-imports/run`,
+`history-import.commit.ts`). Réglages : formation, président du jury, et pour chaque année du cursus l'année
+académique, le niveau, le code et le nom de la classe. L'écran appelle l'API étape par étape, année après année ;
+le fichier est renvoyé et relu à chaque appel (rien n'est conservé). Chaque étape est rejouable sans doublon :
+
+1. **Classe et maquette** : la règle qui s'applique à la formation cette année doit être celle de l'analyse
+   (sinon `RULE_MISMATCH`) ; classe retrouvée par son code ou créée ; maquette sans parcours retrouvée ou créée ; UE
+   (crédits, coefficient déduits) et lignes d'EC (poids déduit ; matière du catalogue retrouvée par son code, sinon
+   créée avec le code pour intitulé) ajoutées si absentes. Un écart avec une maquette existante est signalé, la
+   maquette est conservée.
+2. **Étudiants** : retrouvés par matricule ou créés **avec le matricule du fichier** (date, lieu de naissance et
+   sexe lus dans la ligne d'identité) ; inscription active dans la classe, marquée « Import d'une promotion », sans
+   l'événement `students.enrollment_created` (donc ni facture ni notification). Un étudiant déjà inscrit ailleurs
+   cette année-là, ou dont le dossier est clos, est signalé et ignoré.
+3. **Notes** (`GradesHistoryService`) : une évaluation validée par EC et composante de matière, par UE et composante
+   d'UE, et une évaluation de rattrapage par UE (session de rattrapage close créée pour l'import) ; notes
+   verrouillées ; un seul audit `grades.assessment.imported` ; pas d'événement `grades.assessment_validated` (pas de
+   notification aux étudiants).
+4. **Délibérations** : une par semestre et une pour l'année (session « rattrapage » si le fichier en contient),
+   calculées par le moteur avec la règle de la formation, jury (président saisi, séance au dernier jour de l'année),
+   décisions proposées reprises, puis validées. Une délibération qui ne peut avancer est signalée et l'import s'arrête.
+5. **Clôture** : les inscriptions importées passent à « terminée » une fois toutes les délibérations validées.
+
+Test : `history-import.run.integration.spec.ts` (deux semestres, rattrapage, rejeu sans doublon, moyennes
+identiques au fichier, aucune facture, permission 403 et isolation 404). Décision D-100.
 
 ## 1. Besoin
 

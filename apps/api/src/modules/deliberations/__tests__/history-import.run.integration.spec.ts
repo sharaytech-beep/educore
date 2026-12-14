@@ -1,0 +1,253 @@
+/**
+ * Import d'une promotion, étape 2 (docs/modules/24-import-promotions.md), sur PostgreSQL : classe et maquette,
+ * étudiants (matricules du fichier), notes validées, délibérations calculées par le moteur et validées, clôture ;
+ * sans facture ni notification, rejouable sans doublon, isolation entre établissements et permission.
+ */
+import type { INestApplication } from '@nestjs/common';
+import ExcelJS from 'exceljs';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  createTestApp,
+  FakeMail,
+  Fixtures,
+  signIn,
+  testEnv,
+} from '../../../core/auth/__tests__/helpers';
+import { PROMOTION, RULE, sheet } from './history-import.fixture';
+
+const env = testEnv();
+const mail = new FakeMail();
+const fx = new Fixtures(env);
+let app: INestApplication;
+
+type Agent = Awaited<ReturnType<typeof signIn>>;
+type Inst = { id: string; roles: Record<string, string> };
+let A: Inst;
+let dgA: Agent;
+let registrarA: Agent;
+let dgB: Agent;
+let file: Buffer;
+let mapping: unknown;
+let setup: Record<string, unknown>;
+const ids: Record<string, string> = {};
+
+const role = (inst: Inst, code: string) => ({
+  memberOf: [{ institutionId: inst.id, roleId: inst.roles[code]! }],
+});
+
+/** Semestre 2 : mêmes étudiants, autres notes, sans rattrapage. */
+const SECOND = PROMOTION.map((s) => ({ a1: s.b1, a2: s.a1, es1: s.es2, b1: s.a2, es2: s.es1 }));
+
+/** Moyenne de semestre attendue (formule de l'onglet d'essai). */
+function semesterAverage(s: (typeof PROMOTION)[number]): number {
+  const ef1 = (2 * s.a1 + s.a2) / 3;
+  const m1 =
+    'retake' in s && s.retake !== undefined ? Math.min(s.retake, 10) : 0.4 * ef1 + 0.6 * s.es1;
+  const m2 = 0.4 * s.b1 + 0.6 * s.es2;
+  return (2 * m1 + m2) / 3;
+}
+
+const run = (agent: Agent, phase: string, s = setup) =>
+  agent
+    .post('/api/v1/history-imports/run')
+    .field('mapping', JSON.stringify(mapping))
+    .field('setup', JSON.stringify(s))
+    .field('year', '1')
+    .field('phase', phase)
+    .attach('file', file, 'promotion.xlsx');
+
+beforeAll(async () => {
+  app = await createTestApp(env, mail);
+  A = await fx.institution('HistRunA');
+  const B = await fx.institution('HistRunB');
+  dgA = await signIn(
+    app,
+    fx,
+    await fx.user('hr-dga', { ...role(A, 'institution_admin'), mfa: true }),
+  );
+  registrarA = await signIn(app, fx, await fx.user('hr-sca', role(A, 'registrar')));
+  dgB = await signIn(
+    app,
+    fx,
+    await fx.user('hr-dgb', { ...role(B, 'institution_admin'), mfa: true }),
+  );
+
+  const current = await dgA
+    .post('/api/v1/academic-years')
+    .send({ name: '2026-2027', startDate: '2026-10-01', endDate: '2027-07-31' });
+  await dgA.post(`/api/v1/academic-years/${current.body.id}/set-current`);
+  const past = await dgA
+    .post('/api/v1/academic-years')
+    .send({ name: '2022-2023', startDate: '2022-10-01', endDate: '2023-07-31' });
+  expect(past.status).toBe(201);
+  ids.year = past.body.id;
+  const degree = await dgA.post('/api/v1/degrees').send({
+    code: 'LIC',
+    name: 'Licence',
+    system: 'lmd',
+    periodKind: 'semester',
+    periodsPerLevel: 2,
+  });
+  ids.program = (
+    await dgA.post('/api/v1/programs').send({
+      degreeId: degree.body.id,
+      code: 'LSIO',
+      name: 'Sciences infirmières',
+      type: 'professional',
+    })
+  ).body.id;
+  ids.level = (
+    await dgA
+      .post(`/api/v1/programs/${ids.program}/levels`)
+      .send({ code: 'L1', name: 'L1', rank: 1 })
+  ).body.id;
+  await dgA.post('/api/v1/grade-scales').send({ name: 'Sur 20', kind: 'numeric', max: 20 });
+  const rule = await dgA
+    .post('/api/v1/grading-rules')
+    .send({ scope: 'institution', name: 'Règle IUP', config: RULE });
+  expect(rule.status).toBe(201);
+  ids.rule = rule.body.id;
+
+  const workbook = new ExcelJS.Workbook();
+  // Codes d'UE et de matières propres au semestre 2, comme dans le fichier de l'école.
+  const s2 = sheet(SECOND);
+  s2.rows[0] = s2.rows[0]!.map((h) =>
+    h
+      .replace(/U1/, 'U3')
+      .replace(/U2/, 'U4')
+      .replace(/^A(\d)$/, 'C$1')
+      .replace(/^B1$/, 'D1'),
+  );
+  for (const [data, name] of [
+    [sheet(PROMOTION), 'Relevés_notes S1'],
+    [s2, 'Relevés_notes S2'],
+  ] as const) {
+    const ws = workbook.addWorksheet(name);
+    for (const row of data.rows) ws.addRow(row);
+  }
+  file = Buffer.from(await workbook.xlsx.writeBuffer());
+
+  const analysis = await dgA
+    .post('/api/v1/history-imports/analyze')
+    .field('gradingRuleId', ids.rule!)
+    .attach('file', file, 'promotion.xlsx');
+  expect(analysis.status).toBe(200);
+  mapping = analysis.body.mapping;
+  setup = {
+    programId: ids.program,
+    gradingRuleId: ids.rule,
+    juryPresident: 'Pr Awa Diop',
+    years: [
+      {
+        year: 1,
+        academicYearId: ids.year,
+        levelId: ids.level,
+        classCode: 'LSIO1-2223',
+        className: 'LSIO 1 (2022-2023)',
+      },
+    ],
+  };
+});
+
+afterAll(async () => {
+  await app?.close();
+  await fx.close();
+});
+
+describe("import d'une promotion : enregistrement", () => {
+  it('refuse un rôle non autorisé (403)', async () => {
+    const res = await run(registrarA, 'structure');
+    expect(res.status).toBe(403);
+  });
+
+  it("ne voit pas les références d'un autre établissement (404)", async () => {
+    const res = await run(dgB, 'structure');
+    expect(res.status).toBe(404);
+  });
+
+  it('crée la classe et la maquette, puis la retrouve sans doublon', async () => {
+    const res = await run(dgA, 'structure');
+    expect(res.status).toBe(200);
+    expect(res.body.blocked).toBe(false);
+    expect(res.body.summary).toContain('créée');
+    const again = await run(dgA, 'structure');
+    expect(again.status).toBe(200);
+    expect(again.body.summary).toContain('retrouvée');
+    expect(again.body.summary).toContain('0 UE et 0 matières');
+    const units = await fx.owner.teachingUnit.findMany({
+      where: { institutionId: A.id },
+      select: { code: true, credits: true },
+      orderBy: { code: 'asc' },
+    });
+    expect(units).toHaveLength(4);
+  });
+
+  it('inscrit les étudiants avec les matricules du fichier, sans facture', async () => {
+    const res = await run(dgA, 'students');
+    expect(res.status).toBe(200);
+    expect(res.body.warnings).toEqual([]);
+    const students = await fx.owner.student.findMany({
+      where: { institutionId: A.id },
+      select: { matricule: true, birthPlace: true, status: true },
+      orderBy: { matricule: 'asc' },
+    });
+    expect(students.map((s) => s.matricule)).toEqual(
+      PROMOTION.map((_, i) => `M${String(i + 1).padStart(3, '0')}`),
+    );
+    expect(students[0]).toMatchObject({ birthPlace: 'DAKAR', status: 'active' });
+    expect(await fx.owner.invoice.count({ where: { institutionId: A.id } })).toBe(0);
+    const again = await run(dgA, 'students');
+    expect(again.body.summary).toContain('0 dossiers créés, 0 inscriptions');
+  });
+
+  it('enregistre les notes validées et verrouillées, une seule fois', async () => {
+    const res = await run(dgA, 'grades');
+    expect(res.status).toBe(200);
+    expect(res.body.warnings).toEqual([]);
+    const open = await fx.owner.assessment.count({
+      where: { institutionId: A.id, status: { not: 'validated' } },
+    });
+    expect(open).toBe(0);
+    const again = await run(dgA, 'grades');
+    expect(again.body.summary).toContain('déjà importées');
+  });
+
+  it('valide les délibérations, avec les moyennes du fichier', async () => {
+    const res = await run(dgA, 'deliberations');
+    expect(res.status).toBe(200);
+    expect(res.body.warnings).toEqual([]);
+    expect(res.body.blocked).toBe(false);
+    const delibs = await fx.owner.deliberation.findMany({
+      where: { institutionId: A.id },
+      select: { id: true, kind: true, periodIndex: true, status: true, session: true },
+    });
+    expect(delibs).toHaveLength(3);
+    expect(delibs.every((d) => d.status === 'validated' && d.session === 'retake')).toBe(true);
+    const s1 = delibs.find((d) => d.kind === 'period' && d.periodIndex === 1)!;
+    const results = await fx.owner.deliberationResult.findMany({
+      where: { deliberationId: s1.id },
+      select: { average: true, student: { select: { matricule: true } } },
+    });
+    expect(results).toHaveLength(PROMOTION.length);
+    for (const r of results) {
+      const i = Number(r.student.matricule.slice(1)) - 1;
+      expect(Number(r.average)).toBeCloseTo(semesterAverage(PROMOTION[i]!), 2);
+    }
+  });
+
+  it("clôt l'année et n'a envoyé aucune notification aux étudiants", async () => {
+    const res = await run(dgA, 'complete');
+    expect(res.status).toBe(200);
+    expect(res.body.blocked).toBe(false);
+    const active = await fx.owner.studentEnrollment.count({
+      where: { institutionId: A.id, status: 'active' },
+    });
+    expect(active).toBe(0);
+    expect(await fx.owner.invoice.count({ where: { institutionId: A.id } })).toBe(0);
+    const students = await fx.owner.student.findMany({
+      where: { institutionId: A.id },
+      select: { userId: true },
+    });
+    expect(students.every((s) => s.userId === null)).toBe(true);
+  });
+});

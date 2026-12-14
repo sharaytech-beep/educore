@@ -546,6 +546,42 @@ export class StudentsService implements OnModuleInit {
     return this.get(id);
   }
 
+  /**
+   * Dossier repris d'une promotion passée (import d'une promotion, module 13) : matricule d'origine conservé, dossier
+   * actif le temps de l'import (les délibérations ne lisent que les étudiants actifs).
+   */
+  async createHistorical(
+    tx: TenantTransactionClient,
+    student: StudentInput,
+    matricule: string,
+    placement: { academicYearId: string; programId: string },
+  ): Promise<{ id: string; status: StudentStatus }> {
+    const created = await this.insertStudent(tx, student, {
+      academicYearId: placement.academicYearId,
+      programId: placement.programId,
+      reason: 'Dossier repris d’une promotion passée (import).',
+      matricule,
+    });
+    await this.repository.changeStatus(tx, {
+      institutionId: currentInstitutionId(),
+      studentId: created.id,
+      from: 'pending',
+      to: 'active',
+      reason: 'Dossier repris d’une promotion passée (import).',
+      actorUserId: currentUserId(),
+    });
+    await this.audit.log(
+      {
+        action: StudentsAudit.created,
+        entity: 'student',
+        entityId: created.id,
+        after: { matricule, ...student, source: 'history_import' },
+      },
+      tx,
+    );
+    return { id: created.id, status: 'active' };
+  }
+
   /** Dossier créé par l'import (lignes déjà contrôlées), inscrit dans sa classe le cas échéant. */
   async createImported(
     tx: TenantTransactionClient,
@@ -577,6 +613,8 @@ export class StudentsService implements OnModuleInit {
       reason: string;
       userId?: string;
       applicationId?: string;
+      /** Matricule d'origine (dossier repris d'une promotion passée) : la numérotation n'est pas utilisée. */
+      matricule?: string;
     },
   ) {
     // Module 19 : limite d'étudiants de l'offre souscrite.
@@ -595,11 +633,13 @@ export class StudentsService implements OnModuleInit {
     const program = options.programId
       ? await this.repository.programCode(tx, options.programId)
       : null;
-    const matricule = await this.numbering.next('student_matricule', {
-      client: tx,
-      academicYearId,
-      program: program ? { id: program.id, code: program.code } : null,
-    });
+    const matricule =
+      options.matricule ??
+      (await this.numbering.next('student_matricule', {
+        client: tx,
+        academicYearId,
+        program: program ? { id: program.id, code: program.code } : null,
+      }));
     const { birthDate, ...rest } = input;
     const created = await this.repository.createStudent(tx, {
       institutionId,

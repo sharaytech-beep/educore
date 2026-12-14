@@ -18,6 +18,7 @@ import { DeliberationsIndicators } from './deliberations.indicators';
 import { DeliberationsStatsRepository } from './deliberations-stats.repository';
 import { DeliberationsRepository } from './deliberations.repository';
 import { DeliberationsService } from './deliberations.service';
+import { HistoryImportCommitService } from './history-import.commit';
 import { HistoryImportController } from './history-import.controller';
 import { HistoryImportService } from './history-import.service';
 
@@ -52,6 +53,7 @@ import { HistoryImportService } from './history-import.service';
     DeliberationsIndicators,
     DeliberationGraduatesService,
     HistoryImportService,
+    HistoryImportCommitService,
   ],
   exports: [DeliberationsService, DeliberationGraduatesService],
 })
