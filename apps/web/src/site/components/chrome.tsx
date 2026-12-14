@@ -43,28 +43,39 @@ export function Title({ children, className = '' }: { children: ReactNode; class
   );
 }
 
-/** Pastille tournante « Venez vite travailler pour la santé » avec la flèche verte. */
+/** Pastille tournante « Venez vite travailler pour la santé » avec la flèche verte.
+ *  `className` fixe la place (par défaut dans le flux) ; l'identifiant du cercle est unique par pastille
+ *  pour que plusieurs pastilles sur une même page ne se gênent pas. */
+let badgeSeq = 0;
 export async function RotatingBadge({
   light,
-  className = '',
+  className = 'relative',
 }: {
   light?: boolean;
   className?: string;
 }) {
   const T = await getT();
+  const id = `badge-circle-${++badgeSeq}`;
   return (
-    <div className={`relative size-[110px] ${className}`} aria-hidden>
-      <svg viewBox="0 0 100 100" className="size-full animate-[spin_14s_linear_infinite]">
-        <defs>
-          <path id="badge-circle" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0" />
-        </defs>
-        <text
-          className={`text-[10.5px] tracking-[1.5px] uppercase ${light ? 'fill-white' : 'fill-[#670CD7]'}`}
-        >
-          <textPath href="#badge-circle">{T('Venez vite travailler pour la santé •')}</textPath>
-        </text>
-      </svg>
-      <ArrowRight className="absolute inset-0 m-auto size-9 stroke-[2.5] text-[#0ABA00]" />
+    <div
+      className={`z-10 ${/\bsize-/.test(className) ? '' : 'size-[110px]'} ${className}`}
+      aria-hidden
+    >
+      <div className="relative size-full">
+        <svg viewBox="0 0 100 100" className="size-full animate-[spin_14s_linear_infinite]">
+          <defs>
+            <path id={id} d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0" />
+          </defs>
+          <text
+            textLength="232"
+            lengthAdjust="spacingAndGlyphs"
+            className={`text-[10.5px] tracking-[1.5px] uppercase ${light ? 'fill-white' : 'fill-[#670CD7]'}`}
+          >
+            <textPath href={`#${id}`}>{T('Venez vite travailler pour la santé •')}</textPath>
+          </text>
+        </svg>
+        <ArrowRight className="absolute inset-0 m-auto size-9 stroke-[2.5] text-[#0ABA00]" />
+      </div>
     </div>
   );
 }

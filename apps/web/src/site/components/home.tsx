@@ -59,9 +59,8 @@ export async function HomePage() {
           <img
             src={img('2025-08-IUP-Sante-images-1-2-600x600.webp')}
             alt={T("Étudiante de l'IUP-Santé")}
-            className="mx-auto aspect-square w-full max-w-[440px] rounded-[50%_50%_48%_52%/55%_50%_50%_45%] object-cover"
+            className="mx-auto aspect-square w-full max-w-[480px] object-contain"
           />
-          <RotatingBadge className="absolute -top-6 right-0 md:-right-6" />
         </div>
       </section>
 
@@ -78,7 +77,7 @@ export async function HomePage() {
                 )}
               </p>
             </div>
-            <RotatingBadge className="hidden shrink-0 md:block" />
+            <RotatingBadge className="relative hidden shrink-0 md:block" />
           </div>
           <div className="mt-10 grid gap-5 md:grid-cols-[1.9fr_1fr_1fr]">
             <div className="relative min-h-[420px] overflow-hidden">
@@ -292,16 +291,11 @@ export async function KeyFigures() {
             ))}
           </dl>
         </div>
-        <div className="relative mx-auto aspect-square w-full max-w-[480px]">
-          <div className="absolute inset-0 rounded-full bg-[#4A0AA3]" />
-          <div className="absolute inset-[14%] rounded-full bg-[#670CD7]" />
-          <img
-            src={img('2025-08-IUP-sante-3-600x600.webp')}
-            alt={T("Étudiantes de l'IUP-Santé")}
-            className="absolute inset-[19%] size-[62%] rounded-full object-cover"
-          />
-          <RotatingBadge light className="absolute top-0 right-0" />
-        </div>
+        <img
+          src={img('2025-08-IUP-sante-3-600x600.webp')}
+          alt={T("Étudiantes de l'IUP-Santé")}
+          className="mx-auto aspect-square w-full max-w-[520px] object-contain"
+        />
       </div>
     </section>
   );

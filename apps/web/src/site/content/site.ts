@@ -410,7 +410,8 @@ export const DIRECTOR_WORD = {
     'Ensemble, faisons de l’IUP-Santé un acteur majeur du développement humain et de la transformation durable de nos systèmes de santé.',
   ],
   closing: 'Alors n’attendez plus… Venez vite travaillez pour la santé !',
-  signature: img('2025-08-Signature-3-300x150.webp'),
+  // Chemin direct : « Signature-3 » désigne aussi une photo de formation dans la table des images.
+  signature: '/images/iupsante/institut/signature-3.webp',
   signatureCaption: 'Economiste de la santé - Ingénieur en pédagogie.',
   photo: img('2025-09-IUP-Sante-images-2-1024x1024.webp'),
 };

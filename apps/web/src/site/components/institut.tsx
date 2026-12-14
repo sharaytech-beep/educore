@@ -2,7 +2,7 @@
 import { getT } from '../i18n/server';
 import { UserRound } from 'lucide-react';
 import { ABOUT, DIRECTOR_WORD, GOVERNANCE, MISSION } from '../content/site';
-import { Html, RotatingBadge, Title } from './chrome';
+import { Html, Title } from './chrome';
 
 const p = 'text-justify text-[15px] leading-[1.6] text-[#7a7a7a]';
 
@@ -104,62 +104,61 @@ export async function GovernanceSection({ withIntro }: { withIntro?: boolean }) 
 export async function DirectorWordSection({ withPhoto }: { withPhoto?: boolean }) {
   const T = await getT();
   const d = DIRECTOR_WORD;
+  // Mise en page d'iupsante.sn/mot-du-directeur : photo à gauche et début du texte à droite,
+  // puis le reste en pleine largeur, la phrase manuscrite, le slogan en grand et la signature.
+  const text = 'text-justify text-[16px] leading-[1.5] text-[#202020]';
   return (
     <section className="mx-auto max-w-[1140px] px-4 py-12">
       <p className="text-center text-[22px] text-[#0ABA00] italic">{T(d.quote)}</p>
-      <div className={`mt-8 grid gap-10 ${withPhoto ? 'md:grid-cols-[1fr_2fr]' : ''}`}>
+      <div
+        className={`mt-8 grid items-center gap-10 ${withPhoto ? 'md:grid-cols-[1fr_2.4fr]' : ''}`}
+      >
         {withPhoto && (
           <img
             src={d.photo}
             alt={T('M. Ibrahima COULIBALY')}
-            className="w-full rounded-full object-cover"
+            className="mx-auto w-full max-w-[330px] object-contain"
           />
         )}
-        <div className="grid gap-10 md:grid-cols-2">
-          <div>
-            <Title>{T('Mot du Directeur')}</Title>
-            <p className="mt-4 font-semibold text-[#0ABA00]">{T(d.greeting)}</p>
-            <div className="mt-4 space-y-3">
-              {d.left.map((t) => (
-                <p key={t} className={`${p} [&_strong]:text-[#333]`}>
-                  <Html html={T(t)} />
-                </p>
-              ))}
-            </div>
-          </div>
-          <div>
-            <p className={p}>{T(d.commitment)}</p>
-            <ul className="mt-3 list-disc space-y-2 pl-6">
-              {d.commitments.map((t) => (
-                <li key={t} className={`${p} [&_strong]:text-[#670CD7]`}>
-                  <Html html={T(t)} />
-                </li>
-              ))}
-            </ul>
-            <p className="mt-4 font-[Segoe_Print,'Comic_Sans_MS',cursive] text-[14px] leading-[1.6] tracking-wide text-[#23014E] uppercase">
-              {T(d.handwritten)}
-            </p>
-            <div className="mt-4 space-y-3">
-              {d.right.map((t) => (
-                <p key={t} className={`${p} [&_strong]:text-[#333]`}>
-                  <Html html={T(t)} />
-                </p>
-              ))}
-            </div>
+        <div>
+          <Title>{T('Mot du Directeur')}</Title>
+          <p className="mt-4 text-[18px] font-semibold text-[#0ABA00]">{T(d.greeting)}</p>
+          <div className="mt-4 space-y-3">
+            {d.left.map((t) => (
+              <p key={t} className={`${text} [&_strong]:text-[#202020]`}>
+                <Html html={T(t)} />
+              </p>
+            ))}
           </div>
         </div>
       </div>
-      <p className="mt-8 text-center font-[Segoe_Print,'Comic_Sans_MS',cursive] text-[18px] text-[#0ABA00] uppercase">
+      <p className={`mt-4 ${text}`}>{T(d.commitment)}</p>
+      <ul className="mt-2 list-disc space-y-1 pl-10">
+        {d.commitments.map((t) => (
+          <li key={t} className={`${text} [&_strong]:text-[#670CD7]`}>
+            <Html html={T(t)} />
+          </li>
+        ))}
+      </ul>
+      <p className="mt-4 text-justify font-[family-name:var(--font-rocksalt)] text-[16px] leading-[1.5] text-[#202020]">
+        {T(d.handwritten)}
+      </p>
+      <div className="mt-4 space-y-3">
+        {d.right.map((t) => (
+          <p key={t} className={`${text} [&_strong]:text-[#202020]`}>
+            <Html html={T(t)} />
+          </p>
+        ))}
+      </div>
+      <p className="mt-8 text-center font-[Brotherhood,var(--font-roboto)] text-[36px] leading-[1.1] text-[#0ABA00] md:text-[53px]">
         {T(d.closing)}
       </p>
       <img
         src={d.signature}
         alt={T("Signature d'Ibrahima Coulibaly")}
-        className="mx-auto mt-4 h-[100px] w-auto"
+        className="mx-auto mt-6 h-[150px] w-[300px] object-contain"
       />
-      <p className="text-center text-[12px] tracking-wide text-[#333] uppercase">
-        {T(d.signatureCaption)}
-      </p>
+      <p className="text-center text-[13px] text-[#202020]">{T(d.signatureCaption)}</p>
     </section>
   );
 }
@@ -178,23 +177,13 @@ export async function MissionVisionSection() {
           <p className="mt-4 text-[16px] leading-[1.6] text-[#670CD7]">{T(m.mission.quote)}</p>
         </div>
         <div className="relative">
-          <img
-            src={m.mission.image}
-            alt=""
-            className="aspect-square w-full rounded-full object-cover"
-          />
-          <RotatingBadge className="absolute -top-2 -right-2 size-[70px]" />
+          <img src={m.mission.image} alt="" className="aspect-square w-full object-contain" />
         </div>
       </section>
       <section className="bg-[#F7F4FE]">
         <div className="mx-auto grid max-w-[1140px] items-center gap-10 px-4 py-12 md:grid-cols-[1fr_2fr]">
           <div className="relative">
-            <img
-              src={m.vision.image}
-              alt=""
-              className="aspect-square w-full rounded-full object-cover"
-            />
-            <RotatingBadge className="absolute -top-2 -right-2 size-[70px]" />
+            <img src={m.vision.image} alt="" className="aspect-square w-full object-contain" />
           </div>
           <div>
             <h2 className="border-b border-[#0ABA00] pb-2 font-[family-name:var(--font-roboto)] text-[28px] font-bold tracking-[3px] text-[#0ABA00]">
