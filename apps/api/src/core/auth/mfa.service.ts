@@ -75,7 +75,7 @@ export class MfaService {
       mfaCodeAttempts: 0,
     });
     try {
-      await this.mail.send(loginCodeMail(user.email, code, CODE_TTL_MINUTES));
+      await this.mail.send(loginCodeMail(user.email, code, CODE_TTL_MINUTES, user.firstName));
     } catch (error) {
       this.logger.error(`Code de connexion non envoyé : ${(error as Error).message}`);
       await this.repository.updateSession(session.id, {

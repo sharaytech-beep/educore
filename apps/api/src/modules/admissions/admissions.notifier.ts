@@ -40,15 +40,35 @@ export class AdmissionsNotifier {
   async quickReceived(application: NotifiedApplication, setupUrl: string | null): Promise<void> {
     try {
       const institution = await this.settings.get();
-      await this.mail.send(
-        applicationReceivedMail(
-          application.email,
-          institution.name,
-          application.number ?? '',
-          setupUrl,
-          `${this.env.APP_URL}/candidater/${institution.slug}`,
-        ),
+      const logo = await this.settings.image('logo').catch(() => null);
+      const message = applicationReceivedMail(
+        application.email,
+        institution.name,
+        application.number ?? '',
+        setupUrl,
+        `${this.env.APP_URL}/candidater/${institution.slug}`,
+        {
+          firstName: application.firstName,
+          program: application.program?.name ?? null,
+          logoCid: logo ? 'logo-etablissement' : null,
+        },
       );
+      if (logo) {
+        message.attachments = [
+          {
+            filename: 'logo',
+            content: logo.buffer,
+            cid: 'logo-etablissement',
+            contentType:
+              logo.buffer[0] === 0x89
+                ? 'image/png'
+                : logo.buffer[0] === 0xff
+                  ? 'image/jpeg'
+                  : 'image/svg+xml',
+          },
+        ];
+      }
+      await this.mail.send(message);
       await this.communication.dispatchNow({
         eventKey: 'admissions.application_submitted',
         recipients: await this.communication.staffWith(AdmissionsPermissions.review),

@@ -271,7 +271,7 @@ export class AuthService {
     });
     const url = `${this.env.APP_URL}/reinitialiser-mot-de-passe?token=${token}`;
     try {
-      await this.mail.send(passwordResetMail(user.email, url));
+      await this.mail.send(passwordResetMail(user.email, url, user.firstName));
     } catch (error) {
       this.logger.error(
         `Envoi du lien de réinitialisation impossible : ${(error as Error).message}`,
@@ -419,7 +419,11 @@ export class AuthService {
     });
     try {
       await this.mail.send(
-        emailVerificationMail(user.email, `${this.env.APP_URL}/verifier-email?token=${token}`),
+        emailVerificationMail(
+          user.email,
+          `${this.env.APP_URL}/verifier-email?token=${token}`,
+          user.firstName,
+        ),
       );
     } catch (error) {
       this.logger.error(

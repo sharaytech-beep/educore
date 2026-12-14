@@ -3,6 +3,7 @@ import type {
   ExternalChannel,
   NotificationChannelKey,
 } from '@educore/validation';
+import { emailLayout } from '../../core/mail/layout';
 
 /**
  * Règles du module 16, sans accès à la base : choix des canaux d'un destinataire, reprises, mise en page des
@@ -74,11 +75,9 @@ export function retryDelayMs(attempts: number): number | null {
   return DELAYS_MIN[Math.min(Math.max(attempts, 1), DELAYS_MIN.length) - 1]! * 60_000;
 }
 
-export function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-}
+export { escapeHtml } from '../../core/mail/layout';
 
-/** E-mail HTML à la charte (bleu nuit, bleu principal, Calibri) : logo, texte, bouton, signature. */
+/** E-mail HTML au gabarit commun d'EDUCORE (en-tête violet nuit, logo, carte, bouton, signature). */
 export function emailHtml(input: {
   institutionName: string;
   subject: string;
@@ -86,22 +85,15 @@ export function emailHtml(input: {
   url?: string | null;
   logoCid?: string | null;
 }): string {
-  const paragraphs = input.body
-    .split(/\n{2,}/)
-    .map((p) => p.trim())
-    .filter(Boolean)
-    .map((p) => `<p style="margin:0 0 12px">${escapeHtml(p).replace(/\n/g, '<br>')}</p>`)
-    .join('');
-  const logo = input.logoCid
-    ? `<img src="cid:${input.logoCid}" alt="${escapeHtml(input.institutionName)}" style="max-height:56px;max-width:220px">`
-    : `<strong style="font-size:16px">${escapeHtml(input.institutionName)}</strong>`;
-  const button = input.url
-    ? `<p style="margin:20px 0"><a href="${escapeHtml(input.url)}" style="background:#670CD7;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Ouvrir dans EDUCORE</a></p>`
-    : '';
-  return (
-    `<div style="font-family:Calibri,Carlito,Arial,sans-serif;color:#1E0B3D;max-width:600px;font-size:15px;line-height:1.5">` +
-    `<div style="padding:16px 0;border-bottom:3px solid #1E0B3D;margin-bottom:20px">${logo}</div>` +
-    `<h2 style="font-size:18px;margin:0 0 16px">${escapeHtml(input.subject)}</h2>${paragraphs}${button}` +
-    `<p style="color:#64748B;font-size:12px;margin-top:24px">${escapeHtml(input.institutionName)} · message envoyé par EDUCORE</p></div>`
-  );
+  return emailLayout({
+    brand: input.institutionName,
+    logoCid: input.logoCid,
+    title: input.subject,
+    greeting: false,
+    paragraphs: input.body
+      .split(/\n{2,}/)
+      .map((p) => p.trim())
+      .filter(Boolean),
+    action: input.url ? { label: 'Ouvrir dans EDUCORE', url: input.url } : null,
+  });
 }

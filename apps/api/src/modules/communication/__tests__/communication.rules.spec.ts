@@ -81,7 +81,7 @@ describe('e-mail', () => {
       logoCid: 'logo',
     });
     expect(html).toContain('Ligne 1<br>Ligne 2');
-    expect(html).toContain('&#60;script&#62;');
+    expect(html).toContain('&lt;script&gt;');
     expect(html).not.toContain('<script>');
     expect(html).toContain('cid:logo');
     expect(html).toContain('https://app/x');
