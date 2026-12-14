@@ -1,24 +1,17 @@
-import { Poppins, Roboto } from 'next/font/google';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { SiteShell } from '@/site/components/chrome';
 
-const poppins = Poppins({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-poppins',
-  display: 'swap',
-});
-const roboto = Roboto({
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '700'],
-  variable: '--font-roboto',
-  display: 'swap',
-});
+/**
+ * Police du site : Calibri, comme EDUCORE (Carlito, son équivalent libre, quand Calibri n'est pas installée).
+ * Les anciennes variables (Poppins pour les titres, Roboto pour le texte) pointent désormais sur Calibri.
+ */
+const CALIBRI = "Calibri, var(--font-carlito), 'Segoe UI', Arial, sans-serif";
+const fonts = { '--font-poppins': CALIBRI, '--font-roboto': CALIBRI } as CSSProperties;
 
 /** Site public d'IUP-Santé (D-87) : les visiteurs y arrivent ; « EDUCORE » mène à l'application. */
 export default function SiteLayout({ children }: { children: ReactNode }) {
   return (
-    <div className={`${poppins.variable} ${roboto.variable}`}>
+    <div style={fonts}>
       <SiteShell>{children}</SiteShell>
     </div>
   );

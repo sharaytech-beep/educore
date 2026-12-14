@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- images du site servies telles quelles depuis public/site */
+import { getT } from '../i18n/server';
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { ARTICLES } from '../content/articles';
@@ -8,7 +9,7 @@ import { Html, Title } from './chrome';
 import { Blocks } from './formations';
 import { articleDate } from './format';
 
-const p = 'text-justify text-[15px] leading-6 text-[#7a7a7a]';
+const p = 'text-justify text-[15px] leading-[1.6] text-[#7a7a7a]';
 
 function GreenRule() {
   return (
@@ -20,29 +21,30 @@ function GreenRule() {
   );
 }
 
-export function CampusContent() {
+export async function CampusContent() {
+  const T = await getT();
   return (
     <section className="mx-auto max-w-[1140px] px-4 py-6">
       <p className={p}>{CAMPUS.intro}</p>
-      <h2 className="mt-8 text-[30px] font-medium text-[#333]">Nos campus</h2>
+      <h2 className="mt-8 text-[30px] font-medium text-[#333]">{T('Nos campus')}</h2>
       <GreenRule />
       <div className="mt-5 space-y-3">
         {CAMPUS.ours.map((t) => (
           <p key={t} className={p}>
-            {t}
+            {T(t)}
           </p>
         ))}
       </div>
       <div className="mt-8 grid items-start gap-5 md:grid-cols-2">
         {CAMPUS.sites.map((s) => (
           <article key={s.name}>
-            <img src={s.image} alt={s.name} className="aspect-[5/3] w-full object-cover" />
+            <img src={s.image} alt={T(s.name)} className="aspect-[5/3] w-full object-cover" />
             <div className="bg-[#670CD7] px-6 py-8 text-white">
-              <h3 className="text-center text-[24px] font-semibold">{s.name}</h3>
+              <h3 className="text-center text-[24px] font-semibold">{T(s.name)}</h3>
               <span className="mx-auto mt-4 block h-[3px] w-40 bg-[#0ABA00]" />
-              <div className="mt-6 space-y-4 text-justify text-[15px] leading-6">
+              <div className="mt-6 space-y-4 text-justify text-[15px] leading-[1.6]">
                 {s.text.map((t) => (
-                  <p key={t}>{t}</p>
+                  <p key={t}>{T(t)}</p>
                 ))}
               </div>
             </div>
@@ -50,13 +52,13 @@ export function CampusContent() {
         ))}
       </div>
       <h2 id="vie-etudiante" className="mt-12 scroll-mt-32 text-[30px] font-medium text-[#333]">
-        Vie étudiante
+        {T('Vie étudiante')}
       </h2>
       <GreenRule />
       <div className="mt-5 space-y-3">
         {CAMPUS.life.map((t) => (
           <p key={t} className={p}>
-            {t}
+            {T(t)}
           </p>
         ))}
       </div>
@@ -70,10 +72,10 @@ export function CampusContent() {
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/55 to-transparent" />
             <div className="absolute inset-x-4 bottom-6 text-white">
               <div className="flex items-center justify-between">
-                <h3 className="text-[30px] font-bold">{t.name}</h3>
+                <h3 className="text-[30px] font-bold">{T(t.name)}</h3>
                 <ArrowRight className="size-10 stroke-[1.5] text-[#0ABA00]" />
               </div>
-              <p className="mt-5 text-justify text-[15px] leading-6">{t.text}</p>
+              <p className="mt-5 text-justify text-[15px] leading-[1.6]">{T(t.text)}</p>
             </div>
           </div>
         ))}
@@ -82,27 +84,28 @@ export function CampusContent() {
   );
 }
 
-export function ResearchPolicyContent() {
+export async function ResearchPolicyContent() {
+  const T = await getT();
   const r = RESEARCH_POLICY;
   return (
     <section className="mx-auto max-w-[1140px] px-4 py-12">
       <div className="grid items-start gap-10 md:grid-cols-2">
         <div>
-          <Title>Préambule</Title>
-          <p className={`mt-4 ${p}`}>{r.preamble}</p>
-          <Title className="mt-10">Thèmatique</Title>
-          <p className="mt-4 text-[17px] leading-7 text-[#670CD7] italic">{r.theme}</p>
+          <Title>{T('Préambule')}</Title>
+          <p className={`mt-4 ${p}`}>{T(r.preamble)}</p>
+          <Title className="mt-10">{T('Thèmatique')}</Title>
+          <p className="mt-4 text-[17px] leading-[1.6] text-[#670CD7] italic">{T(r.theme)}</p>
         </div>
         <img src={r.image} alt="" className="w-full object-cover" />
       </div>
       <div className="mt-12 grid gap-10 md:grid-cols-2">
         {r.sections.map((s) => (
           <div key={s.title}>
-            <Title className="!text-[26px]">{s.title}</Title>
+            <Title className="!text-[26px]">{T(s.title)}</Title>
             <ul className="mt-4 list-disc space-y-2 pl-6">
               {s.items.map((t) => (
                 <li key={t} className={`${p} [&_strong]:text-[#333]`}>
-                  <Html html={t} />
+                  <Html html={T(t)} />
                 </li>
               ))}
             </ul>
@@ -114,27 +117,28 @@ export function ResearchPolicyContent() {
   );
 }
 
-export function NewsList() {
+export async function NewsList() {
+  const T = await getT();
   return (
     <section className="mx-auto grid max-w-[1140px] gap-8 px-4 py-6 sm:grid-cols-2 lg:grid-cols-3">
       {ARTICLES.map((a) => (
         <article key={a.slug} className="bg-white shadow-[0_0_10px_rgba(0,0,0,0.08)]">
           <img src={img(a.cover)} alt="" className="aspect-[16/10] w-full object-cover" />
           <div className="p-10">
-            <h2 className="text-[24px] leading-tight font-medium text-[#333]">
+            <h2 className="text-[24px] leading-[1.25] font-medium text-[#333]">
               <Link href={`/actualites/${a.slug}`} className="hover:text-[#670CD7]">
-                {a.title}
+                {T(a.title)}
               </Link>
             </h2>
             <p className="mt-6 text-[13px] text-[#999]">
-              {articleDate(a.date)} <span className="mx-1">•</span> Aucun commentaire
+              {articleDate(a.date)} <span className="mx-1">•</span> {T('Aucun commentaire')}
             </p>
-            <p className="mt-4 text-[16px] leading-6 text-[#333]">{a.excerpt.slice(0, 110)}…</p>
+            <p className="mt-4 text-[16px] leading-[1.6] text-[#333]">{a.excerpt.slice(0, 110)}…</p>
             <Link
               href={`/actualites/${a.slug}`}
               className="mt-6 inline-block bg-[#0ABA00] px-6 py-3 text-[15px] text-white hover:bg-[#670CD7]"
             >
-              En savoir plus
+              {T('En savoir plus')}
             </Link>
           </div>
         </article>

@@ -67,7 +67,7 @@ export function VideoGallery({
               <span className="flex items-center gap-1.5 text-[12px] font-extrabold tracking-wide text-[#8BDB4C] uppercase">
                 <CalendarDays className="size-3.5" /> {video.date}
               </span>
-              <span className="mt-1.5 line-clamp-2 block font-[family-name:var(--font-poppins)] text-[18px] leading-snug font-extrabold text-white md:text-[22px]">
+              <span className="mt-1.5 line-clamp-2 block font-[family-name:var(--font-poppins)] text-[18px] leading-[1.25] font-extrabold text-white md:text-[22px]">
                 {video.title}
               </span>
             </span>
@@ -75,7 +75,7 @@ export function VideoGallery({
         )}
       </div>
       {playing && (
-        <p className="mt-4 font-[family-name:var(--font-poppins)] text-[18px] leading-snug font-extrabold text-[#4C075D]">
+        <p className="mt-4 font-[family-name:var(--font-poppins)] text-[18px] leading-[1.25] font-extrabold text-[#4C075D]">
           {video.title}
         </p>
       )}
@@ -117,7 +117,7 @@ export function VideoGallery({
               <CalendarDays className="size-3.5" /> {v.date}
             </span>
             <span
-              className={`mt-1 line-clamp-2 block font-[family-name:var(--font-poppins)] leading-snug font-extrabold text-[#4C075D] group-hover:text-[#710B83] ${compact ? 'text-[13.5px]' : 'text-[15px]'}`}
+              className={`mt-1 line-clamp-2 block font-[family-name:var(--font-poppins)] leading-[1.25] font-extrabold text-[#4C075D] group-hover:text-[#710B83] ${compact ? 'text-[13.5px]' : 'text-[15px]'}`}
             >
               {v.title}
             </span>

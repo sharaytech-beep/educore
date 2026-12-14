@@ -329,7 +329,7 @@ function Assistant({ data, onClose }: { data: BotData; onClose: () => void }) {
 
       <div
         ref={listRef}
-        className="site-dots flex-1 space-y-3 overflow-y-auto bg-[#FBF9FE] px-4 py-4 text-[14px] leading-6 text-[#2A0B52]"
+        className="site-dots flex-1 space-y-3 overflow-y-auto bg-[#FBF9FE] px-4 py-4 text-[14px] leading-[1.6] text-[#2A0B52]"
         aria-live="polite"
       >
         {msgs.map((m) =>

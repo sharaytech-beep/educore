@@ -3,11 +3,17 @@
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useTransition, type ReactNode } from 'react';
 import { DICTS, LANGS, LANG_COOKIE, LANG_LABELS, type Dict, type Lang } from './dict';
+import { translator, type Tr } from './tr';
 
 const LangContext = createContext<Lang>('fr');
 
 export function LangProvider({ lang, children }: { lang: Lang; children: ReactNode }) {
   return <LangContext.Provider value={lang}>{children}</LangContext.Provider>;
+}
+
+/** Traducteur du texte français vers la langue choisie, pour les composants client du site. */
+export function useTr(): Tr {
+  return translator(useContext(LangContext));
 }
 
 /** Textes de la langue choisie, pour les composants client du site. */
@@ -16,7 +22,7 @@ export function useT(): { lang: Lang; t: Dict } {
   return { lang, t: DICTS[lang] };
 }
 
-/** Sélecteur FR / EN / WO : mémorise le choix un an et recharge la page dans la langue choisie. */
+/** Sélecteur FR / EN : mémorise le choix un an et recharge la page dans la langue choisie. */
 export function LangSwitch({ dark = false }: { dark?: boolean }) {
   const { lang, t } = useT();
   const router = useRouter();

@@ -1,4 +1,5 @@
 'use client';
+import { useTr } from '../i18n/client';
 import { useState, type ReactNode } from 'react';
 
 const TABS = [
@@ -9,13 +10,14 @@ const TABS = [
 
 /** Onglets d'une fiche formation (Présentation, Admission, Débouchés) sur la bande violette. */
 export function FormationTabs(panels: Record<(typeof TABS)[number]['key'], ReactNode>) {
+  const T = useTr();
   const [tab, setTab] = useState<(typeof TABS)[number]['key']>('presentation');
   return (
     <>
       <div className="bg-[#B530F5]">
         <div
           role="tablist"
-          aria-label="Fiche de la formation"
+          aria-label={T('Fiche de la formation')}
           className="mx-auto flex max-w-[1140px] gap-2 overflow-x-auto px-4"
         >
           {TABS.map((t) => (
@@ -29,7 +31,7 @@ export function FormationTabs(panels: Record<(typeof TABS)[number]['key'], React
                 tab === t.key ? 'border-[#0ABA00]' : 'border-transparent hover:border-white/50'
               }`}
             >
-              {t.label}
+              {T(t.label)}
             </button>
           ))}
         </div>

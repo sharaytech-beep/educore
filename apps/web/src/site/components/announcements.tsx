@@ -42,7 +42,7 @@ export function AnnouncementTicker() {
               : i === (index - 1 + count) % count
                 ? '-translate-y-full opacity-0'
                 : 'translate-y-full opacity-0';
-          const cls = `absolute inset-0 truncate leading-6 font-semibold transition-all duration-500 motion-reduce:transition-none ${position}`;
+          const cls = `absolute inset-0 truncate leading-[1.6] font-semibold transition-all duration-500 motion-reduce:transition-none ${position}`;
           const hidden = i !== index;
           return a.href ? (
             <Link

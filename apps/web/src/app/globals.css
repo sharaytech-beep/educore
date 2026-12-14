@@ -426,3 +426,19 @@ html.site-reveal [data-reveal].is-visible {
 .site-caret {
   animation: site-caret 0.9s step-end infinite;
 }
+
+/* Site public : textes justifiés (paragraphes et listes du contenu), sauf les blocs centrés. */
+.iup-site main :is(p, li):not(.text-center, .text-center *, .text-right, .text-left) {
+  text-align: justify;
+}
+
+/* Police « Brotherhood » des brochures d'IUP-Santé (bandeau du slogan) : fichier sous licence, à déposer dans
+   public/site/fonts/Brotherhood.woff2 ; tant qu'il manque, le slogan s’affiche en Calibri gras. */
+@font-face {
+  font-family: 'Brotherhood';
+  src:
+    url('/site/fonts/Brotherhood.woff2') format('woff2'),
+    url('/site/fonts/Brotherhood.otf') format('opentype'),
+    url('/site/fonts/Brotherhood.ttf') format('truetype');
+  font-display: swap;
+}

@@ -4,7 +4,8 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { FORMATIONS } from '../content/formations';
 import { FOOTER_HOME, FOOTER_LINKS, SITE } from '../content/site';
-import { LangProvider } from '../i18n/client';
+import { LangProvider, LangSwitch } from '../i18n/client';
+import { getLang, getT } from '../i18n/server';
 import { DICTS, translateFee } from '../i18n/dict';
 import { AnnouncementTicker } from './announcements';
 import { BackToTop } from './back-to-top';
@@ -35,7 +36,7 @@ export function Eyebrow({ children, light }: { children: ReactNode; light?: bool
 export function Title({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
     <h2
-      className={`font-[Arial,Helvetica,sans-serif] text-[32px] leading-tight font-bold text-[#670CD7] ${className}`}
+      className={`font-[family-name:var(--font-roboto)] text-[32px] leading-[1.25] font-bold text-[#670CD7] ${className}`}
     >
       {children}
     </h2>
@@ -43,7 +44,14 @@ export function Title({ children, className = '' }: { children: ReactNode; class
 }
 
 /** Pastille tournante « Venez vite travailler pour la santé » avec la flèche verte. */
-export function RotatingBadge({ light, className = '' }: { light?: boolean; className?: string }) {
+export async function RotatingBadge({
+  light,
+  className = '',
+}: {
+  light?: boolean;
+  className?: string;
+}) {
+  const T = await getT();
   return (
     <div className={`relative size-[110px] ${className}`} aria-hidden>
       <svg viewBox="0 0 100 100" className="size-full animate-[spin_14s_linear_infinite]">
@@ -53,7 +61,7 @@ export function RotatingBadge({ light, className = '' }: { light?: boolean; clas
         <text
           className={`text-[10.5px] tracking-[1.5px] uppercase ${light ? 'fill-white' : 'fill-[#670CD7]'}`}
         >
-          <textPath href="#badge-circle">Venez vite travailler pour la santé •</textPath>
+          <textPath href="#badge-circle">{T('Venez vite travailler pour la santé •')}</textPath>
         </text>
       </svg>
       <ArrowRight className="absolute inset-0 m-auto size-9 stroke-[2.5] text-[#0ABA00]" />
@@ -62,7 +70,8 @@ export function RotatingBadge({ light, className = '' }: { light?: boolean; clas
 }
 
 /** Barre du haut comme sur iupsante.sn : téléphones à gauche, bibliothèque, EDUCORE et réseaux à droite. */
-function TopBar() {
+async function TopBar() {
+  const T = await getT();
   const [phone, whatsapp] = SITE.phones;
   return (
     <div className="border-t-2 border-[#0ABA00] bg-[#670CD7] text-white">
@@ -91,7 +100,7 @@ function TopBar() {
         </div>
         <div className="hidden shrink-0 items-center gap-4 md:flex">
           <Link href="/bibliotheque-numerique" className="hover:underline">
-            Bibliothèque numérique
+            {T('Bibliothèque numérique')}
           </Link>
           <span className="text-[#0ABA00]">|</span>
           {/* Entrée dans l'application EDUCORE (connexion du personnel, des étudiants, des enseignants et des parents). */}
@@ -99,8 +108,13 @@ function TopBar() {
             EDUCORE
           </Link>
           <span className="text-[#0ABA00]">|</span>
-          <span>Suivez-nous:</span>
+          <span>{T('Suivez-nous:')}</span>
           <SocialLinks dark />
+          <span className="text-[#0ABA00]">|</span>
+          <LangSwitch dark />
+        </div>
+        <div className="md:hidden">
+          <LangSwitch dark />
         </div>
       </div>
       {/* Annonces gérées dans EDUCORE (D-92) : bande affichée seulement s'il y en a. */}
@@ -131,7 +145,7 @@ function SocialLinks({ dark }: { dark?: boolean }) {
 }
 
 /** Bandeau d'une page intérieure : photo teintée de violet, titre, trait vert et fil d'Ariane. */
-export function PageBanner({
+export async function PageBanner({
   title,
   crumbs,
   image,
@@ -142,14 +156,15 @@ export function PageBanner({
   image: string;
   children?: ReactNode;
 }) {
+  const T = await getT();
   return (
     <section className="relative overflow-hidden bg-[#670CD7]">
       <img src={image} alt="" className="absolute inset-0 size-full object-cover" />
       <div className="absolute inset-0 bg-[#670CD7]/75" />
       <div className="relative mx-auto flex min-h-[300px] max-w-[1140px] items-center justify-between gap-6 px-4 py-14 text-white">
         <div className="max-w-3xl">
-          <h1 className="font-[family-name:var(--font-poppins)] text-[32px] leading-tight font-semibold">
-            {title}
+          <h1 className="font-[family-name:var(--font-poppins)] text-[32px] leading-[1.25] font-semibold">
+            {typeof title === 'string' ? T(title) : title}
           </h1>
           <div className="mt-4 flex items-center gap-1.5" aria-hidden>
             <span className="size-1 rounded-full bg-[#0ABA00]" />
@@ -157,7 +172,7 @@ export function PageBanner({
             <span className="h-[3px] w-24 rounded bg-[#0ABA00]" />
           </div>
           <nav
-            aria-label="Fil d'Ariane"
+            aria-label={T("Fil d'Ariane")}
             className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[17px]"
           >
             <Link href="/accueil" className="flex items-center gap-1.5 hover:underline">
@@ -168,10 +183,10 @@ export function PageBanner({
                 <span>/</span>
                 {c.href ? (
                   <Link href={c.href} className="hover:underline">
-                    {c.label}
+                    {T(c.label)}
                   </Link>
                 ) : (
-                  <span>{c.label}</span>
+                  <span>{T(c.label)}</span>
                 )}
               </span>
             ))}
@@ -184,20 +199,23 @@ export function PageBanner({
 }
 
 /** « Contactez-nous » : l'inscription à la newsletter ouvre un e-mail prérempli vers l'institut. */
-function Newsletter() {
+async function Newsletter() {
+  const T = await getT();
   return (
     <section className="bg-[#E3E3E3]">
       <div className="mx-auto grid max-w-[1140px] items-center gap-6 px-4 py-10 md:grid-cols-[270px_265px_1fr]">
         <div>
-          <Eyebrow>Contactez - nous</Eyebrow>
-          <p className="mt-3 font-[Arial,Helvetica,sans-serif] text-[30px] leading-[1] font-bold text-[#670CD7]">
-            Abonnez-vous à<br />
-            notre Newsletter
+          <Eyebrow>{T('Contactez - nous')}</Eyebrow>
+          <p className="mt-3 font-[family-name:var(--font-roboto)] text-[30px] leading-[1.15] font-bold text-[#670CD7]">
+            {T('Abonnez-vous à')}
+            <br />
+            {T('notre Newsletter')}
           </p>
         </div>
-        <p className="text-justify text-[16px] leading-6 text-[#7a7a7a]">
-          Abonnez-vous à notre newsletter pour recevoir des nouvelles importantes et les évènements
-          prévus par l’institut.
+        <p className="text-justify text-[16px] leading-[1.6] text-[#7a7a7a]">
+          {T(
+            'Abonnez-vous à notre newsletter pour recevoir des nouvelles importantes et les évènements prévus par l’institut.',
+          )}
         </p>
         <form
           action={`mailto:${SITE.email}?subject=${encodeURIComponent('Inscription à la newsletter')}`}
@@ -206,7 +224,7 @@ function Newsletter() {
           className="flex items-center rounded-full border border-[#670CD7] bg-[#EEEEEE] py-2 pr-6 pl-6"
         >
           <label className="sr-only" htmlFor="newsletter-email">
-            Votre adresse e-mail
+            {T('Votre adresse e-mail')}
           </label>
           <input
             id="newsletter-email"
@@ -219,7 +237,7 @@ function Newsletter() {
             type="submit"
             className="flex items-center gap-2 border-l border-[#670CD7] pl-3 font-[family-name:var(--font-poppins)] text-[15px] text-[#670CD7]"
           >
-            Envoyer <ArrowRight className="size-4 text-[#0ABA00]" />
+            {T('Envoyer')} <ArrowRight className="size-4 text-[#0ABA00]" />
           </button>
         </form>
       </div>
@@ -227,21 +245,22 @@ function Newsletter() {
   );
 }
 
-function Footer() {
+async function Footer() {
+  const T = await getT();
   return (
     <footer className="bg-[#EEEEEE] text-[16px]">
       <div className="mx-auto grid max-w-[1140px] gap-10 px-4 pt-16 pb-10 md:grid-cols-[1.2fr_0.8fr_1.2fr_1fr]">
         <div>
           <p className="font-bold text-[#0ABA00]">IUP Santé</p>
-          <p className="leading-tight text-black">
-            Institut Universitaire
+          <p className="leading-[1.25] text-black">
+            {T('Institut Universitaire')}
             <br />
-            Professionnel en Santé
+            {T('Professionnel en Santé')}
           </p>
           {SITE.campuses.map((c) => (
             <div key={c.name} className="mt-7 max-w-[226px] border-t border-[#670CD7] pt-4">
               <p className="font-bold text-[#670CD7]">{c.name}</p>
-              <ul className="leading-6 text-[#54595F]">
+              <ul className="leading-[1.6] text-[#54595F]">
                 <li>{c.address}</li>
                 {c.phones.map((p) => (
                   <li key={p}>
@@ -255,11 +274,17 @@ function Footer() {
             </div>
           ))}
         </div>
-        <FooterColumn title="Accueil" links={FOOTER_HOME} />
-        <FooterColumn title="Liens utiles" links={FOOTER_LINKS} />
+        <FooterColumn
+          title={T('Accueil')}
+          links={FOOTER_HOME.map((l) => ({ ...l, label: T(l.label) }))}
+        />
+        <FooterColumn
+          title={T('Liens utiles')}
+          links={FOOTER_LINKS.map((l) => ({ ...l, label: T(l.label) }))}
+        />
         <div className="md:pt-[60px]">
-          <p className="font-[Arial,Helvetica,sans-serif] text-[26px] font-bold text-[#670CD7]">
-            Horaires
+          <p className="font-[family-name:var(--font-roboto)] text-[26px] font-bold text-[#670CD7]">
+            {T('Horaires')}
           </p>
           <ul className="mt-3">
             {SITE.hours.map(([day, time]) => (
@@ -267,7 +292,7 @@ function Footer() {
                 key={day}
                 className="flex justify-between border-b border-[#ddd] py-1.5 text-[#54595F] last:border-0"
               >
-                <span>{day}</span>
+                <span>{T(day)}</span>
                 <span>{time}</span>
               </li>
             ))}
@@ -284,13 +309,13 @@ function Footer() {
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-14">
-            <span className="text-[#333]">Suivez-nous:</span>
+            <span className="text-[#333]">{T('Suivez-nous:')}</span>
             <SocialLinks />
           </div>
-          <div className="text-right text-[12px] leading-5 text-[#7a7a7a]">
-            <p>Copyrights © 2025 IUP Santé. Tous droits réservés.</p>
+          <div className="text-right text-[12px] leading-[1.6] text-[#7a7a7a]">
+            <p>{T('Copyrights © 2025 IUP Santé. Tous droits réservés.')}</p>
             <p>
-              Développé par:{' '}
+              {T('Développé par:')}{' '}
               <a
                 href="https://digitalidentitysn.com/"
                 target="_blank"
@@ -316,13 +341,13 @@ function FooterColumn({
 }) {
   return (
     <div className="md:pt-[60px]">
-      <p className="font-[Arial,Helvetica,sans-serif] text-[26px] font-bold text-[#670CD7]">
+      <p className="font-[family-name:var(--font-roboto)] text-[26px] font-bold text-[#670CD7]">
         {title}
       </p>
       <ul className="mt-3 space-y-2.5">
         {links.map((l) => (
           <li key={l.label}>
-            <Link href={l.href} className="leading-6 text-[#54595F] hover:text-[#670CD7]">
+            <Link href={l.href} className="leading-[1.6] text-[#54595F] hover:text-[#670CD7]">
               {l.label}
             </Link>
           </li>
@@ -332,32 +357,36 @@ function FooterColumn({
   );
 }
 
-/** Cadre de toutes les pages du site : barre de contact, en-tête, contenu, newsletter et pied de page. */
-/** Cadre de toutes les pages du site, avec l'assistant guidé et les boutons WhatsApp par campus (en français). */
-export function SiteShell({ children }: { children: ReactNode }) {
-  const t = DICTS.fr;
+/** Cadre de toutes les pages du site, avec l'assistant guidé et les boutons WhatsApp par campus (langue choisie : français ou anglais). */
+export async function SiteShell({ children }: { children: ReactNode }) {
+  const lang = await getLang();
+  const t = DICTS[lang];
+  const T = await getT();
   const bot: BotData = {
     formations: FORMATIONS.map((f) => ({
       slug: f.slug,
       code: f.code.replace(/\s+/g, ''),
-      name: `${f.name}${f.option ? ` – ${f.option}` : ''}`,
+      name: `${T(f.name)}${f.option ? ` – ${T(f.option)}` : ''}`,
       kind: f.kind,
       years: f.years,
-      required: f.info.find((i) => /diplôme requis/i.test(i.label))?.value ?? null,
+      required: (() => {
+        const v = f.info.find((i) => /diplôme requis/i.test(i.label))?.value;
+        return v ? T(v) : null;
+      })(),
       fees: f.fees.map((fee) => translateFee(t, fee)),
     })),
     campuses: SITE.campuses.map((c) => ({
-      name: c.name,
+      name: T(c.name),
       address: c.address,
       phones: [...c.phones],
       whatsapp: c.whatsapp,
     })),
-    hours: SITE.hours,
+    hours: SITE.hours.map(([d, h]) => [T(d), h] as const),
     email: SITE.email,
   };
   return (
-    <LangProvider lang="fr">
-      <div className="bg-white font-[family-name:var(--font-roboto)] text-[#54595F]">
+    <LangProvider lang={lang}>
+      <div className="iup-site bg-white font-[family-name:var(--font-roboto)] leading-[1.6] text-[#54595F]">
         <TopBar />
         <SiteHeader />
         <main>{children}</main>

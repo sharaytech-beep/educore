@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { MENU, SITE, type MenuItem } from '../content/site';
+import { useTr } from '../i18n/client';
 import { Social } from './icons';
 
 /**
@@ -13,17 +14,18 @@ import { Social } from './icons';
  */
 export function SiteHeader() {
   const pathname = usePathname();
+  const T = useTr();
   const [open, setOpen] = useState(false);
   const active = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <header className="sticky top-0 z-40 bg-white shadow-[0_1px_0_rgba(0,0,0,0.04)]">
       <div className="mx-auto flex h-[86px] max-w-[1140px] items-center justify-between px-4">
-        <Link href="/accueil" aria-label="IUP-Santé, accueil">
+        <Link href="/accueil" aria-label={T('IUP-Santé, accueil')}>
           <img src={SITE.logo} alt="IUP-Santé" className="h-[70px] w-auto" />
         </Link>
 
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Menu principal">
+        <nav className="hidden items-center gap-1 lg:flex" aria-label={T('Menu principal')}>
           {MENU.map((item) => (
             <div key={item.label} className="group">
               <Link
@@ -32,7 +34,7 @@ export function SiteHeader() {
                   active(item.href) ? 'text-[#7a7a7a]' : 'text-black hover:text-[#670CD7]'
                 }`}
               >
-                {item.label}
+                {T(item.label)}
                 {item.children && <ChevronDown className="size-4 stroke-[1.5]" />}
               </Link>
               {item.children && <MegaPanel item={item} />}
@@ -44,13 +46,13 @@ export function SiteHeader() {
           href="/admission"
           className="hidden bg-[#0ABA00] px-[13px] py-[11px] font-[family-name:var(--font-poppins)] text-[14px] font-semibold text-white transition hover:bg-[#670CD7] lg:inline-block"
         >
-          Demande d&apos;admission
+          {T('Demande d’admission')}
         </Link>
 
         <button
           type="button"
           className="p-2 text-[#670CD7] lg:hidden"
-          aria-label={open ? 'Fermer le menu' : 'Ouvrir le menu'}
+          aria-label={open ? T('Fermer le menu') : T('Ouvrir le menu')}
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
         >
@@ -61,7 +63,7 @@ export function SiteHeader() {
       {open && (
         <nav
           className="max-h-[75vh] overflow-y-auto border-t border-[#eee] bg-white px-4 pb-6 lg:hidden"
-          aria-label="Menu mobile"
+          aria-label={T('Menu mobile')}
         >
           {MENU.map((item) => (
             <div key={item.label} className="border-b border-[#eee] py-2">
@@ -70,7 +72,7 @@ export function SiteHeader() {
                 onClick={() => setOpen(false)}
                 className="block py-2 font-[family-name:var(--font-poppins)] text-[16px] font-medium text-black"
               >
-                {item.label}
+                {T(item.label)}
               </Link>
               {item.children?.map((child) => (
                 <Link
@@ -79,7 +81,7 @@ export function SiteHeader() {
                   onClick={() => setOpen(false)}
                   className="block py-1.5 pl-4 text-[14px] text-[#54595F]"
                 >
-                  {child.label}
+                  {T(child.label)}
                 </Link>
               ))}
             </div>
@@ -89,11 +91,11 @@ export function SiteHeader() {
             onClick={() => setOpen(false)}
             className="mt-4 inline-block bg-[#0ABA00] px-4 py-3 text-[14px] font-semibold text-white"
           >
-            Demande d&apos;admission
+            {T('Demande d’admission')}
           </Link>
           <div className="mt-4 flex gap-5 text-[14px] text-[#670CD7]">
             <Link href="/bibliotheque-numerique" onClick={() => setOpen(false)}>
-              Bibliothèque numérique
+              {T('Bibliothèque numérique')}
             </Link>
             <Link href="/connexion" onClick={() => setOpen(false)} className="font-semibold">
               EDUCORE
@@ -113,6 +115,7 @@ function MegaPanel({ item }: { item: MenuItem }) {
   const children = item.children ?? [];
   const groups = [...new Set(children.map((c) => c.group ?? ''))];
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const T = useTr();
   const linkCls =
     'block py-2.5 font-[family-name:var(--font-roboto)] text-[16px] text-white transition hover:text-[#0ABA00]';
   return (
@@ -125,11 +128,11 @@ function MegaPanel({ item }: { item: MenuItem }) {
                 href={item.href}
                 className="font-[family-name:var(--font-roboto)] text-[32px] font-semibold text-white hover:text-[#0ABA00]"
               >
-                {item.label}
+                {T(item.label)}
               </Link>
               {item.description && (
-                <p className="mt-4 text-justify font-[family-name:var(--font-roboto)] text-[16px] leading-[1.65] text-white">
-                  {item.description}
+                <p className="mt-4 text-justify font-[family-name:var(--font-roboto)] text-[16px] leading-[1.6] text-white">
+                  {T(item.description)}
                 </p>
               )}
               <div className="mt-8 border-t border-[#0ABA00]" />
@@ -161,7 +164,7 @@ function MegaPanel({ item }: { item: MenuItem }) {
                         <ChevronDown
                           className={`size-4 stroke-[2.5] transition ${openGroup === g ? 'rotate-180' : ''}`}
                         />
-                        {g}
+                        {T(g)}
                       </button>
                       {openGroup === g && (
                         <div className="pb-2 pl-6">
@@ -169,7 +172,7 @@ function MegaPanel({ item }: { item: MenuItem }) {
                             .filter((c) => c.group === g)
                             .map((c) => (
                               <Link key={c.href + c.label} href={c.href} className={linkCls}>
-                                {c.label}
+                                {T(c.label)}
                               </Link>
                             ))}
                         </div>
@@ -178,7 +181,7 @@ function MegaPanel({ item }: { item: MenuItem }) {
                   ))
                 : children.map((c) => (
                     <Link key={c.href + c.label} href={c.href} className={`${linkCls} py-3`}>
-                      {c.label}
+                      {T(c.label)}
                     </Link>
                   ))}
             </div>

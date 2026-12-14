@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { getT } from '../i18n/server';
 import { YOUTUBE_CHANNEL_URL, getChannelVideos } from '../content/youtube';
 import { Title } from './chrome';
 import { articleDate } from './format';
@@ -15,6 +16,7 @@ export async function VideosSection({
   layout: 'side' | 'grid';
   limit?: number;
 }) {
+  const T = await getT();
   const all = (await getChannelVideos()).map((v) => ({
     id: v.id,
     title: v.title,
@@ -26,12 +28,12 @@ export async function VideosSection({
     <section className="mx-auto max-w-[1200px] px-5 py-14">
       {limit && (
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-          <Title>Vidéos</Title>
+          <Title>{T('Vidéos')}</Title>
           <Link
             href="/videos"
             className="font-[family-name:var(--font-poppins)] text-[15px] font-semibold text-[#670CD7] hover:underline"
           >
-            Toutes les vidéos
+            {T('Toutes les vidéos')}
           </Link>
         </div>
       )}
@@ -43,7 +45,7 @@ export async function VideosSection({
           rel="noopener noreferrer"
           className="inline-flex items-center gap-2 rounded-full bg-[#670CD7] px-7 py-3 font-[family-name:var(--font-poppins)] text-[15px] font-semibold text-white transition hover:bg-[#0ABA00]"
         >
-          Voir la chaîne YouTube
+          {T('Voir la chaîne YouTube')}
         </a>
       </p>
     </section>
