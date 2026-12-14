@@ -79,7 +79,7 @@ export class FinanceIndicators implements OnModuleInit {
       unit: 'fcfa',
       kind: 'metric',
       filters: CASH_FILTERS,
-      dashboard: { size: 'kpi' },
+      dashboard: { size: 'kpi', defaultRank: 8 },
       href: '/finances/paiements',
       compute: async (scope) => {
         const range = cashRange(scope);
