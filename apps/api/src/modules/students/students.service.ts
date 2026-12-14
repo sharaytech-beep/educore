@@ -54,7 +54,6 @@ import { AdmissionsContract } from '../admissions/admissions.contract';
 import { DocumentsService, MAX_PDF_ROWS } from '../documents/documents.service';
 import { AcademicYearsService } from '../institution/academic-years.service';
 import { NumberingService } from '../institution/numbering.service';
-import { StructureService } from '../academics/structure.service';
 import { EnrollmentsService, type Placement } from './enrollments.service';
 import { toDetail, toListItem } from './students.mapper';
 import { ADMISSION_CONSUMER, StudentsAudit } from './students.events';
@@ -130,7 +129,6 @@ export class StudentsService implements OnModuleInit {
     private readonly admissions: AdmissionsContract,
     private readonly documents: DocumentsService,
     private readonly limits: PlanLimitsService,
-    private readonly structure: StructureService,
   ) {}
 
   onModuleInit(): void {
@@ -594,7 +592,9 @@ export class StudentsService implements OnModuleInit {
         'Créez d’abord une année académique (Paramètres → Années académiques) : le matricule en dépend.',
       );
     }
-    const program = options.programId ? await this.structure.program(options.programId) : null;
+    const program = options.programId
+      ? await this.repository.programCode(tx, options.programId)
+      : null;
     const matricule = await this.numbering.next('student_matricule', {
       client: tx,
       academicYearId,

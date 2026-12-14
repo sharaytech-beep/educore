@@ -209,6 +209,11 @@ export class StudentsRepository {
     });
   }
 
+  /** Code de la formation (matricule au format {PROG}), lu dans la transaction de création. */
+  programCode(client: Client, id: string) {
+    return client.program.findFirst({ where: { id }, select: { id: true, code: true } });
+  }
+
   createStudent(client: Client, data: Prisma.StudentUncheckedCreateInput) {
     return client.student.create({ data });
   }
