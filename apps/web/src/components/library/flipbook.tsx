@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronLeft, ChevronRight, Download, Maximize2, Minimize2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Maximize2, Minimize2, X } from 'lucide-react';
 import type { PageFlip } from 'page-flip';
 import { useEffect, useRef, useState } from 'react';
 
@@ -10,6 +10,7 @@ const RENDER_WIDTH = 1100;
 /**
  * Lecture d'un PDF « comme un livre » (flipbook) : pdf.js dessine chaque page dans une image, StPageFlip les tourne
  * (clic, glisser, flèches du clavier). Le fichier vient de l'API après contrôle des droits, jamais d'une URL publique.
+ * Pas de bouton de téléchargement : le livre se lit ici ; « Fermer » ferme l'onglet ouvert depuis la bibliothèque.
  */
 export function Flipbook({ src, title }: { src: string; title: string }) {
   const host = useRef<HTMLDivElement>(null);
@@ -81,7 +82,7 @@ export function Flipbook({ src, title }: { src: string; title: string }) {
         setCount(flip.getPageCount());
         setProgress(null);
       } catch {
-        if (!cancelled) setError('Impossible d’ouvrir ce livre. Réessayez ou téléchargez le PDF.');
+        if (!cancelled) setError('Impossible d’ouvrir ce livre. Réessayez dans un instant.');
       }
     })();
     return () => {
@@ -110,6 +111,15 @@ export function Flipbook({ src, title }: { src: string; title: string }) {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void frame.current?.requestFullscreen();
   };
+  /** Le lecteur s'ouvre dans un nouvel onglet : on le ferme ; si le navigateur refuse, retour à la bibliothèque. */
+  const close = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    window.close();
+    setTimeout(() => {
+      if (window.history.length > 1) window.history.back();
+      else window.location.assign('/bibliotheque-numerique');
+    }, 300);
+  };
   const button =
     'flex size-10 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 disabled:opacity-30';
 
@@ -122,9 +132,6 @@ export function Flipbook({ src, title }: { src: string; title: string }) {
             Page {Math.min(page + 1, count)} / {count}
           </span>
         )}
-        <a href={src} download className={button} title="Télécharger le PDF">
-          <Download className="size-4" />
-        </a>
         <button
           type="button"
           onClick={toggleFull}
@@ -132,6 +139,14 @@ export function Flipbook({ src, title }: { src: string; title: string }) {
           title={full ? 'Quitter le plein écran' : 'Plein écran'}
         >
           {full ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+        </button>
+        <button
+          type="button"
+          onClick={close}
+          className="flex h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-[#1E0B3D] transition hover:bg-white/90"
+          title="Fermer le livre"
+        >
+          <X className="size-4" /> <span className="hidden sm:inline">Fermer</span>
         </button>
       </header>
 
