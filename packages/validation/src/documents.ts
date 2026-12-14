@@ -42,7 +42,7 @@ export interface DocumentTemplateVariable {
 export interface DocumentTemplateSummary {
   key: string;
   label: string;
-  format: 'A4' | 'card';
+  format: 'A4' | 'A6';
   /** Vrai si l'établissement a remplacé le modèle par défaut. */
   customized: boolean;
   version: number | null;

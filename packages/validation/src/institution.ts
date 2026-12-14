@@ -383,6 +383,9 @@ export interface InstitutionSettings {
   acronym: string | null;
   logoUrl: string | null;
   emblemUrl: string | null;
+  /** Fonds de la carte d'étudiant (recto, verso), D-99. */
+  cardFrontUrl: string | null;
+  cardBackUrl: string | null;
   brandPrimaryColor: string | null;
   brandAccentColor: string | null;
   addressLine: string | null;

@@ -1219,3 +1219,26 @@ principale et de l'améliorer à partir de là.
   l'assistant.
 
 **Conséquences.** Les composants de la refonte D-97 sont retirés du code (ils restent dans l'historique git).
+
+## D-99 — Carte d'étudiant A6 sur le modèle de l'établissement (Acceptée le 14/12/2026, demande du client)
+
+**Contexte.** IUP-Santé a fourni sa carte d'étudiant (PDF de 2 pages, A6 portrait, 105 × 148 mm) : au recto, la
+photo, le campus, l'année académique, le matricule et un encadré « Informations » ; au verso, la grille des
+paiements (droits d'inscription, mensualités 1 à 11, tenues, reprographies, stage), tamponnée à la main. La carte
+CR80 d'EDUCORE (D-32) ne lui ressemblait pas.
+
+**Décision.**
+
+- La carte devient un modèle « page entière » au format A6 : une carte = deux pages (recto, verso), à imprimer en
+  recto verso. Les cartes d'une classe sortent dans un seul PDF (plus de planche A4 de 10 cartes CR80).
+- L'établissement dépose dans Paramètres le recto et le verso vierges de sa carte (« fonds de carte », images
+  servies par l'API). EDUCORE écrit les valeurs sur les pointillés du recto, à des positions en millimètres
+  inscrites dans le texte du modèle (modifiable, D-30) ; le verso est imprimé tel quel. Le rendu reste ainsi
+  identique au modèle de l'école, quelle que soit l'école.
+- Sans fond déposé, EDUCORE dessine la même disposition aux couleurs de l'établissement.
+- Pas de QR imprimé sur le modèle d'IUP-Santé (il n'en a pas) : chaque carte reste émise au registre, numérotée et
+  vérifiable.
+
+**Conséquences.** Deux colonnes `card_front_file_id` et `card_back_file_id` dans `institutions` ; format de page
+`A6` dans le moteur de documents ; nouvelles variables de modèle (jour, mois et année de naissance en chiffres,
+années de début et de fin, fonds de carte, photo).

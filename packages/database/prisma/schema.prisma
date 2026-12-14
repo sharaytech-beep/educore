@@ -62,6 +62,10 @@ model Institution {
   logoFileId        String? @map("logo_file_id") @db.Uuid
   /// Emblème : version carrée du logo (icône de la barre latérale, onglet). Null : icône EDUCORE.
   emblemFileId      String? @map("emblem_file_id") @db.Uuid
+  /// Fonds de la carte d'étudiant (recto, verso) : le modèle vierge de l'établissement, sur lequel les données
+  /// sont écrites (D-99). Null : carte dessinée par EDUCORE.
+  cardFrontFileId   String? @map("card_front_file_id") @db.Uuid
+  cardBackFileId    String? @map("card_back_file_id") @db.Uuid
   /// Couleurs de la charte de l'établissement (#rrggbb) : l'interface s'y adapte. Null : couleurs EDUCORE.
   brandPrimaryColor String? @map("brand_primary_color") @db.Char(7)
   brandAccentColor  String? @map("brand_accent_color") @db.Char(7)

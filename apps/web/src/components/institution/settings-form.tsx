@@ -19,7 +19,7 @@ import { cn } from '@/lib/utils';
 
 type Key = Exclude<
   keyof InstitutionSettings,
-  'id' | 'slug' | 'logoUrl' | 'emblemUrl' | 'updatedAt'
+  'id' | 'slug' | 'logoUrl' | 'emblemUrl' | 'cardFrontUrl' | 'cardBackUrl' | 'updatedAt'
 >;
 
 const STEPS: Array<{ title: string; fields: Key[] }> = [
@@ -231,6 +231,8 @@ export function SettingsForm() {
       <div className="space-y-5 self-start">
         <ImageCard kind="logo" settings={data} canEdit={canEdit} onChange={reload} />
         <ImageCard kind="emblem" settings={data} canEdit={canEdit} onChange={reload} />
+        <ImageCard kind="cardFront" settings={data} canEdit={canEdit} onChange={reload} />
+        <ImageCard kind="cardBack" settings={data} canEdit={canEdit} onChange={reload} />
       </div>
     </div>
   );
@@ -238,6 +240,8 @@ export function SettingsForm() {
 
 const IMAGES = {
   logo: {
+    path: 'logo',
+    url: 'logoUrl',
     title: 'Logo',
     hint: 'Format libre, affiché en haut de la barre latérale et sur les documents.',
     empty: 'Aucun logo',
@@ -246,6 +250,8 @@ const IMAGES = {
     removeMessage: 'Le logo ne sera plus affiché dans l’application ni sur les nouveaux documents.',
   },
   emblem: {
+    path: 'emblem',
+    url: 'emblemUrl',
     title: 'Emblème',
     hint: 'Version carrée du logo (le symbole seul), utilisée comme icône de l’application.',
     empty: 'Aucun emblème : icône EDUCORE',
@@ -253,9 +259,31 @@ const IMAGES = {
     removeTitle: 'Retirer l’emblème',
     removeMessage: 'L’icône EDUCORE reprendra sa place dans la barre latérale.',
   },
+  cardFront: {
+    path: 'card-front',
+    url: 'cardFrontUrl',
+    title: 'Fond de carte (recto)',
+    hint: 'Recto vierge de votre carte d’étudiant, au format A6 portrait (105 × 148 mm, 1240 × 1748 pixels conseillés) : EDUCORE y écrit la photo et les informations de l’étudiant.',
+    empty: 'Aucun fond : carte dessinée par EDUCORE',
+    upload: 'Déposer le recto',
+    removeTitle: 'Retirer le fond du recto',
+    removeMessage:
+      'Les nouvelles cartes seront dessinées par EDUCORE. Les cartes déjà émises ne changent pas.',
+  },
+  cardBack: {
+    path: 'card-back',
+    url: 'cardBackUrl',
+    title: 'Fond de carte (verso)',
+    hint: 'Verso de votre carte d’étudiant, au format A6 portrait : imprimé tel quel (par exemple la grille des paiements à tamponner).',
+    empty: 'Aucun fond : verso dessiné par EDUCORE',
+    upload: 'Déposer le verso',
+    removeTitle: 'Retirer le fond du verso',
+    removeMessage:
+      'Les nouvelles cartes auront le verso dessiné par EDUCORE. Les cartes déjà émises ne changent pas.',
+  },
 } as const;
 
-/** Dépôt du logo ou de l'emblème, vérifiés et servis par l'API. */
+/** Dépôt du logo, de l'emblème ou d'un fond de carte, vérifiés et servis par l'API. */
 function ImageCard({
   kind,
   settings,
@@ -268,7 +296,7 @@ function ImageCard({
   onChange: () => void;
 }) {
   const text = IMAGES[kind];
-  const url = kind === 'logo' ? settings.logoUrl : settings.emblemUrl;
+  const url = settings[text.url];
   const router = useRouter();
   const toast = useToast();
   const input = useRef<HTMLInputElement>(null);
@@ -280,7 +308,7 @@ function ImageCard({
     if (!file) return;
     setBusy(true);
     setError(null);
-    const result = await apiUpload(`/institution/${kind}`, file);
+    const result = await apiUpload(`/institution/${text.path}`, file);
     setBusy(false);
     if (input.current) input.current.value = '';
     if (!result.ok) {
@@ -294,7 +322,7 @@ function ImageCard({
 
   async function remove() {
     setBusy(true);
-    const result = await apiFetch(`/institution/${kind}`, { method: 'DELETE' });
+    const result = await apiFetch(`/institution/${text.path}`, { method: 'DELETE' });
     setBusy(false);
     setConfirm(false);
     if (!result.ok) {
@@ -319,7 +347,9 @@ function ImageCard({
               'object-contain',
               kind === 'emblem'
                 ? 'size-24 rounded-xl bg-white p-1 shadow-sm'
-                : 'max-h-32 max-w-full',
+                : kind === 'logo'
+                  ? 'max-h-32 max-w-full'
+                  : 'max-h-32 rounded-sm shadow-sm',
             )}
           />
         ) : (

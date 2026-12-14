@@ -3,7 +3,8 @@ import { chromium, type Browser } from 'playwright-core';
 import { ENV } from '../../core/config/config.module';
 import type { Env } from '../../core/config/env';
 
-export type PageFormat = 'A4' | 'card';
+/** A4 : documents ; A6 (105 × 148 mm) : carte d'étudiant, recto puis verso (D-99). */
+export type PageFormat = 'A4' | 'A6';
 
 /**
  * HTML → PDF par Chromium côté serveur (CLAUDE.md §3). Un navigateur partagé, lancé à la première demande ;
@@ -23,8 +24,13 @@ export class PdfRenderer implements OnModuleDestroy {
       const page = await context.newPage();
       await page.setContent(html, { waitUntil: 'load' });
       const pdf = await page.pdf(
-        format === 'card'
-          ? { width: '85.6mm', height: '54mm', printBackground: true, pageRanges: '1-2' }
+        format === 'A6'
+          ? {
+              width: '105mm',
+              height: '148mm',
+              printBackground: true,
+              margin: { top: '0', bottom: '0', left: '0', right: '0' },
+            }
           : {
               format: 'A4',
               printBackground: true,

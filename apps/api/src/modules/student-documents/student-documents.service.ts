@@ -15,7 +15,6 @@ import {
   type StudentDocumentKey,
 } from '@educore/validation';
 import type { Prisma } from '@educore/database';
-import { toDataURL } from 'qrcode';
 import { AuditService } from '../../core/audit/audit.service';
 import {
   conflict,
@@ -115,6 +114,9 @@ export class StudentDocumentsService implements OnModuleInit {
     }
     const tz = 'Africa/Dakar';
     const validUntil = toIsoDate(year.endDate);
+    const [birthYear, birthMonth, birthDay] = student.birthDate
+      ? student.birthDate.slice(0, 10).split('-')
+      : [null, null, null];
     const photo =
       withPhoto && student.hasPhoto
         ? await this.students.photo(student.id).catch(() => null)
@@ -128,6 +130,9 @@ export class StudentDocumentsService implements OnModuleInit {
           fullName: `${student.lastName.toUpperCase()} ${student.firstName}`,
           matricule: student.matricule,
           birthDate: student.birthDate ? longDate(student.birthDate, tz) : null,
+          birthDay: birthDay ?? null,
+          birthMonth: birthMonth ?? null,
+          birthYear: birthYear ?? null,
           birthPlace: student.birthPlace,
           nationality: student.nationality,
           civility:
@@ -136,6 +141,8 @@ export class StudentDocumentsService implements OnModuleInit {
         },
         enrollment: {
           academicYear: enrollment.academicYearName,
+          yearStart: toIsoDate(year.startDate).slice(0, 4),
+          yearEnd: validUntil.slice(0, 4),
           program: enrollment.programName,
           level: enrollment.levelName,
           className: enrollment.className,
@@ -174,8 +181,8 @@ export class StudentDocumentsService implements OnModuleInit {
   }
 
   /**
-   * Cartes d'une classe : une carte émise (et vérifiable) par étudiant actif de la classe, puis une planche A4
-   * imprimable regroupant les rectos.
+   * Cartes d'une classe : une carte émise (et vérifiable) par étudiant actif de la classe, puis un seul PDF A6 à
+   * imprimer en recto verso (une carte = deux pages), D-99.
    */
   async classCards(classId: string): Promise<{ buffer: Buffer; fileName: string; count: number }> {
     const klass = await this.structure.getClass(classId);
@@ -198,7 +205,7 @@ export class StudentDocumentsService implements OnModuleInit {
       throw conflict('EMPTY_CLASS', 'Aucun étudiant actif dans cette classe.');
     }
     const batchId = randomUUID();
-    const cards: Parameters<DocumentsService['cardSheet']>[1] = [];
+    const cards: Parameters<DocumentsService['printSheet']>[1] = [];
     for (const row of rows) {
       const student = await this.students.get(row.id);
       const { data, validUntil } = await this.data(student, null, true);
@@ -213,11 +220,8 @@ export class StudentDocumentsService implements OnModuleInit {
       });
       cards.push({
         data: data as unknown as Record<string, unknown>,
-        verification: {
-          number: issued.number,
-          url: issued.verificationUrl,
-          qrDataUri: await this.qrOf(issued.verificationUrl),
-        },
+        number: issued.number,
+        url: issued.verificationUrl,
       });
     }
     await this.audit.log({
@@ -226,15 +230,9 @@ export class StudentDocumentsService implements OnModuleInit {
       entityId: batchId,
       after: { classId, className: klass.name, count: cards.length },
     });
-    return {
-      buffer: await this.documents.cardSheet('students.card', cards),
-      fileName: `cartes-${klass.code}.pdf`,
-      count: cards.length,
-    };
-  }
-
-  private qrOf(url: string): Promise<string> {
-    return toDataURL(url, { margin: 0, width: 300, errorCorrectionLevel: 'M' });
+    const fileName = `cartes-${klass.code}.pdf`;
+    const sheet = await this.documents.printSheet('students.card', cards, fileName);
+    return { buffer: sheet.buffer, fileName, count: cards.length };
   }
 
   // ─── Demandes ────────────────────────────────────────────────────────────────

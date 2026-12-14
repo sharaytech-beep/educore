@@ -23,8 +23,11 @@ Modèles. Onglet **Documents émis** dans la fiche de chaque étudiant. Page pub
   - la scolarité délivre (le document est généré et rattaché à la demande) ou refuse avec un motif ;
   - l'auteur peut annuler sa demande tant qu'elle est en attente ;
   - la notification de l'étudiant sera branchée au module 16.
-- **Cartes** : choix d'une classe, puis planche A4 imprimable (10 cartes CR80 par page, repères de coupe). Chaque carte
-  est émise une à une (numéro, QR) ; 200 cartes au plus par lot (D-32).
+- **Cartes** (D-99) : format A6 (105 × 148 mm), une carte = deux pages (recto, verso) à imprimer en recto verso.
+  Choix d'une classe, puis un seul PDF pour toute la classe. Chaque carte est émise une à une (numéro, vérification)
+  ; 200 cartes au plus par lot (D-32). Si l'établissement a déposé ses **fonds de carte** (Paramètres de
+  l'établissement : recto et verso vierges), les données sont écrites sur ses pointillés et le verso est imprimé
+  tel quel (grille des paiements à tamponner chez IUP-Santé) ; sinon EDUCORE dessine la même disposition.
 - **Modèles** : certificat, attestation et carte sont personnalisables (titre, texte HTML à variables, CSS), avec
   aperçu « SPÉCIMEN » sur des données d'exemple et retour au modèle par défaut (D-30). L'en-tête, le logo, la
   signature et le QR sont ajoutés automatiquement.

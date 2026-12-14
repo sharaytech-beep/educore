@@ -10,6 +10,9 @@ export interface DocumentContext {
   institution: InstitutionSettings;
   /** Logo en data URI (embarqué : le rendu se fait sans accès réseau). */
   logoDataUri: string | null;
+  /** Fonds de carte de l'établissement (recto, verso), chargés pour les modèles qui les demandent (D-99). */
+  cardFrontDataUri?: string | null;
+  cardBackDataUri?: string | null;
   signatory:
     (Pick<SignatoryDto, 'fullName' | 'title'> & { signatureDataUri: string | null }) | null;
   issuedOn: Date;
@@ -54,6 +57,8 @@ export interface DocumentTemplate<D = Record<string, unknown>> {
    */
   fullPage?: boolean;
   format?: PageFormat;
+  /** Fonds de carte de l'établissement à charger (`images.cardFront`, `images.cardBack`), D-99. */
+  cardBackgrounds?: boolean;
 }
 
 export interface DocumentRequest<D = Record<string, unknown>> {

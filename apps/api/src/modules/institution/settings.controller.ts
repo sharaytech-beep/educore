@@ -80,4 +80,43 @@ export class SettingsController {
   removeEmblem() {
     return this.settings.removeImage('emblem');
   }
+
+  /** Fonds de la carte d'étudiant (D-99) : lus par ceux qui gèrent les paramètres ou les modèles. */
+  @RequirePermission('institution.settings.read')
+  @Get('card-front')
+  async cardFront(@Res() res: Response): Promise<void> {
+    sendFile(res, await this.settings.image('cardFront'), 'private');
+  }
+
+  @RequirePermission('institution.settings.update')
+  @Post('card-front')
+  @UseInterceptors(imageUpload())
+  setCardFront(@UploadedFile() file: UploadedImage | undefined) {
+    return this.settings.setImage('cardFront', file);
+  }
+
+  @RequirePermission('institution.settings.update')
+  @Delete('card-front')
+  removeCardFront() {
+    return this.settings.removeImage('cardFront');
+  }
+
+  @RequirePermission('institution.settings.read')
+  @Get('card-back')
+  async cardBack(@Res() res: Response): Promise<void> {
+    sendFile(res, await this.settings.image('cardBack'), 'private');
+  }
+
+  @RequirePermission('institution.settings.update')
+  @Post('card-back')
+  @UseInterceptors(imageUpload())
+  setCardBack(@UploadedFile() file: UploadedImage | undefined) {
+    return this.settings.setImage('cardBack', file);
+  }
+
+  @RequirePermission('institution.settings.update')
+  @Delete('card-back')
+  removeCardBack() {
+    return this.settings.removeImage('cardBack');
+  }
 }

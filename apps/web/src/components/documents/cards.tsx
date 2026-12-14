@@ -12,8 +12,8 @@ import type { ApiError } from '@/lib/api-client';
 import { downloadFile } from '@/lib/download';
 
 /**
- * Cartes d'étudiant d'une classe : chaque étudiant actif reçoit une carte numérotée et vérifiable (QR), puis la
- * planche A4 (10 cartes par page, repères de coupe) est téléchargée pour l'impression.
+ * Cartes d'étudiant d'une classe : chaque étudiant actif reçoit une carte numérotée et vérifiable, puis un PDF
+ * A6 à imprimer en recto verso (une carte = deux pages) est téléchargé (D-99).
  */
 export function CardsBatch() {
   const toast = useToast();
@@ -95,11 +95,11 @@ export function CardsBatch() {
           loading={busy}
           onClick={() => void generate()}
         >
-          Générer la planche (PDF)
+          Générer les cartes (PDF)
         </Button>
         <p className="flex items-center gap-1.5 text-sm text-muted">
           <CreditCard className="size-4" aria-hidden />
-          Format carte bancaire (CR80, 85,6 × 54 mm), recto avec photo et QR de vérification.
+          Format A6 (105 × 148 mm), à imprimer en recto verso : recto avec photo, verso à tamponner.
         </p>
       </div>
     </Card>

@@ -25,7 +25,7 @@ import {
   type IssuedDocument,
   type IssueRequest,
 } from './document-generator';
-import { PdfRenderer } from './pdf-renderer';
+import { PdfRenderer, type PageFormat } from './pdf-renderer';
 import { renderSource } from './template-language';
 
 /** Lignes d'un tableau à exporter en PDF : valeurs déjà mises en forme (dates, montants). */
@@ -118,9 +118,18 @@ export class DocumentsService implements DocumentGenerator {
     return `${this.env.APP_URL.replace(/\/$/, '')}/verifier/${code}`;
   }
 
-  async context(verification: DocumentVerification | null = null): Promise<DocumentContext> {
+  async context(
+    verification: DocumentVerification | null = null,
+    template?: DocumentTemplate,
+  ): Promise<DocumentContext> {
     const institution = await this.settings.get();
     const logo = await this.settings.image('logo').catch(() => null);
+    const backgrounds = template?.cardBackgrounds
+      ? await Promise.all([
+          institution.cardFrontUrl ? this.settings.image('cardFront').catch(() => null) : null,
+          institution.cardBackUrl ? this.settings.image('cardBack').catch(() => null) : null,
+        ])
+      : [null, null];
     const signatory = (await this.signatories.list()).find((s) => s.isActive) ?? null;
     const signature = signatory?.signatureUrl
       ? await this.signatories.file(signatory.id, 'signature').catch(() => null)
@@ -128,6 +137,8 @@ export class DocumentsService implements DocumentGenerator {
     return {
       institution,
       logoDataUri: dataUri(logo),
+      cardFrontDataUri: dataUri(backgrounds[0]),
+      cardBackDataUri: dataUri(backgrounds[1]),
       signatory: signatory
         ? {
             fullName: signatory.fullName,
@@ -159,7 +170,7 @@ export class DocumentsService implements DocumentGenerator {
       template,
       await this.override(template),
       request.data as Record<string, unknown>,
-      await this.context(),
+      await this.context(null, template),
     );
     const buffer = await this.renderer.render(html, template.format ?? 'A4');
     return { buffer, fileName: request.fileName, mimeType: 'application/pdf' };
@@ -175,7 +186,7 @@ export class DocumentsService implements DocumentGenerator {
     const number = request.number ?? (await this.numbering.next('document'));
     const code = verificationCode();
     const url = this.verificationUrl(code);
-    const context = await this.context({ number, url, qrDataUri: await qr(url) });
+    const context = await this.context({ number, url, qrDataUri: await qr(url) }, template);
     const data = request.data as Record<string, unknown>;
     const html = this.compose(template, override, data, context);
     const buffer = await this.renderer.render(html, template.format ?? 'A4');
@@ -229,57 +240,18 @@ export class DocumentsService implements DocumentGenerator {
       ? ({ ...source, css: source.css ?? null, version: 0 } as unknown as DocumentTemplateRow)
       : await this.override(template);
     const url = this.verificationUrl('SPECIMEN');
-    const context = await this.context({
-      number: 'SPÉCIMEN',
-      url,
-      qrDataUri: await qr(url),
-    });
+    const context = await this.context(
+      { number: 'SPÉCIMEN', url, qrDataUri: await qr(url) },
+      template,
+    );
     const html = this.compose(template, override, template.sample() as never, context, true);
     const buffer = await this.renderer.render(html, template.format ?? 'A4');
     return { buffer, fileName: `apercu-${key}.pdf`, mimeType: 'application/pdf' };
   }
 
   /**
-   * Planche A4 de cartes à imprimer (recto) : 10 cartes CR80 par page, avec repères de coupe. Les cartes ont
-   * déjà été émises une à une (chacune a son numéro et son code de vérification).
-   */
-  async cardSheet(
-    key: string,
-    cards: { data: Record<string, unknown>; verification: DocumentVerification }[],
-  ): Promise<Buffer> {
-    const template = this.known(key);
-    const override = await this.override(template);
-    const base = await this.context();
-    const fronts = cards.map((c) =>
-      this.cardFront(template, override, c.data, { ...base, verification: c.verification }),
-    );
-    const pages: string[] = [];
-    for (let i = 0; i < fronts.length; i += 10) {
-      pages.push(
-        `<div class="sheet">${fronts
-          .slice(i, i + 10)
-          .map((f) => `<div class="slot">${f}</div>`)
-          .join('')}</div>`,
-      );
-    }
-    const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Cartes</title>
-      <style>
-        @page { size: A4; margin: 0; }
-        body { margin: 0; }
-        .sheet { width: 210mm; height: 297mm; padding: 13.5mm 17mm; box-sizing: border-box;
-                 display: grid; grid-template-columns: 85.6mm 85.6mm; grid-auto-rows: 54mm; gap: 0 4mm;
-                 page-break-after: always; }
-        .slot { outline: 0.2mm dashed #94a3b8; }
-        ${cardCss(base.institution.brandPrimaryColor)}
-        ${override?.css ?? template.source?.css ?? ''}
-      </style></head><body>${pages.join('')}</body></html>`;
-    return this.renderer.render(html, 'A4');
-  }
-
-  /** Export PDF d'un tableau (listes du back-office, CLAUDE.md §8), sur papier à en-tête. */
-  /**
-   * Fichier d'impression d'un lot de documents « page entière » déjà émis (relevés d'une classe) : chaque page
-   * garde son numéro et son QR de vérification. Rien n'est enregistré.
+   * Fichier d'impression d'un lot de documents « page entière » déjà émis (relevés, cartes d'une classe) : chaque
+   * document garde son numéro et son QR de vérification. Rien n'est enregistré.
    */
   async printSheet(
     key: string,
@@ -290,7 +262,7 @@ export class DocumentsService implements DocumentGenerator {
     if (!template.fullPage)
       throw new Error(`Le modèle ${key} n'est pas un modèle « page entière ».`);
     const override = await this.override(template);
-    const base = await this.context();
+    const base = await this.context(null, template);
     const bodies: string[] = [];
     for (const item of items) {
       const ctx = {
@@ -304,9 +276,10 @@ export class DocumentsService implements DocumentGenerator {
       bodies.join('\n'),
       override?.css ?? template.source?.css ?? '',
       false,
+      template.format ?? 'A4',
     );
     return {
-      buffer: await this.renderer.render(html, 'A4'),
+      buffer: await this.renderer.render(html, template.format ?? 'A4'),
       fileName,
       mimeType: 'application/pdf',
     };
@@ -323,7 +296,7 @@ export class DocumentsService implements DocumentGenerator {
       template,
       await this.override(template),
       request.data as Record<string, unknown>,
-      await this.context(),
+      await this.context(null, template),
     );
   }
 
@@ -351,6 +324,8 @@ export class DocumentsService implements DocumentGenerator {
         logo: ctx.logoDataUri ?? '',
         signature: ctx.signatory?.signatureDataUri ?? '',
         qr: ctx.verification?.qrDataUri ?? '',
+        cardFront: ctx.cardFrontDataUri ?? '',
+        cardBack: ctx.cardBackDataUri ?? '',
       },
       document: {
         number: ctx.verification?.number ?? '',
@@ -392,21 +367,13 @@ export class DocumentsService implements DocumentGenerator {
     specimen = false,
   ): string {
     const css = override?.css ?? template.source?.css ?? '';
-    if (template.format === 'card') {
-      return cardPage(
-        this.cardFront(template, override, data, ctx),
-        cardBack(ctx),
-        ctx.institution.brandPrimaryColor,
-        css,
-        specimen,
-      );
-    }
     if (template.fullPage) {
       return fullPage(
         this.title(template, override, data, ctx),
         this.body(template, override, data, ctx),
         css,
         specimen,
+        template.format ?? 'A4',
       );
     }
     return layout(
@@ -418,28 +385,6 @@ export class DocumentsService implements DocumentGenerator {
       specimen,
     );
   }
-
-  private cardFront(
-    template: DocumentTemplate,
-    override: DocumentTemplateRow | null,
-    data: Record<string, unknown>,
-    ctx: DocumentContext,
-  ): string {
-    const i = ctx.institution;
-    const photo = typeof data.photoDataUri === 'string' ? data.photoDataUri : null;
-    return `<div class="card">
-      <div class="card-head">
-        ${ctx.logoDataUri ? `<img src="${ctx.logoDataUri}" alt="">` : ''}
-        <div><div class="card-inst">${esc(i.officialName ?? i.name)}</div>
-        <div class="card-kind">${esc(this.title(template, override, data, ctx))}</div></div>
-      </div>
-      <div class="card-main">
-        <div class="card-photo">${photo ? `<img src="${photo}" alt="">` : '<span>Photo</span>'}</div>
-        <div class="card-body">${this.body(template, override, data, ctx)}</div>
-        ${ctx.verification ? `<img class="card-qr" src="${ctx.verification.qrDataUri}" alt="">` : ''}
-      </div>
-    </div>`;
-  }
 }
 
 async function qr(url: string): Promise<string> {
@@ -449,15 +394,29 @@ async function qr(url: string): Promise<string> {
 const SPECIMEN_CSS = `.specimen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
   font-size: 64pt; font-weight: 700; color: rgba(220, 38, 38, .12); transform: rotate(-30deg); pointer-events: none; }`;
 
-/** Page A4 sans en-tête : le modèle de l'établissement construit toute la page (D-53). */
-function fullPage(title: string, body: string, css: string, specimen: boolean): string {
+/**
+ * Page sans en-tête : le modèle de l'établissement construit toute la page (D-53). En A6 (carte, D-99), chaque
+ * `.page` fait exactement 105 × 148 mm, sans marge : recto puis verso.
+ */
+function fullPage(
+  title: string,
+  body: string,
+  css: string,
+  specimen: boolean,
+  format: PageFormat = 'A4',
+): string {
+  const page =
+    format === 'A6'
+      ? `@page { size: 105mm 148mm; margin: 0; }
+  .page { width: 105mm; height: 148mm; overflow: hidden; position: relative; page-break-after: always; }`
+      : `@page { size: A4; margin: 0; }
+  .page { width: 210mm; min-height: 297mm; padding: 12mm 14mm; position: relative; page-break-after: always; }`;
   return `<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>${esc(title)}</title>
 <style>
-  @page { size: A4; margin: 0; }
+  ${page}
   * { box-sizing: border-box; }
   body { margin: 0; font-family: Calibri, Carlito, 'Segoe UI', Arial, sans-serif; font-size: 10.5pt; color: #1f2937; }
-  .page { width: 210mm; min-height: 297mm; padding: 12mm 14mm; position: relative; page-break-after: always; }
   .page:last-child { page-break-after: auto; }
   table { border-collapse: collapse; }
   p { margin: 0 0 8px; line-height: 1.45; }
@@ -548,60 +507,4 @@ function layout(
   ${verification}
   <footer>${esc(legal || i.officialName || i.name)}</footer>
 </div></body></html>`;
-}
-
-/** Styles d'une carte CR80 (85,6 × 54 mm). */
-function cardCss(brand: string | null): string {
-  const primary = esc(brand ?? '#1E0B3D');
-  return `
-  .card, .card-back { width: 85.6mm; height: 54mm; box-sizing: border-box; overflow: hidden; position: relative;
-    font-family: Calibri, Carlito, 'Segoe UI', Arial, sans-serif; color: #1f2937; background: #fff; }
-  .card-head { display: flex; align-items: center; gap: 2mm; height: 11mm; padding: 1.5mm 3mm; background: ${primary}; color: #fff; }
-  .card-head img { height: 8mm; max-width: 16mm; object-fit: contain; background: #fff; border-radius: 1mm; padding: .5mm; }
-  .card-inst { font-size: 7pt; font-weight: 700; line-height: 1.1; }
-  .card-kind { font-size: 6pt; text-transform: uppercase; letter-spacing: .06em; opacity: .9; }
-  .card-main { display: flex; gap: 2.5mm; padding: 2.5mm 3mm; }
-  .card-photo { width: 20mm; height: 25mm; flex: none; border: .3mm solid #cbd5e1; border-radius: 1mm; overflow: hidden;
-    display: flex; align-items: center; justify-content: center; color: #94a3b8; font-size: 6pt; }
-  .card-photo img { width: 100%; height: 100%; object-fit: cover; }
-  .card-body { flex: 1; font-size: 6.5pt; line-height: 1.3; min-width: 0; padding-right: 12mm; }
-  .card-body .name { font-size: 8.5pt; font-weight: 700; color: ${primary}; margin-bottom: .8mm; }
-  .card-body dl { display: grid; grid-template-columns: auto 1fr; gap: .2mm 1.5mm; margin: 0; }
-  .card-body dt { color: #64748b; } .card-body dd { margin: 0; font-weight: 600; }
-  .card-qr { position: absolute; right: 3mm; bottom: 3mm; width: 13mm; height: 13mm; }
-  .card-back { padding: 4mm; font-size: 6.5pt; line-height: 1.4; }
-  .card-back .band { position: absolute; left: 0; right: 0; top: 0; height: 2mm; background: ${primary}; }
-  .card-back h2 { font-size: 8pt; color: ${primary}; margin: 1mm 0 1.5mm; }
-  .card-back .small { color: #64748b; font-size: 5.5pt; position: absolute; left: 4mm; right: 4mm; bottom: 3mm; }`;
-}
-
-function cardBack(ctx: DocumentContext): string {
-  const i = ctx.institution;
-  const v = ctx.verification;
-  return `<div class="card-back"><div class="band"></div>
-    <h2>${esc(i.officialName ?? i.name)}</h2>
-    ${i.addressLine || i.city ? `<p>${esc([i.addressLine, i.city].filter(Boolean).join(', '))}</p>` : ''}
-    ${i.phone || i.email ? `<p>${esc([i.phone, i.email].filter(Boolean).join(' · '))}</p>` : ''}
-    <p>Cette carte est personnelle. Elle doit être présentée à toute demande et restituée en cas de départ de l’établissement. En cas de perte, prévenez la scolarité.</p>
-    ${v ? `<div class="small">N° ${esc(v.number)} · Vérification : ${esc(v.url)}</div>` : ''}
-  </div>`;
-}
-
-function cardPage(
-  front: string,
-  back: string,
-  brand: string | null,
-  css: string,
-  specimen: boolean,
-): string {
-  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Carte</title>
-    <style>
-      @page { size: 85.6mm 54mm; margin: 0; }
-      body { margin: 0; }
-      .page-break { page-break-after: always; }
-      ${cardCss(brand)}
-      ${specimen ? SPECIMEN_CSS.replace('64pt', '20pt') : ''}
-      ${css}
-    </style></head>
-    <body>${specimen ? '<div class="specimen">SPÉCIMEN</div>' : ''}<div class="page-break">${front}</div>${back}</body></html>`;
 }

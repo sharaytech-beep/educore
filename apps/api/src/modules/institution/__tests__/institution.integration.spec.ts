@@ -154,6 +154,27 @@ describe("paramètres de l'établissement", () => {
     expect(removed.body.emblemUrl).toBeNull();
     expect((await teacherA.get('/api/v1/institution/emblem')).status).toBe(404);
   });
+
+  it('dépose les fonds de la carte d’étudiant (recto, verso), servis dans son établissement seulement', async () => {
+    const front = await dgA.post('/api/v1/institution/card-front').attach('file', PNG, 'recto.png');
+    expect(front.status).toBe(201);
+    expect(front.body.cardFrontUrl).toMatch(/^\/api\/v1\/institution\/card-front\?v=/);
+    const back = await dgA.post('/api/v1/institution/card-back').attach('file', PNG, 'verso.png');
+    expect(back.status).toBe(201);
+    expect(back.body.cardBackUrl).toMatch(/^\/api\/v1\/institution\/card-back\?v=/);
+
+    expect((await dgA.get('/api/v1/institution/card-front')).status).toBe(200);
+    expect((await dgB.get('/api/v1/institution/card-front')).status).toBe(404);
+    expect(
+      (await regA.post('/api/v1/institution/card-back').attach('file', PNG, 'v.png')).status,
+    ).toBe(403);
+
+    const removed = await dgA.delete('/api/v1/institution/card-back');
+    expect(removed.status).toBe(200);
+    expect(removed.body.cardBackUrl).toBeNull();
+    expect(removed.body.cardFrontUrl).toBe(front.body.cardFrontUrl);
+    expect((await dgA.get('/api/v1/institution/card-back')).status).toBe(404);
+  });
 });
 
 describe('signataires', () => {

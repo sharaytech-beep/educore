@@ -406,7 +406,7 @@ describe('cartes d’étudiant', () => {
     expect(res.body.validUntil).toBe('2027-07-31');
   });
 
-  it('génère la planche d’une classe : une carte émise par étudiant actif', async () => {
+  it('génère les cartes d’une classe : une carte émise par étudiant actif, A6 recto verso', async () => {
     const res = await regA
       .post('/api/v1/cards/batch')
       .send({ classId: ids.class })
@@ -415,6 +415,15 @@ describe('cartes d’étudiant', () => {
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('application/pdf');
     expect(res.headers['x-cards-count']).toBe('2');
+    // Deux cartes = quatre pages A6 (105 × 148 mm, environ 298 × 420 points) : recto puis verso.
+    const pdf = (res.body as Buffer).toString('latin1');
+    expect(pdf.match(/\/Type\s*\/Page[^s]/g)).toHaveLength(4);
+    const boxes = [...pdf.matchAll(/\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)/g)];
+    expect(boxes).toHaveLength(4);
+    for (const [, w, h] of boxes) {
+      expect(Math.abs(Number(w) - 297.6)).toBeLessThan(1);
+      expect(Math.abs(Number(h) - 419.5)).toBeLessThan(1);
+    }
     const cards = await fx.owner.generatedDocument.findMany({
       where: { institutionId: A.id, templateKey: 'students.card', batchId: { not: null } },
     });

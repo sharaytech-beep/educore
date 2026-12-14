@@ -47,7 +47,7 @@ export function TemplatesList() {
           {data.map((t) => (
             <Tr key={t.key}>
               <Td className="font-medium text-navy">{t.label}</Td>
-              <Td>{t.format === 'card' ? 'Carte CR80' : 'A4'}</Td>
+              <Td>{t.format === 'A6' ? 'A6, recto verso' : 'A4'}</Td>
               <Td>
                 {t.customized ? (
                   <Badge tone="info">Personnalisé · v{t.version}</Badge>
