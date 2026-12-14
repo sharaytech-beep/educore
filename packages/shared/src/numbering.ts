@@ -5,6 +5,8 @@
  *   {PREFIX}  préfixe de la séquence ;
  *   {YYYY}    année civile sur 4 chiffres, {YY} sur 2 chiffres (date de génération, fuseau de l'établissement) ;
  *   {AY}      nom court de l'année académique (« 2026-2027 ») ;
+ *   {AYS}     année académique compacte : 2 chiffres du début et 2 de la fin (2022-2023 → « 2223 ») ;
+ *   {PROG}    code de la formation (« LSIO-I », espaces retirés) : le compteur est alors propre à chaque formation ;
  *   {SEQ:n}   compteur complété à gauche par des zéros sur n chiffres (1 à 10). {SEQ} seul : sans zéros.
  * Tout autre texte est recopié tel quel. {SEQ…} est obligatoire, une seule fois.
  */
@@ -56,7 +58,7 @@ export const DEFAULT_NUMBERING: Record<
 export type NumberingResetPolicy = 'never' | 'yearly' | 'academic_year';
 
 const TOKEN = /\{([A-Z]+)(?::(\d+))?\}/g;
-const KNOWN = new Set(['PREFIX', 'YYYY', 'YY', 'AY', 'SEQ']);
+const KNOWN = new Set(['PREFIX', 'YYYY', 'YY', 'AY', 'AYS', 'PROG', 'SEQ']);
 
 /** Erreurs d'un format, en français ; tableau vide si le format est valide. */
 export function numberingFormatErrors(format: string): string[] {
@@ -91,6 +93,20 @@ export interface NumberingValues {
   year: number;
   /** Nom de l'année académique, si le format contient {AY}. */
   academicYear?: string | null;
+  /** Années de début et de fin de l'année académique, si le format contient {AYS}. */
+  academicYearSpan?: { start: number; end: number } | null;
+  /** Code de la formation, si le format contient {PROG}. */
+  programCode?: string | null;
+}
+
+/** Le format dépend-il de la formation (compteur par formation) ? */
+export function numberingUsesProgram(format: string): boolean {
+  return format.includes('{PROG}');
+}
+
+/** Code de formation tel qu'il apparaît dans un numéro : espaces retirés (« LSIO - I » → « LSIO-I »). */
+export function compactProgramCode(code: string): string {
+  return code.replace(/\s+/g, '');
 }
 
 /** Applique un format valide. */
@@ -105,6 +121,14 @@ export function formatNumber(format: string, values: NumberingValues): string {
         return String(values.year % 100).padStart(2, '0');
       case 'AY':
         return values.academicYear ?? '';
+      case 'AYS': {
+        const span = values.academicYearSpan;
+        if (!span) return '';
+        const two = (n: number) => String(n % 100).padStart(2, '0');
+        return `${two(span.start)}${two(span.end)}`;
+      }
+      case 'PROG':
+        return values.programCode ? compactProgramCode(values.programCode) : '';
       case 'SEQ':
         return width ? String(values.seq).padStart(Number(width), '0') : String(values.seq);
       default:
@@ -121,10 +145,16 @@ export function numberingPeriodKey(
   reset: NumberingResetPolicy,
   year: number,
   academicYearId?: string | null,
+  programId?: string | null,
 ): string {
-  if (reset === 'never') return 'all';
-  if (reset === 'academic_year' && academicYearId) return `ay:${academicYearId}`;
-  return `y:${year}`;
+  const period =
+    reset === 'never'
+      ? 'all'
+      : reset === 'academic_year' && academicYearId
+        ? `ay:${academicYearId}`
+        : `y:${year}`;
+  // Format avec {PROG} : un compteur par formation (LSIO-I 001, LBM 001…).
+  return programId ? `${period}:p:${programId}` : period;
 }
 
 /** Année civile d'un instant dans un fuseau donné. */

@@ -34,8 +34,12 @@ export function Numbering() {
       <Card className="text-sm text-muted">
         Jetons disponibles : <code className="text-navy">{'{PREFIX}'}</code> préfixe ·{' '}
         <code className="text-navy">{'{YYYY}'}</code> / <code className="text-navy">{'{YY}'}</code>{' '}
-        année · <code className="text-navy">{'{AY}'}</code> année académique ·{' '}
-        <code className="text-navy">{'{SEQ:5}'}</code> compteur sur 5 chiffres (obligatoire).
+        année · <code className="text-navy">{'{AY}'}</code> année académique (2026-2027) ·{' '}
+        <code className="text-navy">{'{AYS}'}</code> année académique compacte (2627) ·{' '}
+        <code className="text-navy">{'{PROG}'}</code> code de la formation (un compteur par
+        formation) · <code className="text-navy">{'{SEQ:5}'}</code> compteur sur 5 chiffres
+        (obligatoire). Exemple : <code className="text-navy">{'{AYS}{PROG}{SEQ:3}'}</code> donne
+        2223LSIO-I001.
       </Card>
       <Card>
         <Table>
@@ -104,6 +108,8 @@ export function Numbering() {
                       seq: editing.currentValue + 1,
                       year: new Date().getFullYear(),
                       academicYear: '2026-2027',
+                      academicYearSpan: { start: 2026, end: 2027 },
+                      programCode: 'LSIO-I',
                     })
                   : null;
               return (

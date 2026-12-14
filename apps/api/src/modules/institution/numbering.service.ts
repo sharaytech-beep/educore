@@ -6,6 +6,7 @@ import {
   NUMBERING_TYPE_LABELS,
   formatNumber,
   numberingPeriodKey,
+  numberingUsesProgram,
   yearInTimeZone,
   type NumberingType,
 } from '@educore/shared';
@@ -13,12 +14,19 @@ import type { NumberingSequenceDto, NumberingSequenceInput } from '@educore/vali
 import { AuditService } from '../../core/audit/audit.service';
 import { AcademicYearsRepository } from './academic-years.repository';
 import { AcademicYearsService } from './academic-years.service';
-import { currentInstitutionId, currentUserId, notFound } from './common';
+import { conflict, currentInstitutionId, currentUserId, notFound } from './common';
 import { InstitutionEvents } from './institution.events';
 import { NumberingRepository } from './numbering.repository';
 import { SettingsRepository } from './settings.repository';
 
 type SequenceSettings = Pick<NumberingSequence, 'prefix' | 'format' | 'reset'>;
+
+/** Années de début et de fin d'une année académique (jeton {AYS} : 2022-2023 → 2223). */
+function span(year: { startDate: Date; endDate: Date } | null | undefined) {
+  return year
+    ? { start: year.startDate.getUTCFullYear(), end: year.endDate.getUTCFullYear() }
+    : null;
+}
 
 export interface NextNumberOptions {
   /** Transaction de l'opération qui consomme le numéro : en cas d'annulation, le numéro n'est pas perdu. */
@@ -27,6 +35,8 @@ export interface NextNumberOptions {
   academicYearId?: string | null;
   /** Date de référence (sinon : maintenant). */
   at?: Date;
+  /** Formation concernée : obligatoire si le format contient {PROG} (compteur propre à chaque formation). */
+  program?: { id: string; code: string } | null;
 }
 
 /**
@@ -54,13 +64,27 @@ export class NumberingService {
         DEFAULT_NUMBERING[type],
       );
       const { year, academicYear } = await this.period(institutionId, sequence, options, tx);
-      const key = numberingPeriodKey(sequence.reset, year, academicYear?.id);
+      const byProgram = numberingUsesProgram(sequence.format);
+      if (byProgram && !options.program) {
+        throw conflict(
+          'NUMBERING_NEEDS_PROGRAM',
+          'Le format de ce numéro contient la formation ({PROG}) : choisissez la formation pour l’attribuer.',
+        );
+      }
+      const key = numberingPeriodKey(
+        sequence.reset,
+        year,
+        academicYear?.id,
+        byProgram ? options.program?.id : null,
+      );
       const value = await this.repository.increment(tx, institutionId, sequence.id, key);
       return formatNumber(sequence.format, {
         prefix: sequence.prefix,
         seq: value,
         year,
         academicYear: academicYear?.name,
+        academicYearSpan: span(academicYear),
+        programCode: options.program?.code ?? null,
       });
     };
     return options.client ? run(options.client) : this.repository.tx(run);
@@ -102,12 +126,14 @@ export class NumberingService {
   ): Promise<NumberingSequenceDto> {
     const settings: SequenceSettings = row ?? DEFAULT_NUMBERING[type];
     const { year, academicYear } = await this.period(institutionId, settings, {});
-    const currentValue = row
-      ? await this.repository.counterValue(
-          row.id,
-          numberingPeriodKey(row.reset, year, academicYear?.id),
-        )
-      : 0;
+    // Compteur par formation : l'aperçu ne peut pas en choisir une, il montre le premier numéro d'une formation.
+    const currentValue =
+      row && !numberingUsesProgram(row.format)
+        ? await this.repository.counterValue(
+            row.id,
+            numberingPeriodKey(row.reset, year, academicYear?.id),
+          )
+        : 0;
     return {
       type,
       label: NUMBERING_TYPE_LABELS[type],
@@ -121,6 +147,8 @@ export class NumberingService {
         seq: currentValue + 1,
         year,
         academicYear: academicYear?.name ?? '',
+        academicYearSpan: span(academicYear),
+        programCode: 'CODE',
       }),
     };
   }
@@ -135,7 +163,7 @@ export class NumberingService {
     const timezone = await this.settings.timezone(institutionId, client);
     const year = yearInTimeZone(options.at ?? new Date(), timezone);
     const needsAcademicYear =
-      sequence.reset === 'academic_year' || sequence.format.includes('{AY}');
+      sequence.reset === 'academic_year' || /\{AYS?\}/.test(sequence.format);
     if (!needsAcademicYear) return { year, academicYear: null };
 
     const academicYear = options.academicYearId

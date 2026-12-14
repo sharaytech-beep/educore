@@ -10,8 +10,10 @@ import {
   ArrowRight,
   CalendarDays,
   CheckCircle2,
+  ChevronDown,
   Clock,
   FileWarning,
+  GraduationCap,
   LogOut,
   MailWarning,
   Plus,
@@ -191,6 +193,45 @@ function Shell({
   );
 }
 
+/** Formations d'une campagne, regroupées comme sur le site : Masters, Licences, puis formations professionnelles. */
+function CampaignPrograms({ programs }: { programs: PublicCampaignDto['programs'] }) {
+  const groups = [
+    { label: 'Masters', items: programs.filter((p) => /^master/i.test(p.name)) },
+    { label: 'Licences', items: programs.filter((p) => /^licence/i.test(p.name)) },
+    {
+      label: 'Formations professionnelles',
+      items: programs.filter((p) => !/^(master|licence)/i.test(p.name)),
+    },
+  ].filter((g) => g.items.length > 0);
+  return (
+    <div className="mt-4">
+      <p className="text-xs font-semibold tracking-wide text-muted uppercase">
+        Formations proposées ({programs.length})
+      </p>
+      <div className="mt-2 space-y-3">
+        {groups.map((g) => (
+          <div key={g.label}>
+            <p className="mb-1.5 text-xs font-medium text-primary">{g.label}</p>
+            <ul className="divide-y divide-line rounded-lg border border-line">
+              {g.items.map((p) => (
+                <li key={p.id} className="flex items-start gap-2.5 px-3 py-2 text-sm">
+                  <GraduationCap className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                  <span className="min-w-0 flex-1 text-navy">{p.name}</span>
+                  {p.levelName && (
+                    <span className="shrink-0 rounded-full bg-primary-light px-2 py-0.5 text-xs font-medium text-primary">
+                      {p.levelName}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Campaigns({ campaigns }: { campaigns: PublicCampaignDto[] }) {
   return (
     <Card
@@ -218,20 +259,20 @@ function Campaigns({ campaigns }: { campaigns: PublicCampaignDto[] }) {
                 </span>
               </div>
               {c.description && (
-                <p className="mt-2 text-sm whitespace-pre-line text-navy">{c.description}</p>
+                <p className="mt-3 rounded-lg bg-surface px-3 py-2.5 text-sm leading-relaxed whitespace-pre-line text-navy">
+                  {c.description}
+                </p>
               )}
-              <p className="mt-2 text-sm text-navy">
-                <span className="text-muted">Formations : </span>
-                {c.programs
-                  .map((p) => p.name + (p.levelName ? ` (${p.levelName})` : ''))
-                  .join(', ')}
-              </p>
+              <CampaignPrograms programs={c.programs} />
               {c.conditions && (
-                <details className="mt-2 text-sm">
-                  <summary className="cursor-pointer font-medium text-primary">
+                <details className="group mt-4 rounded-lg border border-line text-sm">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 font-medium text-primary [&::-webkit-details-marker]:hidden">
                     Conditions d’admission
+                    <ChevronDown className="size-4 transition group-open:rotate-180" aria-hidden />
                   </summary>
-                  <p className="mt-2 whitespace-pre-line text-navy">{c.conditions}</p>
+                  <p className="border-t border-line px-3 py-2.5 leading-relaxed whitespace-pre-line text-navy">
+                    {c.conditions}
+                  </p>
                 </details>
               )}
             </li>

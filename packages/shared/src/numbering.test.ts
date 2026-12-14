@@ -5,6 +5,7 @@ import {
   formatNumber,
   numberingFormatErrors,
   numberingPeriodKey,
+  numberingUsesProgram,
   yearInTimeZone,
 } from './numbering';
 
@@ -55,5 +56,25 @@ describe('numérotation', () => {
     const instant = new Date('2026-12-31T23:30:00Z');
     expect(yearInTimeZone(instant, 'Africa/Dakar')).toBe(2026);
     expect(yearInTimeZone(instant, 'Africa/Nairobi')).toBe(2027);
+  });
+
+  it('matricule IUP-Santé : année académique compacte, code de formation, compteur sur 3 chiffres', () => {
+    expect(
+      formatNumber('{AYS}{PROG}{SEQ:3}', {
+        prefix: '',
+        seq: 1,
+        year: 2022,
+        academicYearSpan: { start: 2022, end: 2023 },
+        programCode: 'LSIO - I',
+      }),
+    ).toBe('2223LSIO-I001');
+    expect(numberingFormatErrors('{AYS}{PROG}{SEQ:3}')).toEqual([]);
+    expect(numberingUsesProgram('{AYS}{PROG}{SEQ:3}')).toBe(true);
+    expect(numberingUsesProgram('{PREFIX}{YY}{SEQ:5}')).toBe(false);
+  });
+
+  it('un compteur par formation quand le format contient {PROG}', () => {
+    expect(numberingPeriodKey('academic_year', 2026, 'abc', 'prog1')).toBe('ay:abc:p:prog1');
+    expect(numberingPeriodKey('never', 2026, null, 'prog1')).toBe('all:p:prog1');
   });
 });

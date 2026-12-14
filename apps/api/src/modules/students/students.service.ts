@@ -54,6 +54,7 @@ import { AdmissionsContract } from '../admissions/admissions.contract';
 import { DocumentsService, MAX_PDF_ROWS } from '../documents/documents.service';
 import { AcademicYearsService } from '../institution/academic-years.service';
 import { NumberingService } from '../institution/numbering.service';
+import { StructureService } from '../academics/structure.service';
 import { EnrollmentsService, type Placement } from './enrollments.service';
 import { toDetail, toListItem } from './students.mapper';
 import { ADMISSION_CONSUMER, StudentsAudit } from './students.events';
@@ -129,6 +130,7 @@ export class StudentsService implements OnModuleInit {
     private readonly admissions: AdmissionsContract,
     private readonly documents: DocumentsService,
     private readonly limits: PlanLimitsService,
+    private readonly structure: StructureService,
   ) {}
 
   onModuleInit(): void {
@@ -521,6 +523,7 @@ export class StudentsService implements OnModuleInit {
     const id = await this.repository.tx(async (tx) => {
       const created = await this.insertStudent(tx, student, {
         academicYearId: input.enrollment?.academicYearId ?? null,
+        programId: input.enrollment?.programId ?? null,
         reason: 'Création du dossier.',
       });
       if (placement && input.enrollment) {
@@ -553,6 +556,7 @@ export class StudentsService implements OnModuleInit {
   ): Promise<string> {
     const created = await this.insertStudent(tx, student, {
       academicYearId: placement?.academicYearId ?? null,
+      programId: placement?.programId ?? null,
       reason: 'Import de dossiers.',
     });
     if (placement) {
@@ -570,6 +574,8 @@ export class StudentsService implements OnModuleInit {
     input: StudentInput,
     options: {
       academicYearId: string | null;
+      /** Formation : le matricule peut en contenir le code ({PROG}), avec un compteur par formation. */
+      programId?: string | null;
       reason: string;
       userId?: string;
       applicationId?: string;
@@ -588,9 +594,11 @@ export class StudentsService implements OnModuleInit {
         'Créez d’abord une année académique (Paramètres → Années académiques) : le matricule en dépend.',
       );
     }
+    const program = options.programId ? await this.structure.program(options.programId) : null;
     const matricule = await this.numbering.next('student_matricule', {
       client: tx,
       academicYearId,
+      program: program ? { id: program.id, code: program.code } : null,
     });
     const { birthDate, ...rest } = input;
     const created = await this.repository.createStudent(tx, {
@@ -959,6 +967,7 @@ export class StudentsService implements OnModuleInit {
         },
         {
           academicYearId: p.academicYearId,
+          programId: p.programId,
           reason: `Admission (dossier ${p.applicationNumber ?? p.applicationId.slice(0, 8)}).`,
           userId: p.applicantUserId,
           applicationId: p.applicationId,
