@@ -6,7 +6,17 @@ import type {
   PublicAdmissionsDto,
   PublicCampaignDto,
 } from '@educore/validation';
-import { CalendarDays, LogOut, MailWarning, Plus } from 'lucide-react';
+import {
+  ArrowRight,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  FileWarning,
+  LogOut,
+  MailWarning,
+  Plus,
+  XCircle,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ApplicationStatusBadge, fcfa, frDate } from '@/components/admissions/shared';
@@ -77,14 +87,20 @@ export function CandidatePortal({ slug, embedded = false }: { slug: string; embe
           campuses={data.campuses}
           onBack={() => setOpenId(null)}
         />
+      ) : me ? (
+        // Candidat connecté : ses dossiers d'abord, les campagnes ensuite.
+        <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+          <div className="space-y-6">
+            <MyApplications slug={slug} me={me} campaigns={data.campaigns} onOpen={setOpenId} />
+          </div>
+          <Campaigns campaigns={data.campaigns} />
+        </div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
           <Campaigns campaigns={data.campaigns} />
           <div className="space-y-6">
             {me === undefined ? (
               <Loading />
-            ) : me ? (
-              <MyApplications slug={slug} me={me} campaigns={data.campaigns} onOpen={setOpenId} />
             ) : (
               <AuthPanel slug={slug} onSignedIn={() => void loadMe()} />
             )}
@@ -423,23 +439,9 @@ function MyApplications({
         ) : apps.error ? (
           <LoadError message={apps.error.message} onRetry={apps.reload} />
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {(apps.data ?? []).map((a) => (
-              <button
-                key={a.id}
-                type="button"
-                onClick={() => onOpen(a.id)}
-                className="w-full rounded-xl border border-line p-4 text-left hover:border-primary"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-medium text-navy">{a.campaign.title}</p>
-                  <ApplicationStatusBadge status={a.status} />
-                </div>
-                <p className="mt-1 text-sm text-muted">
-                  {a.programName ?? 'Formation à choisir'}
-                  {a.number ? ` · dossier ${a.number}` : ''}
-                </p>
-              </button>
+              <ApplicationCard key={a.id} app={a} onOpen={() => onOpen(a.id)} />
             ))}
             {campaigns
               .filter((c) => !active.has(c.id))
@@ -462,5 +464,137 @@ function MyApplications({
         )}
       </Card>
     </>
+  );
+}
+
+/** Étape suivante d'un dossier, vue par le candidat : message, ton et libellé du bouton. */
+function nextStep(
+  a: ApplicantApplicationDto,
+  missing: number,
+): { tone: 'action' | 'wait' | 'success' | 'closed'; text: string; button: string } {
+  switch (a.status) {
+    case 'draft':
+      return {
+        tone: 'action',
+        text:
+          missing > 0
+            ? `Votre dossier n’est pas encore envoyé : il reste ${missing} pièce${missing > 1 ? 's' : ''} à ajouter, puis vous pourrez le déposer.`
+            : 'Toutes les pièces sont là : vérifiez vos informations et déposez votre dossier.',
+        button: missing > 0 ? 'Compléter mon dossier' : 'Vérifier et déposer',
+      };
+    case 'incomplete':
+      return {
+        tone: 'action',
+        text:
+          missing > 0
+            ? `L’établissement attend des compléments : ${missing} pièce${missing > 1 ? 's' : ''} à ajouter ou à remplacer.`
+            : 'L’établissement attend des compléments : ouvrez votre dossier pour voir ce qui est demandé.',
+        button: 'Compléter mon dossier',
+      };
+    case 'pending_payment':
+      return {
+        tone: 'action',
+        text: 'Il reste à régler les frais de dossier pour que votre candidature soit étudiée.',
+        button: 'Voir le paiement',
+      };
+    case 'submitted':
+    case 'under_review':
+    case 'shortlisted':
+      return {
+        tone: 'wait',
+        text: 'Votre dossier est bien reçu et en cours d’étude. Vous serez prévenu(e) par e-mail de la décision.',
+        button: 'Voir mon dossier',
+      };
+    case 'accepted':
+      return {
+        tone: 'success',
+        text: 'Félicitations, vous êtes admis(e) ! L’établissement vous contactera pour votre inscription.',
+        button: 'Voir mon dossier',
+      };
+    case 'waitlisted':
+      return {
+        tone: 'wait',
+        text: 'Vous êtes sur liste d’attente : vous serez prévenu(e) par e-mail si une place se libère.',
+        button: 'Voir mon dossier',
+      };
+    default:
+      return { tone: 'closed', text: 'Ce dossier est clos.', button: 'Voir mon dossier' };
+  }
+}
+
+const STEP_STYLES = {
+  action: { box: 'border-warning/40 bg-warning/10', icon: FileWarning, color: 'text-warning' },
+  wait: { box: 'border-primary/20 bg-primary-light', icon: Clock, color: 'text-primary' },
+  success: { box: 'border-success/30 bg-success/10', icon: CheckCircle2, color: 'text-success' },
+  closed: { box: 'border-line bg-surface', icon: XCircle, color: 'text-muted' },
+} as const;
+
+/** Carte d'un dossier : formation, avancement des pièces, étape suivante et bouton d'action bien visible. */
+function ApplicationCard({ app, onOpen }: { app: ApplicantApplicationDto; onOpen: () => void }) {
+  const required = app.requiredDocuments.filter((r) => r.isRequired);
+  const provided = (id: string) =>
+    app.documents.some((d) => d.requiredDocumentId === id && d.status !== 'rejected');
+  const done = required.filter((r) => provided(r.id)).length;
+  const missing = required.length - done;
+  const step = nextStep(app, missing);
+  const style = STEP_STYLES[step.tone];
+  const StepIcon = style.icon;
+  const pct = required.length ? Math.round((done * 100) / required.length) : 100;
+  return (
+    <div className="rounded-xl border border-line bg-white p-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-semibold text-navy">{app.programName ?? 'Formation à choisir'}</p>
+          <p className="mt-0.5 text-sm text-muted">
+            {app.campaign.title}
+            {app.number ? ` · dossier ${app.number}` : ''}
+          </p>
+        </div>
+        <ApplicationStatusBadge status={app.status} />
+      </div>
+
+      {required.length > 0 && (
+        <div className="mt-4">
+          <div className="mb-1.5 flex justify-between text-xs">
+            <span className="font-medium text-navy">Pièces obligatoires</span>
+            <span className="tabular-nums text-muted">
+              {done} / {required.length}
+            </span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-surface">
+            <div
+              className={
+                missing > 0 ? 'h-full rounded-full bg-warning' : 'h-full rounded-full bg-success'
+              }
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+          {missing > 0 && step.tone === 'action' && (
+            <p className="mt-2 text-xs text-muted">
+              À fournir :{' '}
+              {required
+                .filter((r) => !provided(r.id))
+                .map((r) => r.label)
+                .join(', ')}
+              .
+            </p>
+          )}
+        </div>
+      )}
+
+      <div className={`mt-4 flex items-start gap-2.5 rounded-lg border p-3 text-sm ${style.box}`}>
+        <StepIcon className={`mt-0.5 size-4 shrink-0 ${style.color}`} aria-hidden />
+        <p className="text-navy">{step.text}</p>
+      </div>
+
+      <Button
+        className="mt-4 w-full justify-center"
+        variant={step.tone === 'action' ? 'primary' : 'secondary'}
+        onClick={onOpen}
+      >
+        {step.button}
+        <ArrowRight className="size-4" aria-hidden />
+      </Button>
+    </div>
   );
 }
