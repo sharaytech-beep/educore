@@ -1,0 +1,76 @@
+# Import d'une promotion (historique) — conception
+
+Statut : conception validée sur les données, développement à faire. Demande d'IUP-Santé du 14/12/2026.
+
+## 1. Besoin
+
+- Chaque école a son propre fichier Excel : l'import est **générique** (correspondance des colonnes enregistrée par
+  établissement, réutilisable), jamais codé pour un fichier précis.
+- Une promotion à la fois (ex. `P2223LSIO-I_Relevés de notes.xlsx` : Licence SIO option Infirmier, 2022-2025, onglets
+  S1 à S6, Attestation_réussite, Diplome).
+- Les notes S1 à S6 sont importées ; **EDUCORE recalcule** les résultats avec la règle de l'établissement, puis produit
+  relevés, attestations et diplômes par le circuit habituel (délibérations, documents vérifiables).
+- L'export Excel d'une promotion reproduit exactement le fichier de l'école, y compris « Titre fichier » et « Première
+  ligne ».
+
+## 2. Ce que contient le fichier d'IUP-Santé
+
+Une ligne par étudiant et par onglet de semestre : N°, Titre fichier, Matricule, Prénom, Nom, Première ligne, puis
+pour chaque UE : les notes des EC (codes `SIO1111`…), `EF20`, `EF40`, `ES20`, `ES60`, `PS20`, `DS20`, `UE…M` (note),
+`UE…C` (crédits acquis), `UE…D` (décision), et en fin de ligne `MSn`, `Men`, `Crn`, `Den` (+ `MLn`, `MeLn`, `CrLn`,
+`DeLn` sur les semestres pairs). Valeurs seules, aucune formule ; nombres en texte (« 12,00 ») ; « - » = absent.
+
+Pièges relevés :
+
+- la colonne de rattrapage (`DS20`) affiche souvent le plafond « 10.00 » au lieu de la note : la note retenue est
+  celle de l'UE (`UE…M`) ;
+- une coquille d'en-tête (`ES2023` au lieu de `ES20123` en S2), une note de 23/20, une cellule « 10.00,75 », une ligne
+  S6 à 0.
+
+## 3. Règle de calcul (vérifiée)
+
+Rejouée par le moteur `computeResults` sur toute la promotion : 5 491 notes d'UE sur 5 496 identiques, 823 moyennes
+de semestre sur 827, toutes les décisions de semestre et les 413 décisions annuelles identiques ; les écarts sont les
+cellules erronées ci-dessus. Paramètres (aucun n'est codé en dur, tout est dans la règle et la maquette) :
+
+| Élément                                                                          | Paramètre                                                                 |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| EF = moyenne des EC pondérée (poids fractionnaires = crédits des EC)             | composante `ef` (40, niveau matière), coefficient de la ligne de maquette |
+| ES noté une fois par UE                                                          | composante `es` (60, niveau UE)                                           |
+| Pas d'arrondi intermédiaire                                                      | `scale.rounding: 'none'`                                                  |
+| Rattrapage d'UE remplacé, plafonné à 10                                          | `retake: { policy: 'replace_capped', cap: 10, level: 'unit' }`            |
+| UE validée à 10, sans compensation entre UE                                      | `period.compensation: false`                                              |
+| Moyenne du semestre pondérée par un coefficient d'UE ≠ crédits                   | `period.average: 'coefficient'`, coefficient de l'UE                      |
+| Moyenne annuelle = moyenne simple des 2 semestres                                | `year.periodWeight: 'equal'`                                              |
+| 60 crédits : admis d'office ; ≥ 70 % : passage conditionnel ; sinon redoublement | `year.conditionalCreditsPercent: 70` (pas de passage conditionnel en L3)  |
+| Moyenne de cursus = moyenne des 6 semestres                                      | attestation et diplôme                                                    |
+
+Coefficients déduits des notes (à confirmer avec les formules officielles) : S1 UE 2, 4, 4, 1, 4, 1 ; EC de l'UE 112
+3, 1, 1, 1, 1, 1 ; etc. (fichier de travail `maquette.json`).
+
+## 4. Déroulé prévu
+
+1. **Fichier** : dépôt du classeur ; EDUCORE liste les onglets et les en-têtes.
+2. **Correspondance** (enregistrée comme modèle d'import de l'établissement) :
+   - onglet → année de la formation et semestre ;
+   - colonnes d'identité (matricule, nom, prénom, ligne d'identité) ;
+   - colonnes de notes repérées par motifs avec `{ue}` (ex. `ES20{ue}`, `DS20{ue}`, contrôle `UE{ue}M`) et colonnes
+     d'EC repérées par le code des lignes de maquette ;
+   - option « note de rattrapage lue dans la note de l'UE » ;
+   - colonnes de contrôle (moyenne, crédits, décision) comparées au recalcul.
+3. **Maquette** : si elle n'existe pas, proposée à partir des en-têtes (codes UE/EC, crédits) avec les coefficients
+   déduits des notes ; les intitulés sont complétés à la main ou depuis un relevé.
+4. **Aperçu** : étudiants (existants retrouvés par matricule, ou à créer), notes illisibles ou hors barème, écarts
+   entre le recalcul d'EDUCORE et les colonnes de contrôle ; exclusion d'étudiants (redoublants) avant validation.
+5. **Validation** : en une transaction par année, inscriptions, évaluations validées et verrouillées, notes ;
+   délibérations des semestres (sessions normale et rattrapage) et de l'année calculées puis validées ; audit.
+6. **Attestations et diplômes** : numéros repris du fichier (`AA2425LSIO-I_A001`, `…_D001`) ou attribués par la
+   numérotation de l'établissement.
+7. **Export** : classeur au format de l'école (mêmes onglets, colonnes, « Titre fichier », « Première ligne »).
+
+## 5. Questions ouvertes
+
+- Redoublants : retirer les étudiants qui n'ont pas terminé la promotion, ceux qui viennent d'une promotion
+  précédente (matricules 2122, 2021), ou les deux ?
+- Intitulés des EC et UE de S2 à S6 (un relevé PDF par semestre suffit).
+- Formules officielles, pour confirmer les coefficients déduits.
