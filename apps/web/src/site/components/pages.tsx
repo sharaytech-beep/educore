@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- images du site servies telles quelles depuis public/site */
-import { getT } from '../i18n/server';
+import { getLang, getT } from '../i18n/server';
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { ARTICLES } from '../content/articles';
@@ -25,7 +25,7 @@ export async function CampusContent() {
   const T = await getT();
   return (
     <section className="mx-auto max-w-[1140px] px-4 py-6">
-      <p className={p}>{CAMPUS.intro}</p>
+      <p className={p}>{T(CAMPUS.intro)}</p>
       <h2 className="mt-8 text-[30px] font-medium text-[#333]">{T('Nos campus')}</h2>
       <GreenRule />
       <div className="mt-5 space-y-3">
@@ -119,6 +119,7 @@ export async function ResearchPolicyContent() {
 
 export async function NewsList() {
   const T = await getT();
+  const lang = await getLang();
   return (
     <section className="mx-auto grid max-w-[1140px] gap-8 px-4 py-6 sm:grid-cols-2 lg:grid-cols-3">
       {ARTICLES.map((a) => (
@@ -131,9 +132,11 @@ export async function NewsList() {
               </Link>
             </h2>
             <p className="mt-6 text-[13px] text-[#999]">
-              {articleDate(a.date)} <span className="mx-1">•</span> {T('Aucun commentaire')}
+              {articleDate(a.date, lang)} <span className="mx-1">•</span> {T('Aucun commentaire')}
             </p>
-            <p className="mt-4 text-[16px] leading-[1.6] text-[#333]">{a.excerpt.slice(0, 110)}…</p>
+            <p className="mt-4 text-[16px] leading-[1.6] text-[#333]">
+              {T(a.excerpt).slice(0, 110)}…
+            </p>
             <Link
               href={`/actualites/${a.slug}`}
               className="mt-6 inline-block bg-[#0ABA00] px-6 py-3 text-[15px] text-white hover:bg-[#670CD7]"

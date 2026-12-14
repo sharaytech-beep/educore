@@ -715,4 +715,151 @@ export const EN: Record<string, string> = {
   'Brevet de technicien (BT)': 'Technician certificate (BT)',
   'Diplôme d’État (infirmier, sage-femme…)': 'State diploma (nurse, midwife…)',
   Doctorat: 'Doctorate',
+  // Formulaire d’admission, bandeau d’annonces, newsletter.
+  'Abonnez-vous à notre newsletter pour recevoir des nouvelles importantes et les évènements prévus par l’institut.':
+    'Subscribe to our newsletter to receive important news and the events planned by the institute.',
+  'Vous avez déjà déposé une demande ?': 'Already submitted an application?',
+  'Annonce précédente': 'Previous announcement',
+  'Annonce suivante': 'Next announcement',
+  'Rentrée académique 2026 - 2027 : lundi 05 octobre 2026':
+    '2026 - 2027 academic year starts: Monday 5 October 2026',
+  'Demande d’admission en ligne : déposez votre dossier':
+    'Online application for admission: submit your file',
+  'Campus Dakar : +221 33 820 10 96 · +221 78 474 60 60':
+    'Dakar Campus: +221 33 820 10 96 · +221 78 474 60 60',
+  'Campus Thiès : +221 78 768 18 18 · +221 33 999 16 13':
+    'Thiès Campus: +221 78 768 18 18 · +221 33 999 16 13',
+  'Bibliothèque numérique : ouvrages et ressources en santé':
+    'Digital library: books and health resources',
+  'Licence en Sciences Infirmières et Obstétricales – Option Infirmier':
+    "Bachelor's in Nursing and Midwifery Sciences – Nursing Option",
+  'Licence en Sciences Infirmières et Obstétricales – Option Sage-femme':
+    "Bachelor's in Nursing and Midwifery Sciences – Midwifery Option",
+  'Master en Santé Communautaire': "Master's in Community Health",
+  'Licence 1': 'Bachelor Year 1',
+  'Licence 2': 'Bachelor Year 2',
+  'Licence 3': 'Bachelor Year 3',
+  'Master 1': 'Master Year 1',
+  'Master 2': 'Master Year 2',
+  '1re année': '1st year',
+  '2e année': '2nd year',
+  '3e année': '3rd year',
+  'Année unique': 'Single year',
+  // Actualités (articles repris d’iupsante.sn).
+  'Santé mentale : des unités psychiatriques intégrées aux hôpitaux régionaux':
+    'Mental health: psychiatric units integrated into regional hospitals',
+  'Dans un contexte où les troubles de santé mentale sont en nette augmentation au Sénégal, le ministère de la Santé et de l’Action sociale a l':
+    'As mental health disorders rise sharply in Senegal, the Ministry of Health and Social Action has l',
+  'Dans un contexte où les troubles de santé mentale sont en nette augmentation au Sénégal, le ministère de la Santé et de l’Action sociale a lancé une initiative ambitieuse : intégrer progressivement des unités psychiatriques dans les hôpitaux régionaux du pays. Cette décision, saluée par les professionnels du secteur, s’inscrit dans une volonté de décentralisation des soins psychiatriques et d’amélioration de la prise en charge mentale à l’échelle nationale.':
+    "As mental health disorders rise sharply in Senegal, the Ministry of Health and Social Action has launched an ambitious initiative: gradually integrating psychiatric units into the country's regional hospitals. This decision, welcomed by professionals in the sector, is part of a drive to decentralise psychiatric care and improve mental health care nationwide.",
+  'Des unités intégrées': 'Integrated units',
+  'un changement de paradigme': 'a paradigm shift',
+  'Désormais, des services de psychiatrie sont mis en place au sein de plusieurs hôpitaux régionaux comme ceux de Saint-Louis, Ziguinchor, Kaolack ou Tambacounda, permettant une prise en charge de proximité pour les cas modérés à sévères.':
+    'Psychiatric services are now being set up in several regional hospitals, such as those in Saint-Louis, Ziguinchor, Kaolack and Tambacounda, providing local care for moderate to severe cases.',
+  'Ces unités comportent :': 'These units include:',
+  'des consultations psychiatriques et psychologiques régulières,':
+    'regular psychiatric and psychological consultations,',
+  'des services d’hospitalisation courte,': 'short-stay hospitalisation services,',
+  'des programmes de sensibilisation communautaire sur les troubles mentaux,':
+    'community awareness programmes on mental disorders,',
+  'et des équipes pluridisciplinaires comprenant psychiatres, infirmiers spécialisés, psychologues et travailleurs sociaux.':
+    'and multidisciplinary teams of psychiatrists, specialist nurses, psychologists and social workers.',
+  'Un besoin croissant et longtemps marginalisé': 'A growing and long-neglected need',
+  'Les problèmes de santé mentale concernent aujourd’hui une part importante de la population sénégalaise, touchant aussi bien les zones urbaines que rurales. Dépression, troubles anxieux, toxicomanie, schizophrénie, troubles bipolaires et souffrances liées au stress post-traumatique sont souvent mal diagnostiqués et insuffisamment pris en charge.':
+    'Mental health problems now affect a large share of the Senegalese population, in urban and rural areas alike. Depression, anxiety disorders, substance abuse, schizophrenia, bipolar disorders and post-traumatic stress are often poorly diagnosed and insufficiently treated.',
+  'Jusqu’à récemment, l’Hôpital psychiatrique de Thiaroye, à Dakar, était l’unique établissement spécialisé à l’échelle nationale, concentrant à lui seul la majorité des cas lourds et des hospitalisations. Cette centralisation des soins rendait l’accès à une prise en charge difficile, voire impossible, pour les populations vivant en dehors de la capitale.':
+    'Until recently, the Thiaroye Psychiatric Hospital in Dakar was the only specialised facility in the country, handling on its own most of the severe cases and hospitalisations. This centralisation made access to care difficult, or even impossible, for people living outside the capital.',
+  'Une approche plus humaine, moins stigmatisante': 'A more humane, less stigmatising approach',
+  'L’intégration de ces unités dans des hôpitaux généraux contribue également à réduire la stigmatisation liée aux maladies mentales. Elle permet aux patients d’être traités comme tout autre malade, dans un cadre de soins général, et non plus dans des structures isolées perçues comme marginalisantes.':
+    'Integrating these units into general hospitals also helps reduce the stigma attached to mental illness. Patients are treated like any other patient, in a general care setting, rather than in isolated facilities perceived as marginalising.',
+  'Les familles sont aussi davantage impliquées dans le processus thérapeutique, ce qui améliore le suivi post-hospitalisation et favorise la réinsertion sociale.':
+    'Families are also more involved in the therapeutic process, which improves post-hospital follow-up and supports social reintegration.',
+  'La télémédecine se développe au Sénégal : une réponse innovante aux déserts médicaux':
+    'Telemedicine is growing in Senegal: an innovative answer to medical deserts',
+  'Face aux inégalités d’accès aux soins dans plusieurs zones rurales et reculées du pays, le Sénégal mise désormais sur la télémédecine comme ':
+    'Faced with unequal access to care in several rural and remote areas of the country, Senegal is now betting on telemedicine as ',
+  'Face aux inégalités d’accès aux soins dans plusieurs zones rurales et reculées du pays, le Sénégal mise désormais sur la télémédecine comme solution stratégique pour améliorer la couverture sanitaire nationale. Ce virage technologique, amorcé depuis la pandémie de COVID-19, prend de plus en plus d’ampleur grâce au soutien du ministère de la Santé et de l’Action sociale, en collaboration avec des partenaires privés et internationaux.':
+    'Faced with unequal access to care in several rural and remote areas of the country, Senegal is now betting on telemedicine as a strategic solution to improve national health coverage. This technological shift, which began with the COVID-19 pandemic, is gaining momentum with the support of the Ministry of Health and Social Action, in collaboration with private and international partners.',
+  'Un outil essentiel': 'An essential tool',
+  'pour les zones à faible densité médicale': 'for areas with few doctors',
+  'Dans plusieurs régions de l’intérieur du pays, notamment au nord et dans l’est, le manque de personnel médical spécialisé et la faible accessibilité géographique des structures de santé rendent difficile la prise en charge rapide et adéquate des patients. La télémédecine permet de mettre en relation les patients avec des médecins situés à distance, via des consultations vidéo, l’échange de dossiers médicaux électroniques ou la télé-expertise.':
+    'In several inland regions, particularly in the north and east, the shortage of specialist medical staff and the poor geographical accessibility of health facilities make rapid and appropriate patient care difficult. Telemedicine connects patients with remote doctors through video consultations, the exchange of electronic medical records or tele-expertise.',
+  'Elle constitue une réponse concrète à ce que l’on appelle les déserts médicaux : des zones où l’offre de soins est insuffisante au regard des besoins des populations.':
+    "It is a concrete answer to what are known as medical deserts: areas where the supply of care falls short of the population's needs.",
+  'Des projets pilotes déjà en cours': 'Pilot projects already under way',
+  'Des initiatives ont été lancées dans des centres de santé communautaires, en particulier à Kolda, Kaffrine, Matam et Tambacounda. Grâce à des kits de téléconsultation (tablettes, dispositifs de diagnostic connectés, caméras HD), les infirmiers sur place peuvent échanger en direct avec des spécialistes basés à Dakar ou Thiès.':
+    'Initiatives have been launched in community health centres, particularly in Kolda, Kaffrine, Matam and Tambacounda. Thanks to teleconsultation kits (tablets, connected diagnostic devices, HD cameras), nurses on site can talk live with specialists based in Dakar or Thiès.',
+  'Ces projets permettent de :': 'These projects make it possible to:',
+  'diagnostiquer des pathologies chroniques comme le diabète, l’hypertension ou l’asthme ;':
+    'diagnose chronic conditions such as diabetes, hypertension or asthma;',
+  'suivre des cas post-opératoires à distance ;': 'follow post-operative cases remotely;',
+  'ou encore orienter les patients vers un plateau technique adapté en cas d’urgence.':
+    'or refer patients to suitable technical facilities in an emergency.',
+  'Un levier pour moderniser la pratique médicale': 'A lever for modernising medical practice',
+  'Pour les professionnels de santé, la télémédecine représente une évolution des pratiques. Elle offre de nouvelles compétences à acquérir : gestion des outils numériques, communication à distance avec le patient, coordination entre équipes médicales multisites, etc.':
+    'For health professionals, telemedicine represents a change in practice. It brings new skills to acquire: handling digital tools, communicating with patients remotely, coordinating multi-site medical teams, and more.',
+  'Pour les étudiants en santé, c’est une opportunité pédagogique majeure : se former à des outils modernes, mieux comprendre la continuité des soins à distance, et s’adapter à des contextes sanitaires variés.':
+    'For health students, it is a major learning opportunity: training on modern tools, better understanding continuity of care at a distance, and adapting to varied health settings.',
+  'Pour les écoles de santé :': 'For health schools:',
+  'une révolution à intégrer dans les formations': 'a revolution to build into training',
+  'Les établissements de formation en santé sont appelés à adapter leurs curricula pour inclure des modules sur la télémédecine, la e-santé, la gestion des données médicales à distance, et l’éthique de la pratique médicale numérique.':
+    'Health training institutions are called on to adapt their curricula to include modules on telemedicine, e-health, remote management of medical data and the ethics of digital medical practice.',
+  'Il est essentiel que les futurs professionnels soient prêts à exercer dans un environnement médical hybride, où la technologie complète, sans remplacer, la présence humaine.':
+    'Future professionals must be ready to work in a hybrid medical environment, where technology complements, without replacing, human presence.',
+  'Le Sénégal rejoint la plateforme mondiale pour l’accès aux médicaments contre les cancers pédiatriques':
+    'Senegal joins the global platform for access to childhood cancer medicines',
+  'Le Sénégal a officiellement intégré la Global Platform for Access to Childhood Cancer Medicines (GPACCM), une initiative portée par l’Organi':
+    'Senegal has officially joined the Global Platform for Access to Childhood Cancer Medicines (GPACCM), an initiative led by the World',
+  'Le Sénégal a officiellement intégré la Global Platform for Access to Childhood Cancer Medicines (GPACCM), une initiative portée par l’Organisation mondiale de la santé (OMS) et l’Hôpital de recherche pour enfants St. Jude, en partenariat avec l’UNICEF et l’OPS (Organisation panaméricaine de la santé).':
+    "Senegal has officially joined the Global Platform for Access to Childhood Cancer Medicines (GPACCM), an initiative led by the World Health Organization (WHO) and St. Jude Children's Research Hospital, in partnership with UNICEF and PAHO (Pan American Health Organization).",
+  'Cette adhésion s’inscrit dans une démarche nationale visant à renforcer la lutte contre les cancers de l’enfant, qui touchent annuellement entre 800 et 1 200 nouveaux cas au Sénégal — dans un pays où seuls environ 250 enfants sont actuellement pris en charge à l’unité d’oncopédiatrie du Dalal Jamm à Guédiawaye':
+    'This membership is part of a national effort to strengthen the fight against childhood cancers, which account for 800 to 1,200 new cases each year in Senegal — in a country where only about 250 children are currently treated at the paediatric oncology unit of Dalal Jamm hospital in Guédiawaye',
+  'La GPACCM :': 'The GPACCM:',
+  'vers un accès durable aux traitements essentiels':
+    'towards lasting access to essential treatments',
+  'La plateforme met en œuvre une chaîne d’approvisionnement structurée et durable pour fournir des médicaments essentiels de qualité, abordables et disponibles sans interruption. Elle vise notamment à pallier :':
+    'The platform runs a structured and sustainable supply chain to provide quality, affordable essential medicines without interruption. In particular, it aims to address:',
+  'les ruptures fréquentes de stock,': 'frequent stock-outs,',
+  'le coût parfois prohibitif des traitements,': 'the sometimes prohibitive cost of treatment,',
+  'et la difficulté d’accès aux anticancéreux adaptés aux enfants.':
+    'and the difficulty of obtaining cancer drugs suited to children.',
+  'Primordialement, elle repose sur une coordination multilatérale forte entre OMS, St. Jude, UNICEF, OPS, et les autorités nationales sénégalaises.':
+    'Above all, it relies on strong multilateral coordination between WHO, St. Jude, UNICEF, PAHO and the Senegalese national authorities.',
+  'Une réponse concrète au déficit local': 'A concrete answer to a local shortfall',
+  'Au Sénégal, l’unité d’oncopédiatrie de Dalal Jamm reste la seule structure spécialisée dans le pays. Elle accueille chaque année un peu plus de 200 enfants, malgré une estimation de plus de mil nouveaux cas annuels. Face à ces chiffres, la plateforme GPACCM offre une réelle opportunité de renforcement des capacités locales :':
+    'In Senegal, the paediatric oncology unit at Dalal Jamm remains the only specialised facility in the country. It treats just over 200 children a year, although more than a thousand new cases are estimated annually. Given these figures, the GPACCM platform offers a real opportunity to strengthen local capacity:',
+  'appui à la formation du personnel soignant à la détection précoce des cancers pédiatriques ;':
+    'support for training care staff in the early detection of childhood cancers;',
+  'développement d’un réseau national en oncopédiatrie, appuyé par le Groupement franco‑africain d’oncologie pédiatrique (GFAOP) ;':
+    'development of a national paediatric oncology network, backed by the Franco-African Paediatric Oncology Group (GFAOP);',
+  'subvention partielle ou totale des traitements anticancéreux, pour améliorer l’accessibilité du soin.':
+    'partial or full subsidies for cancer treatment, to make care more accessible.',
+  'Pourquoi cette initiative est majeure': 'Why this initiative matters',
+  'Elle marque une volonté politique forte du Sénégal de placer les cancers de l’enfant au cœur de ses priorités nationales.':
+    "It reflects Senegal's strong political will to put childhood cancers at the heart of its national priorities.",
+  'Elle s’inscrit dans un élan global de solidarité, où la lutte contre le cancer pédiatrique devient un projet collectif, solidaire et équitable.':
+    'It is part of a global wave of solidarity, in which the fight against childhood cancer becomes a shared, supportive and fair undertaking.',
+  'Elle favorise une prise en charge durable et décentralisée à terme, avec l’espoir de sauver de nombreuses vies.':
+    'It paves the way for lasting, decentralised care over time, with the hope of saving many lives.',
+  'Le Sénégal introduit le vaccin hexavalent dans son programme de vaccination infantile':
+    'Senegal introduces the hexavalent vaccine into its childhood immunisation programme',
+  'Le Sénégal franchit une nouvelle étape dans la protection de la santé des enfants en introduisant le vaccin hexavalent dans son Programme él':
+    "Senegal is taking a new step in protecting children's health by introducing the hexavalent vaccine into its Expanded Programme",
+  'Le Sénégal franchit une nouvelle étape dans la protection de la santé des enfants en introduisant le vaccin hexavalent dans son Programme élargi de vaccination (PEV). Ce vaccin combiné protège contre six maladies graves : la diphtérie, le tétanos, la coqueluche, l’hépatite B, la poliomyélite et les infections à Haemophilus influenzae de type B.':
+    "Senegal is taking a new step in protecting children's health by introducing the hexavalent vaccine into its Expanded Programme on Immunisation (EPI). This combined vaccine protects against six serious diseases: diphtheria, tetanus, whooping cough, hepatitis B, polio and Haemophilus influenzae type B infections.",
+  "Moins d'injections": 'Fewer injections',
+  'Meilleure couverture': 'Better coverage',
+  'Cette avancée vise à simplifier le calendrier vaccinal et à réduire le nombre de piqûres pour les nourrissons, ce qui facilite l’acceptation du vaccin par les parents et améliore l’adhésion aux rendez-vous vaccinaux. Le vaccin hexavalent remplace plusieurs vaccins administrés séparément, ce qui permet également de gagner du temps pour les agents de santé, de réduire les coûts logistiques et de mieux gérer les stocks de vaccins dans les postes de santé.':
+    'This advance aims to simplify the vaccination schedule and reduce the number of injections for infants, which makes the vaccine easier for parents to accept and improves attendance at vaccination appointments. The hexavalent vaccine replaces several vaccines given separately, which also saves health workers time, cuts logistics costs and improves vaccine stock management at health posts.',
+  'Une stratégie soutenue par les partenaires internationaux':
+    'A strategy backed by international partners',
+  'L’introduction de ce vaccin est appuyée par des partenaires techniques et financiers comme Gavi, l’OMS et l’UNICEF, dans une volonté commune de renforcer la prévention des maladies évitables par la vaccination et de réduire la mortalité infantile.':
+    'The introduction of this vaccine is supported by technical and financial partners such as Gavi, WHO and UNICEF, with the shared aim of strengthening the prevention of vaccine-preventable diseases and reducing child mortality.',
+  'Le vaccin est déjà utilisé avec succès dans plusieurs pays africains et son adoption par le Sénégal est saluée comme une avancée majeure dans le domaine de la santé publique.':
+    'The vaccine is already used successfully in several African countries, and its adoption by Senegal is hailed as a major advance in public health.',
+  'Une opportunité pédagogique pour les futurs professionnels de santé':
+    'A learning opportunity for future health professionals',
+  'Pour les étudiants en santé, l’arrivée du vaccin hexavalent constitue un cas concret d’innovation en santé publique. Cela leur offre l’occasion d’observer sur le terrain les effets d’une politique de prévention moderne et efficace, et de mieux comprendre les enjeux de logistique vaccinale, de sensibilisation communautaire et de suivi épidémiologique.':
+    'For health students, the arrival of the hexavalent vaccine is a concrete case of public health innovation. It gives them the chance to observe in the field the effects of a modern, effective prevention policy, and to better understand the challenges of vaccine logistics, community awareness and epidemiological surveillance.',
+  'Revenir en haut de la page': 'Back to top',
 };

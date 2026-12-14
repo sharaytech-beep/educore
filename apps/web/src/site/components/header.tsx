@@ -31,7 +31,7 @@ export function SiteHeader() {
               <Link
                 href={item.href}
                 className={`flex items-center gap-1.5 px-4 py-8 font-[family-name:var(--font-poppins)] text-[16px] font-medium ${
-                  active(item.href) ? 'text-[#7a7a7a]' : 'text-black hover:text-[#670CD7]'
+                  active(item.href) ? 'text-[#7a7a7a]' : 'text-black group-hover:text-[#7a7a7a]'
                 }`}
               >
                 {T(item.label)}
@@ -116,13 +116,16 @@ function MegaPanel({ item }: { item: MenuItem }) {
   const groups = [...new Set(children.map((c) => c.group ?? ''))];
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const T = useTr();
-  const linkCls =
-    'block py-2.5 font-[family-name:var(--font-roboto)] text-[16px] text-white transition hover:text-[#0ABA00]';
+  // Survol comme sur iupsante.sn : vert translucide pour les liens du menu, violet pour les sous-liens ; texte blanc.
+  const linkBase =
+    'block px-3 py-[15px] font-[family-name:var(--font-roboto)] text-[15px] leading-[1.2] whitespace-nowrap text-white transition';
+  const linkCls = `${linkBase} hover:bg-[#0ABA00]/40 focus-visible:bg-[#0ABA00]/40`;
+  const subLinkCls = `${linkBase} hover:bg-[#670CD7]/80 focus-visible:bg-[#670CD7]/80`;
   return (
     <div className="invisible absolute inset-x-0 top-full z-50 opacity-0 transition duration-200 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
-      <div className="bg-[#2B0763]/85 backdrop-blur-md">
+      <div className="min-h-dvh bg-[#2B0763]/70">
         <div className="mx-auto max-w-[1140px] px-4 pt-14 pb-20">
-          <div className="grid grid-cols-[minmax(0,550px)_1fr] gap-10 border-t border-[#0ABA00] pt-8">
+          <div className="grid grid-cols-[minmax(0,564px)_minmax(0,1fr)] gap-11 border-t border-[#0ABA00] pt-8">
             <div>
               <Link
                 href={item.href}
@@ -131,7 +134,7 @@ function MegaPanel({ item }: { item: MenuItem }) {
                 {T(item.label)}
               </Link>
               {item.description && (
-                <p className="mt-4 text-justify font-[family-name:var(--font-roboto)] text-[16px] leading-[1.6] text-white">
+                <p className="mt-5 text-justify font-[family-name:var(--font-roboto)] text-[18px] leading-[1.5] text-white">
                   {T(item.description)}
                 </p>
               )}
@@ -151,7 +154,7 @@ function MegaPanel({ item }: { item: MenuItem }) {
                 ))}
               </div>
             </div>
-            <div className="pl-6">
+            <div>
               {groups.length > 1
                 ? groups.map((g) => (
                     <div key={g}>
@@ -159,7 +162,7 @@ function MegaPanel({ item }: { item: MenuItem }) {
                         type="button"
                         aria-expanded={openGroup === g}
                         onClick={() => setOpenGroup((o) => (o === g ? null : g))}
-                        className="flex w-full items-center gap-2 py-4 font-[family-name:var(--font-roboto)] text-[16px] text-white hover:text-[#0ABA00]"
+                        className="flex w-full items-center gap-2 px-3 py-4 font-[family-name:var(--font-roboto)] text-[16px] text-white transition hover:bg-[#0ABA00]/40 focus-visible:bg-[#0ABA00]/40"
                       >
                         <ChevronDown
                           className={`size-4 stroke-[2.5] transition ${openGroup === g ? 'rotate-180' : ''}`}
@@ -167,11 +170,11 @@ function MegaPanel({ item }: { item: MenuItem }) {
                         {T(g)}
                       </button>
                       {openGroup === g && (
-                        <div className="pb-2 pl-6">
+                        <div className="pb-2 pl-4">
                           {children
                             .filter((c) => c.group === g)
                             .map((c) => (
-                              <Link key={c.href + c.label} href={c.href} className={linkCls}>
+                              <Link key={c.href + c.label} href={c.href} className={subLinkCls}>
                                 {T(c.label)}
                               </Link>
                             ))}
@@ -180,7 +183,7 @@ function MegaPanel({ item }: { item: MenuItem }) {
                     </div>
                   ))
                 : children.map((c) => (
-                    <Link key={c.href + c.label} href={c.href} className={`${linkCls} py-3`}>
+                    <Link key={c.href + c.label} href={c.href} className={linkCls}>
                       {T(c.label)}
                     </Link>
                   ))}

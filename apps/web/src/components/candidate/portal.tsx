@@ -530,6 +530,71 @@ const STEP_STYLES = {
 } as const;
 
 /** Carte d'un dossier : formation, avancement des pièces, étape suivante et bouton d'action bien visible. */
+/**
+ * Étapes du dossier, affichées au candidat (non cliquables) : l'étape où en est le dossier est en vert, les autres
+ * en gris. Le libellé de l'étape en cours précise la situation (compléments demandés, frais, décision).
+ */
+const TRACK: {
+  label: string;
+  statuses: Partial<Record<ApplicantApplicationDto['status'], string>>;
+}[] = [
+  { label: 'Dossier créé', statuses: { draft: 'Dossier créé' } },
+  {
+    label: 'Dossier déposé',
+    statuses: { submitted: 'Dossier déposé', pending_payment: 'Frais de dossier' },
+  },
+  {
+    label: 'Vérification',
+    statuses: { under_review: 'Vérification', incomplete: 'Compléments demandés' },
+  },
+  { label: 'Présélection', statuses: { shortlisted: 'Présélection' } },
+  {
+    label: 'Décision',
+    statuses: { accepted: 'Admis(e)', refused: 'Non retenu(e)', waitlisted: 'Liste d’attente' },
+  },
+];
+
+function ApplicationTracker({ status }: { status: ApplicantApplicationDto['status'] }) {
+  const current = TRACK.findIndex((s) => status in s.statuses);
+  return (
+    <ol className="mt-4 flex items-start" aria-label="Avancement du dossier">
+      {TRACK.map((s, i) => {
+        const active = i === current;
+        return (
+          <li
+            key={s.label}
+            className="relative flex flex-1 flex-col items-center text-center"
+            aria-current={active ? 'step' : undefined}
+          >
+            {i > 0 && (
+              <span
+                aria-hidden
+                className="absolute top-3.5 right-1/2 h-0.5 w-full -translate-y-1/2 bg-line"
+              />
+            )}
+            <span
+              className={`relative z-10 flex size-7 items-center justify-center rounded-full text-xs font-semibold ${
+                active
+                  ? 'bg-success text-white ring-4 ring-success/20'
+                  : 'bg-surface text-muted ring-1 ring-line'
+              }`}
+            >
+              {i + 1}
+            </span>
+            <span
+              className={`mt-1.5 px-0.5 text-[11px] leading-tight sm:text-xs ${
+                active ? 'font-semibold text-success' : 'text-muted'
+              }`}
+            >
+              {active ? (s.statuses[status] ?? s.label) : s.label}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 function ApplicationCard({ app, onOpen }: { app: ApplicantApplicationDto; onOpen: () => void }) {
   const required = app.requiredDocuments.filter((r) => r.isRequired);
   const provided = (id: string) =>
@@ -552,6 +617,8 @@ function ApplicationCard({ app, onOpen }: { app: ApplicantApplicationDto; onOpen
         </div>
         <ApplicationStatusBadge status={app.status} />
       </div>
+
+      <ApplicationTracker status={app.status} />
 
       {required.length > 0 && (
         <div className="mt-4">

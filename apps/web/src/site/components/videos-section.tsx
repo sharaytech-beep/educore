@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getT } from '../i18n/server';
+import { getLang, getT } from '../i18n/server';
 import { YOUTUBE_CHANNEL_URL, getChannelVideos } from '../content/youtube';
 import { Title } from './chrome';
 import { articleDate } from './format';
@@ -17,10 +17,11 @@ export async function VideosSection({
   limit?: number;
 }) {
   const T = await getT();
+  const lang = await getLang();
   const all = (await getChannelVideos()).map((v) => ({
     id: v.id,
     title: v.title,
-    date: articleDate(v.published.slice(0, 10)),
+    date: articleDate(v.published.slice(0, 10), lang),
   }));
   if (all.length === 0) return null;
   const videos = limit ? all.slice(0, limit) : all;

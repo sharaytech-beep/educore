@@ -4073,6 +4073,8 @@ model SiteAnnouncement {
   id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   institutionId String    @map("institution_id") @db.Uuid
   text          String
+  /// Version anglaise facultative (site en anglais) ; vide : le texte français est repris.
+  textEn        String?   @map("text_en")
   /// Lien interne (« /admission »), externe (https://…), téléphone (tel:) ou e-mail (mailto:).
   href          String?
   startsOn      DateTime? @map("starts_on") @db.Date

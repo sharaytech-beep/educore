@@ -920,6 +920,13 @@ export const siteAnnouncementSchema = z
       .trim()
       .min(1, 'Le texte est obligatoire.')
       .max(160, 'Le bandeau affiche 160 caractères au plus.'),
+    /** Version anglaise facultative, affichée quand le visiteur choisit EN. */
+    textEn: z
+      .string()
+      .trim()
+      .max(160, 'Le bandeau affiche 160 caractères au plus.')
+      .nullable()
+      .optional(),
     href: siteLinkSchema.nullable().optional(),
     startsOn: isoDateSchema.nullable().optional(),
     endsOn: isoDateSchema.nullable().optional(),
@@ -935,6 +942,7 @@ export type SiteAnnouncementInput = z.infer<typeof siteAnnouncementSchema>;
 export interface SiteAnnouncementDto {
   id: string;
   text: string;
+  textEn: string | null;
   href: string | null;
   startsOn: string | null;
   endsOn: string | null;
@@ -948,5 +956,7 @@ export interface SiteAnnouncementDto {
 /** Ce que le site public reçoit : seulement le texte et le lien des annonces visibles aujourd'hui. */
 export interface PublicSiteAnnouncementDto {
   text: string;
+  /** Version anglaise, null si l'établissement ne l'a pas écrite. */
+  textEn: string | null;
   href: string | null;
 }

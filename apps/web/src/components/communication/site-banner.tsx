@@ -88,6 +88,7 @@ export function SiteBannerManager() {
       a.position === b.position ? [b.position + step, a.position] : [b.position, a.position];
     const body = (x: SiteAnnouncementDto, position: number): SiteAnnouncementInput => ({
       text: x.text,
+      textEn: x.textEn,
       href: x.href,
       startsOn: x.startsOn,
       endsOn: x.endsOn,
@@ -260,6 +261,7 @@ function AnnouncementDialog({
 }) {
   const toast = useToast();
   const [text, setText] = useState(initial?.text ?? '');
+  const [textEn, setTextEn] = useState(initial?.textEn ?? '');
   const [href, setHref] = useState(initial?.href ?? '');
   const [startsOn, setStartsOn] = useState(initial?.startsOn ?? '');
   const [endsOn, setEndsOn] = useState(initial?.endsOn ?? '');
@@ -273,6 +275,7 @@ function AnnouncementDialog({
     setError(null);
     const body: SiteAnnouncementInput = {
       text,
+      textEn: textEn.trim() || null,
       href: href.trim() || null,
       startsOn: startsOn || null,
       endsOn: endsOn || null,
@@ -301,6 +304,14 @@ function AnnouncementDialog({
           onChange={(e) => setText(e.target.value)}
           hint={`${text.length} / 160 caractères : une phrase courte, lisible d’un coup d’œil.`}
           error={fieldError(error, 'text')}
+        />
+        <Field
+          label="Texte en anglais"
+          value={textEn}
+          maxLength={160}
+          onChange={(e) => setTextEn(e.target.value)}
+          hint="Facultatif : affiché aux visiteurs qui lisent le site en anglais (EN). Vide : le texte français est repris."
+          error={fieldError(error, 'textEn')}
         />
         <Field
           label="Lien"

@@ -67,9 +67,11 @@ afterAll(async () => {
 
 describe('bandeau du site public', () => {
   it('la direction crée des annonces, numérotées à la suite', async () => {
-    const first = await dgA
-      .post('/api/v1/communication/site-announcements')
-      .send({ text: 'Rentrée le 5 octobre', href: '/admission' });
+    const first = await dgA.post('/api/v1/communication/site-announcements').send({
+      text: 'Rentrée le 5 octobre',
+      textEn: 'Classes start on 5 October',
+      href: '/admission',
+    });
     expect(first.status).toBe(201);
     expect(first.body).toMatchObject({ position: 10, active: true, visibleToday: true });
     const second = await scoA
@@ -92,12 +94,12 @@ describe('bandeau du site public', () => {
     });
   });
 
-  it('le site lit sans session les annonces visibles aujourd’hui, dans l’ordre, texte et lien seulement', async () => {
+  it('le site lit sans session les annonces visibles aujourd’hui, dans l’ordre, texte, version anglaise et lien seulement', async () => {
     const res = await publicList();
     expect(res.status).toBe(200);
     expect(res.body).toEqual([
-      { text: 'Rentrée le 5 octobre', href: '/admission' },
-      { text: 'Campus Dakar : +221 33 820 10 96', href: 'tel:+221338201096' },
+      { text: 'Rentrée le 5 octobre', textEn: 'Classes start on 5 October', href: '/admission' },
+      { text: 'Campus Dakar : +221 33 820 10 96', textEn: null, href: 'tel:+221338201096' },
     ]);
   });
 

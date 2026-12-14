@@ -1,7 +1,7 @@
 /** Formations d'IUP-Santé, reprises à l'identique de iupsante.sn (D-87). Généré depuis le site, puis relu. */
 import type { Formation } from './types';
 
-export const FORMATIONS: Formation[] = [
+const ALL: Formation[] = [
   {
     slug: 'licence-en-sciences-infirmieres-et-obstetricales-option-infirmier-lsio-i',
     code: 'LSIO - I',
@@ -1467,3 +1467,13 @@ export const FORMATIONS: Formation[] = [
     brochure: '/site/iup/brochures/DM.pdf',
   },
 ];
+
+/** Ordre d'iupsante.sn : Masters, puis Licences (LBM, LSIO-I, LSIO-S), puis formations professionnelles. */
+const ORDER = ['MPSS', 'MMOS', 'LBM', 'LSIO-I', 'LSIO-S'];
+const rank = (f: Formation) => {
+  const i = ORDER.indexOf(f.code.replace(/ /g, ''));
+  return i >= 0 ? i : ORDER.length;
+};
+export const FORMATIONS: Formation[] = ALL.map((f, i) => ({ f, i }))
+  .sort((a, b) => rank(a.f) - rank(b.f) || a.i - b.i)
+  .map(({ f }) => f);

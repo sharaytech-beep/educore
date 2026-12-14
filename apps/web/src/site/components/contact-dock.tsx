@@ -4,6 +4,7 @@ import { ArrowRight, Bot, Clock, Mail, MapPin, Phone, RotateCcw, Send, X } from 
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useT } from '../i18n/client';
+import { BackToTop } from './back-to-top';
 import type { Dict } from '../i18n/dict';
 
 /** Ce que l'assistant sait : repris du contenu du site par le serveur (rien d'inventé). */
@@ -405,7 +406,7 @@ export function ContactDock({ data }: { data: BotData }) {
         <div
           role="dialog"
           aria-label={t.whatsapp.title}
-          className="site-rise fixed right-4 bottom-24 z-50 w-[min(320px,calc(100vw-2rem))] rounded-3xl bg-[#F3FCF1] p-4 shadow-[0_30px_80px_rgba(30,11,61,0.3)] ring-1 ring-[#D5F0D0]"
+          className="site-rise fixed bottom-24 left-4 z-50 w-[min(320px,calc(100vw-2rem))] rounded-3xl bg-[#F3FCF1] p-4 shadow-[0_30px_80px_rgba(30,11,61,0.3)] ring-1 ring-[#D5F0D0]"
         >
           <div className="mb-3 flex items-start justify-between gap-3">
             <div>
@@ -427,6 +428,17 @@ export function ContactDock({ data }: { data: BotData }) {
         </div>
       )}
 
+      {/* WhatsApp dans le coin bas gauche ; à droite, l’assistant puis « remonter en haut » dans le coin. */}
+      <button
+        type="button"
+        onClick={() => setPanel((p) => (p === 'wa' ? null : 'wa'))}
+        aria-label={t.whatsapp.button}
+        aria-expanded={panel === 'wa'}
+        title={t.whatsapp.button}
+        className="fixed bottom-5 left-4 z-50 grid size-14 place-items-center rounded-full bg-[#25D366] text-white shadow-[0_14px_30px_rgba(37,211,102,0.45)] transition hover:-translate-y-0.5 hover:scale-105"
+      >
+        {panel === 'wa' ? <X className="size-6" /> : <WhatsAppIcon className="size-8" />}
+      </button>
       <div className="fixed right-4 bottom-5 z-50 flex items-center gap-3">
         <button
           type="button"
@@ -443,16 +455,7 @@ export function ContactDock({ data }: { data: BotData }) {
           )}
           {panel === 'bot' ? <X className="size-6" /> : <Bot className="relative size-7" />}
         </button>
-        <button
-          type="button"
-          onClick={() => setPanel((p) => (p === 'wa' ? null : 'wa'))}
-          aria-label={t.whatsapp.button}
-          aria-expanded={panel === 'wa'}
-          title={t.whatsapp.button}
-          className="grid size-14 place-items-center rounded-full bg-[#25D366] text-white shadow-[0_14px_30px_rgba(37,211,102,0.45)] transition hover:-translate-y-0.5 hover:scale-105"
-        >
-          {panel === 'wa' ? <X className="size-6" /> : <WhatsAppIcon className="size-8" />}
-        </button>
+        <BackToTop />
       </div>
     </>
   );

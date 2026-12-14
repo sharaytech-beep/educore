@@ -5,6 +5,7 @@ import type { PublicSiteAnnouncementDto } from '@educore/validation';
 import { useEffect, useState } from 'react';
 import { useApi } from '@/lib/use-api';
 import { SITE } from '../content/site';
+import { useT, useTr } from '../i18n/client';
 
 /**
  * Annonces de la barre du haut, gérées dans EDUCORE (Communication › Bandeau du site, D-92) et lues en direct :
@@ -15,7 +16,13 @@ export function AnnouncementTicker() {
   const { data } = useApi<PublicSiteAnnouncementDto[]>(
     `/public/site/${SITE.institutionSlug}/announcements`,
   );
-  const announcements = data ?? [];
+  const { lang } = useT();
+  const T = useTr();
+  // En anglais : la version écrite dans EDUCORE, sinon le catalogue du site, sinon le texte français.
+  const announcements = (data ?? []).map((a) => ({
+    ...a,
+    text: lang === 'en' ? (a.textEn ?? T(a.text)) : a.text,
+  }));
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const count = announcements.length;
@@ -65,7 +72,7 @@ export function AnnouncementTicker() {
         <div className="hidden shrink-0 items-center sm:flex">
           <button
             type="button"
-            aria-label="Annonce précédente"
+            aria-label={T('Annonce précédente')}
             onClick={() => go(-1)}
             className="grid size-6 place-items-center rounded hover:bg-white/15"
           >
@@ -73,7 +80,7 @@ export function AnnouncementTicker() {
           </button>
           <button
             type="button"
-            aria-label="Annonce suivante"
+            aria-label={T('Annonce suivante')}
             onClick={() => go(1)}
             className="grid size-6 place-items-center rounded hover:bg-white/15"
           >

@@ -122,7 +122,7 @@ export function AdmissionForm({ slug }: { slug: string }) {
     data?.campaigns.flatMap((c) =>
       c.programs.map((p) => ({
         value: `${c.id}|${p.id}`,
-        label: `${p.name}${p.levelName ? ` — ${p.levelName}` : ''}`,
+        label: `${T(p.name)}${p.levelName ? ` — ${T(p.levelName)}` : ''}`,
         campaign: c.title,
       })),
     ) ?? [];
@@ -199,7 +199,7 @@ export function AdmissionForm({ slug }: { slug: string }) {
   return (
     <form onSubmit={(ev) => void submit(ev)} noValidate className="text-[#54595F]">
       <p className="mt-2 text-[14px]">
-        Vous avez déjà déposé une demande ?{' '}
+        {T('Vous avez déjà déposé une demande ?')}{' '}
         <Link href={portal} className="font-semibold text-[#670CD7] underline">
           {T('Suivre mon dossier')}
         </Link>
@@ -288,7 +288,7 @@ export function AdmissionForm({ slug }: { slug: string }) {
             <option value="">{T('Sélectionner votre filière')}</option>
             {choices.map((c) => (
               <option key={c.value} value={c.value}>
-                {T(c.label)}
+                {c.label}
               </option>
             ))}
           </select>

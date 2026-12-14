@@ -8,7 +8,6 @@ import { LangProvider, LangSwitch } from '../i18n/client';
 import { getLang, getT } from '../i18n/server';
 import { DICTS, translateFee } from '../i18n/dict';
 import { AnnouncementTicker } from './announcements';
-import { BackToTop } from './back-to-top';
 import { ContactDock, type BotData } from './contact-dock';
 import { SiteHeader } from './header';
 import { Social } from './icons';
@@ -403,7 +402,6 @@ export async function SiteShell({ children }: { children: ReactNode }) {
         <main>{children}</main>
         <Newsletter />
         <Footer />
-        <BackToTop />
         <ContactDock data={bot} />
       </div>
     </LangProvider>

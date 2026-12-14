@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ARTICLES } from '../content/articles';
 import { CAMPUS_LIFE, COUNTERS, HOME_FORMATIONS, RESEARCH, img } from '../content/site';
 import { Eyebrow, RotatingBadge, Title } from './chrome';
-import { getT } from '../i18n/server';
+import { getLang, getT } from '../i18n/server';
 import { articleDate } from './format';
 import { HomeSlider } from './slider';
 
@@ -21,6 +21,7 @@ export async function SloganBand() {
 
 export async function HomePage() {
   const T = await getT();
+  const lang = await getLang();
   const [lead, ...others] = ARTICLES;
   return (
     <>
@@ -206,9 +207,9 @@ export async function HomePage() {
                   className="aspect-[4/3] w-full rounded-[10px] border border-[#ddd] object-cover"
                 />
                 <p className="mt-6 text-[24px] leading-[1.25] font-medium text-[#333] group-hover:text-[#670CD7]">
-                  {lead.title}
+                  {T(lead.title)}
                 </p>
-                <p className="mt-3 text-[13px] text-[#999]">{articleDate(lead.date)}</p>
+                <p className="mt-3 text-[13px] text-[#999]">{articleDate(lead.date, lang)}</p>
               </Link>
               <ul>
                 {others.map((a) => (
@@ -217,9 +218,9 @@ export async function HomePage() {
                       <img src={img(a.cover)} alt="" className="size-20 shrink-0 object-cover" />
                       <div>
                         <p className="text-[14px] leading-[1.25] font-medium text-[#0ABA00] group-hover:underline">
-                          {a.title}
+                          {T(a.title)}
                         </p>
-                        <p className="mt-2 text-[13px] text-[#999]">{articleDate(a.date)}</p>
+                        <p className="mt-2 text-[13px] text-[#999]">{articleDate(a.date, lang)}</p>
                       </div>
                     </Link>
                   </li>

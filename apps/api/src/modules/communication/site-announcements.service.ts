@@ -31,6 +31,7 @@ function toDto(row: SiteAnnouncement, today: string): SiteAnnouncementDto {
   return {
     id: row.id,
     text: row.text,
+    textEn: row.textEn,
     href: row.href,
     startsOn: row.startsOn ? toIsoDate(row.startsOn) : null,
     endsOn: row.endsOn ? toIsoDate(row.endsOn) : null,
@@ -66,6 +67,7 @@ export class SiteAnnouncementsService {
     const row = await this.repository.create({
       institutionId: currentInstitutionId(),
       text: input.text,
+      textEn: input.textEn || null,
       href: input.href ?? null,
       startsOn: optionalDate(input.startsOn),
       endsOn: optionalDate(input.endsOn),
@@ -88,6 +90,7 @@ export class SiteAnnouncementsService {
     if (!before) throw notFound('Annonce introuvable.');
     const row = await this.repository.update(id, {
       text: input.text,
+      textEn: input.textEn || null,
       href: input.href ?? null,
       startsOn: optionalDate(input.startsOn),
       endsOn: optionalDate(input.endsOn),

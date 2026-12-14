@@ -32,7 +32,7 @@ export async function AboutSection() {
           className="w-full object-cover"
         />
       </div>
-      <p className={`mt-8 ${p}`}>{ABOUT.experience}</p>
+      <p className={`mt-8 ${p}`}>{T(ABOUT.experience)}</p>
     </section>
   );
 }

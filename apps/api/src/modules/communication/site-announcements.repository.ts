@@ -22,7 +22,7 @@ export class SiteAnnouncementsRepository {
         AND: [{ OR: [{ endsOn: null }, { endsOn: { gte: today } }] }],
       },
       orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
-      select: { text: true, href: true },
+      select: { text: true, textEn: true, href: true },
       take: 20,
     });
   }
