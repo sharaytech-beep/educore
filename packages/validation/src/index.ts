@@ -25,3 +25,4 @@ export * from './reporting';
 export * from './platform';
 export * from './internships';
 export * from './alumni';
+export * from './history-import';

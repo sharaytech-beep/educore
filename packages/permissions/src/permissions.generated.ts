@@ -364,6 +364,11 @@ export const PERMISSIONS = [
     roles: { institution_admin: 'full' },
   },
   {
+    code: 'deliberations.history.import',
+    description: "promotions passées, depuis l'Excel de l'établissement",
+    roles: { institution_admin: 'full', academic_director: 'full' },
+  },
+  {
     code: 'finance.fee_structure.manage',
     roles: { institution_admin: 'full', accountant: 'full' },
   },

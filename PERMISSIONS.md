@@ -213,20 +213,21 @@ Les réglages (verrouillage, tolérance QR) relèvent de `attendance.threshold.m
 
 ### 3.10 Évaluations, notes, délibérations (modules 12, 13)
 
-| Permission                                                         | DG  | DE  | SCO | CPT | ENS | ETU         | PAR         |
-| ------------------------------------------------------------------ | --- | --- | --- | --- | --- | ----------- | ----------- |
-| `grades.assessment.manage`                                         | ✅  | ✅  | —   | —   | 🎯  | —           | —           |
-| `grades.exam_session.manage`                                       | ✅  | ✅  | —   | —   | —   | —           | —           |
-| `grades.grade.read`                                                | ✅  | ✅  | ✅  | —   | 🎯  | 🎯 publiées | 🎯 publiées |
-| `grades.grade.enter`                                               | —   | —   | —   | —   | 🎯  | —           | —           |
-| `grades.grade.validate` (verrouille)                               | ✅  | ✅  | —   | —   | —   | —           | —           |
-| `grades.correction.request`                                        | —   | ✅  | —   | —   | 🎯  | —           | —           |
-| `grades.correction.approve`                                        | ✅  | ✅  | —   | —   | —   | —           | —           |
-| `deliberations.deliberation.read`                                  | ✅  | ✅  | ✅  | —   | 🎯  | —           | —           |
-| `deliberations.deliberation.manage` (étapes jusqu'à la décision)   | ✅  | ✅  | —   | —   | —   | —           | —           |
-| `deliberations.decision.validate` (validation officielle)          | ✅  | ✅  | —   | —   | —   | —           | —           |
-| `deliberations.results.publish`                                    | ✅  | ✅  | —   | —   | —   | —           | —           |
-| `deliberations.deliberation.reopen` (exceptionnel, motif et audit) | ✅  | —   | —   | —   | —   | —           | —           |
+| Permission                                                                             | DG  | DE  | SCO | CPT | ENS | ETU         | PAR         |
+| -------------------------------------------------------------------------------------- | --- | --- | --- | --- | --- | ----------- | ----------- |
+| `grades.assessment.manage`                                                             | ✅  | ✅  | —   | —   | 🎯  | —           | —           |
+| `grades.exam_session.manage`                                                           | ✅  | ✅  | —   | —   | —   | —           | —           |
+| `grades.grade.read`                                                                    | ✅  | ✅  | ✅  | —   | 🎯  | 🎯 publiées | 🎯 publiées |
+| `grades.grade.enter`                                                                   | —   | —   | —   | —   | 🎯  | —           | —           |
+| `grades.grade.validate` (verrouille)                                                   | ✅  | ✅  | —   | —   | —   | —           | —           |
+| `grades.correction.request`                                                            | —   | ✅  | —   | —   | 🎯  | —           | —           |
+| `grades.correction.approve`                                                            | ✅  | ✅  | —   | —   | —   | —           | —           |
+| `deliberations.deliberation.read`                                                      | ✅  | ✅  | ✅  | —   | 🎯  | —           | —           |
+| `deliberations.deliberation.manage` (étapes jusqu'à la décision)                       | ✅  | ✅  | —   | —   | —   | —           | —           |
+| `deliberations.decision.validate` (validation officielle)                              | ✅  | ✅  | —   | —   | —   | —           | —           |
+| `deliberations.results.publish`                                                        | ✅  | ✅  | —   | —   | —   | —           | —           |
+| `deliberations.deliberation.reopen` (exceptionnel, motif et audit)                     | ✅  | —   | —   | —   | —   | —           | —           |
+| `deliberations.history.import` (promotions passées, depuis l'Excel de l'établissement) | ✅  | ✅  | —   | —   | —   | —           | —           |
 
 Portée (module 12, D-51) : 🎯 = l'enseignant gère les évaluations et saisit les notes de ses affectations en cours
 (classe et matière) ; la saisie est réservée à l'enseignant affecté, quel que soit le rôle. L'étudiant et le parent

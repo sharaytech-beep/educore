@@ -1,6 +1,13 @@
 # Import d'une promotion (historique) — conception
 
-Statut : conception validée sur les données, développement à faire. Demande d'IUP-Santé du 14/12/2026.
+Statut : étape 1 (analyse) faite le 15/12/2026 ; enregistrement, documents et export à faire.
+
+**Étape 1 — analyse** (`/deliberations/import`, permission `deliberations.history.import`, DG et DE) : dépôt du
+classeur, correspondance proposée (`detectMapping`) puis modifiable, maquette déduite des notes, anomalies et
+comparaison avec le recalcul du moteur (`history-import.analysis.ts`, fonction pure). Rien n'est enregistré.
+Sur le fichier P2223LSIO-I avec la règle vérifiée : 5 496 notes d'UE sur 5 496, 827 moyennes et décisions de semestre
+sur 827, 412 années sur 413 (un arrondi à 0,005), une anomalie (23/20). Tests : `history-import.analysis.spec.ts`
+(unitaires) et `history-import.integration.spec.ts` (API, isolation 404, permission 403).
 
 ## 1. Besoin
 
@@ -68,9 +75,14 @@ Coefficients déduits des notes (à confirmer avec les formules officielles) : S
    numérotation de l'établissement.
 7. **Export** : classeur au format de l'école (mêmes onglets, colonnes, « Titre fichier », « Première ligne »).
 
-## 5. Questions ouvertes
+## 5. Décisions
 
-- Redoublants : retirer les étudiants qui n'ont pas terminé la promotion, ceux qui viennent d'une promotion
-  précédente (matricules 2122, 2021), ou les deux ?
+- 14/12/2026 : **tous les étudiants du fichier sont importés**, redoublants compris (ils comptent dans les statistiques
+  de la promotion ; chaque étudiant garde ses vrais résultats, les fichiers des promotions suivantes s'ajoutent à la
+  même fiche par le matricule). Les documents se génèrent sur une **sélection d'étudiants** : relevés pour tous ou
+  pour les étudiants cochés ; attestations et diplômes proposés seulement à ceux qui ont validé le cursus.
+
+## 6. Questions ouvertes
+
 - Intitulés des EC et UE de S2 à S6 (un relevé PDF par semestre suffit).
 - Formules officielles, pour confirmer les coefficients déduits.

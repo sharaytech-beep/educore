@@ -11,7 +11,7 @@ import {
   type DeliberationStatus,
   type PaginatedResult,
 } from '@educore/validation';
-import { Gavel, Plus, Settings2 } from 'lucide-react';
+import { FileSpreadsheet, Gavel, Plus, Settings2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
@@ -47,6 +47,7 @@ export function DeliberationStatusBadge({ status }: { status: DeliberationStatus
 export function DeliberationsList() {
   const router = useRouter();
   const canManage = useCan('deliberations.deliberation.manage');
+  const canImport = useCan('deliberations.history.import');
   const [classId, setClassId] = useState('');
   const classes =
     useApi<PaginatedResult<ClassDto>>('/classes?pageSize=100&sort=name').data?.data ?? [];
@@ -70,18 +71,30 @@ export function DeliberationsList() {
             ))}
           </SelectField>
         </div>
-        {canManage && (
+        {(canManage || canImport) && (
           <div className="flex gap-2">
-            <Link href="/deliberations/reglages">
-              <Button variant="secondary">
-                <Settings2 className="size-4" />
-                Réglages et relevés
+            {canImport && (
+              <Link href="/deliberations/import">
+                <Button variant="secondary">
+                  <FileSpreadsheet className="size-4" />
+                  Importer une promotion
+                </Button>
+              </Link>
+            )}
+            {canManage && (
+              <Link href="/deliberations/reglages">
+                <Button variant="secondary">
+                  <Settings2 className="size-4" />
+                  Réglages et relevés
+                </Button>
+              </Link>
+            )}
+            {canManage && (
+              <Button onClick={() => setCreating(true)}>
+                <Plus className="size-4" />
+                Nouvelle délibération
               </Button>
-            </Link>
-            <Button onClick={() => setCreating(true)}>
-              <Plus className="size-4" />
-              Nouvelle délibération
-            </Button>
+            )}
           </div>
         )}
       </div>
