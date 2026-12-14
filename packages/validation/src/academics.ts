@@ -367,10 +367,11 @@ export const gradingConfigSchema = z
       passMark: mark('Seuil annuel'),
       compensation: z.boolean(),
       conditionalCreditsPercent: z.number().int().min(1).max(99).nullable(),
+      periodWeight: z.enum(['basis', 'equal']).optional(),
     }),
     capitalizeUnits: z.boolean(),
     retake: z.object({
-      policy: z.enum(['best', 'replace', 'capped']),
+      policy: z.enum(['best', 'replace', 'capped', 'replace_capped']),
       cap: mark('Plafond du rattrapage').nullable(),
       level: z.enum(['subject', 'unit']).optional(),
     }),
@@ -394,7 +395,10 @@ export const gradingConfigSchema = z
         });
       }
     }
-    if (c.retake.policy === 'capped' && c.retake.cap === null) {
+    if (
+      (c.retake.policy === 'capped' || c.retake.policy === 'replace_capped') &&
+      c.retake.cap === null
+    ) {
       ctx.addIssue({
         code: 'custom',
         path: ['retake', 'cap'],

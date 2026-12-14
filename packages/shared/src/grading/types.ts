@@ -61,12 +61,20 @@ export interface GradingConfig {
      * avoir tous. null : tous les crédits sont exigés.
      */
     conditionalCreditsPercent: number | null;
+    /**
+     * Poids des périodes dans la moyenne annuelle : selon la pondération des périodes (somme des crédits ou
+     * coefficients de leurs UE ; défaut) ou à égalité (moyenne simple des semestres).
+     */
+    periodWeight?: 'basis' | 'equal';
   };
   /** Les UE validées restent acquises en cas de redoublement (LMD). */
   capitalizeUnits: boolean;
-  /** Seconde session (rattrapage) : meilleure note, remplacement, ou note de rattrapage plafonnée. */
+  /**
+   * Seconde session (rattrapage) : meilleure note, remplacement, note de rattrapage plafonnée (meilleure des deux),
+   * ou remplacement plafonné (la note de rattrapage, même plus basse, remplace la première et ne dépasse pas le plafond).
+   */
   retake: {
-    policy: 'best' | 'replace' | 'capped';
+    policy: 'best' | 'replace' | 'capped' | 'replace_capped';
     cap: number | null;
     /** Rattrapage par matière (défaut) ou une note par UE, appliquée à la moyenne de l'UE. */
     level?: ComponentLevel;

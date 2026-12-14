@@ -326,6 +326,29 @@ describe('Composantes, absences, rattrapage, barème', () => {
     expect(subjectOf(r, 'm').average).toBe(10);
     expect(subjectOf(r, 'm').firstSessionAverage).toBe(8);
     expect(subjectOf(r, 'm').retakeApplied).toBe(true);
+    const replaceCapped = rule(
+      'lmd_compensation',
+      (c) => (c.retake = { policy: 'replace_capped', cap: 10 }),
+    );
+    expect(subjectOf(computeResults(replaceCapped, input(8, 14)), 'm').average).toBe(10);
+    expect(subjectOf(computeResults(replaceCapped, input(8, 5)), 'm').average).toBe(5);
+  });
+
+  it('moyenne annuelle : périodes pondérées par défaut, ou moyenne simple des semestres', () => {
+    const marks = {
+      maths: { exam: 12 },
+      phys: { exam: 12 },
+      en: { exam: 12 },
+      info: { exam: 16 },
+    };
+    const weighted = rule('lmd_compensation', (c) => (c.period.average = 'coefficient'));
+    // S1 pèse 3 (coefficients 2 + 1), S2 pèse 1.
+    expect(computeResults(weighted, { periods: L1, marks }).average).toBe(13);
+    const equal = rule('lmd_compensation', (c) => {
+      c.period.average = 'coefficient';
+      c.year.periodWeight = 'equal';
+    });
+    expect(computeResults(equal, { periods: L1, marks }).average).toBe(14);
   });
 
   it('arrondi décidant du seuil : 9,995 au plus proche, tronqué ou exact', () => {

@@ -48,7 +48,10 @@ const RETAKE_LABELS: Record<GradingConfig['retake']['policy'], string> = {
   best: 'Meilleure des deux notes',
   replace: 'La note de rattrapage remplace',
   capped: 'Note de rattrapage plafonnée',
+  replace_capped: 'La note de rattrapage remplace, plafonnée',
 };
+const hasCap = (policy: GradingConfig['retake']['policy']) =>
+  policy === 'capped' || policy === 'replace_capped';
 const BASIS_LABELS = { coefficient: 'Coefficients', credits: 'Crédits' } as const;
 
 function scopeTarget(r: GradingRuleDto): string {
@@ -316,7 +319,7 @@ function ConfigSummary({ config: c }: { config: GradingConfig }) {
           ],
           [
             'Année',
-            `${frNumber(c.year.passMark)} · compensation entre semestres : ${yes(c.year.compensation)}${c.year.conditionalCreditsPercent !== null ? ` · passage avec dettes à ${c.year.conditionalCreditsPercent} % des crédits` : ''}`,
+            `${frNumber(c.year.passMark)} · compensation entre semestres : ${yes(c.year.compensation)}${c.year.periodWeight === 'equal' ? ' · moyenne simple des périodes' : ''}${c.year.conditionalCreditsPercent !== null ? ` · passage avec dettes à ${c.year.conditionalCreditsPercent} % des crédits` : ''}`,
           ],
           ['UE capitalisées', yes(c.capitalizeUnits)],
         ] as [string, ReactNode][])
@@ -332,7 +335,7 @@ function ConfigSummary({ config: c }: { config: GradingConfig }) {
         ] as [string, ReactNode][])),
     [
       'Rattrapage',
-      `${RETAKE_LABELS[c.retake.policy]}${c.retake.policy === 'capped' && c.retake.cap !== null ? ` (${frNumber(c.retake.cap)})` : ''}`,
+      `${RETAKE_LABELS[c.retake.policy]}${hasCap(c.retake.policy) && c.retake.cap !== null ? ` (${frNumber(c.retake.cap)})` : ''}`,
     ],
   ];
   return (
@@ -842,6 +845,14 @@ function ConfigEditor({
             checked={c.year.compensation}
             onChange={(v) => patch('year', { compensation: v })}
           />
+          <SelectField
+            label="Moyenne annuelle"
+            value={c.year.periodWeight ?? 'basis'}
+            onChange={(e) => patch('year', { periodWeight: e.target.value as 'basis' | 'equal' })}
+          >
+            <option value="basis">Périodes pondérées (comme les UE)</option>
+            <option value="equal">Moyenne simple des périodes</option>
+          </SelectField>
           {lmd && (
             <NumberInput
               label="Passage avec dettes (% des crédits)"
@@ -879,7 +890,7 @@ function ConfigEditor({
               </option>
             ))}
           </SelectField>
-          {c.retake.policy === 'capped' && (
+          {hasCap(c.retake.policy) && (
             <NumberInput
               label="Plafond"
               value={c.retake.cap}

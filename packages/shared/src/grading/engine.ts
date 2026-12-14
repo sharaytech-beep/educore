@@ -89,7 +89,7 @@ class Calculator {
     const periods = this.input.periods.map((p) => this.period(p));
     if (this.config.system === 'lmd') this.yearCompensation(periods);
 
-    const average = this.mean(periods.map((p) => ({ value: p.value, weight: p.weight })));
+    const average = this.yearAverage(periods);
     const credits = sum(periods.map((p) => p.result.credits));
     let creditsEarned = sum(periods.map((p) => p.result.creditsEarned));
     const incomplete =
@@ -186,7 +186,9 @@ class Calculator {
   private applyRetake(first: Rational | null, retake: Rational): Rational {
     const { policy, cap } = this.config.retake;
     if (policy === 'replace') return retake;
-    const counted = policy === 'capped' && cap !== null ? min(retake, Rational.parse(cap)) : retake;
+    const capped = cap !== null && (policy === 'capped' || policy === 'replace_capped');
+    const counted = capped ? min(retake, Rational.parse(cap)) : retake;
+    if (policy === 'replace_capped') return counted;
     return first === null ? counted : max(first, counted);
   }
 
@@ -506,7 +508,7 @@ class Calculator {
 
   private yearCompensation(periods: PeriodCalc[]): void {
     if (!this.config.year.compensation || periods.some((p) => p.value === null)) return;
-    const average = this.mean(periods.map((p) => ({ value: p.value, weight: p.weight })));
+    const average = this.yearAverage(periods);
     if (average === null || average.lt(Rational.parse(this.config.year.passMark))) return;
     for (const p of periods) {
       if (p.result.status !== 'failed') continue;
@@ -540,6 +542,14 @@ class Calculator {
   }
 
   // ─── Outils ───
+
+  /** Moyenne annuelle : périodes pondérées selon la règle, ou à égalité (`year.periodWeight`). */
+  private yearAverage(periods: PeriodCalc[]): Rational | null {
+    const equal = this.config.year.periodWeight === 'equal';
+    return this.mean(
+      periods.map((p) => ({ value: p.value, weight: equal ? Rational.parse(1) : p.weight })),
+    );
+  }
 
   private mean(items: { value: Rational | null; weight: Rational }[]): Rational | null {
     if (items.length === 0 || items.some((i) => i.value === null)) return null;

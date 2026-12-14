@@ -25,6 +25,9 @@ Menu **Pédagogie → Structure académique** (`/academique`), cinq onglets :
   - « règle applicable » à une formation pour une année ;
   - **simulateur** : notes fictives sur une maquette → moyennes, crédits, statut de chaque UE et semestre, décision,
     explication pas à pas.
+  - rattrapage : meilleure des deux notes, remplacement, note de rattrapage plafonnée (meilleure des deux), ou
+    **remplacement plafonné** (la note de rattrapage remplace la première, même plus basse, sans dépasser le plafond) ;
+  - moyenne annuelle : périodes pondérées comme les UE (défaut) ou **moyenne simple des semestres**.
 
 La recherche Ctrl+K trouve les formations, les matières et les classes. Le tableau de bord affiche le nombre de
 formations (et de matières au catalogue), les classes de l'année de travail et la répartition des formations par diplôme.
@@ -80,6 +83,13 @@ formations (et de matières au catalogue), les classes de l'année de travail et
 ## 6. Reste à faire / dépendances
 
 - Régler la vraie règle d'IUP-Santé quand son règlement des études sera connu (question ouverte 4), puis la faire
-  valider par la direction des études avec le simulateur.
+  valider par la direction des études avec le simulateur. Règle déduite du fichier « P2223LSIO-I_Relevés de notes »
+  et vérifiée sur la promotion 2022-2025 avec le moteur (5 491 notes d'UE sur 5 496, toutes les décisions annuelles
+  identiques ; écarts = cellules erronées du fichier) :
+  - EF = moyenne des EC pondérée par leurs crédits (« - » compte 0), ES noté une fois par UE ;
+  - note de l'UE = 40 % EF + 60 % ES, sans arrondi intermédiaire ; rattrapage d'UE : remplacement plafonné à 10 ;
+  - UE validée à 10, sans compensation entre UE ; semestre validé si toutes ses UE le sont ;
+  - moyenne du semestre pondérée par un coefficient d'UE distinct des crédits ; moyenne annuelle = moyenne simple ;
+  - année : 60 crédits = admis d'office, au moins 70 % = passage conditionnel (pas en L3), sinon redoublement.
 - Module 12 : enregistrer, avec chaque résultat, l'identifiant de la version de règle utilisée.
 - Modules 07, 09 et 10 : utiliser les classes et maquettes (inscriptions, affectations, emplois du temps).
