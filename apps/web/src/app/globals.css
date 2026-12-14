@@ -61,6 +61,11 @@
     scrollbar-width: thin;
     scrollbar-color: rgb(255 255 255 / 0.15) transparent;
   }
+  /* Barre de défilement du menu latéral : vert EDUCORE sur le fond gris. */
+  .scroll-brand {
+    scrollbar-width: thin;
+    scrollbar-color: #16a34a transparent;
+  }
 }
 
 @keyframes toast-in {

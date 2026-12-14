@@ -103,32 +103,32 @@ export function Sidebar({
       )}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-40 flex flex-col bg-navy text-white transition-all duration-200',
+          'fixed inset-y-0 left-0 z-40 flex flex-col border-r border-[#D1D5DB] bg-[#E5E7EB] text-black transition-all duration-200',
           collapsed ? 'lg:w-[72px]' : 'lg:w-64',
           'w-64',
           mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
         )}
         aria-label="Navigation principale"
       >
-        <div className="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-4">
+        <div className="flex h-16 shrink-0 items-center gap-3 border-b border-black/10 px-4">
           {institution?.emblemUrl ? (
             // Emblème de l'établissement à la place de l'icône EDUCORE (servi par l'API après contrôle d'accès).
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={institution.emblemUrl}
               alt={`Emblème de ${institution.name}`}
-              className="size-10 shrink-0 rounded-lg bg-white object-contain p-0.5 shadow-lg shadow-black/30"
+              className="size-10 shrink-0 rounded-lg bg-white object-contain p-0.5 shadow-sm ring-1 ring-black/10"
             />
           ) : (
             <EducoreMark className="size-9 shrink-0" />
           )}
           <div className={cn('min-w-0 flex-1', collapsed && 'lg:hidden')}>
             <p className="text-sm font-bold tracking-[0.2em]">EDUCORE</p>
-            <p className="truncate text-[11px] text-white/50">Gestion d’établissement</p>
+            <p className="truncate text-[11px] text-black/60">Gestion d’établissement</p>
           </div>
           <button
             type="button"
-            className="rounded p-1 text-white/60 hover:bg-white/10 lg:hidden"
+            className="rounded p-1 text-black/60 hover:bg-black/5 lg:hidden"
             onClick={onCloseMobile}
             aria-label="Fermer le menu"
           >
@@ -155,12 +155,12 @@ export function Sidebar({
           </div>
         )}
 
-        <nav className="scroll-thin flex-1 space-y-6 overflow-y-auto px-3 py-5">
+        <nav className="scroll-brand flex-1 space-y-6 overflow-y-auto px-3 py-5">
           {groups.map((group) => (
             <div key={group.label}>
               <p
                 className={cn(
-                  'mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-white/35',
+                  'mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-black/50',
                   collapsed && 'lg:hidden',
                 )}
               >
@@ -180,8 +180,8 @@ export function Sidebar({
                         className={cn(
                           'relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                           active
-                            ? 'bg-white/10 text-white'
-                            : 'text-white/65 hover:bg-white/5 hover:text-white',
+                            ? 'bg-white font-semibold text-black shadow-sm'
+                            : 'text-black hover:bg-black/5',
                           collapsed && 'lg:justify-center lg:px-0',
                         )}
                       >
@@ -191,7 +191,7 @@ export function Sidebar({
                             aria-hidden
                           />
                         )}
-                        <Icon className="size-[18px] shrink-0" aria-hidden />
+                        <Icon className="size-[18px] shrink-0 text-[#670CD7]" aria-hidden />
                         <span className={cn(collapsed && 'lg:hidden')}>{item.label}</span>
                       </Link>
                     </li>
@@ -202,11 +202,11 @@ export function Sidebar({
           ))}
         </nav>
 
-        <div className="hidden shrink-0 border-t border-white/10 p-3 lg:block">
+        <div className="hidden shrink-0 border-t border-black/10 p-3 lg:block">
           <button
             type="button"
             onClick={onToggle}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-white/55 hover:bg-white/5 hover:text-white"
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-black/70 hover:bg-black/5 hover:text-black"
             aria-label={collapsed ? 'Déplier le menu' : 'Replier le menu'}
           >
             <ChevronsLeft
