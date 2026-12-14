@@ -5,7 +5,7 @@ import {
   type ApplicationStatus,
   type IndicatorResult,
 } from '@educore/validation';
-import { perScope, rate } from '../../core/workspace/indicators';
+import { monthlySeries, perScope, rate } from '../../core/workspace/indicators';
 import { WorkspaceRegistry } from '../../core/workspace/workspace.registry';
 import { AdmissionsStatsRepository } from './admissions-stats.repository';
 import { AdmissionsRepository } from './admissions.repository';
@@ -119,6 +119,25 @@ export class AdmissionsIndicators implements OnModuleInit {
         kind: 'breakdown',
         rows: scope.year ? await this.stats.byProgram(scope) : [],
       }),
+    });
+    this.registry.addIndicator({
+      ...base,
+      code: 'admissions.monthly',
+      label: 'Candidatures reçues par mois',
+      description: 'Candidatures déposées pour l’année, par mois de dépôt.',
+      unit: 'count',
+      kind: 'series',
+      chart: 'bar',
+      filters: FILTERS,
+      dashboard: { size: 'chart' },
+      compute: async (scope) => {
+        if (!scope.year) return { kind: 'series', points: [] };
+        const rows = await this.stats.byMonth(scope);
+        if (rows.length === 0) return { kind: 'series', points: [] };
+        const last =
+          scope.today.slice(0, 7) > rows.at(-1)!.period ? scope.today : `${rows.at(-1)!.period}-01`;
+        return monthlySeries(`${rows[0]!.period}-01`, last, rows);
+      },
     });
     this.registry.addIndicator({
       ...base,

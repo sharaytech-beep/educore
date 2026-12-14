@@ -24,7 +24,7 @@ export class DashboardController {
     @Query(new ZodValidationPipe(dashboardQuerySchema))
     query: z.infer<typeof dashboardQuerySchema>,
   ): Promise<DashboardDto> {
-    return this.dashboard.get(query.refresh ?? false);
+    return this.dashboard.get(query.refresh ?? false, query.view ?? 'mine');
   }
 
   @Authenticated()

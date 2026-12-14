@@ -80,6 +80,16 @@ export class AdmissionsStatsRepository {
     return rows.map((r) => ({ key: r.key, label: r.label, value: Number(r.value) }));
   }
 
+  /** Candidatures déposées par mois de dépôt (AAAA-MM). */
+  async byMonth(scope: IndicatorScope) {
+    const rows = await this.query<{ period: string; value: bigint }>(Prisma.sql`
+      SELECT to_char(date_trunc('month', a.submitted_at AT TIME ZONE 'Africa/Dakar'), 'YYYY-MM') AS period,
+             count(*) AS value
+      ${this.applications(scope)} AND a.status <> 'cancelled' AND a.submitted_at IS NOT NULL
+      GROUP BY 1 ORDER BY 1`);
+    return rows.map((r) => ({ period: r.period, value: Number(r.value) }));
+  }
+
   /** Dernières décisions validées (admissions, refus, listes d'attente). */
   latestDecisions(take: number) {
     return this.prisma.db.admissionDecision.findMany({

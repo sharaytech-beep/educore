@@ -10,12 +10,14 @@ import {
   ArrowDown,
   ArrowUp,
   BarChart3,
+  LayoutGrid,
+  PieChart,
   RefreshCw,
   RotateCcw,
   SlidersHorizontal,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Card, EmptyState, LoadError, Loading } from '@/components/ui/states';
@@ -23,6 +25,7 @@ import { useToast } from '@/components/ui/toast';
 import { apiFetch } from '@/lib/api-client';
 import { useApi } from '@/lib/use-api';
 import { cn } from '@/lib/utils';
+import { AnalysisView } from './analysis';
 import { frDate } from './format';
 import { IndicatorBlock } from './indicator';
 
@@ -32,19 +35,70 @@ const SPAN: Record<DashboardWidgetDto['size'], string> = {
   wide: 'col-span-1 sm:col-span-2 xl:col-span-4',
 };
 
+type View = 'analysis' | 'mine';
+const VIEW_KEY = 'educore.dashboard.view';
+const VIEWS: Array<{ key: View; label: string; icon: typeof PieChart }> = [
+  { key: 'analysis', label: 'Analyse', icon: PieChart },
+  { key: 'mine', label: 'Mes cartes', icon: LayoutGrid },
+];
+
 /**
- * Tableau de bord principal (PRD §5, module 18) : cartes autorisées choisies et ordonnées par l'utilisateur.
- * L'ordre est respecté dans une grille unique (chiffres, graphiques, listes).
+ * Tableau de bord principal (PRD §5, module 18), en deux vues : l'analyse (tous les indicateurs autorisés,
+ * par domaine, en graphiques) et les cartes choisies et ordonnées par l'utilisateur. La vue est mémorisée.
  */
 export function DashboardBoard() {
-  const { data, error, loading, reload, mutate } = useApi<DashboardDto>('/dashboard');
+  const [view, setView] = useState<View>('analysis');
+  useEffect(() => {
+    const saved = window.localStorage.getItem(VIEW_KEY);
+    if (saved === 'mine' || saved === 'analysis') setView(saved);
+  }, []);
+  function choose(next: View) {
+    setView(next);
+    window.localStorage.setItem(VIEW_KEY, next);
+  }
+  return (
+    <div className="space-y-6">
+      <div
+        role="tablist"
+        aria-label="Vue du tableau de bord"
+        className="inline-flex gap-1 rounded-xl border border-line bg-white p-1 shadow-card"
+      >
+        {VIEWS.map((v) => (
+          <button
+            key={v.key}
+            type="button"
+            role="tab"
+            aria-selected={view === v.key}
+            onClick={() => choose(v.key)}
+            className={cn(
+              'flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors',
+              view === v.key
+                ? 'bg-primary text-white shadow-sm'
+                : 'text-muted hover:bg-surface hover:text-navy',
+            )}
+          >
+            <v.icon className="size-4" aria-hidden />
+            {v.label}
+          </button>
+        ))}
+      </div>
+      <Board key={view} view={view} />
+    </div>
+  );
+}
+
+function Board({ view }: { view: View }) {
+  const query = view === 'analysis' ? '?view=analysis' : '';
+  const { data, error, loading, reload, mutate } = useApi<DashboardDto>(`/dashboard${query}`);
   const [editing, setEditing] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const toast = useToast();
 
   async function refresh() {
     setRefreshing(true);
-    const res = await apiFetch<DashboardDto>('/dashboard?refresh=1');
+    const res = await apiFetch<DashboardDto>(
+      `/dashboard?refresh=1${view === 'analysis' ? '&view=analysis' : ''}`,
+    );
     setRefreshing(false);
     if (res.ok) mutate(res.data);
     else toast.error(res.error.message);
@@ -86,7 +140,7 @@ export function DashboardBoard() {
           >
             Actualiser
           </Button>
-          {data.available.length > 0 && (
+          {view === 'mine' && data.available.length > 0 && (
             <Button
               variant="secondary"
               icon={<SlidersHorizontal className="size-4" />}
@@ -98,7 +152,15 @@ export function DashboardBoard() {
         </div>
       </div>
 
-      {data.widgets.length === 0 ? (
+      {view === 'analysis' ? (
+        data.widgets.length === 0 ? (
+          <EmptyState title="Aucun indicateur pour votre rôle">
+            Les indicateurs apparaissent selon les droits de votre rôle.
+          </EmptyState>
+        ) : (
+          <AnalysisView data={data} />
+        )
+      ) : data.widgets.length === 0 ? (
         <EmptyState
           title={
             data.available.length ? 'Aucune carte affichée' : 'Aucun indicateur pour votre rôle'

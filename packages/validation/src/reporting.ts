@@ -208,11 +208,16 @@ export const dashboardLayoutSchema = z.object({
 });
 export type DashboardLayoutInput = z.infer<typeof dashboardLayoutSchema>;
 
-export const dashboardQuerySchema = z.object({ refresh });
+/** mine : cartes choisies par l'utilisateur ; analysis : tous ses indicateurs, regroupés par domaine. */
+export const DASHBOARD_VIEWS = ['mine', 'analysis'] as const;
+export type DashboardView = (typeof DASHBOARD_VIEWS)[number];
+export const dashboardQuerySchema = z.object({ refresh, view: z.enum(DASHBOARD_VIEWS).optional() });
 
 export interface DashboardWidgetDto extends IndicatorValueDto {
   size: DashboardWidgetSize;
   category: ReportCategory;
+  /** Module qui fournit les données (regroupement de la vue d'analyse). */
+  module: string;
 }
 
 export interface DashboardDto {

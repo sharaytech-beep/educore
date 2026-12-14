@@ -3,6 +3,7 @@ import {
   auditActionLabel,
   type DashboardDto,
   type DashboardLayoutInput,
+  type DashboardView,
 } from '@educore/validation';
 import { currentUserId } from '../../core/common';
 import { requireContext } from '../../core/context/request-context';
@@ -18,6 +19,22 @@ const REPORT_PERMISSIONS = [
   'reporting.academic.read',
   'reporting.finance.read',
 ] as const;
+
+/** Ordre des domaines dans la vue d'analyse. */
+const MODULE_ORDER = [
+  'students',
+  'admissions',
+  'finance',
+  'deliberations',
+  'grades',
+  'attendance',
+  'academics',
+  'core',
+];
+const moduleRank = (module: string) => {
+  const i = MODULE_ORDER.indexOf(module);
+  return i === -1 ? MODULE_ORDER.length : i;
+};
 
 /**
  * Tableau de bord principal (PRD §5, module 18) : cartes choisies et ordonnées par l'utilisateur parmi les
@@ -66,13 +83,23 @@ export class DashboardService implements OnModuleInit {
       .map((i) => ({ indicator: i, code: i.code, defaultRank: i.dashboard!.defaultRank }));
   }
 
-  async get(refresh = false): Promise<DashboardDto> {
+  async get(refresh = false, view: DashboardView = 'mine'): Promise<DashboardDto> {
     const ctx = requireContext();
     const available = this.available();
     const saved = await this.repository.layout(currentUserId()!);
     const { codes, customized } = layoutWidgets(saved, available);
     const byCode = new Map(available.map((a) => [a.code, a.indicator]));
-    const chosen = codes.map((c) => byCode.get(c)!);
+    // Vue d'analyse : tous les indicateurs autorisés, rangés par domaine puis dans l'ordre par défaut.
+    const chosen =
+      view === 'analysis'
+        ? [...available]
+            .sort(
+              (a, b) =>
+                moduleRank(a.indicator.module) - moduleRank(b.indicator.module) ||
+                (a.defaultRank ?? 1000) - (b.defaultRank ?? 1000),
+            )
+            .map((a) => a.indicator)
+        : codes.map((c) => byCode.get(c)!);
     const [year, resolved] = await Promise.all([
       this.years.activeWithPeriods(),
       this.reporting.resolve({}),
@@ -84,6 +111,7 @@ export class DashboardService implements OnModuleInit {
         ...v,
         size: chosen[k]!.dashboard!.size,
         category: chosen[k]!.category,
+        module: chosen[k]!.module,
       })),
       available: [...available]
         .sort((a, b) => (a.defaultRank ?? 1000) - (b.defaultRank ?? 1000))
