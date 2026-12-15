@@ -132,6 +132,8 @@ export class DeliberationDocumentsService implements OnModuleInit {
       program: klass.programName,
       level: klass.levelName,
       levelOrdinal: ordinal(snapshot.levelRank),
+      levelNumber: String(snapshot.levelRank),
+      levelSuffix: snapshot.levelRank === 1 ? 'ère' : 'ème',
       className: klass.name,
       classCode: klass.code,
       specialization: klass.specializationName ?? '',

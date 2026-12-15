@@ -86,6 +86,9 @@ export interface BulletinData {
     program: string;
     level: string;
     levelOrdinal: string;
+    /** Rang du niveau et son suffixe (« 1 » + « ère »), pour l'écrire en exposant comme le modèle. */
+    levelNumber: string;
+    levelSuffix: string;
     className: string;
     classCode: string;
     specialization: string;
@@ -214,6 +217,8 @@ export const BULLETIN_SAMPLE: BulletinData = {
     program: 'Licence en sciences infirmières et obstétricales',
     level: 'Licence 1',
     levelOrdinal: '1re année',
+    levelNumber: '1',
+    levelSuffix: 'ère',
     className: 'LSIO 1 — Infirmier',
     classCode: 'LSIO1-I',
     specialization: 'Infirmier',
@@ -322,17 +327,19 @@ export const BULLETIN_VARIABLES = variablesOf(BULLETIN_SAMPLE);
 // ─── Relevé détaillé par UE (modèle IUP-Santé) ─────────────────────────────────
 
 const COMPONENTS_BODY = `<style>
-  .rv { --c: #5b21b6; --a: {{institution.accentColor}}; }
+  .rv { --c: #5b21b6; --a: {{institution.accentColor}}; --g: #3f9b3a; }
   .rv .head { display: grid; grid-template-columns: 50mm 1fr 46mm; align-items: center; }
-  .rv .head img { max-height: 20mm; max-width: 48mm; object-fit: contain; }
+  .rv .head img { max-height: 17mm; max-width: 44mm; object-fit: contain; }
   .rv .ttl { text-align: center; color: var(--c); }
-  .rv .ttl h1 { margin: 0; font-size: 22pt; letter-spacing: .02em; }
-  .rv .ttl .y { font-size: 13pt; font-weight: 700; }
+  .rv .ttl h1 { margin: 0; font-size: 24pt; letter-spacing: .02em; line-height: 1.1; }
+  .rv .ttl .y { display: inline-block; font-size: 13pt; font-weight: 700; color: var(--c); border-bottom: .6mm solid var(--a); padding: 0 1mm .6mm; }
+  .rv .ttl .y .l { color: var(--g); }
   .rv .side { text-align: right; color: var(--c); font-weight: 700; font-size: 10.5pt; line-height: 1.5; }
   .rv .side .p { text-transform: uppercase; }
-  .rv .side span { color: #1f2937; }
+  .rv .side span { color: #1f2937; font-weight: 400; margin-left: 2mm; }
   .rv .who { text-align: center; font-weight: 700; font-size: 12pt; margin: 3mm 0 .5mm; }
   .rv .ins { text-align: center; margin-bottom: 2mm; font-size: 10.5pt; } .rv .ins b { color: var(--c); }
+  .rv .ins b { display: inline-block; } .rv .ins b::first-letter { text-transform: uppercase; } .rv .up { text-transform: uppercase; }
   .rv table { width: 100%; border-collapse: separate; border-spacing: .6mm; font-size: 9pt; line-height: 1.15; }
   .rv th { color: #111827; font-weight: 700; border: .25mm solid #c7cbd6; padding: 1mm; text-align: center; font-size: 8.5pt; }
   .rv td { border: .25mm solid #c7cbd6; padding: .5mm 1.5mm; text-align: center; }
@@ -354,11 +361,11 @@ const COMPONENTS_BODY = `<style>
 <div class="page rv"><div class="fit" style="zoom:{{layout.zoom}}">
   <div class="head">
     <div>{{#if images.logo}}<img src="{{images.logo}}" alt="">{{/if}}</div>
-    <div class="ttl"><h1>RELEVÉ DE NOTES</h1><div class="y">Année Académique : {{enrollment.academicYear}}</div></div>
-    <div class="side"><div class="p">{{period.label}}</div>NIE : <span>{{student.matricule}}</span></div>
+    <div class="ttl"><h1>RELEVÉ DE NOTES</h1><div class="y"><span class="l">Année Académique:</span> {{enrollment.academicYear}}</div></div>
+    <div class="side"><div class="p">{{period.label}}</div>NIE:<span>{{student.matricule}}</span></div>
   </div>
-  <div class="who">{{student.civility}} {{student.firstName}} {{student.lastName}}, {{student.born}} le {{student.birthDate}}{{#if student.birthPlace}} à {{student.birthPlace}}{{/if}}</div>
-  <div class="ins"><b>{{student.enrolled}} en :</b> {{enrollment.levelOrdinal}} de {{enrollment.program}}{{#if enrollment.specialization}}, Option {{enrollment.specialization}}{{/if}} ({{enrollment.classCode}})</div>
+  <div class="who">{{student.firstName}} {{student.lastName}}, {{student.born}} le {{student.birthDate}}{{#if student.birthPlace}} à <span class="up">{{student.birthPlace}}</span>{{/if}}</div>
+  <div class="ins"><b>{{student.enrolled}} en</b> : {{enrollment.levelNumber}}<sup>{{enrollment.levelSuffix}}</sup> année de {{enrollment.program}}{{#if enrollment.specialization}}, Option {{enrollment.specialization}}{{/if}} ({{enrollment.classCode}})</div>
   <table>
     <thead><tr>
       <th style="width:44%">Élément constitutif</th>
@@ -536,7 +543,13 @@ export interface AttestationData {
 
 export const ATTESTATION_SAMPLE: AttestationData = {
   student: BULLETIN_SAMPLE.student,
-  enrollment: { ...BULLETIN_SAMPLE.enrollment, level: 'Licence 3', levelOrdinal: '3e année' },
+  enrollment: {
+    ...BULLETIN_SAMPLE.enrollment,
+    level: 'Licence 3',
+    levelOrdinal: '3e année',
+    levelNumber: '3',
+    levelSuffix: 'ème',
+  },
   result: {
     mention: 'Assez bien',
     credits: 180,
