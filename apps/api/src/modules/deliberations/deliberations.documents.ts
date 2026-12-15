@@ -122,6 +122,7 @@ export class DeliberationDocumentsService implements OnModuleInit {
     student: StudentDetail,
   ): Promise<BulletinData['enrollment']> {
     const klass = await this.structure.getClass(deliberation.classId);
+    const program = await this.structure.getProgram(klass.programId);
     const enrollment = student.enrollments.find(
       (e) => e.academicYearId === deliberation.academicYearId && e.classId === deliberation.classId,
     );
@@ -135,6 +136,8 @@ export class DeliberationDocumentsService implements OnModuleInit {
       classCode: klass.code,
       specialization: klass.specializationName ?? '',
       campus: enrollment?.campusName ?? klass.campusName ?? '',
+      accreditation: program.accreditation ?? '',
+      lmd: program.degree.system === 'lmd' ? 'LMD' : '',
     };
   }
 

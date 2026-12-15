@@ -180,6 +180,7 @@ export const programSchema = z.object({
   name: required(200),
   type: z.enum(PROGRAM_TYPES, { error: 'Type de formation inconnu.' }),
   description: optionalText(1000),
+  accreditation: optionalText(1500),
 });
 export const updateProgramSchema = programSchema.partial();
 export type ProgramInput = z.infer<typeof programSchema>;
@@ -518,6 +519,7 @@ export interface ProgramDto {
   name: string;
   type: ProgramType;
   description: string | null;
+  accreditation: string | null;
   archivedAt: string | null;
   levelCount: number;
 }

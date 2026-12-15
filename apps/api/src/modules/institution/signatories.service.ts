@@ -15,6 +15,7 @@ function toDto(row: InstitutionSignatory): SignatoryDto {
     id: row.id,
     fullName: row.fullName,
     title: row.title,
+    qualification: row.qualification,
     isActive: row.isActive,
     sortOrder: row.sortOrder,
     signatureUrl: row.signatureFileId ? `${base}/signature?v=${row.signatureFileId}` : null,

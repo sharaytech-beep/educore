@@ -14,7 +14,11 @@ export interface DocumentContext {
   cardFrontDataUri?: string | null;
   cardBackDataUri?: string | null;
   signatory:
-    (Pick<SignatoryDto, 'fullName' | 'title'> & { signatureDataUri: string | null }) | null;
+    | (Pick<SignatoryDto, 'fullName' | 'title' | 'qualification'> & {
+        signatureDataUri: string | null;
+        stampDataUri?: string | null;
+      })
+    | null;
   issuedOn: Date;
   /** Document officiel émis : numéro, lien de vérification et QR (absent pour un simple export). */
   verification?: DocumentVerification | null;

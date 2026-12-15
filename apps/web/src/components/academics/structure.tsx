@@ -32,6 +32,7 @@ import { useToast } from '@/components/ui/toast';
 import { apiFetch, fieldError } from '@/lib/api-client';
 import { useApi } from '@/lib/use-api';
 import { cn } from '@/lib/utils';
+import { TextArea } from '@/components/admissions/shared';
 import { useAcademicTree } from './shared';
 
 type Selection = { kind: 'degree' | 'program'; id: string } | null;
@@ -413,6 +414,7 @@ const emptyProgram = {
   name: '',
   type: 'university',
   description: '',
+  accreditation: '',
 };
 
 function useDepartments() {
@@ -444,6 +446,7 @@ function ProgramForm({
               name: initial.name,
               type: initial.type,
               description: initial.description ?? '',
+              accreditation: initial.accreditation ?? '',
             }
           : { ...emptyProgram, degreeId: degrees[0]?.id ?? '' }
       }
@@ -509,6 +512,16 @@ function ProgramForm({
             onChange={(e) => set('description', e.target.value)}
             error={fieldError(error, 'description')}
           />
+          <div className="sm:col-span-2">
+            <TextArea
+              label="Habilitation et accréditation"
+              value={form.accreditation}
+              rows={3}
+              onChange={(v) => set('accreditation', v)}
+              error={fieldError(error, 'accreditation')}
+              hint="Reprise telle quelle sur l’attestation de réussite, ex. « Cette formation est dispensée dans le cadre de l’habilitation… accordée par l’arrêté n°… »."
+            />
+          </div>
         </div>
       )}
     />

@@ -140,6 +140,12 @@ export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 export const signatorySchema = z.object({
   fullName: required(150),
   title: required(150),
+  qualification: z
+    .string()
+    .trim()
+    .max(150, '150 caractères au plus.')
+    .nullish()
+    .transform((v) => v || null),
   isActive: z.boolean().default(true),
   sortOrder: z.coerce.number().int().min(0).max(1000).default(0),
 });
@@ -408,6 +414,7 @@ export interface SignatoryDto {
   id: string;
   fullName: string;
   title: string;
+  qualification: string | null;
   isActive: boolean;
   sortOrder: number;
   signatureUrl: string | null;

@@ -90,6 +90,10 @@ export interface BulletinData {
     classCode: string;
     specialization: string;
     campus: string;
+    /** Habilitation et accréditation de la formation (paragraphe de l'attestation). */
+    accreditation: string;
+    /** « LMD » quand le diplôme relève du système LMD, sinon vide. */
+    lmd: string;
   };
   period: { label: string; index: number; session: string; isYear: boolean };
   columns: {
@@ -136,7 +140,7 @@ export interface BulletinData {
  * utile d'une page A4, la page est réduite d'autant (zoom) : le relevé reste sur une seule page.
  */
 const FIT: Record<string, { head: number; subject: number; unit: number; tail: number }> = {
-  'deliberations.transcript_components': { head: 58, subject: 8.5, unit: 11.5, tail: 50 },
+  'deliberations.transcript_components': { head: 47, subject: 5.9, unit: 9.5, tail: 61 },
   'deliberations.transcript_ranks': { head: 66, subject: 6.2, unit: 25, tail: 115 },
   'deliberations.transcript_summary': { head: 75, subject: 4.8, unit: 14, tail: 120 },
 };
@@ -214,6 +218,9 @@ export const BULLETIN_SAMPLE: BulletinData = {
     classCode: 'LSIO1-I',
     specialization: 'Infirmier',
     campus: 'Dakar',
+    accreditation:
+      'Cette formation est dispensée dans le cadre de l’habilitation de l’établissement à délivrer des diplômes du système Licence-Master-Doctorat (LMD), accordée par l’arrêté n°001154 du 18 janvier 2023, ainsi que du programme accrédité par l’Autorité Nationale d’Assurance Qualité de l’enseignement Supérieur (ANAQ-Sup), sous la référence ANAQ-Sup/AC N°000061/2026.',
+    lmd: 'LMD',
   },
   period: { label: 'Semestre 1', index: 1, session: 'Session normale', isYear: false },
   columns: {
@@ -297,6 +304,7 @@ const LABELS: Record<string, string> = {
   'enrollment.program': 'Formation',
   'enrollment.levelOrdinal': 'Année d’études (1re année…)',
   'enrollment.specialization': 'Spécialité / option',
+  'enrollment.accreditation': 'Habilitation et accréditation de la formation',
   'period.label': 'Période (Semestre 1…)',
   units: 'Liste des UE (bloc {{#each units}})',
   'units[].subjects': 'Matières de l’UE (bloc {{#each subjects}})',
@@ -314,49 +322,52 @@ export const BULLETIN_VARIABLES = variablesOf(BULLETIN_SAMPLE);
 // ─── Relevé détaillé par UE (modèle IUP-Santé) ─────────────────────────────────
 
 const COMPONENTS_BODY = `<style>
-  .rv { --c: {{institution.color}}; --a: {{institution.accentColor}}; }
-  .rv .head { display: grid; grid-template-columns: 52mm 1fr 44mm; align-items: center; }
-  .rv .head img { max-height: 22mm; max-width: 50mm; object-fit: contain; }
+  .rv { --c: #5b21b6; --a: {{institution.accentColor}}; }
+  .rv .head { display: grid; grid-template-columns: 50mm 1fr 46mm; align-items: center; }
+  .rv .head img { max-height: 20mm; max-width: 48mm; object-fit: contain; }
   .rv .ttl { text-align: center; color: var(--c); }
   .rv .ttl h1 { margin: 0; font-size: 22pt; letter-spacing: .02em; }
-  .rv .ttl .y { font-size: 13pt; font-weight: 700; border-bottom: 2px solid var(--a); display: inline-block; padding: 0 6mm 1mm; }
-  .rv .side { text-align: right; color: var(--c); font-weight: 700; font-size: 11pt; line-height: 1.6; }
-  .rv .side span { color: #1f2937; font-weight: 400; }
-  .rv .who { text-align: center; font-weight: 700; font-size: 12pt; margin: 4mm 0 1mm; }
-  .rv .ins { text-align: center; margin-bottom: 3mm; } .rv .ins b { color: var(--c); }
-  .rv table { width: 100%; border-collapse: separate; border-spacing: 1.2mm; font-size: 9pt; }
-  .rv th { color: var(--c); font-weight: 700; border: .3mm solid #cbd5e1; padding: 1.5mm; text-align: center; }
-  .rv td { border: .3mm solid #cbd5e1; padding: 1.2mm 1.8mm; text-align: center; }
+  .rv .ttl .y { font-size: 13pt; font-weight: 700; }
+  .rv .side { text-align: right; color: var(--c); font-weight: 700; font-size: 10.5pt; line-height: 1.5; }
+  .rv .side .p { text-transform: uppercase; }
+  .rv .side span { color: #1f2937; }
+  .rv .who { text-align: center; font-weight: 700; font-size: 12pt; margin: 3mm 0 .5mm; }
+  .rv .ins { text-align: center; margin-bottom: 2mm; font-size: 10.5pt; } .rv .ins b { color: var(--c); }
+  .rv table { width: 100%; border-collapse: separate; border-spacing: .6mm; font-size: 9pt; line-height: 1.15; }
+  .rv th { color: #111827; font-weight: 700; border: .25mm solid #c7cbd6; padding: 1mm; text-align: center; font-size: 8.5pt; }
+  .rv td { border: .25mm solid #c7cbd6; padding: .5mm 1.5mm; text-align: center; }
   .rv td.ec { text-align: left; }
-  .rv .ue td { border: 0; text-align: left; padding: .5mm 0; }
-  .rv .ue .n { color: var(--c); font-weight: 700; font-size: 10pt; }
-  .rv .ue .m { color: #475569; }
-  .rv .res { border: .5mm solid var(--c); border-radius: 3mm; padding: 3mm 5mm; margin-top: 4mm; display: flex; justify-content: space-between; color: var(--c); font-weight: 700; }
+  .rv .ue td { border: 0; text-align: left; padding: .3mm 0 1mm; }
+  .rv .ue .n { color: #1E0B3D; font-weight: 700; font-size: 9.5pt; }
+  .rv .ue .m { color: #374151; }
+  .rv .rt { color: var(--c); font-weight: 700; text-decoration: underline; margin: 2.5mm 0 1mm 6mm; font-size: 10.5pt; }
+  .rv .res { border: .5mm solid var(--c); border-radius: 3mm; padding: 2.5mm 5mm; display: flex; justify-content: space-between; color: var(--c); font-weight: 700; }
   .rv .res span { color: #1f2937; font-weight: 400; }
-  .rv .foot { display: flex; justify-content: space-between; margin-top: 5mm; }
+  .rv .foot { display: flex; justify-content: space-between; margin-top: 4mm; }
   .rv .sig { text-align: center; width: 85mm; }
-  .rv .sig .t { font-weight: 700; color: var(--c); border-bottom: .5mm solid var(--a); }
-  .rv .sig img { max-height: 26mm; }
+  .rv .sig .t { font-weight: 700; color: #1E0B3D; border-bottom: .5mm solid var(--a); }
+  .rv .sig .img { position: relative; height: 24mm; }
+  .rv .sig .img img { position: absolute; left: 50%; top: 0; max-height: 24mm; max-width: 60mm; transform: translateX(-50%); }
   .rv .qr { display: flex; gap: 2mm; align-items: center; font-size: 7pt; color: #64748b; margin-top: 3mm; }
-  .rv .qr img { width: 16mm; height: 16mm; }
+  .rv .qr img { width: 15mm; height: 15mm; }
 </style>
 <div class="page rv"><div class="fit" style="zoom:{{layout.zoom}}">
   <div class="head">
     <div>{{#if images.logo}}<img src="{{images.logo}}" alt="">{{/if}}</div>
     <div class="ttl"><h1>RELEVÉ DE NOTES</h1><div class="y">Année Académique : {{enrollment.academicYear}}</div></div>
-    <div class="side">{{period.label}}<br>NIE : <span>{{student.matricule}}</span></div>
+    <div class="side"><div class="p">{{period.label}}</div>NIE : <span>{{student.matricule}}</span></div>
   </div>
   <div class="who">{{student.civility}} {{student.firstName}} {{student.lastName}}, {{student.born}} le {{student.birthDate}}{{#if student.birthPlace}} à {{student.birthPlace}}{{/if}}</div>
   <div class="ins"><b>{{student.enrolled}} en :</b> {{enrollment.levelOrdinal}} de {{enrollment.program}}{{#if enrollment.specialization}}, Option {{enrollment.specialization}}{{/if}} ({{enrollment.classCode}})</div>
   <table>
     <thead><tr>
-      <th style="width:38%">Élément constitutif</th>
+      <th style="width:44%">Élément constitutif</th>
       <th>{{columns.subjectShort}}<br>/20</th>
       <th>Moy {{columns.subjectShort}}<br>/20</th>
       <th>{{columns.subjectShort}}<br>{{columns.subjectShare}}</th>
       {{#if columns.hasUnitComponent}}<th>{{columns.unitShort}}<br>/20</th><th>{{columns.unitShort}}<br>{{columns.unitShare}}</th>{{/if}}
-      <th>1re<br>session /20</th>
-      <th>2e<br>session /20</th>
+      <th>1ère<br>Session /20</th>
+      <th>2ème<br>Session /20</th>
     </tr></thead>
     <tbody>
     {{#each units}}
@@ -374,6 +385,7 @@ const COMPONENTS_BODY = `<style>
     {{/each}}
     </tbody>
   </table>
+  <div class="rt">Résultat {{#if period.isYear}}de l’année{{else}}{{period.label}}{{/if}} :</div>
   <div class="res">
     <div>Moyenne : <span>{{result.finalAverage}} /20</span></div>
     <div>Mention : <span>{{result.mention}}</span></div>
@@ -384,7 +396,7 @@ const COMPONENTS_BODY = `<style>
     <div>{{#if institution.city}}Fait à {{institution.city}}, le{{else}}Le{{/if}} {{document.date}}
       <div class="qr">{{#if images.qr}}<img src="{{images.qr}}" alt="">{{/if}}<div>N° {{document.number}}<br>Vérification : {{document.verificationUrl}}</div></div>
     </div>
-    <div class="sig">{{#if signatory}}<div class="t">{{signatory.title}}</div>{{#if images.signature}}<img src="{{images.signature}}" alt="">{{/if}}<div>{{signatory.fullName}}</div>{{/if}}</div>
+    <div class="sig">{{#if signatory}}<div class="t">{{signatory.title}}</div>{{#if images.signature}}<div class="img">{{#if images.stamp}}<img src="{{images.stamp}}" alt="">{{/if}}<img src="{{images.signature}}" alt=""></div>{{/if}}<div>{{signatory.fullName}}</div>{{#if signatory.qualification}}<div>{{signatory.qualification}}</div>{{/if}}{{/if}}</div>
   </div>
 </div></div>`;
 
@@ -535,39 +547,67 @@ export const ATTESTATION_SAMPLE: AttestationData = {
 };
 
 const ATTESTATION_BODY = `<style>
-  .at { --c: {{institution.color}}; --a: {{institution.accentColor}}; }
-  .at .frame { border: 1mm solid var(--c); border-radius: 10mm; min-height: 270mm; padding: 12mm 14mm; position: relative; }
+  .page.at { height: 297mm; padding: 0; overflow: hidden;
+    background-color: #fff;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'><path d='M0 10h10v10h10M20 0v10h10v10M10 30h10v10M30 20v10h10M0 30h5M35 0v5' fill='none' stroke='%23e9ebf1' stroke-width='1.6'/></svg>");
+    background-size: 9mm 9mm; }
+  .at { --c: {{institution.color}}; --a: {{institution.accentColor}}; --f: #5b21b6; }
+  .at .frame { position: absolute; inset: 0; width: 210mm; height: 297mm; }
+  .at .in { position: absolute; top: 18mm; left: 21mm; right: 21mm; bottom: 16mm; }
   .at .head { display: flex; justify-content: space-between; align-items: flex-start; }
-  .at .head img { max-height: 28mm; max-width: 80mm; object-fit: contain; }
-  .at .num { text-align: right; font-weight: 700; margin-top: 2mm; }
-  .at h1 { text-align: center; font-size: 26pt; color: #1E0B3D; margin: 6mm 0 6mm; letter-spacing: .02em; }
-  .at p { font-size: 12pt; line-height: 1.7; text-align: justify; margin: 0 0 4mm; }
+  .at .logo img { max-height: 24mm; max-width: 62mm; object-fit: contain; }
+  .at .state { width: 64mm; text-align: center; line-height: 1.25; }
+  .at .state img { width: 17mm; height: 11.3mm; display: block; margin: 0 auto 1.2mm; }
+  .at .state .n { font-weight: 700; font-size: 9.5pt; }
+  .at .state .m { font-size: 7.5pt; margin-bottom: .8mm; }
+  .at .state .t { font-size: 4.6pt; text-transform: uppercase; color: #374151; }
+  .at .num { text-align: right; font-weight: 700; font-size: 12.5pt; margin-top: 2mm; }
+  .at h1 { text-align: center; font-size: 30pt; color: #14142b; margin: 1mm 0 4mm; letter-spacing: .01em; }
+  .at p { font-size: 12.5pt; line-height: 1.5; text-align: justify; margin: 0 0 3.2mm; }
   .at .b { font-weight: 700; }
-  .at .foot { display: flex; justify-content: space-between; margin-top: 8mm; font-size: 12pt; }
-  .at .sig { text-align: center; } .at .sig .t { font-weight: 700; color: var(--c); border-bottom: .5mm solid var(--a); }
-  .at .sig img { max-height: 28mm; }
-  .at .nb { position: absolute; bottom: 8mm; left: 14mm; right: 14mm; text-align: center; font-size: 8.5pt; color: #475569; }
-  .at .qr { position: absolute; bottom: 14mm; left: 14mm; display: flex; gap: 2mm; align-items: center; font-size: 7pt; color: #64748b; }
-  .at .qr img { width: 16mm; height: 16mm; }
+  .at .up { text-transform: uppercase; }
+  .at .dip { line-height: 1.45; }
+  .at .foot { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 5mm; font-size: 12.5pt; }
+  .at .sig { text-align: center; width: 94mm; font-size: 10.5pt; line-height: 1.35; position: relative; }
+  .at .sig .t { font-weight: 700; font-size: 12.5pt; color: #1E0B3D; border-bottom: .5mm solid var(--a); margin-bottom: .8mm; }
+  .at .sig .img { position: relative; height: 22mm; }
+  .at .sig .img img { position: absolute; left: 50%; top: 0; max-height: 22mm; max-width: 60mm; transform: translateX(-50%); }
+  .at .qr { position: absolute; bottom: 5mm; left: 0; display: flex; gap: 2mm; align-items: center; font-size: 6pt; color: #64748b; }
+  .at .qr img { width: 13mm; height: 13mm; }
+  .at .nb { position: absolute; bottom: 0; left: 0; right: 0; text-align: center; font-size: 8pt; color: #374151; }
 </style>
-<div class="page at"><div class="frame">
-  <div class="head"><div>{{#if images.logo}}<img src="{{images.logo}}" alt="">{{/if}}</div><div class="num">{{document.number}}</div></div>
-  <h1>ATTESTATION DE RÉUSSITE</h1>
-  <p>{{#if signatory}}{{signatory.title}} de l’établissement {{institution.name}}{{else}}La direction de l’établissement {{institution.name}}{{/if}}, soussigné(e),</p>
-  <p class="b">Atteste que :</p>
-  <p class="b">{{student.civility}} {{student.firstName}} {{student.lastName}}, {{student.born}} le {{student.birthDate}}{{#if student.birthPlace}} à {{student.birthPlace}}{{/if}}</p>
-  <p>Matricule : <span class="b">{{student.matricule}}</span></p>
-  <p>a satisfait à l’ensemble des exigences académiques et pédagogiques du cursus de <span class="b">{{enrollment.program}}{{#if enrollment.specialization}}, option {{enrollment.specialization}}{{/if}}</span>.</p>
-  {{#if institution.approvalRef}}<p>Cette formation est dispensée dans le cadre de l’habilitation de l’établissement : {{institution.approvalRef}}.</p>{{/if}}
-  <p>À l’issue des délibérations du jury{{#if result.juryDate}}, tenues le {{result.juryDate}}{{/if}}, et après validation de l’intégralité des <span class="b">{{result.creditsEarned}} crédits</span> requis,</p>
-  <p><span class="b">{{student.Concerned}} a été {{student.declared}} {{student.admitted}}</span> au diplôme de :<br><span class="b">{{enrollment.program}}</span>{{#if enrollment.specialization}}<br><span class="b">Option : {{enrollment.specialization}}</span>{{/if}}{{#if result.mention}}<br>avec la mention <span class="b">{{result.mention}}</span>{{/if}}</p>
-  <p>La présente attestation certifie la réussite de {{student.concerned}} au cursus susmentionné et lui est délivrée dans l’attente de la délivrance du diplôme définitif.</p>
-  <p>Elle est établie pour servir et valoir ce que de droit.</p>
-  <div class="foot"><div class="b">{{#if institution.city}}Fait à {{institution.city}}, le{{else}}Le{{/if}} {{document.date}}</div>
-    <div class="sig">{{#if signatory}}<div class="t">{{signatory.title}}</div>{{#if images.signature}}<img src="{{images.signature}}" alt="">{{/if}}<div>{{signatory.fullName}}</div>{{/if}}</div></div>
-  <div class="qr">{{#if images.qr}}<img src="{{images.qr}}" alt="">{{/if}}<div>Vérification : {{document.verificationUrl}}</div></div>
-  <div class="nb">N.B. : la présente attestation est délivrée en un seul exemplaire. Toute copie destinée à être produite doit être légalisée.</div>
-</div></div>`;
+<div class="page at">
+  <svg class="frame" viewBox="0 0 210 297" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M27 6.5H183A20.5 20.5 0 0 0 203.5 27V270A20.5 20.5 0 0 0 183 290.5H27A20.5 20.5 0 0 0 6.5 270V27A20.5 20.5 0 0 0 27 6.5Z" fill="none" stroke="#5b21b6" stroke-width=".7"/>
+    <rect x="13" y="11.5" width="184" height="274" fill="none" stroke="#5b21b6" stroke-width=".7"/>
+  </svg>
+  <div class="in">
+    <div class="head">
+      <div class="logo">{{#if images.logo}}<img src="{{images.logo}}" alt="">{{/if}}</div>
+      {{#if state}}<div class="state"><img src="{{state.flag}}" alt=""><div class="n">{{state.name}}</div><div class="m">{{state.motto}}</div><div class="t">{{state.ministry}}<br>{{state.direction}}</div></div>{{/if}}
+    </div>
+    <div class="num">{{document.number}}</div>
+    <h1>ATTESTATION DE RÉUSSITE</h1>
+    <p>{{#if signatory}}{{signatory.title}}{{else}}La direction{{/if}} {{institution.ofName}}{{#if institution.acronym}} ({{institution.acronym}}){{/if}}, soussigné,</p>
+    <p class="b">Atteste que :</p>
+    <p class="b">{{student.civility}} {{student.firstName}} <span class="up">{{student.lastName}}</span>, {{student.born}} le {{student.birthDate}}{{#if student.birthPlace}} à <span class="up">{{student.birthPlace}}</span>{{/if}}</p>
+    <p>Matricule : <span class="b">{{student.matricule}}</span></p>
+    <p>a satisfait à l’ensemble des exigences académiques et pédagogiques du cursus de <span class="b">{{enrollment.program}}{{#if enrollment.specialization}}, option {{enrollment.specialization}}{{/if}}.</span></p>
+    {{#if enrollment.accreditation}}<p>{{enrollment.accreditation}}</p>{{else}}{{#if institution.approvalRef}}<p>Cette formation est dispensée dans le cadre de l’habilitation de l’établissement : {{institution.approvalRef}}.</p>{{/if}}{{/if}}
+    <p>À l’issue des délibérations du Jury{{#if result.juryDate}}, tenues le {{result.juryDate}}{{/if}}, et après validation de l’intégralité des <span class="b">{{result.creditsEarned}} crédits</span> requis{{#if enrollment.lmd}} conformément au système {{enrollment.lmd}}{{/if}},</p>
+    <p class="dip"><span class="b">{{student.Concerned}} a été {{student.declared}} {{student.admitted}}</span> au diplôme de :<br><span class="b up">{{enrollment.program}}</span>{{#if enrollment.specialization}}<br><span class="b">Option : <span class="up">{{enrollment.specialization}}</span></span>{{/if}}{{#if result.mention}}<br>avec la mention <span class="b up">{{result.mention}}</span>{{/if}}</p>
+    <p>La présente attestation certifie la réussite de <span class="b">{{student.concerned}}</span> au cursus susmentionné et lui est délivrée dans l’attente de l’établissement et de la délivrance du diplôme définitif.</p>
+    <p>Elle est établie pour servir et valoir ce que de droit.</p>
+    <div class="foot">
+      <div class="b">{{#if institution.city}}Fait à {{institution.city}}, le{{else}}Le{{/if}} {{document.date}}</div>
+      <div class="sig">{{#if signatory}}<div class="t">{{signatory.title}}</div>
+        {{#if images.signature}}<div class="img">{{#if images.stamp}}<img src="{{images.stamp}}" alt="">{{/if}}<img src="{{images.signature}}" alt=""></div>{{/if}}
+        <div>{{signatory.fullName}}</div>{{#if signatory.qualification}}<div>{{signatory.qualification}}</div>{{/if}}{{/if}}</div>
+    </div>
+    <div class="qr">{{#if images.qr}}<img src="{{images.qr}}" alt="">{{/if}}<div>Vérification :<br>{{document.verificationUrl}}</div></div>
+    <div class="nb">N.B : La présente attestation est délivrée en un seul exemplaire. Toute copie destinée à être produite doit être légalisée.</div>
+  </div>
+</div>`;
 
 // ─── Diplôme (A4 paysage) ──────────────────────────────────────────────────────
 

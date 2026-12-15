@@ -79,6 +79,7 @@ export function programDto(row: ProgramRow): ProgramDto {
     name: row.name,
     type: row.type,
     description: row.description,
+    accreditation: row.accreditation,
     archivedAt: iso(row.archivedAt),
     levelCount: row._count.levels,
   };

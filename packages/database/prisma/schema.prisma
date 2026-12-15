@@ -644,6 +644,8 @@ model InstitutionSignatory {
   fullName        String    @map("full_name")
   /// Fonction affichée sous la signature (« Le Directeur général »…).
   title           String
+  /// Qualité ou grade affiché sous le nom (« Professeur titulaire de santé publique »).
+  qualification   String?
   signatureFileId String?   @map("signature_file_id") @db.Uuid
   stampFileId     String?   @map("stamp_file_id") @db.Uuid
   isActive        Boolean   @default(true) @map("is_active")
@@ -1100,6 +1102,8 @@ model Program {
   name          String
   type          ProgramType
   description   String?
+  /// Habilitation et accréditation de la formation, reprises sur l'attestation de réussite (arrêtés, ANAQ-Sup).
+  accreditation String?
   archivedAt    DateTime?   @map("archived_at") @db.Timestamptz(3)
   createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)

@@ -27,6 +27,14 @@ import {
 } from './document-generator';
 import { PdfRenderer, type PageFormat } from './pdf-renderer';
 import { renderSource } from './template-language';
+import { stateHeader } from './state-header';
+
+/** « de l’Institut… », « de l’École… » ; sinon « de l’établissement … » (article inconnu). */
+function ofName(name: string): string {
+  return /^[aeiouyhâàéèêîïôûAEIOUYHÂÀÉÈÊÎÏÔÛ]/.test(name)
+    ? `de l’${name}`
+    : `de l’établissement ${name}`;
+}
 
 /** Lignes d'un tableau à exporter en PDF : valeurs déjà mises en forme (dates, montants). */
 export interface TableDocument {
@@ -134,6 +142,9 @@ export class DocumentsService implements DocumentGenerator {
     const signature = signatory?.signatureUrl
       ? await this.signatories.file(signatory.id, 'signature').catch(() => null)
       : null;
+    const stamp = signatory?.stampUrl
+      ? await this.signatories.file(signatory.id, 'stamp').catch(() => null)
+      : null;
     return {
       institution,
       logoDataUri: dataUri(logo),
@@ -143,7 +154,9 @@ export class DocumentsService implements DocumentGenerator {
         ? {
             fullName: signatory.fullName,
             title: signatory.title,
+            qualification: signatory.qualification,
             signatureDataUri: dataUri(signature),
+            stampDataUri: dataUri(stamp),
           }
         : null,
       issuedOn: new Date(),
@@ -309,6 +322,7 @@ export class DocumentsService implements DocumentGenerator {
       ...data,
       institution: {
         name: i.officialName ?? i.name,
+        ofName: ofName(i.officialName ?? i.name),
         acronym: i.acronym,
         city: i.city,
         address: i.addressLine,
@@ -317,12 +331,14 @@ export class DocumentsService implements DocumentGenerator {
         website: i.website,
         legalStatus: i.legalStatus,
         approvalRef: i.approvalRef,
+        country: i.country,
         color: i.brandPrimaryColor ?? '#1E0B3D',
         accentColor: i.brandAccentColor ?? '#670CD7',
       },
       images: {
         logo: ctx.logoDataUri ?? '',
         signature: ctx.signatory?.signatureDataUri ?? '',
+        stamp: ctx.signatory?.stampDataUri ?? '',
         qr: ctx.verification?.qrDataUri ?? '',
         cardFront: ctx.cardFrontDataUri ?? '',
         cardBack: ctx.cardBackDataUri ?? '',
@@ -333,8 +349,14 @@ export class DocumentsService implements DocumentGenerator {
         verificationUrl: ctx.verification?.url ?? '',
       },
       signatory: ctx.signatory
-        ? { fullName: ctx.signatory.fullName, title: ctx.signatory.title }
+        ? {
+            fullName: ctx.signatory.fullName,
+            title: ctx.signatory.title,
+            qualification: ctx.signatory.qualification ?? '',
+          }
         : null,
+      // En-tête officiel de l'État (drapeau, devise, tutelle), selon le pays de l'établissement.
+      state: stateHeader(i.country),
     };
   }
 

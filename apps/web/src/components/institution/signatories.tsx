@@ -125,10 +125,11 @@ export function Signatories() {
             key={editing === 'new' ? 'new' : editing.id}
             initial={
               editing === 'new'
-                ? { fullName: '', title: '', isActive: true, sortOrder: 0 }
+                ? { fullName: '', title: '', qualification: '', isActive: true, sortOrder: 0 }
                 : {
                     fullName: editing.fullName,
                     title: editing.title,
+                    qualification: editing.qualification ?? '',
                     isActive: editing.isActive,
                     sortOrder: editing.sortOrder,
                   }
@@ -159,7 +160,15 @@ export function Signatories() {
                   placeholder="Le Directeur général"
                   onChange={(e) => set('title', e.target.value)}
                   error={fieldError(err, 'title')}
-                  hint="Affichée sous la signature."
+                  hint="Affichée au-dessus de la signature."
+                />
+                <Field
+                  label="Qualité"
+                  value={form.qualification}
+                  placeholder="Professeur titulaire de santé publique"
+                  onChange={(e) => set('qualification', e.target.value)}
+                  error={fieldError(err, 'qualification')}
+                  hint="Facultatif : affichée sous le nom."
                 />
                 <Field
                   label="Ordre d’affichage"
