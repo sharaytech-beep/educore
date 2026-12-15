@@ -49,6 +49,44 @@ export class DeliberationsIndicators implements OnModuleInit {
     });
     this.registry.addIndicator({
       ...base,
+      code: 'results.trained',
+      label: 'Étudiants formés',
+      description:
+        'Étudiants admis au dernier niveau de leur formation, toutes années confondues (délibérations annuelles validées, promotions importées comprises).',
+      unit: 'count',
+      kind: 'metric',
+      filters: ['campusId', 'programId'],
+      // Juste après l'effectif de l'année (rang 1).
+      dashboard: { size: 'kpi', defaultRank: 1.5 },
+      href: '/releves',
+      compute: async (scope) => {
+        const rows = await this.stats.trained(scope);
+        const total = rows.reduce((n, r) => n + r.value, 0);
+        return {
+          kind: 'metric',
+          value: total,
+          hint:
+            rows.length > 1
+              ? rows.map((r) => `${r.label} : ${r.value}`).join(' · ')
+              : 'depuis la première promotion',
+        };
+      },
+    });
+    this.registry.addIndicator({
+      ...base,
+      code: 'results.trained_by_campus',
+      label: 'Étudiants formés par campus',
+      description:
+        'Étudiants formés (toutes années confondues), par campus de leur dernière classe.',
+      unit: 'count',
+      kind: 'breakdown',
+      chart: 'bar',
+      filters: ['programId'],
+      dashboard: { size: 'chart' },
+      compute: async (scope) => ({ kind: 'breakdown', rows: await this.stats.trained(scope) }),
+    });
+    this.registry.addIndicator({
+      ...base,
       code: 'results.failure_rate',
       label: 'Taux d’échec',
       description:

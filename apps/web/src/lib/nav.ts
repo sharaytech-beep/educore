@@ -18,6 +18,7 @@ export type NavIcon =
   | 'attendance'
   | 'grades'
   | 'deliberations'
+  | 'transcripts'
   | 'finance'
   | 'communication'
   | 'reports'
@@ -90,6 +91,13 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
         icon: 'admissions',
         any: ['admissions.application.read', 'admissions.campaign.read'],
         module: 'admissions',
+      },
+      {
+        label: 'Relevés et diplômes',
+        href: '/releves',
+        icon: 'transcripts',
+        any: ['deliberations.deliberation.read'],
+        module: 'deliberations',
       },
       {
         label: 'Étudiants',

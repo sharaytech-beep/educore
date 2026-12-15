@@ -286,6 +286,11 @@ describe("import d'une promotion : enregistrement", () => {
     expect(rows.every((r, i) => i === 0 || rows[i - 1]!.average >= r.average)).toBe(true);
     expect(rows.some((r) => r.matricule === 'M006')).toBe(false);
 
+    // Tableau de bord : les admis du dernier niveau comptent parmi les étudiants formés.
+    const board = await dgA.get('/api/v1/dashboard?refresh=true');
+    const trained = board.body.widgets.find((w: { code: string }) => w.code === 'results.trained');
+    expect(trained.result.value).toBe(rows.length);
+
     const chosen = [rows[1]!, rows[0]!];
     const issued = await dgA
       .post(`/api/v1/deliberations/${year.id}/attestations`)

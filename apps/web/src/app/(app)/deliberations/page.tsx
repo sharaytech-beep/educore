@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { DeliberationsList } from '@/components/deliberations/list';
 import { PageHeader } from '@/components/ui/page-header';
 
@@ -9,10 +10,12 @@ export default function Page() {
     <div className="space-y-6">
       <PageHeader
         title="Délibérations"
-        description="Résultats de fin de période et d’année : contrôle des notes, calcul, jury, validation officielle, publication, relevés et attestations."
+        description="Par année, niveau et filière : contrôle des notes, calcul, jury, validation officielle, publication, relevés et attestations."
         breadcrumbs={[{ label: 'Pédagogie' }, { label: 'Délibérations' }]}
       />
-      <DeliberationsList />
+      <Suspense>
+        <DeliberationsList />
+      </Suspense>
     </div>
   );
 }

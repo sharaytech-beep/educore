@@ -161,3 +161,16 @@ Coefficients déduits des notes (à confirmer avec les formules officielles) : S
 - Intitulés des EC et UE de S2 à S6 (un relevé PDF par semestre suffit).
 - Formules officielles, pour confirmer les coefficients déduits.
 - Modèle du diplôme d'IUP-Santé (en-tête officiel, signataires, texte) pour reproduire le document à l'identique.
+
+## Navigation des archives et tableau de bord
+
+- **Délibérations** et la nouvelle entrée de menu **Relevés et diplômes** (Scolarité) rangent les délibérations par
+  année (onglets) → niveau (Licence 1, Master 1…) → filière (classe) → semestres et année. L'état est dans l'URL
+  (`?annee=&niveau=&classe=`), le retour arrière du navigateur remonte d'un cran.
+- Dans une filière, le tableau « Relevés des étudiants » donne, pour chaque étudiant, le relevé de chaque semestre
+  validé et l'attestation de l'année s'il est admis. Un document déjà émis est rouvert avec son numéro (duplicata
+  d'un document perdu) ; sinon il est émis. Aucun message n'est envoyé à l'étudiant : seule la publication notifie,
+  et les promotions importées ne sont pas publiées.
+- Tableau de bord : l'indicateur **Étudiants formés** (`results.trained`) compte, toutes années confondues, les
+  étudiants admis à la délibération annuelle validée du dernier niveau de leur formation ; le détail par campus
+  s'affiche quand l'établissement en a plusieurs (et `results.trained_by_campus` en graphique).

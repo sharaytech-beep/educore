@@ -127,4 +127,33 @@ export class DeliberationsStatsRepository {
       success: Number(r.success),
     }));
   }
+  /**
+   * Étudiants formés, toutes années confondues : admis à la délibération annuelle validée du dernier niveau de
+   * leur formation (le rattrapage remplace la session normale), par campus de la classe.
+   */
+  async trained(scope: IndicatorScope) {
+    const rows = await this.query<{ key: string; label: string; value: bigint }>(Prisma.sql`
+      WITH res AS (
+        SELECT DISTINCT ON (d.class_id, r.student_id) r.student_id, r.decision, c.campus_id
+          FROM deliberations d
+          JOIN classes c ON c.id = d.class_id
+          JOIN levels lv ON lv.id = c.level_id
+          JOIN deliberation_results r ON r.deliberation_id = d.id
+         WHERE d.institution_id = ${scope.institutionId}::uuid
+           AND d.deleted_at IS NULL
+           AND d.kind = 'year'
+           AND d.status IN ('validated', 'published')
+           AND lv.rank >= (SELECT max(l2.rank) FROM levels l2
+                            WHERE l2.program_id = c.program_id AND l2.deleted_at IS NULL)
+           ${classFilters(scope)}
+         ORDER BY d.class_id, r.student_id, (d.session = 'retake') DESC
+      ), done AS (
+        SELECT DISTINCT ON (student_id) student_id, campus_id FROM res WHERE decision = 'admitted'
+      )
+      SELECT COALESCE(ca.id::text, '-') AS key, COALESCE(ca.name, 'Sans campus') AS label,
+             count(*) AS value
+        FROM done LEFT JOIN campuses ca ON ca.id = done.campus_id
+       GROUP BY 1, 2 ORDER BY 3 DESC`);
+    return rows.map((r) => ({ key: r.key, label: r.label, value: Number(r.value) }));
+  }
 }

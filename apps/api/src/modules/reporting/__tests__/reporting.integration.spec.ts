@@ -839,8 +839,9 @@ describe('tableau de bord personnalisable', () => {
     expect(res.status).toBe(200);
     expect(res.body.customized).toBe(false);
     const codes = res.body.widgets.map((w: { code: string }) => w.code);
-    expect(codes.slice(0, 7)).toEqual([
+    expect(codes.slice(0, 8)).toEqual([
       'students.enrolled',
+      'results.trained',
       'students.new',
       'admissions.pending',
       'results.success_rate',

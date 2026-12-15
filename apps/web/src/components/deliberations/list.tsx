@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  DELIBERATION_DECISION_LABELS,
   DELIBERATION_SESSIONS,
   DELIBERATION_SESSION_LABELS,
   DELIBERATION_STATUS_LABELS,
@@ -8,13 +9,23 @@ import {
   type ClassDto,
   type DeliberationDetail,
   type DeliberationDto,
+  type DeliberationSheetDto,
   type DeliberationStatus,
   type PaginatedResult,
 } from '@educore/validation';
-import { FileSpreadsheet, Gavel, Plus, Settings2 } from 'lucide-react';
+import {
+  ChevronRight,
+  FileDown,
+  FileSpreadsheet,
+  Gavel,
+  Layers,
+  Plus,
+  Settings2,
+} from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useMemo, useState } from 'react';
+import { useYearOptions } from '@/components/academics/shared';
 import { useCan } from '@/components/providers/me-provider';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -24,7 +35,9 @@ import { DateDisplay } from '@/components/ui/display';
 import { Field } from '@/components/ui/field';
 import { SelectField } from '@/components/ui/select';
 import { Card, EmptyState, LoadError, Loading } from '@/components/ui/states';
+import { Table, THead, Td, Th, Tr } from '@/components/ui/table';
 import { apiFetch, fieldError, type ApiError } from '@/lib/api-client';
+import { openPdf } from '@/lib/download';
 import { useApi } from '@/lib/use-api';
 
 const STATUS_TONE: Record<DeliberationStatus, 'neutral' | 'info' | 'success' | 'warning'> = {
@@ -43,36 +56,89 @@ export function DeliberationStatusBadge({ status }: { status: DeliberationStatus
   return <Badge tone={STATUS_TONE[status]}>{DELIBERATION_STATUS_LABELS[status]}</Badge>;
 }
 
-/** Délibérations de l'année de travail, par classe. */
-export function DeliberationsList() {
+/**
+ * Délibérations rangées comme l'école les cherche : année → niveau (Licence 1, Master 1…) → filière (classe) →
+ * semestres et année, avec les relevés de chaque étudiant. L'état de la navigation est dans l'URL (retour arrière).
+ * `documents` : entrée « Relevés et diplômes » du menu, sans les actions de gestion.
+ */
+export function DeliberationsList({ documents = false }: { documents?: boolean }) {
   const router = useRouter();
-  const canManage = useCan('deliberations.deliberation.manage');
-  const canImport = useCan('deliberations.history.import');
-  const [classId, setClassId] = useState('');
-  const classes =
-    useApi<PaginatedResult<ClassDto>>('/classes?pageSize=100&sort=name').data?.data ?? [];
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const canManage = useCan('deliberations.deliberation.manage') && !documents;
+  const canImport = useCan('deliberations.history.import') && !documents;
+  const { years, selected, loaded } = useYearOptions();
+  const yearId = params.get('annee') ?? selected?.id ?? years[0]?.id ?? '';
+  const level = params.get('niveau');
+  const classId = params.get('classe');
+  const go = (patch: Record<string, string | null>) => {
+    const next = new URLSearchParams(params.toString());
+    for (const [k, v] of Object.entries(patch)) {
+      if (v) next.set(k, v);
+      else next.delete(k);
+    }
+    router.push(`${pathname}?${next.toString()}`);
+  };
+  const classesQuery = useApi<PaginatedResult<ClassDto>>(
+    loaded && yearId
+      ? `/classes?pageSize=100&sort=name&includeArchived=true&academicYearId=${yearId}`
+      : null,
+  );
   const { data, error, loading, reload } = useApi<PaginatedResult<DeliberationDto>>(
-    `/deliberations?pageSize=100${classId ? `&classId=${classId}` : ''}`,
+    loaded && yearId ? `/deliberations?pageSize=100&academicYearId=${yearId}` : null,
   );
   const [creating, setCreating] = useState(false);
-  if (loading && !data) return <Loading />;
+  const classes = useMemo(() => classesQuery.data?.data ?? [], [classesQuery.data]);
+  const rows = useMemo(() => data?.data ?? [], [data]);
+  const byClass = useMemo(() => {
+    const map = new Map<string, DeliberationDto[]>();
+    for (const d of rows) map.set(d.classId, [...(map.get(d.classId) ?? []), d]);
+    return map;
+  }, [rows]);
+  const levels = useMemo(() => {
+    const map = new Map<string, ClassDto[]>();
+    for (const c of classes) map.set(c.levelName, [...(map.get(c.levelName) ?? []), c]);
+    return [...map.entries()].sort(([a], [b]) => a.localeCompare(b, 'fr', { numeric: true }));
+  }, [classes]);
+
+  if (!loaded || (loading && !data)) return <Loading />;
   if (error && !data) return <LoadError message={error.message} onRetry={reload} />;
-  const rows = data?.data ?? [];
+  if (years.length === 0) {
+    return (
+      <EmptyState icon={<Gavel className="size-5" />} title="Aucune année académique">
+        Créez d’abord les années dans Établissement → Années académiques.
+      </EmptyState>
+    );
+  }
+  const year = years.find((y) => y.id === yearId);
+  const klass = classes.find((c) => c.id === classId);
+  const levelClasses = levels.find(([name]) => name === level)?.[1] ?? [];
+  const count = (list: ClassDto[]) =>
+    list.reduce((n, c) => n + (byClass.get(c.id)?.length ?? 0), 0);
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="w-64">
-          <SelectField label="Classe" value={classId} onChange={(e) => setClassId(e.target.value)}>
-            <option value="">Toutes les classes</option>
-            {classes.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </SelectField>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Année académique">
+          {years.map((y) => (
+            <button
+              key={y.id}
+              type="button"
+              role="tab"
+              aria-selected={y.id === yearId}
+              onClick={() => go({ annee: y.id, niveau: null, classe: null })}
+              className={`rounded-full border px-4 py-1.5 text-sm font-medium transition ${
+                y.id === yearId
+                  ? 'border-primary bg-primary text-white'
+                  : 'border-line bg-white text-navy hover:border-primary'
+              }`}
+            >
+              {y.name}
+            </button>
+          ))}
         </div>
         {(canManage || canImport) && (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {canImport && (
               <Link href="/deliberations/import">
                 <Button variant="secondary">
@@ -98,20 +164,142 @@ export function DeliberationsList() {
           </div>
         )}
       </div>
-      {rows.length === 0 ? (
+
+      <nav aria-label="Navigation" className="flex flex-wrap items-center gap-1 text-sm">
+        <button
+          type="button"
+          className={level ? 'text-primary hover:underline' : 'font-semibold text-navy'}
+          onClick={() => go({ niveau: null, classe: null })}
+        >
+          {year?.name ?? 'Année'}
+        </button>
+        {level && (
+          <>
+            <ChevronRight className="size-4 text-muted" aria-hidden />
+            <button
+              type="button"
+              className={klass ? 'text-primary hover:underline' : 'font-semibold text-navy'}
+              onClick={() => go({ classe: null })}
+            >
+              {level}
+            </button>
+          </>
+        )}
+        {klass && (
+          <>
+            <ChevronRight className="size-4 text-muted" aria-hidden />
+            <span className="font-semibold text-navy">{klass.programName}</span>
+          </>
+        )}
+      </nav>
+
+      {klass ? (
+        <ClassView klass={klass} deliberations={byClass.get(klass.id) ?? []} />
+      ) : level ? (
+        levelClasses.length === 0 ? (
+          <EmptyState icon={<Layers className="size-5" />} title="Aucune filière">
+            Aucune classe de ce niveau cette année.
+          </EmptyState>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {levelClasses.map((c) => (
+              <Tile
+                key={c.id}
+                title={c.programName}
+                subtitle={[c.name, c.specializationName, c.campusName].filter(Boolean).join(' · ')}
+                count={byClass.get(c.id)?.length ?? 0}
+                onClick={() => go({ classe: c.id })}
+              />
+            ))}
+          </div>
+        )
+      ) : levels.length === 0 ? (
+        <EmptyState icon={<Gavel className="size-5" />} title="Aucune classe cette année">
+          Les délibérations sont rangées par niveau et par filière. Créez les classes de l’année (
+          Académique → Classes) ou importez une promotion passée.
+        </EmptyState>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {levels.map(([name, list]) => (
+            <Tile
+              key={name}
+              title={name}
+              subtitle={`${list.length} filière(s)`}
+              count={count(list)}
+              onClick={() => go({ niveau: name })}
+            />
+          ))}
+        </div>
+      )}
+
+      {creating && (
+        <CreateDialog
+          classes={classes}
+          onClose={() => setCreating(false)}
+          onSaved={(d) => router.push(`/deliberations/${d.id}`)}
+        />
+      )}
+    </div>
+  );
+}
+
+function Tile({
+  title,
+  subtitle,
+  count,
+  onClick,
+}: {
+  title: string;
+  subtitle: string;
+  count: number;
+  onClick: () => void;
+}) {
+  return (
+    <button type="button" onClick={onClick} className="text-left">
+      <Card className="h-full transition hover:border-primary">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <p className="font-semibold text-navy">{title}</p>
+            <p className="text-sm text-muted">{subtitle}</p>
+          </div>
+          <ChevronRight className="size-5 text-primary" aria-hidden />
+        </div>
+        <p className="mt-3 text-sm text-muted">
+          {count > 0 ? `${count} délibération(s)` : 'Aucune délibération'}
+        </p>
+      </Card>
+    </button>
+  );
+}
+
+const order = (d: DeliberationDto) =>
+  (d.kind === 'year' ? 100 : (d.periodIndex ?? 0)) * 2 + (d.session === 'retake' ? 1 : 0);
+
+/** Une filière : ses délibérations (semestres puis année) et les relevés de chaque étudiant. */
+function ClassView({
+  klass,
+  deliberations,
+}: {
+  klass: ClassDto;
+  deliberations: DeliberationDto[];
+}) {
+  const sorted = [...deliberations].sort((a, b) => order(a) - order(b));
+  return (
+    <div className="space-y-5">
+      {sorted.length === 0 ? (
         <EmptyState icon={<Gavel className="size-5" />} title="Aucune délibération">
           Une délibération réunit les notes validées d’une classe pour une période (ou l’année),
           calcule les résultats avec la règle de la formation et les soumet au jury.
         </EmptyState>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {rows.map((d) => (
+          {sorted.map((d) => (
             <Link key={d.id} href={`/deliberations/${d.id}`} className="block">
               <Card className="h-full transition hover:border-primary">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="font-semibold text-navy">{d.className}</p>
-                    <p className="text-sm text-muted">{d.title}</p>
+                    <p className="font-semibold text-navy">{d.title}</p>
+                    <p className="text-sm text-muted">{klass.name}</p>
                   </div>
                   <DeliberationStatusBadge status={d.status} />
                 </div>
@@ -132,14 +320,149 @@ export function DeliberationsList() {
           ))}
         </div>
       )}
-      {creating && (
-        <CreateDialog
-          classes={classes}
-          onClose={() => setCreating(false)}
-          onSaved={(d) => router.push(`/deliberations/${d.id}`)}
-        />
-      )}
+      <StudentDocuments
+        deliberations={sorted.filter((d) => d.status === 'validated' || d.status === 'published')}
+      />
     </div>
+  );
+}
+
+/**
+ * Relevés de chaque étudiant de la filière, un bouton par semestre, et l'attestation de l'année pour les admis :
+ * un document déjà émis est retéléchargé avec son numéro (duplicata), sinon il est émis.
+ */
+function StudentDocuments({ deliberations }: { deliberations: DeliberationDto[] }) {
+  const [sheets, setSheets] = useState<DeliberationSheetDto[] | null>(null);
+  const [loadError, setLoadError] = useState<ApiError | null>(null);
+  const [q, setQ] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<ApiError | null>(null);
+  const key = deliberations.map((d) => d.id).join(',');
+  useEffect(() => {
+    let live = true;
+    setSheets(null);
+    setLoadError(null);
+    void Promise.all(
+      deliberations.map((d) => apiFetch<DeliberationSheetDto>(`/deliberations/${d.id}/sheet`)),
+    ).then((all) => {
+      if (!live) return;
+      const failed = all.find((r) => !r.ok);
+      if (failed && !failed.ok) setLoadError(failed.error);
+      else setSheets(all.flatMap((r) => (r.ok ? [r.data] : [])));
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  // Une colonne par semestre (session retenue : rattrapage s'il existe) et une pour l'année.
+  const columns = useMemo(() => {
+    const map = new Map<string, DeliberationSheetDto>();
+    for (const s of [...(sheets ?? [])].sort(
+      (a, b) => order(a.deliberation) - order(b.deliberation),
+    )) {
+      map.set(`${s.deliberation.kind}-${s.deliberation.periodIndex ?? 0}`, s);
+    }
+    return [...map.values()];
+  }, [sheets]);
+  const students = useMemo(() => {
+    const map = new Map<string, { matricule: string; firstName: string; lastName: string }>();
+    for (const s of columns) for (const r of s.results) map.set(r.studentId, r);
+    const needle = q.trim().toLocaleLowerCase('fr');
+    return [...map.entries()]
+      .filter(([, r]) =>
+        needle
+          ? `${r.matricule} ${r.lastName} ${r.firstName}`.toLocaleLowerCase('fr').includes(needle)
+          : true,
+      )
+      .sort(([, a], [, b]) => a.matricule.localeCompare(b.matricule, 'fr', { numeric: true }));
+  }, [columns, q]);
+
+  if (deliberations.length === 0) return null;
+  if (loadError) return <Alert tone="error">{loadError.message}</Alert>;
+  if (!sheets) return <Loading />;
+
+  async function open(id: string, path: string) {
+    setBusy(id);
+    setActionError(null);
+    const result = await openPdf(path);
+    setBusy(null);
+    if (!result.ok) setActionError(result.error);
+  }
+
+  return (
+    <Card className="space-y-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h3 className="font-semibold text-navy">Relevés des étudiants</h3>
+          <p className="text-sm text-muted">
+            Relevé de chaque semestre et attestation de l’année. Un document déjà émis est rouvert
+            avec le même numéro (duplicata) ; aucun message n’est envoyé à l’étudiant.
+          </p>
+        </div>
+        <div className="w-64">
+          <Field
+            label="Rechercher"
+            value={q}
+            placeholder="Matricule ou nom"
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </div>
+      </div>
+      {actionError && <Alert tone="error">{actionError.message}</Alert>}
+      <Table>
+        <THead>
+          <Tr>
+            <Th>Matricule</Th>
+            <Th>Nom</Th>
+            <Th>Prénom</Th>
+            {columns.map((s) => (
+              <Th key={s.deliberation.id}>{s.deliberation.periodLabel}</Th>
+            ))}
+          </Tr>
+        </THead>
+        <tbody>
+          {students.map(([studentId, st]) => (
+            <Tr key={studentId}>
+              <Td className="font-medium text-navy">{st.matricule}</Td>
+              <Td>{st.lastName}</Td>
+              <Td>{st.firstName}</Td>
+              {columns.map((s) => {
+                const r = s.results.find((x) => x.studentId === studentId);
+                const year = s.deliberation.kind === 'year';
+                if (!r || (year && r.decision !== 'admitted')) {
+                  return (
+                    <Td key={s.deliberation.id} className="text-muted">
+                      {r ? DELIBERATION_DECISION_LABELS[r.decision] : '—'}
+                    </Td>
+                  );
+                }
+                const id = `${s.deliberation.id}-${r.id}`;
+                return (
+                  <Td key={s.deliberation.id}>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      loading={busy === id}
+                      onClick={() =>
+                        void open(
+                          id,
+                          `/deliberation-results/${r.id}/documents/${year ? 'attestation' : 'bulletin'}/file`,
+                        )
+                      }
+                    >
+                      <FileDown className="size-4" />
+                      {year ? 'Attestation' : 'Relevé'}
+                    </Button>
+                  </Td>
+                );
+              })}
+            </Tr>
+          ))}
+        </tbody>
+      </Table>
+    </Card>
   );
 }
 
