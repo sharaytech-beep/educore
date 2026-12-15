@@ -21,6 +21,18 @@ import { frDateTime } from './shared';
 /** Modèles personnalisables de l'établissement (certificats, attestation, carte). */
 export function TemplatesList() {
   const { data, error, loading, reload } = useApi<DocumentTemplateSummary[]>('/document-templates');
+  const [opening, setOpening] = useState<string | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+
+  /** Aperçu sur des données d'exemple, marqué SPÉCIMEN : rien n'est émis ni enregistré. */
+  async function preview(key: string) {
+    setOpening(key);
+    setPreviewError(null);
+    const result = await openPdf(`/document-templates/${encodeURIComponent(key)}/preview`);
+    setOpening(null);
+    if (!result.ok) setPreviewError(result.error.message);
+  }
+
   if (loading && !data) return <Loading />;
   if (error) return <LoadError message={error.message} onRetry={reload} />;
   if (!data || data.length === 0) {
@@ -41,7 +53,7 @@ export function TemplatesList() {
           <Th>Format</Th>
           <Th>Version</Th>
           <Th>Dernière modification</Th>
-          <Th className="text-right">Action</Th>
+          <Th className="text-right">Actions</Th>
         </THead>
         <tbody>
           {data.map((t) => (
@@ -59,17 +71,33 @@ export function TemplatesList() {
               </Td>
               <Td>{t.updatedAt ? frDateTime(t.updatedAt) : '—'}</Td>
               <Td className="text-right">
-                <Link
-                  href={`/documents/modeles/${encodeURIComponent(t.key)}`}
-                  className="text-sm font-medium text-primary hover:underline"
-                >
-                  Personnaliser
-                </Link>
+                <div className="flex items-center justify-end gap-4">
+                  <button
+                    type="button"
+                    onClick={() => void preview(t.key)}
+                    disabled={opening !== null}
+                    className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline disabled:opacity-50"
+                  >
+                    <Eye className="size-4" aria-hidden />
+                    {opening === t.key ? 'Ouverture…' : 'Aperçu'}
+                  </button>
+                  <Link
+                    href={`/documents/modeles/${encodeURIComponent(t.key)}`}
+                    className="text-sm font-medium text-primary hover:underline"
+                  >
+                    Personnaliser
+                  </Link>
+                </div>
               </Td>
             </Tr>
           ))}
         </tbody>
       </Table>
+      {previewError && (
+        <Alert tone="error" className="mt-3">
+          {previewError}
+        </Alert>
+      )}
     </Card>
   );
 }
