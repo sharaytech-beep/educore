@@ -340,6 +340,9 @@ export interface PromotionProposalDto {
 export interface StudentResultDto {
   deliberationId: string;
   resultId: string;
+  kind: DeliberationKind;
+  academicYearId: string;
+  classId: string;
   title: string;
   academicYearName: string;
   className: string;

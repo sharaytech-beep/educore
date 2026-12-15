@@ -12,6 +12,8 @@ import {
   type DeliberationSheetDto,
   type DeliberationStatus,
   type PaginatedResult,
+  type StudentListItem,
+  type StudentResultDto,
 } from '@educore/validation';
 import {
   ArrowRight,
@@ -118,12 +120,10 @@ export function DeliberationsList({ documents = false }: { documents?: boolean }
   }
   const year = years.find((y) => y.id === yearId);
   const klass = classes.find((c) => c.id === classId);
-  const levelClasses = levels.find(([name]) => name === level)?.[1] ?? [];
-  const count = (list: ClassDto[]) =>
-    list.reduce((n, c) => n + (byClass.get(c.id)?.length ?? 0), 0);
 
   return (
     <div className="space-y-5">
+      {documents && !klass && <StudentSearch />}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2" role="tablist" aria-label="Année académique">
           {years.map((y) => (
@@ -171,33 +171,21 @@ export function DeliberationsList({ documents = false }: { documents?: boolean }
         )}
       </div>
 
-      <nav aria-label="Navigation" className="flex flex-wrap items-center gap-1 text-sm">
-        <button
-          type="button"
-          className={level ? 'text-primary hover:underline' : 'font-semibold text-navy'}
-          onClick={() => go({ niveau: null, classe: null })}
-        >
-          {year?.name ?? 'Année'}
-        </button>
-        {level && (
-          <>
-            <ChevronRight className="size-4 text-muted" aria-hidden />
-            <button
-              type="button"
-              className={klass ? 'text-primary hover:underline' : 'font-semibold text-navy'}
-              onClick={() => go({ classe: null })}
-            >
-              {level}
-            </button>
-          </>
-        )}
-        {klass && (
-          <>
-            <ChevronRight className="size-4 text-muted" aria-hidden />
-            <span className="font-semibold text-navy">{klass.programName}</span>
-          </>
-        )}
-      </nav>
+      {klass && (
+        <nav aria-label="Navigation" className="flex flex-wrap items-center gap-1 text-sm">
+          <button
+            type="button"
+            className="text-primary hover:underline"
+            onClick={() => go({ niveau: null, classe: null, onglet: null })}
+          >
+            {year?.name ?? 'Année'}
+          </button>
+          <ChevronRight className="size-4 text-muted" aria-hidden />
+          <span className="font-semibold text-navy">
+            {klass.levelName} — {klass.programName}
+          </span>
+        </nav>
+      )}
 
       {klass ? (
         <ClassView
@@ -208,39 +196,34 @@ export function DeliberationsList({ documents = false }: { documents?: boolean }
           onTab={(onglet) => go({ onglet })}
           documentsHref={`/releves?${new URLSearchParams({ annee: yearId, niveau: level ?? '', classe: klass.id }).toString()}`}
         />
-      ) : level ? (
-        levelClasses.length === 0 ? (
-          <EmptyState icon={<Layers className="size-5" />} title="Aucune filière">
-            Aucune classe de ce niveau cette année.
-          </EmptyState>
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {levelClasses.map((c) => (
-              <Tile
-                key={c.id}
-                title={c.programName}
-                subtitle={[c.name, c.specializationName, c.campusName].filter(Boolean).join(' · ')}
-                count={byClass.get(c.id)?.length ?? 0}
-                onClick={() => go({ classe: c.id })}
-              />
-            ))}
-          </div>
-        )
       ) : levels.length === 0 ? (
         <EmptyState icon={<Gavel className="size-5" />} title="Aucune classe cette année">
           Les délibérations sont rangées par niveau et par filière. Créez les classes de l’année (
           Académique → Classes) ou importez une promotion passée.
         </EmptyState>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        // Toutes les filières de l'année, rangées par niveau : un seul clic pour ouvrir une filière.
+        <div className="space-y-6">
           {levels.map(([name, list]) => (
-            <Tile
-              key={name}
-              title={name}
-              subtitle={`${list.length} filière(s)`}
-              count={count(list)}
-              onClick={() => go({ niveau: name })}
-            />
+            <section key={name} className="space-y-3">
+              <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted">
+                <Layers className="size-4" aria-hidden />
+                {name}
+              </h2>
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {list.map((c) => (
+                  <Tile
+                    key={c.id}
+                    title={c.programName}
+                    subtitle={[c.name, c.specializationName, c.campusName]
+                      .filter(Boolean)
+                      .join(' · ')}
+                    count={byClass.get(c.id)?.length ?? 0}
+                    onClick={() => go({ niveau: name, classe: c.id, onglet: null })}
+                  />
+                ))}
+              </div>
+            </section>
           ))}
         </div>
       )}
@@ -734,5 +717,167 @@ function CreateDialog({
         </div>
       </form>
     </Dialog>
+  );
+}
+
+/**
+ * Recherche d'un étudiant (nom ou matricule) et tous ses documents : relevé de chaque semestre validé ; pour une
+ * année validée où il est admis, accès aux attestations et diplômes de sa filière.
+ */
+function StudentSearch() {
+  const [q, setQ] = useState('');
+  const [term, setTerm] = useState('');
+  const [chosen, setChosen] = useState<StudentListItem | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => setTerm(q.trim()), 300);
+    return () => clearTimeout(t);
+  }, [q]);
+  const found = useApi<PaginatedResult<StudentListItem>>(
+    term.length >= 2 && !chosen ? `/students?pageSize=8&q=${encodeURIComponent(term)}` : null,
+  );
+  return (
+    <Card className="space-y-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-64 flex-1">
+          <Field
+            label="Rechercher un étudiant"
+            value={q}
+            placeholder="Nom, prénom ou matricule"
+            onChange={(e) => {
+              setQ(e.target.value);
+              setChosen(null);
+            }}
+            hint="Pour retrouver ou réimprimer les documents d’un étudiant, sans passer par sa promotion."
+          />
+        </div>
+        {chosen && (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setChosen(null);
+              setQ('');
+            }}
+          >
+            Effacer
+          </Button>
+        )}
+      </div>
+      {!chosen &&
+        term.length >= 2 &&
+        (found.loading && !found.data ? (
+          <Loading />
+        ) : (found.data?.data ?? []).length === 0 ? (
+          <p className="text-sm text-muted">Aucun étudiant trouvé.</p>
+        ) : (
+          <ul className="divide-y divide-line rounded-lg border border-line">
+            {found.data!.data.map((st) => (
+              <li key={st.id}>
+                <button
+                  type="button"
+                  onClick={() => setChosen(st)}
+                  className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-surface"
+                >
+                  <span>
+                    <span className="font-medium text-navy">
+                      {st.lastName} {st.firstName}
+                    </span>{' '}
+                    <span className="text-muted">{st.matricule}</span>
+                  </span>
+                  <ChevronRight className="size-4 text-primary" aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ))}
+      {chosen && <StudentFile student={chosen} />}
+    </Card>
+  );
+}
+
+function StudentFile({ student }: { student: StudentListItem }) {
+  const { data, error, loading, reload } = useApi<StudentResultDto[]>(
+    `/students/${student.id}/results`,
+  );
+  const [busy, setBusy] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<ApiError | null>(null);
+  if (loading && !data) return <Loading />;
+  if (error && !data) return <LoadError message={error.message} onRetry={reload} />;
+  // Une ligne par délibération retenue : la session de rattrapage remplace la session normale.
+  const rows = [...(data ?? [])]
+    .sort((a, b) => (a.session === 'retake' ? 1 : 0) - (b.session === 'retake' ? 1 : 0))
+    .reduce(
+      (map, r) => map.set(`${r.classId}-${r.kind}-${r.periodLabel}`, r),
+      new Map<string, StudentResultDto>(),
+    );
+  const list = [...rows.values()].sort(
+    (a, b) =>
+      a.academicYearName.localeCompare(b.academicYearName) ||
+      (a.kind === 'year' ? 1 : 0) - (b.kind === 'year' ? 1 : 0) ||
+      a.periodLabel.localeCompare(b.periodLabel, 'fr', { numeric: true }),
+  );
+
+  async function open(id: string) {
+    setBusy(id);
+    setActionError(null);
+    const result = await openPdf(`/deliberation-results/${id}/documents/bulletin/file`);
+    setBusy(null);
+    if (!result.ok) setActionError(result.error);
+  }
+
+  return (
+    <div className="space-y-2">
+      <p className="font-semibold text-navy">
+        {student.lastName} {student.firstName} · {student.matricule}
+      </p>
+      {actionError && <Alert tone="error">{actionError.message}</Alert>}
+      {list.length === 0 ? (
+        <p className="text-sm text-muted">Aucun résultat validé pour cet étudiant.</p>
+      ) : (
+        <Table>
+          <THead>
+            <Tr>
+              <Th>Année</Th>
+              <Th>Classe</Th>
+              <Th>Période</Th>
+              <Th>Décision</Th>
+              <Th align="right">Document</Th>
+            </Tr>
+          </THead>
+          <tbody>
+            {list.map((r) => (
+              <Tr key={r.resultId}>
+                <Td>{r.academicYearName}</Td>
+                <Td>{r.className}</Td>
+                <Td className="font-medium text-navy">{r.periodLabel}</Td>
+                <Td>{DELIBERATION_DECISION_LABELS[r.decision]}</Td>
+                <Td align="right">
+                  {r.kind === 'period' ? (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      loading={busy === r.resultId}
+                      onClick={() => void open(r.resultId)}
+                    >
+                      <FileDown className="size-4" />
+                      Relevé
+                    </Button>
+                  ) : r.decision === 'admitted' ? (
+                    <Link
+                      href={`/releves?${new URLSearchParams({ annee: r.academicYearId, classe: r.classId, onglet: 'attestations' }).toString()}`}
+                      className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+                    >
+                      Attestation et diplôme
+                      <ArrowRight className="size-4" aria-hidden />
+                    </Link>
+                  ) : (
+                    <span className="text-sm text-muted">—</span>
+                  )}
+                </Td>
+              </Tr>
+            ))}
+          </tbody>
+        </Table>
+      )}
+    </div>
   );
 }

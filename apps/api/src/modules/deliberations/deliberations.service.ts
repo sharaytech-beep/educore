@@ -1213,6 +1213,9 @@ export class DeliberationsService {
       out.push({
         deliberationId: r.deliberationId,
         resultId: r.id,
+        kind: r.deliberation.kind,
+        academicYearId: dto!.academicYearId,
+        classId: dto!.classId,
         title: dto!.title,
         academicYearName: dto!.academicYearName,
         className: dto!.className,
