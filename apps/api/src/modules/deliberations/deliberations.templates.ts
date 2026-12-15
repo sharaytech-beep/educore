@@ -358,7 +358,7 @@ const COMPONENTS_BODY = `<style>
   .rv .sig .t { font-weight: 700; font-size: 10.5pt; color: #1E0B3D; border-bottom: .5mm solid var(--a); margin-bottom: .8mm; }
   .rv .sig .img { position: absolute; left: 0; right: 0; top: 3mm; height: 22mm; }
   .rv .sig .img img { position: absolute; left: 50%; top: 0; max-height: 22mm; max-width: 55mm; transform: translateX(-50%); }
-  .rv .qr { display: flex; gap: 2mm; align-items: center; font-size: 7pt; color: #64748b; margin-top: 2mm; }
+  .rv .qr { display: flex; gap: 2mm; align-items: center; font-size: 7pt; color: #64748b; margin-bottom: 1.5mm; }
   .rv .qr img { width: 14mm; height: 14mm; }
 </style>
 <div class="page rv"><div class="fit" style="zoom:{{layout.zoom}}">
@@ -405,8 +405,8 @@ const COMPONENTS_BODY = `<style>
     </div>
   </div>
   <div class="foot">
-    <div>{{#if institution.city}}Fait à {{institution.city}}, le{{else}}Le{{/if}} {{document.date}}.
-      <div class="qr">{{#if images.qr}}<img src="{{images.qr}}" alt="">{{/if}}<div>N° {{document.number}}<br>Vérification : {{document.verificationUrl}}</div></div>
+    <div class="dt"><div class="qr">{{#if images.qr}}<img src="{{images.qr}}" alt="">{{/if}}<div>N° {{document.number}}<br>Vérification : {{document.verificationUrl}}</div></div>
+      {{#if institution.city}}Fait à {{institution.city}}, le{{else}}Le{{/if}} {{document.date}}.
     </div>
     <div class="sig">{{#if signatory}}<div class="t">{{signatory.title}}</div><div>{{signatory.fullName}}</div>{{#if signatory.qualification}}<div>{{signatory.qualification}}</div>{{/if}}{{#if images.signature}}<div class="img">{{#if images.stamp}}<img src="{{images.stamp}}" alt="">{{/if}}<img src="{{images.signature}}" alt=""></div>{{/if}}{{/if}}</div>
   </div>
@@ -581,16 +581,17 @@ const ATTESTATION_BODY = `<style>
   .at .state .t { font-size: 4.6pt; text-transform: uppercase; color: #374151; }
   .at .num { text-align: right; font-weight: 700; font-size: 12.5pt; margin-top: 2mm; }
   .at h1 { text-align: center; font-size: 30pt; color: #14142b; margin: 1mm 0 4mm; letter-spacing: .01em; }
-  .at p { font-size: 12.5pt; line-height: 1.55; text-align: justify; margin: 0 0 4mm; }
+  .at p { font-size: 12.5pt; line-height: 1.5; text-align: justify; margin: 0 0 3.2mm; }
   .at .b { font-weight: 700; }
   .at .up { text-transform: uppercase; }
   .at .dip { line-height: 1.45; }
-  .at .foot { display: flex; justify-content: space-between; align-items: flex-start; margin-top: auto; margin-bottom: 30mm; padding-top: 5mm; font-size: 12.5pt; }
+  .at .foot { display: flex; justify-content: space-between; align-items: flex-start; margin-top: auto; margin-bottom: 24mm; padding-top: 18mm; font-size: 12.5pt; }
   .at .sig { text-align: center; width: 94mm; font-size: 10.5pt; line-height: 1.35; position: relative; }
   .at .sig .t { font-weight: 700; font-size: 12.5pt; color: #1E0B3D; border-bottom: .5mm solid var(--a); margin-bottom: .8mm; }
   .at .sig .img { position: absolute; left: 0; right: 0; top: 4mm; height: 26mm; }
   .at .sig .img img { position: absolute; left: 50%; top: 0; max-height: 26mm; max-width: 60mm; transform: translateX(-50%); }
-  .at .qr { position: absolute; bottom: 5mm; left: 0; display: flex; gap: 2mm; align-items: center; font-size: 6pt; color: #64748b; }
+  .at .dt { position: relative; }
+  .at .qr { position: absolute; bottom: 100%; left: 0; margin-bottom: 3mm; display: flex; gap: 2mm; align-items: center; font-size: 6pt; font-weight: 400; color: #64748b; white-space: nowrap; }
   .at .qr img { width: 13mm; height: 13mm; }
   .at .nb { position: absolute; bottom: 0; left: 0; right: 0; text-align: center; font-size: 8pt; color: #374151; }
 </style>
@@ -617,12 +618,11 @@ const ATTESTATION_BODY = `<style>
     <p>La présente attestation certifie la réussite de <span class="b">{{student.concerned}}</span> au cursus susmentionné et lui est délivrée dans l’attente de l’établissement et de la délivrance du diplôme définitif.</p>
     <p>Elle est établie pour servir et valoir ce que de droit.</p>
     <div class="foot">
-      <div class="b">{{#if institution.city}}Fait à {{institution.city}}, le{{else}}Le{{/if}} {{document.date}}</div>
+      <div class="b dt"><div class="qr">{{#if images.qr}}<img src="{{images.qr}}" alt="">{{/if}}<div>Vérification :<br>{{document.verificationUrl}}</div></div>{{#if institution.city}}Fait à {{institution.city}}, le{{else}}Le{{/if}} {{document.date}}</div>
       <div class="sig">{{#if signatory}}<div class="t">{{signatory.title}}</div>
         <div>{{signatory.fullName}}</div>{{#if signatory.qualification}}<div>{{signatory.qualification}}</div>{{/if}}
         {{#if images.signature}}<div class="img">{{#if images.stamp}}<img src="{{images.stamp}}" alt="">{{/if}}<img src="{{images.signature}}" alt=""></div>{{/if}}{{/if}}</div>
     </div>
-    <div class="qr">{{#if images.qr}}<img src="{{images.qr}}" alt="">{{/if}}<div>Vérification :<br>{{document.verificationUrl}}</div></div>
     <div class="nb">N.B : La présente attestation est délivrée en un seul exemplaire. Toute copie destinée à être produite doit être légalisée.</div>
   </div>
 </div>`;
