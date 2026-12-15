@@ -3,6 +3,7 @@
 import {
   Building2,
   Check,
+  CircleHelp,
   ChevronDown,
   Globe,
   LogOut,
@@ -10,12 +11,14 @@ import {
   ShieldCheck,
   UserCircle,
 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useMe } from '@/components/providers/me-provider';
 import { Menu, MenuItem } from '@/components/ui/menu';
 import { useToast } from '@/components/ui/toast';
 import { apiFetch } from '@/lib/api-client';
+import { helpSectionFor, visibleHelp } from '@/lib/help';
 import { AcademicYearSelect } from './academic-year-select';
 import { CampusSelect } from './campus-select';
 import { GlobalSearch } from './global-search';
@@ -28,6 +31,8 @@ function initials(first: string, last: string): string {
 export function Topbar({ onOpenMobile }: { onOpenMobile: () => void }) {
   const me = useMe();
   const router = useRouter();
+  const pathname = usePathname();
+  const help = helpSectionFor(pathname, visibleHelp(me.permissions));
   const toast = useToast();
   const [switching, setSwitching] = useState(false);
   const institution = me.activeInstitution;
@@ -132,6 +137,16 @@ export function Topbar({ onOpenMobile }: { onOpenMobile: () => void }) {
         {institution && <CampusSelect key={institution.id} />}
         {institution && <AcademicYearSelect />}
         {institution && <NotificationBell />}
+        {institution && (
+          <Link
+            href={help ? `/aide#${help.id}` : '/aide'}
+            title={help ? `Aide : ${help.title}` : 'Aide'}
+            aria-label={help ? `Aide : ${help.title}` : 'Aide'}
+            className="rounded-lg p-2 text-muted hover:bg-surface hover:text-primary"
+          >
+            <CircleHelp className="size-5" aria-hidden />
+          </Link>
+        )}
         <a
           href="/accueil"
           target="_blank"

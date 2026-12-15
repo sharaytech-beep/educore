@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   Building2,
   ChevronsLeft,
+  CircleHelp,
   FileBadge,
   FileText,
   CalendarDays,
@@ -68,6 +69,7 @@ const ICONS: Record<NavIcon, typeof LayoutDashboard> = {
   facilities: Warehouse,
   alumni: Award,
   incident: TriangleAlert,
+  help: CircleHelp,
 };
 
 export function Sidebar({

@@ -30,6 +30,7 @@ export type NavIcon =
   | 'facilities'
   | 'alumni'
   | 'incident'
+  | 'help'
   | 'platform';
 
 export interface NavItem {
@@ -329,6 +330,7 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
         module: 'facilities',
       },
       { label: 'Mon compte', href: '/mon-compte', icon: 'account' },
+      { label: 'Aide', href: '/aide', icon: 'help' },
     ],
   },
 ];
