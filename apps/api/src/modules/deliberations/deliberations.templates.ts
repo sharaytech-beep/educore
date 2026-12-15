@@ -143,7 +143,7 @@ export interface BulletinData {
  * utile d'une page A4, la page est réduite d'autant (zoom) : le relevé reste sur une seule page.
  */
 const FIT: Record<string, { head: number; subject: number; unit: number; tail: number }> = {
-  'deliberations.transcript_components': { head: 47, subject: 5.9, unit: 9.5, tail: 61 },
+  'deliberations.transcript_components': { head: 45, subject: 5.9, unit: 9.5, tail: 34 },
   'deliberations.transcript_ranks': { head: 66, subject: 6.2, unit: 25, tail: 115 },
   'deliberations.transcript_summary': { head: 75, subject: 4.8, unit: 14, tail: 120 },
 };
@@ -347,16 +347,19 @@ const COMPONENTS_BODY = `<style>
   .rv .ue td { border: 0; text-align: left; padding: .3mm 0 1mm; }
   .rv .ue .n { color: #1E0B3D; font-weight: 700; font-size: 9.5pt; }
   .rv .ue .m { color: #374151; }
-  .rv .rt { color: var(--c); font-weight: 700; text-decoration: underline; margin: 2.5mm 0 1mm 6mm; font-size: 10.5pt; }
-  .rv .res { border: .5mm solid var(--c); border-radius: 3mm; padding: 2.5mm 5mm; display: flex; justify-content: space-between; color: var(--c); font-weight: 700; }
-  .rv .res span { color: #1f2937; font-weight: 400; }
-  .rv .foot { display: flex; justify-content: space-between; margin-top: 4mm; }
-  .rv .sig { text-align: center; width: 85mm; }
-  .rv .sig .t { font-weight: 700; color: #1E0B3D; border-bottom: .5mm solid var(--a); }
-  .rv .sig .img { position: relative; height: 24mm; }
-  .rv .sig .img img { position: absolute; left: 50%; top: 0; max-height: 24mm; max-width: 60mm; transform: translateX(-50%); }
-  .rv .qr { display: flex; gap: 2mm; align-items: center; font-size: 7pt; color: #64748b; margin-top: 3mm; }
-  .rv .qr img { width: 15mm; height: 15mm; }
+  .rv .box { position: relative; border: .4mm solid var(--c); border-radius: 2.5mm; padding: 3mm 7mm 2mm; margin-top: 4mm; }
+  .rv .rt { position: absolute; top: -2.6mm; left: 6mm; background: #fff; padding: 0 1.5mm; color: var(--c); font-weight: 700; text-decoration: underline; font-size: 10.5pt; line-height: 1.1; }
+  .rv .res { display: flex; justify-content: space-between; font-size: 10.5pt; }
+  .rv .res .k { font-weight: 700; color: #1E0B3D; text-decoration: underline; }
+  .rv .res .v { color: var(--c); }
+  .rv .res .u { font-weight: 700; color: #1E0B3D; }
+  .rv .foot { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 1.5mm; }
+  .rv .sig { text-align: center; width: 85mm; position: relative; font-size: 9pt; line-height: 1.35; }
+  .rv .sig .t { font-weight: 700; font-size: 10.5pt; color: #1E0B3D; border-bottom: .5mm solid var(--a); margin-bottom: .8mm; }
+  .rv .sig .img { position: absolute; left: 0; right: 0; top: 3mm; height: 22mm; }
+  .rv .sig .img img { position: absolute; left: 50%; top: 0; max-height: 22mm; max-width: 55mm; transform: translateX(-50%); }
+  .rv .qr { display: flex; gap: 2mm; align-items: center; font-size: 7pt; color: #64748b; margin-top: 2mm; }
+  .rv .qr img { width: 14mm; height: 14mm; }
 </style>
 <div class="page rv"><div class="fit" style="zoom:{{layout.zoom}}">
   <div class="head">
@@ -392,18 +395,20 @@ const COMPONENTS_BODY = `<style>
     {{/each}}
     </tbody>
   </table>
-  <div class="rt">Résultat {{#if period.isYear}}de l’année{{else}}{{period.label}}{{/if}} :</div>
-  <div class="res">
-    <div>Moyenne : <span>{{result.finalAverage}} /20</span></div>
-    <div>Mention : <span>{{result.mention}}</span></div>
-    <div>Crédits : <span>{{result.creditsEarned}} /{{result.credits}}</span></div>
-    <div>Décision du jury : <span>{{result.decisionLabel}}</span></div>
+  <div class="box">
+    <div class="rt">Résultat {{#if period.isYear}}de l’année{{else}}<span style="text-transform:lowercase">{{period.label}}</span>{{/if}}:</div>
+    <div class="res">
+      <div><span class="k">Moyenne :</span> <span class="v">{{result.finalAverage}}</span> <span class="u">/20</span></div>
+      <div><span class="k">Mention :</span> <span class="v">{{result.mention}}</span></div>
+      <div><span class="k">Crédits :</span> <span class="v">{{result.creditsEarned}}</span><span class="u">/{{result.credits}}</span></div>
+      <div><span class="k">Décision du jury :</span> <span class="v">{{result.decisionLabel}}</span></div>
+    </div>
   </div>
   <div class="foot">
-    <div>{{#if institution.city}}Fait à {{institution.city}}, le{{else}}Le{{/if}} {{document.date}}
+    <div>{{#if institution.city}}Fait à {{institution.city}}, le{{else}}Le{{/if}} {{document.date}}.
       <div class="qr">{{#if images.qr}}<img src="{{images.qr}}" alt="">{{/if}}<div>N° {{document.number}}<br>Vérification : {{document.verificationUrl}}</div></div>
     </div>
-    <div class="sig">{{#if signatory}}<div class="t">{{signatory.title}}</div>{{#if images.signature}}<div class="img">{{#if images.stamp}}<img src="{{images.stamp}}" alt="">{{/if}}<img src="{{images.signature}}" alt=""></div>{{/if}}<div>{{signatory.fullName}}</div>{{#if signatory.qualification}}<div>{{signatory.qualification}}</div>{{/if}}{{/if}}</div>
+    <div class="sig">{{#if signatory}}<div class="t">{{signatory.title}}</div><div>{{signatory.fullName}}</div>{{#if signatory.qualification}}<div>{{signatory.qualification}}</div>{{/if}}{{#if images.signature}}<div class="img">{{#if images.stamp}}<img src="{{images.stamp}}" alt="">{{/if}}<img src="{{images.signature}}" alt=""></div>{{/if}}{{/if}}</div>
   </div>
 </div></div>`;
 
