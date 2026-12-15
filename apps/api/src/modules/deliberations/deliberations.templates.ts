@@ -579,7 +579,7 @@ const ATTESTATION_BODY = `<style>
   .at .state .n { font-weight: 700; font-size: 9.5pt; }
   .at .state .m { font-size: 7.5pt; margin-bottom: .8mm; }
   .at .state .t { font-size: 4.6pt; text-transform: uppercase; color: #374151; }
-  .at .num { text-align: right; font-weight: 700; font-size: 12.5pt; margin-top: 2mm; }
+  .at .num { width: 64mm; margin: 2mm 0 0 auto; text-align: center; white-space: nowrap; font-weight: 700; font-size: 12.5pt; }
   .at h1 { text-align: center; font-size: 30pt; color: #14142b; margin: 1mm 0 4mm; letter-spacing: .01em; }
   .at p { font-size: 12.5pt; line-height: 1.5; text-align: justify; margin: 0 0 3.2mm; }
   .at .b { font-weight: 700; }
