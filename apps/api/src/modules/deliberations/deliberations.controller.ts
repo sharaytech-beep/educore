@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import { z } from 'zod';
 import {
+  attestationBatchSchema,
   deliberationJurySchema,
   deliberationListQuerySchema,
   deliberationSchema,
@@ -22,6 +23,7 @@ import {
   promotionQuerySchema,
   reopenDeliberationSchema,
   uuidSchema,
+  type AttestationBatchInput,
   type DeliberationInput,
   type DeliberationJuryInput,
   type DeliberationListQuery,
@@ -179,6 +181,26 @@ export class DeliberationsController {
   @Post(':id/bulletins')
   async bulletins(@Param('id', idPipe) id: string, @Res() res: Response): Promise<void> {
     const sheet = await this.documents.classBulletins(id);
+    res.setHeader('X-Documents-Count', String(sheet.count));
+    sendPdf(res, sheet, 'attachment');
+  }
+
+  /** Attestations de réussite de la promotion (délibération annuelle) : admis classés par moyenne de cursus. */
+  @RequirePermission(P.manage)
+  @Get(':id/attestations')
+  attestations(@Param('id', idPipe) id: string) {
+    return this.documents.cursusAttestations(id);
+  }
+
+  /** Émission des attestations choisies, en un seul PDF. */
+  @RequirePermission(P.manage)
+  @Post(':id/attestations')
+  async issueAttestations(
+    @Param('id', idPipe) id: string,
+    @Body(new ZodValidationPipe(attestationBatchSchema)) body: AttestationBatchInput,
+    @Res() res: Response,
+  ): Promise<void> {
+    const sheet = await this.documents.issueCursusAttestations(id, body);
     res.setHeader('X-Documents-Count', String(sheet.count));
     sendPdf(res, sheet, 'attachment');
   }

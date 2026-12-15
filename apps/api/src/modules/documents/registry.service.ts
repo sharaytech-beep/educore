@@ -102,6 +102,11 @@ export class DocumentRegistryService {
     return paginated(await this.dtos(rows), total, query);
   }
 
+  /** Numéro déjà attribué dans l'établissement (numéros fournis par un module, ex. attestations d'une promotion). */
+  async numberTaken(number: string): Promise<boolean> {
+    return (await this.repository.countByNumber(number)) > 0;
+  }
+
   /** Document visible : hors restriction ou d'un autre établissement → 404. */
   async row(id: string, restriction: StudentRestriction): Promise<GeneratedDocumentRow> {
     const row = await this.repository.findDocument(id);

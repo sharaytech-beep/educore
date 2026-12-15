@@ -184,6 +184,28 @@ export class DeliberationsRepository {
     });
   }
 
+  /** Résultats de semestre validés de ces étudiants dans ces classes (moyenne de cursus). */
+  cursusResults(studentIds: string[], classIds: string[]) {
+    if (studentIds.length === 0 || classIds.length === 0) return Promise.resolve([]);
+    return this.prisma.db.deliberationResult.findMany({
+      where: {
+        studentId: { in: studentIds },
+        deliberation: {
+          deletedAt: null,
+          kind: 'period',
+          status: { in: ['validated', 'published'] },
+          classId: { in: classIds },
+        },
+      },
+      select: {
+        studentId: true,
+        average: true,
+        finalAverage: true,
+        deliberation: { select: { classId: true, periodIndex: true, session: true } },
+      },
+    });
+  }
+
   /** Résultats validés antérieurs (capitalisation des UE acquises), d'une autre année. */
   previousResults(studentIds: string[], academicYearId: string) {
     if (studentIds.length === 0) return Promise.resolve([]);

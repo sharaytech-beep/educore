@@ -358,3 +358,53 @@ export interface StudentResultDto {
   canDownloadBulletin: boolean;
   canDownloadAttestation: boolean;
 }
+
+// ─── Attestations de réussite d'une promotion (fin de cursus) ───
+
+/**
+ * Émission groupée depuis la délibération annuelle de la dernière année : étudiants choisis, numéros
+ * `préfixe + rang` (rang de la moyenne de cursus, ex. AA2425LSIO-I_A001) ou, sans préfixe, numérotation des documents
+ * de l'établissement.
+ */
+export const attestationBatchSchema = z.object({
+  resultIds: z
+    .array(uuidSchema)
+    .min(1, 'Choisissez au moins un étudiant.')
+    .max(300, 'Au plus 300 attestations par impression.'),
+  prefix: z
+    .string()
+    .trim()
+    .max(40, '40 caractères au maximum.')
+    .regex(/^[A-Za-z0-9_\-./]*$/, 'Lettres, chiffres et - _ . / seulement.')
+    .transform((v) => (v === '' ? null : v))
+    .nullish()
+    .transform((v) => v ?? null),
+});
+export type AttestationBatchInput = z.infer<typeof attestationBatchSchema>;
+
+export interface CursusAttestationRowDto {
+  resultId: string;
+  studentId: string;
+  matricule: string;
+  lastName: string;
+  firstName: string;
+  /** Rang dans la promotion (moyenne de cursus décroissante), parmi les admis. */
+  rank: number;
+  /** Moyenne de cursus : moyenne des semestres validés du cursus ; sinon moyenne de l'année. */
+  average: number | null;
+  mention: string | null;
+  /** Semestres du cursus trouvés (délibérations validées) sur le nombre attendu. */
+  periods: number;
+  complete: boolean;
+  /** Attestation déjà émise : son numéro. */
+  number: string | null;
+}
+
+export interface CursusAttestationsDto {
+  programName: string;
+  academicYearName: string;
+  expectedPeriods: number;
+  /** Préfixe proposé : « AA » + années + code de la formation + « _A ». */
+  suggestedPrefix: string;
+  rows: CursusAttestationRowDto[];
+}

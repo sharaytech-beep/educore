@@ -250,4 +250,64 @@ describe("import d'une promotion : enregistrement", () => {
     });
     expect(students.every((s) => s.userId === null)).toBe(true);
   });
+
+  it('émet les attestations choisies, classées et numérotées par la moyenne de cursus', async () => {
+    const year = await fx.owner.deliberation.findFirstOrThrow({
+      where: { institutionId: A.id, kind: 'year' },
+      select: { id: true },
+    });
+    expect((await registrarA.get(`/api/v1/deliberations/${year.id}/attestations`)).status).toBe(
+      403,
+    );
+    const list = await dgA.get(`/api/v1/deliberations/${year.id}/attestations`);
+    expect(list.status).toBe(200);
+    expect(list.body).toMatchObject({ expectedPeriods: 2, suggestedPrefix: 'AA2223LSIO_A' });
+    const rows = list.body.rows as {
+      resultId: string;
+      matricule: string;
+      rank: number;
+      average: number;
+      complete: boolean;
+      number: string | null;
+    }[];
+    expect(rows.length).toBeGreaterThan(1);
+    // Moyenne de cursus = moyenne des deux semestres, classement décroissant.
+    const semesters = await fx.owner.deliberationResult.findMany({
+      where: {
+        institutionId: A.id,
+        student: { matricule: rows[0]!.matricule },
+        deliberation: { kind: 'period' },
+      },
+      select: { average: true },
+    });
+    const mean = semesters.reduce((t, x) => t + Number(x.average), 0) / semesters.length;
+    expect(rows[0]).toMatchObject({ rank: 1, complete: true, number: null });
+    expect(rows[0]!.average).toBeCloseTo(mean, 2);
+    expect(rows.every((r, i) => i === 0 || rows[i - 1]!.average >= r.average)).toBe(true);
+    expect(rows.some((r) => r.matricule === 'M006')).toBe(false);
+
+    const chosen = [rows[1]!, rows[0]!];
+    const issued = await dgA
+      .post(`/api/v1/deliberations/${year.id}/attestations`)
+      .send({ resultIds: chosen.map((r) => r.resultId), prefix: 'AA2223LSIO_A' });
+    expect(issued.status).toBe(200);
+    expect(issued.headers['content-type']).toContain('application/pdf');
+    expect(issued.headers['x-documents-count']).toBe('2');
+    const after = await dgA.get(`/api/v1/deliberations/${year.id}/attestations`);
+    const numbers = (after.body.rows as typeof rows).slice(0, 3).map((r) => r.number);
+    expect(numbers).toEqual(['AA2223LSIO_A001', 'AA2223LSIO_A002', null]);
+
+    // Réémission : l'attestation déjà émise garde son numéro, quel que soit le préfixe.
+    const again = await dgA
+      .post(`/api/v1/deliberations/${year.id}/attestations`)
+      .send({ resultIds: [rows[0]!.resultId], prefix: 'AUTRE_' });
+    expect(again.status).toBe(200);
+    const kept = await dgA.get(`/api/v1/deliberations/${year.id}/attestations`);
+    expect(kept.body.rows[0].number).toBe('AA2223LSIO_A001');
+
+    const invalid = await dgA
+      .post(`/api/v1/deliberations/${year.id}/attestations`)
+      .send({ resultIds: [rows[2]!.resultId], prefix: 'AA 2223' });
+    expect(invalid.status).toBe(400);
+  });
 });

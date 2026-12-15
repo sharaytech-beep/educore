@@ -5,6 +5,9 @@ import {
   JURY_ROLE_LABELS,
   PERIOD_STATUS_LABELS,
   UNIT_STATUS_LABELS,
+  type AttestationBatchInput,
+  type ClassDto,
+  type CursusAttestationsDto,
   type GeneratedDocumentDto,
   type JuryRole,
   type StudentDetail,
@@ -22,6 +25,8 @@ import {
   type DeliberationSnapshot,
   type ResultDetails,
 } from './deliberations.service';
+import { cursusAverages, shortYears } from './deliberation-cursus';
+import { mentionFor } from './deliberation-rules';
 import { DeliberationsAudit as A } from './deliberations.permissions';
 import { DeliberationsRepository, type DeliberationRow } from './deliberations.repository';
 import {
@@ -33,6 +38,13 @@ import {
   type MinutesData,
   fitZoom,
 } from './deliberations.templates';
+
+/** Valeurs de cursus déjà calculées (émission groupée). */
+interface CursusValues {
+  average: number | null;
+  mention: string | null;
+  complete: boolean;
+}
 
 /** Au-delà, l'impression des bulletins d'une classe est refusée (à faire par groupe). */
 export const MAX_BULLETIN_BATCH = 200;
@@ -360,7 +372,11 @@ export class DeliberationDocumentsService implements OnModuleInit {
   }
 
   /** Attestation de réussite : délibération annuelle validée, étudiant admis. */
-  async attestation(resultId: string, staffOnly: boolean): Promise<string> {
+  async attestation(
+    resultId: string,
+    staffOnly: boolean,
+    options: { number?: string; cursus?: CursusValues } = {},
+  ): Promise<string> {
     const found = await this.service.resultFor(resultId, staffOnly);
     if (found.decision !== 'admitted' || found.deliberation.kind !== 'year') {
       throw conflict(
@@ -386,23 +402,37 @@ export class DeliberationDocumentsService implements OnModuleInit {
       }
     }
     const cycle = [...perYear.values()];
+    // Moyenne et mention du cursus (moyenne des semestres) quand tout le cursus est dans EDUCORE ; sinon celles de
+    // l'année.
+    const cursus =
+      options.cursus ??
+      (await this.cursus(found.deliberation.classId, [found.studentId])).values.get(
+        found.studentId,
+      );
     const data: AttestationData = {
       student: bulletin.student,
       enrollment: bulletin.enrollment,
       result: {
-        mention: found.mention ?? '',
+        mention: (cursus?.complete ? cursus.mention : found.mention) ?? '',
         credits: cycle.reduce((t, c) => t + c.credits, 0) || found.credits,
         creditsEarned: cycle.reduce((t, c) => t + c.earned, 0) || found.creditsEarned,
         juryDate: bulletin.result.juryDate,
-        average: bulletin.result.finalAverage,
+        average: cursus?.complete ? fr(cursus.average) : bulletin.result.finalAverage,
       },
     };
+    if (options.number && (await this.registry.numberTaken(options.number))) {
+      throw conflict(
+        'NUMBER_TAKEN',
+        `Le numéro ${options.number} est déjà attribué à un autre document : changez le préfixe.`,
+      );
+    }
     const issued = await this.documents.issue({
       template: 'deliberations.attestation',
       data,
       fileName: this.fileName('attestation-reussite', found.student.matricule),
       studentId: found.studentId,
       holderName: bulletin.student.fullName,
+      ...(options.number ? { number: options.number } : {}),
     });
     await this.repository.setResultDocument(found.id, { attestationDocumentId: issued.id });
     await this.audit.log({
@@ -412,6 +442,158 @@ export class DeliberationDocumentsService implements OnModuleInit {
       after: { template: 'deliberations.attestation', number: issued.number },
     });
     return issued.id;
+  }
+
+  /**
+   * Moyennes de cursus (moyenne des semestres validés, une par niveau et période) des étudiants, dans la formation de
+   * la classe donnée ; complet quand tous les semestres de la formation y sont.
+   */
+  private async cursus(classId: string, studentIds: string[]) {
+    const klass = await this.structure.getClass(classId);
+    const program = await this.structure.getProgram(klass.programId);
+    const classes = new Map<string, ClassDto>();
+    for (let page = 1; ; page++) {
+      const list = await this.structure.listClasses({
+        page,
+        pageSize: 100,
+        includeArchived: true,
+        programId: klass.programId,
+      });
+      for (const c of list.data) classes.set(c.id, c);
+      if (page >= list.meta.totalPages) break;
+    }
+    const expected = program.levels.length * program.degree.periodsPerLevel;
+    const rows = await this.repository.cursusResults(studentIds, [...classes.keys()]);
+    const averages = cursusAverages(
+      rows.flatMap((r) => {
+        const c = classes.get(r.deliberation.classId);
+        if (!c || r.deliberation.periodIndex === null) return [];
+        return [
+          {
+            studentId: r.studentId,
+            average: frNum(r.finalAverage) ?? frNum(r.average),
+            levelId: c.levelId,
+            periodIndex: r.deliberation.periodIndex,
+            academicYearName: c.academicYearName,
+            session:
+              r.deliberation.session === 'retake' ? ('retake' as const) : ('normal' as const),
+          },
+        ];
+      }),
+    );
+    const settings = await this.service.settings();
+    const values = new Map<string, CursusValues & { periods: number }>();
+    for (const id of studentIds) {
+      const a = averages.get(id) ?? { average: null, periods: 0 };
+      const complete = expected > 0 && a.periods >= expected && a.average !== null;
+      values.set(id, {
+        average: a.average,
+        periods: a.periods,
+        complete,
+        mention: complete ? mentionFor(a.average, 'admitted', settings.mentions) : null,
+      });
+    }
+    return { klass, program, expected, values };
+  }
+
+  /**
+   * Attestations de réussite d'une promotion : admis de la délibération annuelle, classés par moyenne de cursus
+   * (le rang donne le numéro « préfixe + rang » à l'émission groupée).
+   */
+  async cursusAttestations(deliberationId: string): Promise<CursusAttestationsDto> {
+    const detail = await this.service.get(deliberationId);
+    if (detail.kind !== 'year') {
+      throw conflict(
+        'NOT_YEAR',
+        'Les attestations de réussite se délivrent depuis la délibération annuelle.',
+      );
+    }
+    if (!detail.can.documents) {
+      throw conflict(
+        'NOT_VALIDATED',
+        'Les attestations se délivrent après la validation officielle de la délibération.',
+      );
+    }
+    const results = (await this.repository.results(deliberationId)).filter(
+      (r) => r.decision === 'admitted',
+    );
+    const cursus = await this.cursus(
+      detail.classId,
+      results.map((r) => r.studentId),
+    );
+    const rows = [];
+    for (const r of results) {
+      const c = cursus.values.get(r.studentId)!;
+      const existing = r.attestationDocumentId
+        ? await this.registry.row(r.attestationDocumentId, null).catch(() => null)
+        : null;
+      rows.push({
+        resultId: r.id,
+        studentId: r.studentId,
+        matricule: r.student.matricule,
+        lastName: r.student.lastName,
+        firstName: r.student.firstName,
+        rank: 0,
+        average: c.complete ? c.average : frNum(r.finalAverage),
+        mention: c.complete ? c.mention : r.mention,
+        periods: c.periods,
+        complete: c.complete,
+        number: existing && !existing.revokedAt ? existing.number : null,
+      });
+    }
+    rows.sort(
+      (a, b) =>
+        (b.average ?? -1) - (a.average ?? -1) ||
+        a.lastName.localeCompare(b.lastName, 'fr') ||
+        a.firstName.localeCompare(b.firstName, 'fr'),
+    );
+    rows.forEach((r, i) => (r.rank = i + 1));
+    const years = shortYears(detail.academicYearName);
+    return {
+      programName: cursus.program.name,
+      academicYearName: detail.academicYearName,
+      expectedPeriods: cursus.expected,
+      suggestedPrefix: `AA${years}${cursus.program.code}_A`,
+      rows,
+    };
+  }
+
+  /** Émission groupée des attestations choisies, imprimées dans un seul PDF (chacune numérotée et vérifiable). */
+  async issueCursusAttestations(
+    deliberationId: string,
+    input: AttestationBatchInput,
+  ): Promise<GeneratedDocument & { count: number }> {
+    const list = await this.cursusAttestations(deliberationId);
+    const wanted = new Set(input.resultIds);
+    const rows = list.rows.filter((r) => wanted.has(r.resultId));
+    if (rows.length !== wanted.size) {
+      throw conflict(
+        'NOT_ADMITTED',
+        'Certains étudiants choisis ne sont pas admis dans cette délibération.',
+      );
+    }
+    const items: { data: Record<string, unknown>; number: string; url: string }[] = [];
+    for (const r of rows) {
+      const id = await this.attestation(r.resultId, true, {
+        number:
+          r.number === null && input.prefix
+            ? `${input.prefix}${String(r.rank).padStart(3, '0')}`
+            : undefined,
+        cursus: { average: r.average, mention: r.mention, complete: r.complete },
+      });
+      const row = await this.registry.row(id, null);
+      items.push({
+        data: row.data as Record<string, unknown>,
+        number: row.number,
+        url: this.documents.verificationUrl(row.verificationCode),
+      });
+    }
+    const file = await this.documents.printSheet(
+      'deliberations.attestation',
+      items,
+      `attestations-${list.programName.replace(/[^A-Za-z0-9_-]+/g, '_')}-${list.academicYearName}.pdf`,
+    );
+    return { ...file, count: items.length };
   }
 
   /** Fichier d'un document du résultat, émis au besoin. */

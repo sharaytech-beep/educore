@@ -45,6 +45,7 @@ import { apiFetch, fieldError, type ApiError } from '@/lib/api-client';
 import { downloadFile, openPdf } from '@/lib/download';
 import { useApi } from '@/lib/use-api';
 import { cn } from '@/lib/utils';
+import { CursusAttestations } from './attestations';
 import { DeliberationStatusBadge } from './list';
 
 const fr = (n: number | null | undefined) =>
@@ -479,6 +480,8 @@ export function DeliberationView({ id }: { id: string }) {
           </div>
         </Card>
       )}
+
+      {d.kind === 'year' && d.can.documents && <CursusAttestations deliberationId={id} />}
 
       {d.transitions.length > 0 && (
         <Card className="space-y-2">

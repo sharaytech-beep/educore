@@ -1,7 +1,6 @@
 # Import d'une promotion (historique) — conception
 
-Statut : étape 1 (analyse) et étape 2 (enregistrement) faites le 15/12/2026 ; documents (attestations, diplômes) et
-export à faire.
+Statut : analyse, enregistrement et attestations de réussite faits le 15/12/2026 ; diplômes et export à faire.
 
 **Étape 1 — analyse** (`/deliberations/import`, permission `deliberations.history.import`, DG et DE) : dépôt du
 classeur, correspondance proposée (`detectMapping`) puis modifiable, maquette déduite des notes, anomalies et
@@ -35,6 +34,19 @@ le fichier est renvoyé et relu à chaque appel (rien n'est conservé). Chaque �
 
 Test : `history-import.run.integration.spec.ts` (deux semestres, rattrapage, rejeu sans doublon, moyennes
 identiques au fichier, aucune facture, permission 403 et isolation 404). Décision D-100.
+
+**Étape 3 — attestations de réussite** (délibération annuelle validée de la dernière année, carte « Attestations de
+réussite de la promotion » ; `GET` et `POST /deliberations/:id/attestations`, permission `deliberations.deliberation.manage`).
+Les admis sont classés par **moyenne de cursus** : moyenne simple des moyennes de semestre de la formation, une par
+niveau et période (`deliberation-cursus.ts` ; pour un semestre redoublé, l'année la plus récente ; dans une année, la
+session de rattrapage). La mention est celle de la moyenne de cursus (seuils des réglages des délibérations). Si des
+semestres manquent dans EDUCORE, l'attestation garde la moyenne et la mention de l'année (signalé à l'écran).
+L'établissement coche les étudiants ; les numéros sont « préfixe + rang sur 3 chiffres » (préfixe proposé
+`AA` + années + code de la formation + `_A`, ex. `AA2425LSIO-I_A001`, comme le fichier d'IUP-Santé) ou ceux de la
+numérotation des documents. Une attestation déjà émise garde son numéro ; un numéro déjà pris est refusé
+(`NUMBER_TAKEN`). Les attestations choisies sortent dans un seul PDF, chacune au registre avec son QR. L'attestation
+individuelle (bouton du tableau de délibération) prend aussi la moyenne et la mention de cursus. Tests :
+`deliberation-cursus.spec.ts`, `history-import.run.integration.spec.ts`.
 
 ## 1. Besoin
 
