@@ -167,10 +167,13 @@ Coefficients déduits des notes (à confirmer avec les formules officielles) : S
 - **Délibérations** et la nouvelle entrée de menu **Relevés et diplômes** (Scolarité) rangent les délibérations par
   année (onglets) → niveau (Licence 1, Master 1…) → filière (classe) → semestres et année. L'état est dans l'URL
   (`?annee=&niveau=&classe=`), le retour arrière du navigateur remonte d'un cran.
-- Dans une filière, le tableau « Relevés des étudiants » donne, pour chaque étudiant, le relevé de chaque semestre
-  validé et l'attestation de l'année s'il est admis. Un document déjà émis est rouvert avec son numéro (duplicata
-  d'un document perdu) ; sinon il est émis. Aucun message n'est envoyé à l'étudiant : seule la publication notifie,
-  et les promotions importées ne sont pas publiées.
+- Deux entrées distinctes. **Délibérations** : le travail du jury (cartes des semestres et de l'année, statut en
+  simple information, « Ouvrir » explicite) et, une fois une délibération validée, un lien vers les documents de la
+  filière. **Relevés et diplômes** : tous les documents d'une filière en trois onglets (`?onglet=`) — **Relevés de
+  notes** (un bouton par semestre validé et par étudiant), **Attestations de réussite** et **Diplômes** (liste de la
+  délibération annuelle validée, émission par lots de 25).
+- Un document déjà émis est rouvert avec son numéro (duplicata d'un document perdu) ; sinon il est émis. Aucun
+  message n'est envoyé à l'étudiant : seule la publication notifie, et les promotions importées ne sont pas publiées.
 - Tableau de bord : l'indicateur **Étudiants formés** (`results.trained`) compte, toutes années confondues, les
   étudiants admis à la délibération annuelle validée du dernier niveau de leur formation ; le détail par campus
   s'affiche quand l'établissement en a plusieurs (et `results.trained_by_campus` en graphique).

@@ -64,7 +64,7 @@ export function CursusAttestations({ deliberationId }: { deliberationId: string 
  * Attestations ou diplômes de la promotion : admis classés par moyenne de cursus, choix des étudiants, numéros
  * « préfixe + rang » au format de l'établissement ou numérotation des documents.
  */
-function CursusDocuments({
+export function CursusDocuments({
   deliberationId,
   kind,
   onLoaded,

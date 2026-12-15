@@ -15,10 +15,12 @@ import {
 } from '@educore/validation';
 import {
   ArrowRight,
+  Award,
   CalendarRange,
   ChevronRight,
   FileDown,
   FileSpreadsheet,
+  FileText,
   Gavel,
   GraduationCap,
   Layers,
@@ -29,6 +31,7 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useYearOptions } from '@/components/academics/shared';
+import { CursusDocuments } from '@/components/deliberations/attestations';
 import { useCan } from '@/components/providers/me-provider';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -197,7 +200,14 @@ export function DeliberationsList({ documents = false }: { documents?: boolean }
       </nav>
 
       {klass ? (
-        <ClassView klass={klass} deliberations={byClass.get(klass.id) ?? []} />
+        <ClassView
+          klass={klass}
+          deliberations={byClass.get(klass.id) ?? []}
+          documents={documents}
+          tab={params.get('onglet') ?? 'releves'}
+          onTab={(onglet) => go({ onglet })}
+          documentsHref={`/releves?${new URLSearchParams({ annee: yearId, niveau: level ?? '', classe: klass.id }).toString()}`}
+        />
       ) : level ? (
         levelClasses.length === 0 ? (
           <EmptyState icon={<Layers className="size-5" />} title="Aucune filière">
@@ -291,17 +301,108 @@ const DOT: Record<DeliberationStatus, string> = {
 const order = (d: DeliberationDto) =>
   (d.kind === 'year' ? 100 : (d.periodIndex ?? 0)) * 2 + (d.session === 'retake' ? 1 : 0);
 
-/** Une filière : ses délibérations (semestres puis année) et les relevés de chaque étudiant. */
+/** Onglets des documents d'une filière (menu « Relevés et diplômes »). */
+const DOCUMENT_TABS = [
+  { key: 'releves', label: 'Relevés de notes', icon: FileText },
+  { key: 'attestations', label: 'Attestations de réussite', icon: Award },
+  { key: 'diplomes', label: 'Diplômes', icon: GraduationCap },
+] as const;
+
+/**
+ * Une filière. Délibérations : le travail du jury (cartes des semestres et de l'année) et un lien vers ses documents.
+ * Relevés et diplômes : les documents, en trois onglets (relevés, attestations, diplômes).
+ */
 function ClassView({
   klass,
   deliberations,
+  documents,
+  tab,
+  onTab,
+  documentsHref,
 }: {
   klass: ClassDto;
   deliberations: DeliberationDto[];
+  documents: boolean;
+  tab: string;
+  onTab: (tab: string) => void;
+  documentsHref: string;
 }) {
   const sorted = [...deliberations].sort((a, b) => order(a) - order(b));
+  const done = sorted.filter((d) => d.status === 'validated' || d.status === 'published');
+  // Délibération annuelle retenue : la plus avancée (rattrapage après la session normale).
+  const year = [...done].reverse().find((d) => d.kind === 'year');
+
+  if (documents) {
+    return (
+      <div className="space-y-4">
+        <div
+          className="flex gap-1 overflow-x-auto rounded-xl border border-line bg-white p-1 shadow-card"
+          role="tablist"
+          aria-label="Documents de la filière"
+        >
+          {DOCUMENT_TABS.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.key}
+              onClick={() => onTab(t.key)}
+              className={`flex items-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+                tab === t.key
+                  ? 'bg-primary text-white shadow-sm'
+                  : 'text-muted hover:bg-surface hover:text-navy'
+              }`}
+            >
+              <t.icon className="size-4" aria-hidden />
+              {t.label}
+            </button>
+          ))}
+        </div>
+        {tab === 'attestations' || tab === 'diplomes' ? (
+          year ? (
+            <CursusDocuments
+              key={`${year.id}-${tab}`}
+              deliberationId={year.id}
+              kind={tab === 'diplomes' ? 'diploma' : 'attestation'}
+            />
+          ) : (
+            <EmptyState icon={<Award className="size-5" />} title="Pas encore disponible">
+              Les attestations et les diplômes se délivrent une fois la délibération de l’année de
+              cette filière validée.
+            </EmptyState>
+          )
+        ) : done.some((d) => d.kind === 'period') ? (
+          <StudentDocuments deliberations={done.filter((d) => d.kind === 'period')} />
+        ) : (
+          <EmptyState icon={<FileText className="size-5" />} title="Aucun relevé disponible">
+            Les relevés se délivrent une fois la délibération du semestre validée.
+          </EmptyState>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
+      {done.length > 0 && (
+        <Link
+          href={documentsHref}
+          className="group flex items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary-light px-4 py-3 text-sm transition hover:border-primary"
+        >
+          <span className="flex items-center gap-3">
+            <FileText className="size-5 text-primary" aria-hidden />
+            <span>
+              <span className="font-semibold text-navy">
+                Relevés, attestations et diplômes de cette filière
+              </span>
+              <span className="block text-muted">
+                Imprimer ou réimprimer les documents des étudiants.
+              </span>
+            </span>
+          </span>
+          <ArrowRight className="size-4 text-primary transition-transform group-hover:translate-x-0.5" />
+        </Link>
+      )}
       {sorted.length === 0 ? (
         <EmptyState icon={<Gavel className="size-5" />} title="Aucune délibération">
           Une délibération réunit les notes validées d’une classe pour une période (ou l’année),
@@ -359,9 +460,6 @@ function ClassView({
           ))}
         </div>
       )}
-      <StudentDocuments
-        deliberations={sorted.filter((d) => d.status === 'validated' || d.status === 'published')}
-      />
     </div>
   );
 }
@@ -436,8 +534,8 @@ function StudentDocuments({ deliberations }: { deliberations: DeliberationDto[] 
         <div>
           <h3 className="font-semibold text-navy">Relevés des étudiants</h3>
           <p className="text-sm text-muted">
-            Relevé de chaque semestre et attestation de l’année. Un document déjà émis est rouvert
-            avec le même numéro (duplicata) ; aucun message n’est envoyé à l’étudiant.
+            Relevé de chaque semestre validé. Un relevé déjà émis est rouvert avec le même numéro
+            (duplicata) ; aucun message n’est envoyé à l’étudiant.
           </p>
         </div>
         <div className="w-64">
