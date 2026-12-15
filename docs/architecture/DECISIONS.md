@@ -1282,3 +1282,27 @@ veut obtenir de EDUCORE le même classeur, ainsi que les diplômes numérotés c
 
 **Conséquences.** Une autre école règle ses propres en-têtes sans développement. Émettre un diplôme ne change pas le
 statut de l'étudiant : la scolarité le confirme diplômé (module 23c).
+
+## D-102 — Intitulés et codes des UE d'une formation corrigés par fichier, toutes années (Acceptée le 15/12/2026, demande du client)
+
+**Contexte.** Le classeur de promotion d'IUP-Santé ne contient que les codes : l'import (D-100) a créé des UE nommées
+« UE 111 » au code « 111 » (lu dans l'en-tête « UE111M ») et des matières nommées par leur code. Les relevés affichaient
+donc « UE 1 : UE 111 (111) » au lieu de « UE 1 : Connaissances de base… (SIO111) ».
+
+**Décision.**
+
+- Formation › maquette › « Intitulés » : un fichier Excel liste chaque code de la formation une fois (toutes années),
+  avec une colonne « Intitulé » à compléter et, pour une UE qui n'a qu'un numéro, une colonne « Nouveau code »
+  proposée à partir du préfixe commun de ses matières (SIO1111, SIO1112 → SIO111). Le dépôt du fichier montre un
+  aperçu, puis enregistre (`POST /programs/:id/labels`, permission `academics.curriculum.manage`, audit
+  `academics.curriculum.labels_imported`).
+- Sont renommés : les UE et lignes de maquette de **toutes les années** de la formation, y compris les années
+  clôturées (seuls l'intitulé et le code d'UE changent : aucune note, aucun coefficient, aucun calcul), et les fiches
+  du catalogue qui ne portaient encore que leur code. Un code d'UE reste unique par maquette (sinon `CODE_TAKEN`).
+- L'événement `academics.labels_renamed` fait corriger par le module 13 la structure figée des délibérations
+  (intitulés, codes d'UE) et les codes d'UE recopiés dans les résultats (report des UE acquises).
+- L'import d'une promotion donne désormais directement le code complet de l'UE (même règle du préfixe commun).
+
+**Conséquences.** Les documents déjà émis ne changent pas (registre figé) : il faut les révoquer puis les émettre à
+nouveau. Une promotion importée avant cette décision doit recevoir ses nouveaux codes d'UE avant d'être réimportée,
+sinon ses UE seraient créées une seconde fois sous le nouveau code.

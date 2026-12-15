@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma, TenantTransactionClient } from '@educore/database';
+import { Prisma, type TenantTransactionClient } from '@educore/database';
 import { PrismaService } from '../../core/database/prisma.service';
 
 export const deliberationInclude = {
@@ -35,6 +35,31 @@ export class DeliberationsRepository {
         select: { id: true, firstName: true, lastName: true },
       })
       .then((rows) => new Map(rows.map((u) => [u.id, `${u.firstName} ${u.lastName}`])));
+  }
+
+  // ─── Intitulés recopiés (D-102) ───
+
+  /** Délibérations calculées (structure figée dans `stats`), pour corriger leurs intitulés. */
+  snapshots(tx: TenantTransactionClient) {
+    return tx.deliberation.findMany({
+      where: { stats: { not: Prisma.AnyNull } },
+      select: { id: true, stats: true },
+    });
+  }
+
+  updateSnapshot(tx: TenantTransactionClient, id: string, stats: Prisma.InputJsonValue) {
+    return tx.deliberation.update({ where: { id }, data: { stats } });
+  }
+
+  resultDetails(tx: TenantTransactionClient, deliberationId: string) {
+    return tx.deliberationResult.findMany({
+      where: { deliberationId },
+      select: { id: true, details: true },
+    });
+  }
+
+  updateResultDetails(tx: TenantTransactionClient, id: string, details: Prisma.InputJsonValue) {
+    return tx.deliberationResult.update({ where: { id }, data: { details } });
   }
 
   // ─── Réglages ───

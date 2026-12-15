@@ -10,7 +10,7 @@ import {
   type SubjectDto,
   type TeachingUnitDto,
 } from '@educore/validation';
-import { AlertTriangle, Copy, LayoutList, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, Copy, LayoutList, Lock, Pencil, Plus, Trash2, Type } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -31,6 +31,7 @@ import { useToast } from '@/components/ui/toast';
 import { apiFetch, fieldError, type ApiError } from '@/lib/api-client';
 import { useApi } from '@/lib/use-api';
 import { useListQuery } from '@/components/institution/list-toolbar';
+import { CurriculumLabelsDialog } from './curriculum-labels';
 import { frNumber, programOptions, useAcademicTree, useYearOptions } from './shared';
 
 const decimal = (v: string | number) => Number(String(v).replace(',', '.'));
@@ -290,6 +291,7 @@ export function CurriculumEditor({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
   const [editingNotes, setEditingNotes] = useState(false);
+  const [labelsOpen, setLabelsOpen] = useState(false);
 
   if (loading && !data) return <Loading />;
   if (error) return <LoadError message={error.message} onRetry={reload} />;
@@ -347,6 +349,13 @@ export function CurriculumEditor({ id }: { id: string }) {
               )}
               <Button
                 variant="secondary"
+                icon={<Type className="size-4" />}
+                onClick={() => setLabelsOpen(true)}
+              >
+                Intitulés
+              </Button>
+              <Button
+                variant="secondary"
                 icon={<Copy className="size-4" />}
                 onClick={() => setDuplicating(true)}
               >
@@ -356,6 +365,15 @@ export function CurriculumEditor({ id }: { id: string }) {
           )
         }
       />
+      {canEdit && (
+        <CurriculumLabelsDialog
+          open={labelsOpen}
+          onClose={() => setLabelsOpen(false)}
+          programId={data.programId}
+          programName={data.programName}
+          onSaved={reload}
+        />
+      )}
 
       {data.readOnly && (
         <Alert tone="info">

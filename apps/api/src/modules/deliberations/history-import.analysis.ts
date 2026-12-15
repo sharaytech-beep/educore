@@ -18,6 +18,7 @@ import type {
   HistoryTrailerRole,
   HistoryUnitRole,
 } from '@educore/validation';
+import { suggestUnitCode } from '../academics/curriculum-labels';
 
 /**
  * Analyse d'une promotion à importer (docs/modules/24-import-promotions.md) : lecture des onglets de semestres selon la
@@ -178,7 +179,13 @@ function layoutOf(head: string[], mapping: HistoryImportMapping): SheetLayout | 
         if (role !== 'ignore') cols[role] = c + i;
       });
       const markHeader = cols.mark !== undefined ? (head[cols.mark] ?? '').trim() : '';
-      const code = unitCode.exec(markHeader)?.[1] ?? `UE${units.length + 1}`;
+      const read = unitCode.exec(markHeader)?.[1] ?? `UE${units.length + 1}`;
+      // « UE111M » ne donne que le numéro : le vrai code (SIO111) est le préfixe commun des matières (D-102).
+      const code =
+        suggestUnitCode(
+          read,
+          pending.map((p) => p.code),
+        ) ?? read;
       units.push({ code, subjects: pending, cols });
       pending = [];
       c += mapping.block.roles.length - 1;

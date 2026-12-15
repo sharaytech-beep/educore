@@ -296,6 +296,77 @@ describe('maquettes versionnées par année', () => {
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('PERIODS_IN_USE');
   });
+
+  it('intitulés de la formation : fichier à compléter, aperçu, puis toutes les années, même clôturées (D-102)', async () => {
+    const template = await dgA
+      .get(`/api/v1/programs/${ids.program}/labels`)
+      .buffer(true)
+      .parse((res, cb) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (c: Buffer) => chunks.push(c));
+        res.on('end', () => cb(null, Buffer.concat(chunks)));
+      });
+    expect(template.status).toBe(200);
+    const read = new ExcelJS.Workbook();
+    await read.xlsx.load(template.body as ArrayBuffer);
+    const codes = read.worksheets[0]!.getColumn(5).values.slice(2);
+    expect(codes).toEqual(expect.arrayContaining(['UE11', 'ANAT', 'UE12']));
+
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('Intitulés');
+    ws.addRow(['Type', 'Code', 'Intitulé']);
+    ws.addRow(['UE', 'UE11', 'Sciences de base']);
+    ws.addRow(['Matière', 'ANAT', 'Anatomie générale']);
+    ws.addRow(['UE', 'ZZ99', 'Inconnue']);
+    const file = Buffer.from(await wb.xlsx.writeBuffer());
+
+    const preview = await dgA
+      .post(`/api/v1/programs/${ids.program}/labels`)
+      .attach('file', file, 'intitules.xlsx');
+    expect(preview.status).toBe(200);
+    expect(preview.body.applied).toBe(false);
+    expect(preview.body.unknownCodes).toEqual(['ZZ99']);
+    const ue = preview.body.changes.filter((c: { code: string }) => c.code === 'UE11');
+    expect(ue.reduce((n: number, c: { occurrences: number }) => n + c.occurrences, 0)).toBe(2);
+    // L'aperçu n'enregistre rien.
+    let u26 = (await dgA.get(`/api/v1/curricula/${ids.cur26}`)).body.levels[0].periods[0].units[0];
+    expect(u26.name).toBe('Sciences fondamentales');
+
+    const applied = await dgA
+      .post(`/api/v1/programs/${ids.program}/labels`)
+      .field('apply', 'true')
+      .attach('file', file, 'intitules.xlsx');
+    expect(applied.status).toBe(200);
+    expect(applied.body.applied).toBe(true);
+    // Fiche du catalogue déjà nommée par l'établissement : inchangée.
+    expect(applied.body.catalogueRenamed).toBe(0);
+
+    u26 = (await dgA.get(`/api/v1/curricula/${ids.cur26}`)).body.levels[0].periods[0].units[0];
+    expect(u26).toMatchObject({ name: 'Sciences de base', credits: 6 });
+    expect(u26.subjects.find((s: { code: string }) => s.code === 'ANAT').name).toBe(
+      'Anatomie générale',
+    );
+    const u27 = (await dgA.get(`/api/v1/curricula/${ids.cur27}`)).body.levels[0].periods[0]
+      .units[0];
+    expect(u27).toMatchObject({ name: 'Sciences de base', credits: 8 });
+    expect((await dgA.get(`/api/v1/subjects/${ids.anat}`)).body.name).toBe('Anatomie humaine');
+
+    const audit = await dgA.get('/api/v1/audit-logs?action=academics.curriculum.labels_imported');
+    expect(audit.body.data.some((e: { entityId: string }) => e.entityId === ids.program)).toBe(
+      true,
+    );
+
+    // Isolation (404) et permission (403).
+    const other = await dgB
+      .post(`/api/v1/programs/${ids.program}/labels`)
+      .attach('file', file, 'intitules.xlsx');
+    expect(other.status).toBe(404);
+    expect((await dgB.get(`/api/v1/programs/${ids.program}/labels`)).status).toBe(404);
+    const denied = await regA
+      .post(`/api/v1/programs/${ids.program}/labels`)
+      .attach('file', file, 'intitules.xlsx');
+    expect(denied.status).toBe(403);
+  });
 });
 
 describe('classes et portée « classe » des rôles', () => {

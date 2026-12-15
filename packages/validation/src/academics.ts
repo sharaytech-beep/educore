@@ -667,3 +667,40 @@ export interface GradingPresetDto {
 
 export type GradingSimulationResult = GradingResult;
 export type GradingStructure = GradingPeriod[];
+
+// ─── Intitulés des maquettes d'une formation (D-102) ─────────────────────────
+
+/** Dépôt du fichier « code → intitulé » : `apply` = "true" enregistre, sinon simple aperçu. */
+export const curriculumLabelsImportSchema = z.object({
+  apply: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+});
+export type CurriculumLabelsImportInput = z.infer<typeof curriculumLabelsImportSchema>;
+
+export interface CurriculumLabelChangeDto {
+  kind: 'unit' | 'subject';
+  code: string;
+  level: string;
+  periodIndex: number;
+  before: string;
+  after: string;
+  /** UE dont le code change aussi (colonne « Nouveau code »). */
+  codeAfter: string | null;
+  /** Nombre de maquettes (années) où ce code reçoit ce nouvel intitulé. */
+  occurrences: number;
+}
+
+export interface CurriculumLabelsResultDto {
+  applied: boolean;
+  changes: CurriculumLabelChangeDto[];
+  /** Fiches du catalogue des matières renommées (celles qui ne portaient que leur code). */
+  catalogueRenamed: number;
+  /** Codes déjà au bon intitulé. */
+  unchanged: number;
+  /** Codes du fichier absents des maquettes de la formation. */
+  unknownCodes: string[];
+  /** UE et matières de la formation encore sans intitulé après l'opération. */
+  stillUnnamed: number;
+}

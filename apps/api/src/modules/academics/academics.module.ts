@@ -16,6 +16,7 @@ import {
 import { AcademicsWorkspace } from './academics.workspace';
 import { CurriculaRepository } from './curricula.repository';
 import { CurriculaService } from './curricula.service';
+import { CurriculumLabelsService } from './curriculum-labels.service';
 import { GradingRulesRepository } from './grading-rules.repository';
 import { GradingRulesService } from './grading-rules.service';
 import { StructureRepository } from './structure.repository';
@@ -46,6 +47,7 @@ import { StructureService } from './structure.service';
     StructureService,
     CurriculaRepository,
     CurriculaService,
+    CurriculumLabelsService,
     GradingRulesRepository,
     GradingRulesService,
     AcademicsWorkspace,

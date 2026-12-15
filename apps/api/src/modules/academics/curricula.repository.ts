@@ -234,6 +234,67 @@ export class CurriculaRepository {
     return this.prisma.db.curriculumSubject.update({ where: { id }, data });
   }
 
+  // ─── Intitulés d'une formation (D-102) ───
+
+  /** UE et matières de toutes les maquettes d'une formation, avec leur niveau et la fiche du catalogue. */
+  programLabelTargets(programId: string) {
+    return this.prisma.db.teachingUnit.findMany({
+      where: { ...alive, curriculum: { programId, deletedAt: null } },
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        periodIndex: true,
+        sortOrder: true,
+        curriculumId: true,
+        level: { select: { rank: true, name: true } },
+        subjects: {
+          where: alive,
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            sortOrder: true,
+            subject: { select: { id: true, code: true, name: true } },
+          },
+        },
+      },
+    });
+  }
+
+  /** Renomme UE, lignes de maquette et fiches du catalogue dans une transaction ; publie ensuite (callback). */
+  applyLabels(
+    changes: {
+      units: { id: string; name: string; code?: string }[];
+      lines: { id: string; name: string }[];
+      subjects: { id: string; name: string }[];
+    },
+    userId: string | null,
+    after: (tx: TenantTransactionClient) => Promise<void>,
+  ) {
+    return this.tx(async (tx) => {
+      for (const u of changes.units) {
+        await tx.teachingUnit.update({
+          where: { id: u.id },
+          data: { name: u.name, ...(u.code ? { code: u.code } : {}), updatedById: userId },
+        });
+      }
+      for (const l of changes.lines) {
+        await tx.curriculumSubject.update({
+          where: { id: l.id },
+          data: { name: l.name, updatedById: userId },
+        });
+      }
+      for (const s of changes.subjects) {
+        await tx.subject.update({
+          where: { id: s.id },
+          data: { name: s.name, updatedById: userId },
+        });
+      }
+      await after(tx);
+    });
+  }
+
   async nextLineOrder(teachingUnitId: string): Promise<number> {
     const r = await this.prisma.db.curriculumSubject.aggregate({
       where: { teachingUnitId, ...alive },

@@ -16,6 +16,7 @@ import { DeliberationDocumentsService } from './deliberations.documents';
 import { PromotionExportService } from './deliberations.export';
 import { DeliberationGraduatesService } from './deliberations.graduates';
 import { DeliberationsIndicators } from './deliberations.indicators';
+import { DeliberationLabelsSync } from './deliberations.labels';
 import { DeliberationsStatsRepository } from './deliberations-stats.repository';
 import { DeliberationsRepository } from './deliberations.repository';
 import { DeliberationsService } from './deliberations.service';
@@ -56,6 +57,7 @@ import { HistoryImportService } from './history-import.service';
     DeliberationGraduatesService,
     HistoryImportService,
     HistoryImportCommitService,
+    DeliberationLabelsSync,
   ],
   exports: [DeliberationsService, DeliberationGraduatesService],
 })

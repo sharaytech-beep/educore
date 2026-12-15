@@ -26,6 +26,7 @@ export const AcademicsEvents = {
   curriculumCreated: 'academics.curriculum.created',
   curriculumUpdated: 'academics.curriculum.updated',
   curriculumDuplicated: 'academics.curriculum.duplicated',
+  labelsImported: 'academics.curriculum.labels_imported',
   unitCreated: 'academics.teaching_unit.created',
   unitUpdated: 'academics.teaching_unit.updated',
   unitDeleted: 'academics.teaching_unit.deleted',
@@ -36,3 +37,21 @@ export const AcademicsEvents = {
   gradingRuleVersioned: 'academics.grading_rule.versioned',
   gradingRuleRetired: 'academics.grading_rule.retired',
 } as const;
+
+/**
+ * Événement métier publié après l'import des intitulés d'une formation (D-102) : le module 13 met à jour les
+ * intitulés recopiés dans les délibérations (rien d'autre n'y change).
+ */
+export const AcademicsDomainEvents = {
+  labelsRenamed: 'academics.labels_renamed',
+} as const;
+
+export interface LabelsRenamedPayload {
+  programId: string;
+  /** Identifiant d'UE (`teaching_units.id`) → nouvel intitulé. */
+  units: Record<string, string>;
+  /** Identifiant de ligne de maquette (`curriculum_subjects.id`) → nouvel intitulé. */
+  lines: Record<string, string>;
+  /** Identifiant d'UE → nouveau code (UE importées avec un simple numéro). */
+  unitCodes: Record<string, string>;
+}

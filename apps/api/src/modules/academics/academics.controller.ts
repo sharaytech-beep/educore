@@ -10,12 +10,16 @@ import {
   Post,
   Query,
   Res,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   archivableListQuerySchema,
   classListQuerySchema,
   classSchema,
   COURSE_TYPE_LABELS,
+  curriculumLabelsImportSchema,
   curriculumListQuerySchema,
   curriculumSchema,
   curriculumSubjectSchema,
@@ -46,6 +50,7 @@ import {
   type ClassInput,
   type ClassListQuery,
   type CurriculumInput,
+  type CurriculumLabelsImportInput,
   type CurriculumListQuery,
   type CurriculumSubjectInput,
   type DegreeInput,
@@ -75,10 +80,12 @@ import type { Response } from 'express';
 import { z } from 'zod';
 import { RequirePermission } from '../../core/auth/decorators';
 import { ApiException } from '../../core/errors/api-exception';
-import { MAX_EXPORT_ROWS, sendXlsx } from '../../core/export/xlsx';
+import { MAX_EXPORT_ROWS, sendXlsx, sendXlsxBuffer } from '../../core/export/xlsx';
+import type { UploadedImage } from '../../core/storage/storage.service';
 import { ZodValidationPipe } from '../../core/validation/zod-validation.pipe';
 import { AcademicsPermissions as P } from './academics.permissions';
 import { CurriculaService } from './curricula.service';
+import { CurriculumLabelsService } from './curriculum-labels.service';
 import { GradingRulesService } from './grading-rules.service';
 import { StructureService } from './structure.service';
 
@@ -145,7 +152,33 @@ export class DegreesController {
 
 @Controller('programs')
 export class ProgramsController {
-  constructor(private readonly structure: StructureService) {}
+  constructor(
+    private readonly structure: StructureService,
+    private readonly labels: CurriculumLabelsService,
+  ) {}
+
+  /** Intitulés des UE et matières de la formation, à compléter (D-102). */
+  @RequirePermission(P.curriculum)
+  @Get(':id/labels')
+  async labelsTemplate(@Param('id', idPipe) id: string, @Res() res: Response): Promise<void> {
+    const file = await this.labels.template(id);
+    sendXlsxBuffer(res, file.fileName, file.buffer);
+  }
+
+  /** Import « code → intitulé » : aperçu, puis enregistrement avec `apply=true` (D-102). */
+  @RequirePermission(P.curriculum)
+  @Post(':id/labels')
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 2 } }),
+  )
+  importLabels(
+    @Param('id', idPipe) id: string,
+    @UploadedFile() file: UploadedImage | undefined,
+    @Body(new ZodValidationPipe(curriculumLabelsImportSchema)) body: CurriculumLabelsImportInput,
+  ) {
+    return this.labels.import(id, file, body);
+  }
 
   @RequirePermission(P.read)
   @Get()

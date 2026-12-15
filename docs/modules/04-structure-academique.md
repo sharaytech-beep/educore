@@ -32,6 +32,14 @@ Menu **Pédagogie → Structure académique** (`/academique`), cinq onglets :
 La recherche Ctrl+K trouve les formations, les matières et les classes. Le tableau de bord affiche le nombre de
 formations (et de matières au catalogue), les classes de l'année de travail et la répartition des formations par diplôme.
 
+**Intitulés d'une formation (D-102).** Maquette › « Intitulés » : `GET /programs/:id/labels` donne la liste des
+codes de la formation (toutes années, chacun une fois) à compléter, avec la colonne « Nouveau code » proposée pour les
+UE importées avec un simple numéro ; `POST /programs/:id/labels` (fichier, `apply=false` pour l'aperçu, `true` pour
+enregistrer) renomme UE, lignes de maquette et fiches du catalogue encore nommées par leur code, même sur une année
+clôturée, puis publie `academics.labels_renamed` (structure figée des délibérations corrigée par le module 13). Règles
+dans `curriculum-labels.ts` (pures, testées dans `curriculum-labels.spec.ts`), API testée dans
+`academics.integration.spec.ts` (aperçu, toutes années, catalogue, audit, isolation 404, refus 403).
+
 ## 2. Règles et où elles sont garanties
 
 | Règle                                                             | Garantie                                                                                                          |
