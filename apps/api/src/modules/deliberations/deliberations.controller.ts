@@ -189,7 +189,7 @@ export class DeliberationsController {
   @RequirePermission(P.manage)
   @Get(':id/attestations')
   attestations(@Param('id', idPipe) id: string) {
-    return this.documents.cursusAttestations(id);
+    return this.documents.cursusDocuments(id, 'attestation');
   }
 
   /** Émission des attestations choisies, en un seul PDF. */
@@ -200,7 +200,27 @@ export class DeliberationsController {
     @Body(new ZodValidationPipe(attestationBatchSchema)) body: AttestationBatchInput,
     @Res() res: Response,
   ): Promise<void> {
-    const sheet = await this.documents.issueCursusAttestations(id, body);
+    const sheet = await this.documents.issueCursusDocuments(id, 'attestation', body);
+    res.setHeader('X-Documents-Count', String(sheet.count));
+    sendPdf(res, sheet, 'attachment');
+  }
+
+  /** Diplômes de la promotion (délibération annuelle du dernier niveau) : admis classés par moyenne de cursus. */
+  @RequirePermission(P.manage)
+  @Get(':id/diplomas')
+  diplomas(@Param('id', idPipe) id: string) {
+    return this.documents.cursusDocuments(id, 'diploma');
+  }
+
+  /** Émission des diplômes choisis, en un seul PDF (A4 paysage). */
+  @RequirePermission(P.manage)
+  @Post(':id/diplomas')
+  async issueDiplomas(
+    @Param('id', idPipe) id: string,
+    @Body(new ZodValidationPipe(attestationBatchSchema)) body: AttestationBatchInput,
+    @Res() res: Response,
+  ): Promise<void> {
+    const sheet = await this.documents.issueCursusDocuments(id, 'diploma', body);
     res.setHeader('X-Documents-Count', String(sheet.count));
     sendPdf(res, sheet, 'attachment');
   }

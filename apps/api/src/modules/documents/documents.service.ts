@@ -409,7 +409,10 @@ function fullPage(
     format === 'A6'
       ? `@page { size: 105mm 148mm; margin: 0; }
   .page { width: 105mm; height: 148mm; overflow: hidden; position: relative; page-break-after: always; }`
-      : `@page { size: A4; margin: 0; }
+      : format === 'A4L'
+        ? `@page { size: A4 landscape; margin: 0; }
+  .page { width: 297mm; height: 210mm; overflow: hidden; padding: 10mm 12mm; position: relative; page-break-after: always; }`
+        : `@page { size: A4; margin: 0; }
   .page { width: 210mm; min-height: 297mm; padding: 12mm 14mm; position: relative; page-break-after: always; }`;
   return `<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>${esc(title)}</title>

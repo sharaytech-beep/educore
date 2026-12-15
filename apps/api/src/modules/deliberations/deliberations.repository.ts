@@ -251,7 +251,7 @@ export class DeliberationsRepository {
     id: string,
     data: Pick<
       Prisma.DeliberationResultUncheckedUpdateInput,
-      'bulletinDocumentId' | 'transcriptDocumentId' | 'attestationDocumentId'
+      'bulletinDocumentId' | 'transcriptDocumentId' | 'attestationDocumentId' | 'diplomaDocumentId'
     >,
   ) {
     return this.prisma.db.deliberationResult.update({ where: { id }, data });
@@ -270,6 +270,7 @@ export class DeliberationsRepository {
         bulletinDocumentId: true,
         transcriptDocumentId: true,
         attestationDocumentId: true,
+        diplomaDocumentId: true,
       },
     });
   }
@@ -278,7 +279,12 @@ export class DeliberationsRepository {
     return this.tx(async (tx) => {
       await tx.deliberationResult.updateMany({
         where: { deliberationId },
-        data: { bulletinDocumentId: null, transcriptDocumentId: null, attestationDocumentId: null },
+        data: {
+          bulletinDocumentId: null,
+          transcriptDocumentId: null,
+          attestationDocumentId: null,
+          diplomaDocumentId: null,
+        },
       });
       await tx.deliberation.update({
         where: { id: deliberationId },

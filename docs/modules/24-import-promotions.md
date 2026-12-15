@@ -1,6 +1,6 @@
 # Import d'une promotion (historique) — conception
 
-Statut : analyse, enregistrement et attestations de réussite faits le 15/12/2026 ; diplômes et export à faire.
+Statut : analyse, enregistrement, attestations de réussite et diplômes faits le 15/12/2026 ; export Excel à faire.
 
 **Étape 1 — analyse** (`/deliberations/import`, permission `deliberations.history.import`, DG et DE) : dépôt du
 classeur, correspondance proposée (`detectMapping`) puis modifiable, maquette déduite des notes, anomalies et
@@ -47,6 +47,18 @@ numérotation des documents. Une attestation déjà émise garde son numéro ; u
 (`NUMBER_TAKEN`). Les attestations choisies sortent dans un seul PDF, chacune au registre avec son QR. L'attestation
 individuelle (bouton du tableau de délibération) prend aussi la moyenne et la mention de cursus. Tests :
 `deliberation-cursus.spec.ts`, `history-import.run.integration.spec.ts`.
+
+**Étape 4 — diplômes** (même délibération, carte « Diplômes de la promotion », affichée seulement quand la classe est
+au **dernier niveau** de la formation ; `GET` et `POST /deliberations/:id/diplomas`, même permission). Même liste et
+même classement que les attestations, numéros propres au diplôme (préfixe proposé `…_D`, ex. `AA2425LSIO-I_D001`) :
+le numéro d'attestation ne vaut pas pour le diplôme. Refus `NOT_FINAL_LEVEL` avant le dernier niveau, `NOT_YEAR` sur
+une délibération de semestre. Modèle `deliberations.diploma` en **A4 paysage** (nouveau format `A4L`), modifiable dans
+les modèles de documents : intitulé du diplôme en capitales, formation et option, titulaire, naissance, matricule,
+mention de cursus, année académique, QR, signature du signataire. Le lien est gardé sur le résultat
+(`deliberation_results.diploma_document_id`, migration `20261231110000_deliberation_diploma`) et révoqué à la
+réouverture de la délibération, comme le relevé et l'attestation. L'émission du diplôme ne passe pas l'étudiant
+« diplômé » : la scolarité le confirme dans Anciens → À diplômer (module 23c). Le modèle reste à aligner sur le
+diplôme réel d'IUP-Santé quand l'école l'aura fourni.
 
 ## 1. Besoin
 
@@ -125,3 +137,4 @@ Coefficients déduits des notes (à confirmer avec les formules officielles) : S
 
 - Intitulés des EC et UE de S2 à S6 (un relevé PDF par semestre suffit).
 - Formules officielles, pour confirmer les coefficients déduits.
+- Modèle du diplôme d'IUP-Santé (en-tête officiel, signataires, texte) pour reproduire le document à l'identique.

@@ -310,4 +310,72 @@ describe("import d'une promotion : enregistrement", () => {
       .send({ resultIds: [rows[2]!.resultId], prefix: 'AA 2223' });
     expect(invalid.status).toBe(400);
   });
+
+  it('émet les diplômes du dernier niveau, numérotés à part, en A4 paysage', async () => {
+    const year = await fx.owner.deliberation.findFirstOrThrow({
+      where: { institutionId: A.id, kind: 'year' },
+      select: { id: true, classId: true },
+    });
+    const klass = await fx.owner.academicClass.findUniqueOrThrow({
+      where: { id: year.classId },
+      select: { programId: true },
+    });
+    const period = await fx.owner.deliberation.findFirstOrThrow({
+      where: { institutionId: A.id, kind: 'period' },
+      select: { id: true },
+    });
+    expect((await registrarA.get(`/api/v1/deliberations/${year.id}/diplomas`)).status).toBe(403);
+    expect((await dgB.get(`/api/v1/deliberations/${year.id}/diplomas`)).status).toBe(404);
+    const notYear = await dgA.get(`/api/v1/deliberations/${period.id}/diplomas`);
+    expect(notYear.status).toBe(409);
+    expect(notYear.body.error.code).toBe('NOT_YEAR');
+
+    const list = await dgA.get(`/api/v1/deliberations/${year.id}/diplomas`);
+    expect(list.status).toBe(200);
+    expect(list.body).toMatchObject({
+      kind: 'diploma',
+      finalLevel: true,
+      suggestedPrefix: 'AA2223LSIO_D',
+    });
+    const rows = list.body.rows as { resultId: string; rank: number; number: string | null }[];
+    // Le numéro d'attestation déjà émis ne vaut pas pour le diplôme.
+    expect(rows[0]).toMatchObject({ rank: 1, number: null });
+
+    const issued = await dgA
+      .post(`/api/v1/deliberations/${year.id}/diplomas`)
+      .send({ resultIds: [rows[0]!.resultId], prefix: 'AA2223LSIO_D' });
+    expect(issued.status).toBe(200);
+    expect(issued.headers['content-type']).toContain('application/pdf');
+    expect(issued.headers['x-documents-count']).toBe('1');
+    const result = await fx.owner.deliberationResult.findUniqueOrThrow({
+      where: { id: rows[0]!.resultId },
+      select: { diplomaDocumentId: true, attestationDocumentId: true },
+    });
+    const doc = await fx.owner.generatedDocument.findUniqueOrThrow({
+      where: { id: result.diplomaDocumentId! },
+      select: { number: true, templateKey: true },
+    });
+    expect(doc).toEqual({ number: 'AA2223LSIO_D001', templateKey: 'deliberations.diploma' });
+    expect(result.attestationDocumentId).not.toBe(result.diplomaDocumentId);
+
+    // Un niveau supérieur dans la formation : la classe n'est plus au dernier niveau.
+    const higher = await fx.owner.level.create({
+      data: {
+        institutionId: A.id,
+        programId: klass.programId,
+        code: 'L9',
+        name: 'Niveau supérieur',
+        rank: 9,
+      },
+    });
+    try {
+      const refused = await dgA.get(`/api/v1/deliberations/${year.id}/diplomas`);
+      expect(refused.status).toBe(409);
+      expect(refused.body.error.code).toBe('NOT_FINAL_LEVEL');
+      const attestations = await dgA.get(`/api/v1/deliberations/${year.id}/attestations`);
+      expect(attestations.body.finalLevel).toBe(false);
+    } finally {
+      await fx.owner.level.update({ where: { id: higher.id }, data: { deletedAt: new Date() } });
+    }
+  });
 });

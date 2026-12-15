@@ -400,11 +400,17 @@ export interface CursusAttestationRowDto {
   number: string | null;
 }
 
+/** Documents de fin de cursus émis en série pour une promotion. */
+export type CursusDocumentKind = 'attestation' | 'diploma';
+
 export interface CursusAttestationsDto {
+  kind: CursusDocumentKind;
   programName: string;
   academicYearName: string;
   expectedPeriods: number;
-  /** Préfixe proposé : « AA » + années + code de la formation + « _A ». */
+  /** La classe est au dernier niveau de la formation (le diplôme peut être délivré). */
+  finalLevel: boolean;
+  /** Préfixe proposé : « AA » + années + code de la formation + « _A » (attestation) ou « _D » (diplôme). */
   suggestedPrefix: string;
   rows: CursusAttestationRowDto[];
 }

@@ -1,7 +1,7 @@
 'use client';
 
-import type { CursusAttestationsDto } from '@educore/validation';
-import { Award, FileDown } from 'lucide-react';
+import type { CursusAttestationsDto, CursusDocumentKind } from '@educore/validation';
+import { Award, FileDown, GraduationCap } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -16,14 +16,64 @@ import { useApi } from '@/lib/use-api';
 
 const fr = (n: number | null) => (n === null ? '—' : n.toFixed(2).replace('.', ','));
 
+const WORDING = {
+  attestation: {
+    path: 'attestations',
+    title: 'Attestations de réussite de la promotion',
+    item: 'l’attestation',
+    done: 'attestation(s) émise(s)',
+    empty: 'Aucune attestation de réussite à délivrer pour cette délibération.',
+    number: 'N° d’attestation',
+    registry:
+      'Chaque attestation est enregistrée au registre des documents, avec son QR de vérification.',
+  },
+  diploma: {
+    path: 'diplomas',
+    title: 'Diplômes de la promotion',
+    item: 'le diplôme',
+    done: 'diplôme(s) émis',
+    empty: 'Aucun diplôme à délivrer pour cette délibération.',
+    number: 'N° de diplôme',
+    registry:
+      'Chaque diplôme (A4 paysage) est enregistré au registre des documents, avec son QR de vérification.',
+  },
+} as const;
+
 /**
- * Attestations de réussite de la promotion (délibération annuelle validée) : admis classés par moyenne de cursus,
- * choix des étudiants, numéros « préfixe + rang » au format de l'établissement ou numérotation des documents.
+ * Documents de fin de cursus de la délibération annuelle validée : attestations de réussite et, au dernier niveau de
+ * la formation, diplômes.
  */
 export function CursusAttestations({ deliberationId }: { deliberationId: string }) {
+  const [finalLevel, setFinalLevel] = useState(false);
+  return (
+    <>
+      <CursusDocuments
+        deliberationId={deliberationId}
+        kind="attestation"
+        onLoaded={(d) => setFinalLevel(d.finalLevel)}
+      />
+      {finalLevel && <CursusDocuments deliberationId={deliberationId} kind="diploma" />}
+    </>
+  );
+}
+
+/**
+ * Attestations ou diplômes de la promotion : admis classés par moyenne de cursus, choix des étudiants, numéros
+ * « préfixe + rang » au format de l'établissement ou numérotation des documents.
+ */
+function CursusDocuments({
+  deliberationId,
+  kind,
+  onLoaded,
+}: {
+  deliberationId: string;
+  kind: CursusDocumentKind;
+  onLoaded?: (data: CursusAttestationsDto) => void;
+}) {
   const toast = useToast();
+  const w = WORDING[kind];
   const { data, error, loading, reload } = useApi<CursusAttestationsDto>(
-    `/deliberations/${deliberationId}/attestations`,
+    `/deliberations/${deliberationId}/${w.path}`,
   );
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [byRank, setByRank] = useState(true);
@@ -33,9 +83,10 @@ export function CursusAttestations({ deliberationId }: { deliberationId: string 
 
   useEffect(() => {
     if (!data) return;
+    onLoaded?.(data);
     setPrefix((p) => p || data.suggestedPrefix);
     setSelected((s) => (s.size > 0 ? s : new Set(data.rows.map((r) => r.resultId))));
-  }, [data]);
+  }, [data, onLoaded]);
 
   if (loading && !data) return <Loading />;
   if (error && !data) return <LoadError message={error.message} onRetry={reload} />;
@@ -58,30 +109,35 @@ export function CursusAttestations({ deliberationId }: { deliberationId: string 
     setBusy(true);
     setIssueError(null);
     const ids = rows.filter((r) => selected.has(r.resultId)).map((r) => r.resultId);
-    const result = await downloadFile(`/deliberations/${deliberationId}/attestations`, {
+    const result = await downloadFile(`/deliberations/${deliberationId}/${w.path}`, {
       method: 'POST',
       body: { resultIds: ids, prefix: byRank ? prefix.trim() || null : null },
     });
     setBusy(false);
     if (!result.ok) return setIssueError(result.error.message);
-    toast.success(`${ids.length} attestation(s) émise(s) et téléchargée(s).`);
+    toast.success(`${ids.length} ${w.done}, PDF téléchargé.`);
     reload();
   }
 
   return (
     <Card className="space-y-4">
       <div>
-        <h3 className="font-semibold text-navy">Attestations de réussite de la promotion</h3>
+        <h3 className="font-semibold text-navy">{w.title}</h3>
         <p className="text-sm text-muted">
           Admis de la délibération, classés par moyenne de cursus (moyenne des{' '}
-          {data.expectedPeriods} semestres de {data.programName}). Cochez les étudiants dont
-          l’attestation est à imprimer ; une attestation déjà émise garde son numéro.
+          {data.expectedPeriods} semestres de {data.programName}). Cochez les étudiants dont{' '}
+          {w.item} est à imprimer ; un document déjà émis garde son numéro.
         </p>
       </div>
 
       {rows.length === 0 ? (
-        <EmptyState icon={<Award className="size-5" />} title="Aucun admis">
-          Aucune attestation de réussite à délivrer pour cette délibération.
+        <EmptyState
+          icon={
+            kind === 'diploma' ? <GraduationCap className="size-5" /> : <Award className="size-5" />
+          }
+          title="Aucun admis"
+        >
+          {w.empty}
         </EmptyState>
       ) : (
         <>
@@ -135,7 +191,7 @@ export function CursusAttestations({ deliberationId }: { deliberationId: string 
                 <Th align="right">Moyenne de cursus</Th>
                 <Th>Mention</Th>
                 <Th>Semestres</Th>
-                <Th>N° d’attestation</Th>
+                <Th>{w.number}</Th>
               </Tr>
             </THead>
             <tbody>
@@ -183,10 +239,7 @@ export function CursusAttestations({ deliberationId }: { deliberationId: string 
             >
               Émettre et télécharger ({selected.size})
             </Button>
-            <span className="text-sm text-muted">
-              Chaque attestation est enregistrée au registre des documents, avec son QR de
-              vérification.
-            </span>
+            <span className="text-sm text-muted">{w.registry}</span>
           </div>
         </>
       )}

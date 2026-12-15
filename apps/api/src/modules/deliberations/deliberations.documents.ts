@@ -6,6 +6,7 @@ import {
   PERIOD_STATUS_LABELS,
   UNIT_STATUS_LABELS,
   type AttestationBatchInput,
+  type CursusDocumentKind,
   type ClassDto,
   type CursusAttestationsDto,
   type GeneratedDocumentDto,
@@ -32,6 +33,7 @@ import { DeliberationsRepository, type DeliberationRow } from './deliberations.r
 import {
   DELIBERATION_TEMPLATES,
   type AttestationData,
+  type DiplomaData,
   type BulletinData,
   type BulletinPeriod,
   type BulletinUnit,
@@ -45,6 +47,12 @@ interface CursusValues {
   mention: string | null;
   complete: boolean;
 }
+
+/** Documents de fin de cursus émis en série, classés par moyenne de cursus (numéro « préfixe + rang »). */
+const CURSUS_DOCUMENTS = {
+  attestation: { template: 'deliberations.attestation', letter: 'A', file: 'attestations' },
+  diploma: { template: 'deliberations.diploma', letter: 'D', file: 'diplomes' },
+} as const;
 
 /** Au-delà, l'impression des bulletins d'une classe est refusée (à faire par groupe). */
 export const MAX_BULLETIN_BATCH = 200;
@@ -104,6 +112,7 @@ export class DeliberationDocumentsService implements OnModuleInit {
       admitted: f ? 'admise' : m ? 'admis' : 'admis(e)',
       declared: f ? 'déclarée' : m ? 'déclaré' : 'déclaré(e)',
       Concerned: f ? 'L’intéressée' : m ? 'L’intéressé' : 'L’intéressé(e)',
+      Holder: f ? 'La titulaire' : m ? 'Le titulaire' : 'Le (la) titulaire',
     };
   }
 
@@ -420,12 +429,7 @@ export class DeliberationDocumentsService implements OnModuleInit {
         average: cursus?.complete ? fr(cursus.average) : bulletin.result.finalAverage,
       },
     };
-    if (options.number && (await this.registry.numberTaken(options.number))) {
-      throw conflict(
-        'NUMBER_TAKEN',
-        `Le numéro ${options.number} est déjà attribué à un autre document : changez le préfixe.`,
-      );
-    }
+    await this.assertNumberFree(options.number);
     const issued = await this.documents.issue({
       template: 'deliberations.attestation',
       data,
@@ -440,6 +444,67 @@ export class DeliberationDocumentsService implements OnModuleInit {
       entity: 'deliberation_result',
       entityId: found.id,
       after: { template: 'deliberations.attestation', number: issued.number },
+    });
+    return issued.id;
+  }
+
+  private async assertNumberFree(number: string | undefined) {
+    if (number && (await this.registry.numberTaken(number))) {
+      throw conflict(
+        'NUMBER_TAKEN',
+        `Le numéro ${number} est déjà attribué à un autre document : changez le préfixe.`,
+      );
+    }
+  }
+
+  /**
+   * Diplôme : délibération annuelle validée du dernier niveau de la formation, étudiant admis. Émis seulement depuis
+   * la liste de la promotion (`issueCursusDocuments`), qui a déjà vérifié le niveau et calculé le cursus.
+   */
+  private async diploma(
+    resultId: string,
+    cursus: CursusValues,
+    number: string | undefined,
+  ): Promise<string> {
+    const found = await this.service.resultFor(resultId, true);
+    if (found.decision !== 'admitted' || found.deliberation.kind !== 'year') {
+      throw conflict(
+        'NOT_ADMITTED',
+        'Le diplôme est délivré aux étudiants admis à l’issue de la délibération annuelle.',
+      );
+    }
+    if (found.diplomaDocumentId) {
+      const existing = await this.registry.row(found.diplomaDocumentId, null).catch(() => null);
+      if (existing && !existing.revokedAt) return existing.id;
+    }
+    const bulletin = await this.bulletinData(found);
+    const year = /(\d{4})\D*$/.exec(bulletin.enrollment.academicYear)?.[1] ?? '';
+    const data: DiplomaData = {
+      student: bulletin.student,
+      enrollment: bulletin.enrollment,
+      result: {
+        degree: bulletin.enrollment.degree.toLocaleUpperCase('fr'),
+        mention: (cursus.complete ? cursus.mention : found.mention) ?? '',
+        average: cursus.complete ? fr(cursus.average) : bulletin.result.finalAverage,
+        juryDate: bulletin.result.juryDate,
+        year,
+      },
+    };
+    await this.assertNumberFree(number);
+    const issued = await this.documents.issue({
+      template: 'deliberations.diploma',
+      data,
+      fileName: this.fileName('diplome', found.student.matricule),
+      studentId: found.studentId,
+      holderName: bulletin.student.fullName,
+      ...(number ? { number } : {}),
+    });
+    await this.repository.setResultDocument(found.id, { diplomaDocumentId: issued.id });
+    await this.audit.log({
+      action: A.documentsIssued,
+      entity: 'deliberation_result',
+      entityId: found.id,
+      after: { template: 'deliberations.diploma', number: issued.number },
     });
     return issued.id;
   }
@@ -463,6 +528,8 @@ export class DeliberationDocumentsService implements OnModuleInit {
       if (page >= list.meta.totalPages) break;
     }
     const expected = program.levels.length * program.degree.periodsPerLevel;
+    const level = program.levels.find((l) => l.id === klass.levelId);
+    const finalLevel = !!level && program.levels.every((l) => l.rank <= level.rank);
     const rows = await this.repository.cursusResults(studentIds, [...classes.keys()]);
     const averages = cursusAverages(
       rows.flatMap((r) => {
@@ -493,25 +560,31 @@ export class DeliberationDocumentsService implements OnModuleInit {
         mention: complete ? mentionFor(a.average, 'admitted', settings.mentions) : null,
       });
     }
-    return { klass, program, expected, values };
+    return { klass, program, expected, finalLevel, values };
   }
 
   /**
-   * Attestations de réussite d'une promotion : admis de la délibération annuelle, classés par moyenne de cursus
-   * (le rang donne le numéro « préfixe + rang » à l'émission groupée).
+   * Attestations de réussite ou diplômes d'une promotion : admis de la délibération annuelle, classés par moyenne de
+   * cursus (le rang donne le numéro « préfixe + rang » à l'émission groupée). Le diplôme est réservé au dernier niveau
+   * de la formation.
    */
-  async cursusAttestations(deliberationId: string): Promise<CursusAttestationsDto> {
+  async cursusDocuments(
+    deliberationId: string,
+    kind: CursusDocumentKind,
+  ): Promise<CursusAttestationsDto> {
     const detail = await this.service.get(deliberationId);
     if (detail.kind !== 'year') {
       throw conflict(
         'NOT_YEAR',
-        'Les attestations de réussite se délivrent depuis la délibération annuelle.',
+        kind === 'diploma'
+          ? 'Les diplômes se délivrent depuis la délibération annuelle.'
+          : 'Les attestations de réussite se délivrent depuis la délibération annuelle.',
       );
     }
     if (!detail.can.documents) {
       throw conflict(
         'NOT_VALIDATED',
-        'Les attestations se délivrent après la validation officielle de la délibération.',
+        'Les documents de fin de cursus se délivrent après la validation officielle de la délibération.',
       );
     }
     const results = (await this.repository.results(deliberationId)).filter(
@@ -521,11 +594,18 @@ export class DeliberationDocumentsService implements OnModuleInit {
       detail.classId,
       results.map((r) => r.studentId),
     );
+    if (kind === 'diploma' && !cursus.finalLevel) {
+      throw conflict(
+        'NOT_FINAL_LEVEL',
+        'Le diplôme se délivre à l’issue du dernier niveau de la formation.',
+      );
+    }
     const rows = [];
     for (const r of results) {
       const c = cursus.values.get(r.studentId)!;
-      const existing = r.attestationDocumentId
-        ? await this.registry.row(r.attestationDocumentId, null).catch(() => null)
+      const documentId = kind === 'diploma' ? r.diplomaDocumentId : r.attestationDocumentId;
+      const existing = documentId
+        ? await this.registry.row(documentId, null).catch(() => null)
         : null;
       rows.push({
         resultId: r.id,
@@ -550,20 +630,23 @@ export class DeliberationDocumentsService implements OnModuleInit {
     rows.forEach((r, i) => (r.rank = i + 1));
     const years = shortYears(detail.academicYearName);
     return {
+      kind,
       programName: cursus.program.name,
       academicYearName: detail.academicYearName,
       expectedPeriods: cursus.expected,
-      suggestedPrefix: `AA${years}${cursus.program.code}_A`,
+      finalLevel: cursus.finalLevel,
+      suggestedPrefix: `AA${years}${cursus.program.code}_${CURSUS_DOCUMENTS[kind].letter}`,
       rows,
     };
   }
 
-  /** Émission groupée des attestations choisies, imprimées dans un seul PDF (chacune numérotée et vérifiable). */
-  async issueCursusAttestations(
+  /** Émission groupée des attestations ou diplômes choisis, dans un seul PDF (chacun numéroté et vérifiable). */
+  async issueCursusDocuments(
     deliberationId: string,
+    kind: CursusDocumentKind,
     input: AttestationBatchInput,
   ): Promise<GeneratedDocument & { count: number }> {
-    const list = await this.cursusAttestations(deliberationId);
+    const list = await this.cursusDocuments(deliberationId, kind);
     const wanted = new Set(input.resultIds);
     const rows = list.rows.filter((r) => wanted.has(r.resultId));
     if (rows.length !== wanted.size) {
@@ -574,13 +657,15 @@ export class DeliberationDocumentsService implements OnModuleInit {
     }
     const items: { data: Record<string, unknown>; number: string; url: string }[] = [];
     for (const r of rows) {
-      const id = await this.attestation(r.resultId, true, {
-        number:
-          r.number === null && input.prefix
-            ? `${input.prefix}${String(r.rank).padStart(3, '0')}`
-            : undefined,
-        cursus: { average: r.average, mention: r.mention, complete: r.complete },
-      });
+      const number =
+        r.number === null && input.prefix
+          ? `${input.prefix}${String(r.rank).padStart(3, '0')}`
+          : undefined;
+      const cursus = { average: r.average, mention: r.mention, complete: r.complete };
+      const id =
+        kind === 'diploma'
+          ? await this.diploma(r.resultId, cursus, number)
+          : await this.attestation(r.resultId, true, { number, cursus });
       const row = await this.registry.row(id, null);
       items.push({
         data: row.data as Record<string, unknown>,
@@ -589,9 +674,9 @@ export class DeliberationDocumentsService implements OnModuleInit {
       });
     }
     const file = await this.documents.printSheet(
-      'deliberations.attestation',
+      CURSUS_DOCUMENTS[kind].template,
       items,
-      `attestations-${list.programName.replace(/[^A-Za-z0-9_-]+/g, '_')}-${list.academicYearName}.pdf`,
+      `${CURSUS_DOCUMENTS[kind].file}-${list.programName.replace(/[^A-Za-z0-9_-]+/g, '_')}-${list.academicYearName}.pdf`,
     );
     return { ...file, count: items.length };
   }
@@ -761,7 +846,12 @@ export class DeliberationDocumentsService implements OnModuleInit {
     const detail = await this.service.reopen(deliberationId, reason);
     const ids = new Set<string>();
     for (const r of await this.repository.issuedDocumentIds(deliberationId)) {
-      for (const id of [r.bulletinDocumentId, r.transcriptDocumentId, r.attestationDocumentId]) {
+      for (const id of [
+        r.bulletinDocumentId,
+        r.transcriptDocumentId,
+        r.attestationDocumentId,
+        r.diplomaDocumentId,
+      ]) {
         if (id) ids.add(id);
       }
     }

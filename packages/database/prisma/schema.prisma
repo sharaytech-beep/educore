@@ -3104,6 +3104,8 @@ model DeliberationResult {
   bulletinDocumentId    String?              @map("bulletin_document_id") @db.Uuid
   transcriptDocumentId  String?              @map("transcript_document_id") @db.Uuid
   attestationDocumentId String?              @map("attestation_document_id") @db.Uuid
+  /// Diplôme émis (délibération annuelle du dernier niveau de la formation).
+  diplomaDocumentId     String?              @map("diploma_document_id") @db.Uuid
   createdAt             DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
   updatedById           String?              @map("updated_by_id") @db.Uuid

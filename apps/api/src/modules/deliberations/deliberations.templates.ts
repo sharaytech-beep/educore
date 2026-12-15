@@ -77,6 +77,8 @@ export interface BulletinData {
     declared: string;
     /** « L’intéressée » (début de phrase). */
     Concerned: string;
+    /** « La titulaire », « Le titulaire » (signature du diplôme). */
+    Holder: string;
   };
   enrollment: {
     academicYear: string;
@@ -200,6 +202,7 @@ export const BULLETIN_SAMPLE: BulletinData = {
     admitted: 'admise',
     declared: 'déclarée',
     Concerned: 'L’intéressée',
+    Holder: 'La titulaire',
   },
   enrollment: {
     academicYear: '2026-2027',
@@ -566,6 +569,76 @@ const ATTESTATION_BODY = `<style>
   <div class="nb">N.B. : la présente attestation est délivrée en un seul exemplaire. Toute copie destinée à être produite doit être légalisée.</div>
 </div></div>`;
 
+// ─── Diplôme (A4 paysage) ──────────────────────────────────────────────────────
+
+export interface DiplomaData {
+  student: BulletinData['student'];
+  enrollment: BulletinData['enrollment'];
+  result: {
+    /** Intitulé du diplôme en capitales (« LICENCE »). */
+    degree: string;
+    mention: string;
+    average: string;
+    juryDate: string;
+    /** Année d'obtention (année de fin de l'année académique). */
+    year: string;
+  };
+}
+
+export const DIPLOMA_SAMPLE: DiplomaData = {
+  student: ATTESTATION_SAMPLE.student,
+  enrollment: ATTESTATION_SAMPLE.enrollment,
+  result: {
+    degree: 'LICENCE',
+    mention: 'Assez bien',
+    average: '13,15',
+    juryDate: '18 septembre 2027',
+    year: '2027',
+  },
+};
+
+const DIPLOMA_BODY = `<style>
+  .dp { --c: {{institution.color}}; --a: {{institution.accentColor}}; }
+  .dp .frame { position: absolute; inset: 8mm; border: 1.4mm double var(--c); padding: 8mm 14mm; display: flex; flex-direction: column; }
+  .dp .frame::before { content: ''; position: absolute; inset: 2.5mm; border: .3mm solid var(--a); pointer-events: none; }
+  .dp .head { display: flex; justify-content: space-between; align-items: flex-start; }
+  .dp .head img { max-height: 24mm; max-width: 70mm; object-fit: contain; }
+  .dp .inst { text-align: center; flex: 1; font-size: 11pt; font-weight: 700; color: #1E0B3D; text-transform: uppercase; letter-spacing: .04em; padding-top: 3mm; }
+  .dp .inst small { display: block; font-weight: 400; text-transform: none; letter-spacing: 0; color: #475569; font-size: 9pt; margin-top: 1mm; }
+  .dp .num { width: 70mm; text-align: right; font-weight: 700; font-size: 10pt; }
+  .dp .body { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  .dp h1 { text-align: center; font-size: 36pt; color: var(--c); margin: 0; letter-spacing: .08em; }
+  .dp h2 { text-align: center; font-size: 16pt; color: #1E0B3D; margin: 2mm 0 8mm; font-weight: 700; }
+  .dp p { font-size: 13pt; line-height: 1.6; text-align: center; margin: 0 0 2.5mm; }
+  .dp .name { font-size: 22pt; font-weight: 700; color: #1E0B3D; margin: 3mm 0 2mm; }
+  .dp .b { font-weight: 700; }
+  .dp .foot { display: flex; justify-content: space-between; align-items: flex-end; font-size: 11pt; }
+  .dp .sig { text-align: center; min-width: 60mm; } .dp .sig .t { font-weight: 700; color: var(--c); border-bottom: .5mm solid var(--a); margin-bottom: 1mm; }
+  .dp .sig img { max-height: 24mm; }
+  .dp .qr { display: flex; gap: 2mm; align-items: center; font-size: 7pt; color: #64748b; max-width: 70mm; }
+  .dp .qr img { width: 18mm; height: 18mm; }
+</style>
+<div class="page dp"><div class="frame">
+  <div class="head"><div style="width:70mm">{{#if images.logo}}<img src="{{images.logo}}" alt="">{{/if}}</div>
+    <div class="inst">{{institution.name}}{{#if institution.approvalRef}}<small>{{institution.approvalRef}}</small>{{/if}}</div>
+    <div class="num">N° {{document.number}}</div></div>
+  <div class="body">
+  <h1>DIPLÔME DE {{result.degree}}</h1>
+  <h2>{{enrollment.program}}{{#if enrollment.specialization}} — Option {{enrollment.specialization}}{{/if}}</h2>
+  <p>{{#if signatory}}{{signatory.title}} de l’établissement {{institution.name}}{{else}}La direction de l’établissement {{institution.name}}{{/if}},</p>
+  <p>vu les résultats des délibérations du jury{{#if result.juryDate}} du {{result.juryDate}}{{/if}}, confère à</p>
+  <p class="name">{{student.civility}} {{student.firstName}} {{student.lastName}}</p>
+  <p>{{student.born}} le {{student.birthDate}}{{#if student.birthPlace}} à {{student.birthPlace}}{{/if}} — matricule <span class="b">{{student.matricule}}</span></p>
+  <p>le diplôme de <span class="b">{{enrollment.program}}</span>{{#if result.mention}}, avec la mention <span class="b">{{result.mention}}</span>{{/if}},</p>
+  <p>au titre de l’année académique <span class="b">{{enrollment.academicYear}}</span>, pour en jouir avec les droits et prérogatives qui y sont attachés.</p>
+  </div>
+  <div class="foot">
+    <div class="qr">{{#if images.qr}}<img src="{{images.qr}}" alt="">{{/if}}<div>Vérification :<br>{{document.verificationUrl}}</div></div>
+    <div class="sig"><div class="t">{{student.Holder}}</div><div style="height:18mm"></div></div>
+    <div class="sig"><div>{{#if institution.city}}Fait à {{institution.city}}, le{{else}}Le{{/if}} {{document.date}}</div>{{#if signatory}}<div class="t">{{signatory.title}}</div>{{#if images.signature}}<img src="{{images.signature}}" alt="">{{/if}}<div>{{signatory.fullName}}</div>{{/if}}</div>
+  </div>
+</div></div>`;
+
 // ─── Procès-verbal (modèle EDUCORE, en-tête de l'établissement) ────────────────
 
 export interface MinutesData {
@@ -660,6 +733,17 @@ export const DELIBERATION_TEMPLATES: DocumentTemplate<never>[] = [
     variables: variablesOf(ATTESTATION_SAMPLE),
     sample: () => ATTESTATION_SAMPLE as never,
     source: { title: 'Attestation de réussite', body: ATTESTATION_BODY },
+  },
+  {
+    key: 'deliberations.diploma',
+    label: 'Diplôme',
+    title: () => 'Diplôme',
+    fullPage: true,
+    signed: true,
+    format: 'A4L',
+    variables: variablesOf(DIPLOMA_SAMPLE),
+    sample: () => DIPLOMA_SAMPLE as never,
+    source: { title: 'Diplôme', body: DIPLOMA_BODY },
   },
   {
     key: 'deliberations.minutes',
