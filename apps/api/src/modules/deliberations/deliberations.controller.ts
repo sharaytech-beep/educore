@@ -20,6 +20,7 @@ import {
   deliberationSchema,
   deliberationSettingsSchema,
   juryDecisionSchema,
+  promotionExportFormatSchema,
   promotionQuerySchema,
   reopenDeliberationSchema,
   uuidSchema,
@@ -29,6 +30,7 @@ import {
   type DeliberationListQuery,
   type DeliberationSettingsInput,
   type JuryDecisionInput,
+  type PromotionExportFormat,
   type PromotionQuery,
   type ReopenDeliberationInput,
 } from '@educore/validation';
@@ -37,6 +39,7 @@ import { RequirePermission } from '../../core/auth/decorators';
 import { sendPdf } from '../../core/export/pdf';
 import { ZodValidationPipe } from '../../core/validation/zod-validation.pipe';
 import { DeliberationDocumentsService } from './deliberations.documents';
+import { PromotionExportService } from './deliberations.export';
 import { DeliberationsPermissions as P } from './deliberations.permissions';
 import { DeliberationsService } from './deliberations.service';
 
@@ -46,7 +49,25 @@ const docPipe = new ZodValidationPipe(z.enum(['bulletin', 'attestation']));
 
 @Controller('deliberation-settings')
 export class DeliberationSettingsController {
-  constructor(private readonly service: DeliberationsService) {}
+  constructor(
+    private readonly service: DeliberationsService,
+    private readonly promotionExport: PromotionExportService,
+  ) {}
+
+  /** Format de l'export Excel des promotions (onglets, en-têtes, titres). */
+  @RequirePermission(P.read)
+  @Get('promotion-export')
+  getPromotionExport() {
+    return this.promotionExport.format();
+  }
+
+  @RequirePermission(P.manage)
+  @Put('promotion-export')
+  updatePromotionExport(
+    @Body(new ZodValidationPipe(promotionExportFormatSchema)) body: PromotionExportFormat,
+  ) {
+    return this.promotionExport.updateFormat(body);
+  }
 
   @RequirePermission(P.read)
   @Get()
@@ -66,7 +87,26 @@ export class DeliberationsController {
   constructor(
     private readonly service: DeliberationsService,
     private readonly documents: DeliberationDocumentsService,
+    private readonly promotionExport: PromotionExportService,
   ) {}
+
+  /** Classeur Excel de la promotion (semestres, attestations, diplômes) au format de l'établissement. */
+  @RequirePermission(P.manage)
+  @Get(':id/promotion-export')
+  async exportPromotion(@Param('id', idPipe) id: string, @Res() res: Response): Promise<void> {
+    const file = await this.promotionExport.export(id);
+    const ascii = file.fileName.normalize('NFD').replace(/[^\w .-]+/g, '_');
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(file.fileName)}`,
+    );
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(file.buffer);
+  }
 
   @RequirePermission(P.read)
   @Get()

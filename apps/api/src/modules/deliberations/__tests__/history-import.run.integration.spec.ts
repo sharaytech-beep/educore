@@ -378,4 +378,99 @@ describe("import d'une promotion : enregistrement", () => {
       await fx.owner.level.update({ where: { id: higher.id }, data: { deletedAt: new Date() } });
     }
   });
+
+  it('exporte le classeur de la promotion au format de l’établissement', async () => {
+    const year = await fx.owner.deliberation.findFirstOrThrow({
+      where: { institutionId: A.id, kind: 'year' },
+      select: { id: true },
+    });
+    const period = await fx.owner.deliberation.findFirstOrThrow({
+      where: { institutionId: A.id, kind: 'period' },
+      select: { id: true },
+    });
+    const path = `/api/v1/deliberations/${year.id}/promotion-export`;
+    expect((await registrarA.get(path)).status).toBe(403);
+    expect((await dgB.get(path)).status).toBe(404);
+    const notYear = await dgA.get(`/api/v1/deliberations/${period.id}/promotion-export`);
+    expect(notYear.status).toBe(409);
+
+    const download = async () => {
+      const res = await dgA.get(path).responseType('blob');
+      expect(res.status).toBe(200);
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(res.body as ArrayBuffer);
+      return { res, workbook };
+    };
+    const { res, workbook } = await download();
+    expect(res.headers['content-type']).toContain('spreadsheetml');
+    expect(res.headers['content-disposition']).toContain('P2223LSIO');
+    expect(workbook.worksheets.map((w) => w.name)).toEqual([
+      'Relevés_notes S1',
+      'Relevés_notes S2',
+      'Attestation_réussite',
+      'Diplome',
+    ]);
+
+    // Onglet S1 : mêmes en-têtes et mêmes valeurs que le classeur importé (colonnes communes).
+    const texts = (ws: ExcelJS.Worksheet, r: number) => {
+      const out: string[] = [];
+      ws.getRow(r).eachCell({ includeEmpty: true }, (c, i) => (out[i - 1] = String(c.value ?? '')));
+      return out;
+    };
+    const s1 = workbook.getWorksheet('Relevés_notes S1')!;
+    const exported = texts(s1, 1);
+    const source = sheet(PROMOTION).rows;
+    const head = source[0]!;
+    for (const h of head.filter((x) => x !== 'Titre fichier')) expect(exported).toContain(h);
+    expect(exported[1]).toBe('Titre fichier');
+    expect(texts(workbook.getWorksheet('Relevés_notes S2')!, 1)).toContain('ML1');
+    const byMatricule = new Map<string, string[]>();
+    for (let r = 2; r <= s1.rowCount; r++) {
+      const row = texts(s1, r);
+      byMatricule.set(row[exported.indexOf('Matricule')]!, row);
+    }
+    expect(byMatricule.size).toBe(PROMOTION.length);
+    for (const row of source.slice(1)) {
+      const mine = byMatricule.get(String(row[head.indexOf('Matricule')]))!;
+      for (const h of [
+        'A1',
+        'A2',
+        'EF20U1',
+        'ES20U1',
+        'PS20U1',
+        'UEU1M',
+        'UEU1C',
+        'UEU1D',
+        'MS1',
+      ]) {
+        expect(mine[exported.indexOf(h)]).toBe(String(row[head.indexOf(h)]));
+      }
+    }
+    expect(texts(s1, 2)[1]).toMatch(/^AA2223Relevé de notes LSIO11 \S+/);
+
+    // Attestations : admis classés par moyenne de cursus, numéro émis.
+    const attestations = workbook.getWorksheet('Attestation_réussite')!;
+    expect(texts(attestations, 1)).toContain('N°Attestation');
+    expect(texts(attestations, 2)[4]).toBe('AA2223LSIO_A001');
+    expect(texts(attestations, 2)[1]).toContain('P2223Attestation de réussite AA2223LSIO_A001');
+
+    // Format réglé par l'établissement.
+    const format = await dgA.get('/api/v1/deliberation-settings/promotion-export');
+    expect(format.status).toBe(200);
+    const custom = {
+      ...format.body,
+      semesters: { ...format.body.semesters, sheet: 'S{semester}' },
+    };
+    expect(
+      (await registrarA.put('/api/v1/deliberation-settings/promotion-export').send(custom)).status,
+    ).toBe(403);
+    const invalid = await dgA
+      .put('/api/v1/deliberation-settings/promotion-export')
+      .send({ ...custom, semesters: { ...custom.semesters, identity: [] } });
+    expect(invalid.status).toBe(400);
+    const saved = await dgA.put('/api/v1/deliberation-settings/promotion-export').send(custom);
+    expect(saved.status).toBe(200);
+    const again = await download();
+    expect(again.workbook.worksheets[0]!.name).toBe('S1');
+  });
 });

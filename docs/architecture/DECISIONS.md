@@ -1265,3 +1265,20 @@ l'année active, et une inscription déclenche facture et notifications.
 
 **Conséquences.** Une correction ultérieure d'une note importée suit le circuit normal de correction tracée. Une
 année académique close ne peut pas recevoir d'import.
+
+## D-101 — Diplômes et export des promotions au format de l'établissement (Acceptée le 15/12/2026, demande du client)
+
+**Contexte.** IUP-Santé tient chaque promotion dans un classeur Excel (onglets S1 à S6, attestations, diplômes) et
+veut obtenir de EDUCORE le même classeur, ainsi que les diplômes numérotés comme dans ce fichier.
+
+**Décision.**
+
+- Le diplôme est un document officiel du registre (`deliberations.diploma`, A4 paysage, modifiable), délivré depuis
+  la délibération annuelle validée du dernier niveau de la formation, aux admis, classés par moyenne de cursus ; son
+  numéro est propre (préfixe + rang, ex. `…_D001`) et le lien est gardé sur le résultat (`diploma_document_id`).
+- L'export d'une promotion lit uniquement les résultats validés (rien n'est recalculé) ; sa disposition (onglets,
+  en-têtes, titres, lignes d'identité) est un **format réglé par l'établissement** (`deliberation_settings.promotion_export`),
+  jamais codé pour une école. Le format proposé par défaut reprend le classeur d'IUP-Santé.
+
+**Conséquences.** Une autre école règle ses propres en-têtes sans développement. Émettre un diplôme ne change pas le
+statut de l'étudiant : la scolarité le confirme diplômé (module 23c).

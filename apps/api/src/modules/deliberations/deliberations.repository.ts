@@ -55,6 +55,21 @@ export class DeliberationsRepository {
     });
   }
 
+  /** Format de l'export des promotions ; crée les réglages (valeurs courantes) s'ils n'existent pas. */
+  savePromotionExport(
+    tx: TenantTransactionClient,
+    institutionId: string,
+    format: unknown,
+    defaults: Omit<Prisma.DeliberationSettingsUncheckedCreateInput, 'institutionId'>,
+  ) {
+    const promotionExport = format as Prisma.InputJsonValue;
+    return tx.deliberationSettings.upsert({
+      where: { institutionId },
+      create: { institutionId, ...defaults, promotionExport },
+      update: { promotionExport, updatedById: defaults.updatedById ?? null },
+    });
+  }
+
   // ─── Délibérations ───
 
   list(params: {

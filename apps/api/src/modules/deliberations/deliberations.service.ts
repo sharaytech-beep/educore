@@ -179,6 +179,11 @@ export class DeliberationsService {
     return this.settings();
   }
 
+  /** Réglages de l'établissement : réservés à la direction des études (portée complète). */
+  assertManager(): Promise<void> {
+    return this.assertFull(P.manage);
+  }
+
   // ─── Portée ───
 
   private async assertFull(permission: string): Promise<void> {
@@ -715,6 +720,9 @@ export class DeliberationsService {
       ),
     };
 
+    // Dernier niveau de la formation : pas de passage conditionnel (aucun niveau suivant).
+    const program = await this.structure.getProgram(klass.programId);
+    const finalLevel = program.levels.every((l) => l.rank <= structure.levelRank);
     const institutionId = currentInstitutionId();
     const userId = currentUserId();
     await this.repository.tx(async (tx) => {
@@ -731,6 +739,7 @@ export class DeliberationsService {
           row.session,
           engineStatus,
           settings.retakeEnabled,
+          finalLevel,
         );
         const average = j?.average ?? null;
         const mention = mentionFor(average, decision, settings.mentions);

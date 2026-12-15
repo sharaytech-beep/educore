@@ -21,6 +21,7 @@ import {
   BadgeCheck,
   Check,
   FileDown,
+  FileSpreadsheet,
   FileText,
   Megaphone,
   Plus,
@@ -325,6 +326,20 @@ export function DeliberationView({ id }: { id: string }) {
                   >
                     <FileDown className="size-4" />
                     Relevés de la classe
+                  </Button>
+                )}
+                {d.kind === 'year' && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    loading={busy === 'promotion'}
+                    title="Semestres de la promotion jusqu’à cette année, puis attestations et diplômes, au format de l’établissement"
+                    onClick={() =>
+                      void pdf('promotion', `/deliberations/${id}/promotion-export`, 'GET', true)
+                    }
+                  >
+                    <FileSpreadsheet className="size-4" />
+                    Classeur de la promotion
                   </Button>
                 )}
                 <Button

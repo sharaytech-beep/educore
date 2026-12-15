@@ -2998,6 +2998,8 @@ model DeliberationSettings {
   appreciations    Json
   /// Modèle du relevé de notes de l'établissement (clé du modèle de document, D-53).
   bulletinTemplate String   @default("deliberations.transcript_components") @map("bulletin_template")
+  /// Format de l'export Excel des promotions (onglets, en-têtes, titres) ; vide = format proposé par défaut.
+  promotionExport  Json?    @map("promotion_export")
   createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
   updatedById      String?  @map("updated_by_id") @db.Uuid

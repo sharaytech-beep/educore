@@ -13,6 +13,7 @@ import {
   StudentResultsController,
 } from './deliberations.controller';
 import { DeliberationDocumentsService } from './deliberations.documents';
+import { PromotionExportService } from './deliberations.export';
 import { DeliberationGraduatesService } from './deliberations.graduates';
 import { DeliberationsIndicators } from './deliberations.indicators';
 import { DeliberationsStatsRepository } from './deliberations-stats.repository';
@@ -49,6 +50,7 @@ import { HistoryImportService } from './history-import.service';
     DeliberationsRepository,
     DeliberationsService,
     DeliberationDocumentsService,
+    PromotionExportService,
     DeliberationsStatsRepository,
     DeliberationsIndicators,
     DeliberationGraduatesService,

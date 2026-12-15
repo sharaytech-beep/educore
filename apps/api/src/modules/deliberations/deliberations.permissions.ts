@@ -28,6 +28,7 @@ export const DeliberationsAudit = {
   published: 'deliberations.results.published',
   reopened: 'deliberations.deliberation.reopened',
   settingsUpdated: 'deliberations.deliberation_settings.updated',
+  promotionExported: 'deliberations.promotion.exported',
   documentsIssued: 'deliberations.deliberation.issued',
 } as const;
 

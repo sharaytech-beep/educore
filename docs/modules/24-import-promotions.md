@@ -1,6 +1,6 @@
 # Import d'une promotion (historique) — conception
 
-Statut : analyse, enregistrement, attestations de réussite et diplômes faits le 15/12/2026 ; export Excel à faire.
+Statut : analyse, enregistrement, attestations de réussite, diplômes et export Excel faits le 15/12/2026.
 
 **Étape 1 — analyse** (`/deliberations/import`, permission `deliberations.history.import`, DG et DE) : dépôt du
 classeur, correspondance proposée (`detectMapping`) puis modifiable, maquette déduite des notes, anomalies et
@@ -59,6 +59,29 @@ mention de cursus, année académique, QR, signature du signataire. Le lien est 
 réouverture de la délibération, comme le relevé et l'attestation. L'émission du diplôme ne passe pas l'étudiant
 « diplômé » : la scolarité le confirme dans Anciens → À diplômer (module 23c). Le modèle reste à aligner sur le
 diplôme réel d'IUP-Santé quand l'école l'aura fourni.
+
+**Étape 5 — export Excel de la promotion** (bouton « Classeur de la promotion » d'une délibération annuelle validée ;
+`GET /deliberations/:id/promotion-export`, permission `deliberations.deliberation.manage`). Le classeur reprend les
+semestres de la promotion jusqu'à l'année de la délibération : pour chaque niveau de la formation, les classes de
+l'année académique correspondante (une année de moins par niveau en dessous) et leurs délibérations de période
+validées, résultat de rattrapage retenu s'il existe. Une ligne par étudiant, par ordre alphabétique : identité, notes
+des EC (en-tête = code de l'EC, note absente = texte réglé), puis par UE les composantes (EF, part EF, ES, part ES),
+1re session, rattrapage retenu, note, crédits et décision, et en fin de ligne les résultats du semestre et, au
+dernier semestre de l'année, ceux de l'année. Au dernier niveau s'ajoutent les onglets des attestations et des
+diplômes (admis classés par moyenne de cursus, numéros émis). Nombres en texte à deux décimales avec virgule
+(« 12,00 »), moyenne de cursus en nombre, comme le fichier de l'école ; rien n'est recalculé.
+
+Le **format** (noms d'onglets, en-têtes avec `{ue}`, `{semester}`, `{year}`, titres de fichier et lignes d'identité
+avec variables, ordre des colonnes) est réglé par l'établissement dans Délibérations → Réglages
+(`GET`/`PUT /deliberation-settings/promotion-export`, colonne `deliberation_settings.promotion_export`, migration
+`20261231120000_promotion_export_format`). Sans réglage, le format proposé reprend la disposition du classeur
+d'IUP-Santé, libellés des décisions compris (« Admis(e) d'office », « Passage conditionnel »…, réglables). Sur le
+classeur réel (S1 : 13 004 cellules sur 13 311 identiques), les différences restantes sont : l'ordre des lignes (tri
+par matricule, l'ordre de la liste de l'école n'est pas connu), le « 10.00 » de la colonne de rattrapage (EDUCORE
+montre la note retenue), quelques moyennes à 0,01 près (l'école arrondit les étapes intermédiaires) et les coquilles
+du fichier (« 0 », « I93 », la note de 23/20). Au dernier niveau du cursus, une année admise avec dettes est proposée
+en rattrapage ou en redoublement, jamais en passage conditionnel. L'émission des attestations et diplômes se fait par
+lots de 25 (un PDF par lot) pour rester sous le délai de la passerelle.
 
 ## 1. Besoin
 

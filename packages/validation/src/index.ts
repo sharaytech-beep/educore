@@ -26,3 +26,4 @@ export * from './platform';
 export * from './internships';
 export * from './alumni';
 export * from './history-import';
+export * from './promotion-export';

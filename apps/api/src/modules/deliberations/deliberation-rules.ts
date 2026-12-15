@@ -50,7 +50,8 @@ export function judged(result: GradingResult, kind: DeliberationKind): Judged {
  * Décision proposée au jury (PRD §8.5) :
  *  - période : validée ou compensée → admis ; échec → rattrapage (session normale, rattrapage organisé) sinon
  *    ajourné ;
- *  - année : admis ; passage avec dettes → validation conditionnelle ; redoublement → rattrapage (session normale,
+ *  - année : admis ; passage avec dettes → validation conditionnelle, sauf au dernier niveau de la formation (pas
+ *    de niveau suivant) où il faut tout valider : redoublement ; redoublement → rattrapage (session normale,
  *    rattrapage organisé) sinon redoublement ;
  *  - notes incomplètes → en attente.
  */
@@ -59,6 +60,7 @@ export function proposeDecision(
   session: DeliberationSession,
   engineStatus: string,
   retakeEnabled: boolean,
+  finalLevel = false,
 ): DeliberationDecision {
   const retake = session === 'normal' && retakeEnabled;
   if (kind === 'period') {
@@ -67,8 +69,10 @@ export function proposeDecision(
     return 'pending';
   }
   if (engineStatus === 'admitted') return 'admitted';
-  if (engineStatus === 'admitted_with_debts') return 'conditional';
-  if (engineStatus === 'repeat') return retake ? 'retake' : 'repeat';
+  if (engineStatus === 'admitted_with_debts' && !finalLevel) return 'conditional';
+  if (engineStatus === 'repeat' || engineStatus === 'admitted_with_debts') {
+    return retake ? 'retake' : 'repeat';
+  }
   return 'pending';
 }
 

@@ -14,6 +14,9 @@ import { useToast } from '@/components/ui/toast';
 import { downloadFile } from '@/lib/download';
 import { useApi } from '@/lib/use-api';
 
+/** Documents émis par requête : chaque lot reste court (≈ 15 s pour 25). */
+const BATCH = 25;
+
 const fr = (n: number | null) => (n === null ? '—' : n.toFixed(2).replace('.', ','));
 
 const WORDING = {
@@ -80,6 +83,7 @@ function CursusDocuments({
   const [prefix, setPrefix] = useState('');
   const [busy, setBusy] = useState(false);
   const [issueError, setIssueError] = useState<string | null>(null);
+  const [progress, setProgress] = useState<string | null>(null);
 
   useEffect(() => {
     if (!data) return;
@@ -105,17 +109,33 @@ function CursusDocuments({
   const proposed = (rank: number) =>
     byRank && prefix.trim() ? `${prefix.trim()}${String(rank).padStart(3, '0')}` : null;
 
+  /** Émission par lots (une requête courte chacun, un PDF par lot). */
   async function issue() {
     setBusy(true);
     setIssueError(null);
     const ids = rows.filter((r) => selected.has(r.resultId)).map((r) => r.resultId);
-    const result = await downloadFile(`/deliberations/${deliberationId}/${w.path}`, {
-      method: 'POST',
-      body: { resultIds: ids, prefix: byRank ? prefix.trim() || null : null },
-    });
+    let done = 0;
+    for (let i = 0; i < ids.length; i += BATCH) {
+      setProgress(`${done} sur ${ids.length}`);
+      const result = await downloadFile(`/deliberations/${deliberationId}/${w.path}`, {
+        method: 'POST',
+        body: { resultIds: ids.slice(i, i + BATCH), prefix: byRank ? prefix.trim() || null : null },
+      });
+      if (!result.ok) {
+        setIssueError(
+          done > 0
+            ? `${done} document(s) émis, puis arrêt : ${result.error.message}`
+            : result.error.message,
+        );
+        break;
+      }
+      done += ids.slice(i, i + BATCH).length;
+    }
     setBusy(false);
-    if (!result.ok) return setIssueError(result.error.message);
-    toast.success(`${ids.length} ${w.done}, PDF téléchargé.`);
+    setProgress(null);
+    if (done > 0) {
+      toast.success(`${done} ${w.done}, ${Math.ceil(done / BATCH)} PDF téléchargé(s).`);
+    }
     reload();
   }
 
@@ -237,9 +257,11 @@ function CursusDocuments({
               icon={<FileDown className="size-4" />}
               onClick={() => void issue()}
             >
-              Émettre et télécharger ({selected.size})
+              {progress ? `Émission… ${progress}` : `Émettre et télécharger (${selected.size})`}
             </Button>
-            <span className="text-sm text-muted">{w.registry}</span>
+            <span className="text-sm text-muted">
+              {w.registry} Par lots de {BATCH} : un PDF par lot.
+            </span>
           </div>
         </>
       )}

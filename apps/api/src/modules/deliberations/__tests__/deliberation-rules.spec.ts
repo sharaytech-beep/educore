@@ -28,6 +28,9 @@ describe('décision proposée', () => {
   it('année : admis, validation conditionnelle, rattrapage ou redoublement', () => {
     expect(proposeDecision('year', 'normal', 'admitted', true)).toBe('admitted');
     expect(proposeDecision('year', 'normal', 'admitted_with_debts', true)).toBe('conditional');
+    // Dernier niveau : pas de niveau suivant, donc pas de passage conditionnel.
+    expect(proposeDecision('year', 'retake', 'admitted_with_debts', true, true)).toBe('repeat');
+    expect(proposeDecision('year', 'normal', 'admitted_with_debts', true, true)).toBe('retake');
     expect(proposeDecision('year', 'normal', 'repeat', true)).toBe('retake');
     expect(proposeDecision('year', 'retake', 'repeat', true)).toBe('repeat');
     expect(proposeDecision('year', 'normal', 'incomplete', true)).toBe('pending');
