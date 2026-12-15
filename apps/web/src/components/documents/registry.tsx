@@ -25,6 +25,12 @@ const KINDS = [
   'students.card',
   'admissions.admission',
   'admissions.refusal',
+  'deliberations.transcript_components',
+  'deliberations.transcript_ranks',
+  'deliberations.transcript_summary',
+  'deliberations.attestation',
+  'deliberations.diploma',
+  'deliberations.minutes',
 ];
 
 /** Ouvre le PDF tel qu'il a été émis (servi par l'API après contrôle de la portée). */

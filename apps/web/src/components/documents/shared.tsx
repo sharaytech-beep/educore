@@ -59,6 +59,12 @@ export function documentKindLabel(key: string): string {
     ...STUDENT_DOCUMENT_LABELS,
     'admissions.admission': 'Lettre d’admission',
     'admissions.refusal': 'Lettre de refus',
+    'deliberations.transcript_components': 'Relevé de notes',
+    'deliberations.transcript_ranks': 'Relevé de notes (rangs)',
+    'deliberations.transcript_summary': 'Bulletin de notes',
+    'deliberations.attestation': 'Attestation de réussite',
+    'deliberations.diploma': 'Diplôme',
+    'deliberations.minutes': 'Procès-verbal de délibération',
   };
   return known[key] ?? key;
 }
