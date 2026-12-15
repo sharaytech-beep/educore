@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
+import { HelpAssistant } from '@/components/help/help-assistant';
 import { useMe } from '@/components/providers/me-provider';
 import { ToastProvider } from '@/components/ui/toast';
 import { brandStyle } from '@/lib/theme';
@@ -15,7 +16,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   // Charte de l'établissement actif : toute l'interface prend ses couleurs (variables CSS).
-  const style = brandStyle(useMe().activeInstitution?.brand);
+  const me = useMe();
+  const style = brandStyle(me.activeInstitution?.brand);
 
   useEffect(() => {
     setCollapsed(window.localStorage.getItem(COLLAPSED_KEY) === '1');
@@ -45,6 +47,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Topbar onOpenMobile={() => setMobileOpen(true)} />
           <main className="mx-auto max-w-7xl px-4 py-6 lg:px-8 lg:py-8">{children}</main>
         </div>
+        {/* Assistant guidé (mode d'emploi) : pour les membres d'un établissement. */}
+        {me.activeInstitution && <HelpAssistant />}
       </ToastProvider>
     </div>
   );

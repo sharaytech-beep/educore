@@ -7,7 +7,7 @@ import { helpText, visibleHelp, type HelpBlock, type HelpSection } from '@/lib/h
 import { cn } from '@/lib/utils';
 
 /** « **mot** » → mot en gras ; le reste tel quel. */
-function rich(text: string): ReactNode {
+export function rich(text: string): ReactNode {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
     part.startsWith('**') && part.endsWith('**') ? (
       <strong key={i} className="font-semibold text-navy">
@@ -19,7 +19,7 @@ function rich(text: string): ReactNode {
   );
 }
 
-function Block({ block }: { block: HelpBlock }) {
+export function HelpBlockView({ block }: { block: HelpBlock }) {
   switch (block.kind) {
     case 'p':
       return <p className="leading-relaxed">{rich(block.text)}</p>;
@@ -177,7 +177,7 @@ export function HelpCenter() {
             <p className="mt-1 text-sm text-muted">{s.summary}</p>
             <div className="mt-5 space-y-4 text-sm text-slate-700">
               {s.blocks.map((block, i) => (
-                <Block key={i} block={block} />
+                <HelpBlockView key={i} block={block} />
               ))}
             </div>
           </section>

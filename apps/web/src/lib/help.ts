@@ -84,6 +84,10 @@ export const HELP_SECTIONS: HelpSection[] = [
         'La **recherche** (raccourci Ctrl+K) trouve un écran, un étudiant ou une classe.',
         'La **cloche** affiche vos notifications ; le bouton **?** ouvre l’aide de l’écran où vous êtes.',
       ),
+      h('L’assistant'),
+      p(
+        'La bulle violette en bas à droite ouvre l’**assistant EDUCORE**. Choisissez un sujet, ou écrivez votre question (par exemple « comment émettre une attestation ? ») : il répond avec les étapes de ce guide et propose les questions voisines.',
+      ),
       h('Le tableau de bord'),
       p(
         'Il s’affiche à la connexion. Ses chiffres sont lus en direct : étudiants inscrits, étudiants formés (diplômés), répartition par campus, résultats et finances. Le bouton **Personnaliser** permet de choisir et d’ordonner les indicateurs ; ce choix est propre à chaque utilisateur.',
@@ -301,7 +305,7 @@ export const HELP_SECTIONS: HelpSection[] = [
     routes: ['/academique/regles'],
     blocks: [
       p(
-        'EDUCORE applique la règle enregistrée dans **Structure académique › Règles de calcul**. Elle est la même pour tous les étudiants d’une formation et toute modification est versée à l’historique. Les règles ci-dessous sont celles en vigueur à IUP-Santé ; notes sur 20, deux décimales, sans arrondi.',
+        'EDUCORE applique la règle enregistrée dans **Structure académique › Règles de calcul**. Elle est la même pour tous les étudiants d’une formation et toute modification est versée à l’historique. Voici la règle en vigueur à IUP-Santé : notes sur 20, deux décimales, sans arrondi.',
       ),
       h('La note d’une UE'),
       list(
@@ -483,4 +487,91 @@ export function helpText(section: HelpSection): string {
     else parts.push(block.question, block.answer);
   }
   return parts.join(' ').replace(/\*\*/g, '');
+}
+
+/** Une réponse courte de l'assistant : une partie de rubrique (introduction, sous-titre ou question fréquente). */
+export interface HelpChunk {
+  key: string;
+  section: HelpSection;
+  title: string;
+  blocks: HelpBlock[];
+}
+
+/** Découpe les rubriques en réponses courtes, dans l'ordre du guide. */
+export function helpChunks(sections: readonly HelpSection[]): HelpChunk[] {
+  const chunks: HelpChunk[] = [];
+  for (const section of sections) {
+    let current: HelpChunk = { key: section.id, section, title: section.title, blocks: [] };
+    const push = () => {
+      if (current.blocks.length > 0) chunks.push(current);
+    };
+    section.blocks.forEach((block, i) => {
+      if (block.kind === 'h') {
+        push();
+        current = { key: `${section.id}-${i}`, section, title: block.text, blocks: [] };
+      } else if (block.kind === 'faq') {
+        chunks.push({ key: `${section.id}-${i}`, section, title: block.question, blocks: [block] });
+      } else {
+        current.blocks.push(block);
+      }
+    });
+    push();
+  }
+  return chunks;
+}
+
+/** Minuscules, sans accents ni apostrophes typographiques. */
+export function normalizeText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[’']/g, ' ')
+    .toLowerCase();
+}
+
+const STOP_WORDS = new Set(
+  'a au aux avec ce ces comment d de des du en est et faire faut il je j l la le les ma me mes mon ne on ou par pas peut peux pour qu que quel quelle qui sa se ses son sur un une vous veux y'.split(
+    ' ',
+  ),
+);
+
+/** Mots utiles d'une question, au singulier approximatif (« attestations » → « attestation »). */
+function keywords(query: string): string[] {
+  return normalizeText(query)
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length > 1 && !STOP_WORDS.has(w))
+    .map((w) => (w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w));
+}
+
+function chunkText(chunk: HelpChunk): string {
+  return normalizeText(
+    helpText({ ...chunk.section, title: chunk.title, summary: '', blocks: chunk.blocks }),
+  );
+}
+
+/**
+ * Réponses du guide à une question écrite librement : les parties qui contiennent le plus de mots de la question,
+ * le titre comptant davantage. Au plus `limit` réponses ; aucune si la question ne recoupe pas le guide.
+ */
+export function searchHelp(query: string, chunks: readonly HelpChunk[], limit = 3): HelpChunk[] {
+  const words = keywords(query);
+  if (words.length === 0) return [];
+  const needed = Math.max(1, Math.ceil(words.length / 2));
+  const scored = chunks
+    .map((chunk, order) => {
+      const title = normalizeText(chunk.title);
+      const text = chunkText(chunk);
+      let found = 0;
+      let score = 0;
+      for (const w of words) {
+        const inTitle = title.includes(w);
+        const inText = text.includes(w);
+        if (inTitle || inText) found += 1;
+        score += (inTitle ? 3 : 0) + (inText ? 1 : 0);
+      }
+      return { chunk, order, found, score };
+    })
+    .filter((r) => r.found >= needed)
+    .sort((a, b) => b.found - a.found || b.score - a.score || a.order - b.order);
+  return scored.slice(0, limit).map((r) => r.chunk);
 }
