@@ -23,6 +23,8 @@ import {
   promotionExportFormatSchema,
   promotionQuerySchema,
   reopenDeliberationSchema,
+  revokeDeliberationDocumentsSchema,
+  type RevokeDeliberationDocumentsInput,
   uuidSchema,
   type AttestationBatchInput,
   type DeliberationInput,
@@ -191,6 +193,18 @@ export class DeliberationsController {
     @Body(new ZodValidationPipe(reopenDeliberationSchema)) body: ReopenDeliberationInput,
   ) {
     return this.documents.reopen(id, body.reason);
+  }
+
+  /** « Refaire » les relevés, attestations ou diplômes : révoqués avec le motif, ils reprennent leur numéro. */
+  @RequirePermission(P.revokeDocuments)
+  @Post(':id/documents-revoke')
+  @HttpCode(HttpStatus.OK)
+  revokeDocuments(
+    @Param('id', idPipe) id: string,
+    @Body(new ZodValidationPipe(revokeDeliberationDocumentsSchema))
+    body: RevokeDeliberationDocumentsInput,
+  ) {
+    return this.documents.revokeIssued(id, body.kind, body.reason);
   }
 
   @RequirePermission(P.manage)

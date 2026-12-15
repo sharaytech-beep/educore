@@ -2000,7 +2000,8 @@ model GeneratedDocument {
   student     Student?         @relation(fields: [studentId], references: [id], onDelete: Restrict)
   request     DocumentRequest?
 
-  @@unique([institutionId, number])
+  // Numéro unique parmi les documents valides : index partiel `generated_documents_number_valid_unique` (SQL, D-103).
+  @@index([institutionId, number])
   @@index([institutionId, issuedAt])
   @@index([studentId])
   @@index([batchId])

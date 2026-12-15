@@ -35,6 +35,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useYearOptions } from '@/components/academics/shared';
 import { CursusDocuments } from '@/components/deliberations/attestations';
+import { RedoDocumentsButton } from '@/components/deliberations/redo-documents';
 import { useCan } from '@/components/providers/me-provider';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -458,6 +459,7 @@ function StudentDocuments({ deliberations }: { deliberations: DeliberationDto[] 
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<ApiError | null>(null);
+  const [version, setVersion] = useState(0);
   const key = deliberations.map((d) => d.id).join(',');
   useEffect(() => {
     let live = true;
@@ -475,7 +477,7 @@ function StudentDocuments({ deliberations }: { deliberations: DeliberationDto[] 
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, version]);
 
   // Une colonne par semestre (session retenue : rattrapage s'il existe) et une pour l'année.
   const columns = useMemo(() => {
@@ -522,12 +524,19 @@ function StudentDocuments({ deliberations }: { deliberations: DeliberationDto[] 
             (duplicata) ; aucun message n’est envoyé à l’étudiant.
           </p>
         </div>
-        <div className="w-64">
-          <Field
-            label="Rechercher"
-            value={q}
-            placeholder="Matricule ou nom"
-            onChange={(e) => setQ(e.target.value)}
+        <div className="flex items-end gap-2">
+          <div className="w-64">
+            <Field
+              label="Rechercher"
+              value={q}
+              placeholder="Matricule ou nom"
+              onChange={(e) => setQ(e.target.value)}
+            />
+          </div>
+          <RedoDocumentsButton
+            kind="bulletin"
+            deliberationIds={deliberations.map((d) => d.id)}
+            onDone={() => setVersion((v) => v + 1)}
           />
         </div>
       </div>

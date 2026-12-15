@@ -3,6 +3,7 @@
 import type { CursusAttestationsDto, CursusDocumentKind } from '@educore/validation';
 import { Award, FileDown, GraduationCap } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { RedoDocumentsButton } from '@/components/deliberations/redo-documents';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -141,13 +142,18 @@ export function CursusDocuments({
 
   return (
     <Card className="space-y-4">
-      <div>
-        <h3 className="font-semibold text-navy">{w.title}</h3>
-        <p className="text-sm text-muted">
-          Admis de la délibération, classés par moyenne de cursus (moyenne des{' '}
-          {data.expectedPeriods} semestres de {data.programName}). Cochez les étudiants dont{' '}
-          {w.item} est à imprimer ; un document déjà émis garde son numéro.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h3 className="font-semibold text-navy">{w.title}</h3>
+          <p className="text-sm text-muted">
+            Admis de la délibération, classés par moyenne de cursus (moyenne des{' '}
+            {data.expectedPeriods} semestres de {data.programName}). Cochez les étudiants dont{' '}
+            {w.item} est à imprimer ; un document déjà émis garde son numéro.
+          </p>
+        </div>
+        {rows.some((r) => r.number) && (
+          <RedoDocumentsButton kind={kind} deliberationIds={[deliberationId]} onDone={reload} />
+        )}
       </div>
 
       {rows.length === 0 ? (
@@ -240,6 +246,8 @@ export function CursusDocuments({
                   <Td>
                     {r.number ? (
                       <span className="font-medium text-navy">{r.number}</span>
+                    ) : r.previousNumber ? (
+                      <span className="text-muted italic">{r.previousNumber} (à refaire)</span>
                     ) : (
                       <span className="text-muted italic">{proposed(r.rank) ?? 'à attribuer'}</span>
                     )}

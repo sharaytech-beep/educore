@@ -208,7 +208,10 @@ export const PERMISSIONS = [
       guardian: 'policy',
     },
   },
-  { code: 'documents.document.revoke', roles: { institution_admin: 'full', registrar: 'full' } },
+  {
+    code: 'documents.document.revoke',
+    roles: { institution_admin: 'full', academic_director: 'full', registrar: 'full' },
+  },
   {
     code: 'documents.request.create',
     roles: { institution_admin: 'full', registrar: 'full', student: 'policy' },

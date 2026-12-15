@@ -499,4 +499,100 @@ describe("import d'une promotion : enregistrement", () => {
     const again = await download();
     expect(again.workbook.worksheets[0]!.name).toBe('S1');
   });
+
+  it('« Refaire » : relevés et attestations révoqués, puis refaits avec le même numéro (D-103)', async () => {
+    const year = await fx.owner.deliberation.findFirstOrThrow({
+      where: { institutionId: A.id, kind: 'year' },
+      select: { id: true },
+    });
+    const period = await fx.owner.deliberation.findFirstOrThrow({
+      where: { institutionId: A.id, kind: 'period' },
+      select: { id: true },
+    });
+    const reason = 'Signature et intitulés corrigés';
+    const prof = await signIn(app, fx, await fx.user('hr-prof', role(A, 'teacher')));
+    expect(
+      (
+        await prof
+          .post(`/api/v1/deliberations/${year.id}/documents-revoke`)
+          .send({ kind: 'attestation', reason })
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await dgB
+          .post(`/api/v1/deliberations/${year.id}/documents-revoke`)
+          .send({ kind: 'attestation', reason })
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await dgA
+          .post(`/api/v1/deliberations/${year.id}/documents-revoke`)
+          .send({ kind: 'attestation' })
+      ).status,
+    ).toBe(400);
+    const wrong = await dgA
+      .post(`/api/v1/deliberations/${year.id}/documents-revoke`)
+      .send({ kind: 'bulletin', reason });
+    expect(wrong.status).toBe(409);
+
+    // Attestations : révoquées, le numéro reste affiché comme numéro repris, puis réémis à l'identique.
+    const before = (await dgA.get(`/api/v1/deliberations/${year.id}/attestations`)).body.rows as {
+      resultId: string;
+      number: string | null;
+      previousNumber: string | null;
+    }[];
+    const issuedBefore = before.filter((r) => r.number);
+    expect(issuedBefore.length).toBe(2);
+    const revoked = await dgA
+      .post(`/api/v1/deliberations/${year.id}/documents-revoke`)
+      .send({ kind: 'attestation', reason });
+    expect(revoked.status).toBe(200);
+    expect(revoked.body).toEqual({ revoked: 2 });
+    const pending = (await dgA.get(`/api/v1/deliberations/${year.id}/attestations`)).body
+      .rows as typeof before;
+    for (const r of issuedBefore) {
+      expect(pending.find((x) => x.resultId === r.resultId)).toMatchObject({
+        number: null,
+        previousNumber: r.number,
+      });
+    }
+    const redone = await dgA
+      .post(`/api/v1/deliberations/${year.id}/attestations`)
+      .send({ resultIds: issuedBefore.map((r) => r.resultId), prefix: 'AUTRE_' });
+    expect(redone.status).toBe(200);
+    const after = (await dgA.get(`/api/v1/deliberations/${year.id}/attestations`)).body
+      .rows as typeof before;
+    for (const r of issuedBefore) {
+      expect(after.find((x) => x.resultId === r.resultId)).toMatchObject({
+        number: r.number,
+        previousNumber: null,
+      });
+    }
+    // L'ancien document reste au registre, révoqué avec le motif ; un seul document valide par numéro.
+    const docs = await fx.owner.generatedDocument.findMany({
+      where: { institutionId: A.id, number: issuedBefore[0]!.number! },
+      select: { revokedAt: true, revokeReason: true },
+    });
+    expect(docs).toHaveLength(2);
+    expect(docs.filter((d) => d.revokedAt === null)).toHaveLength(1);
+    expect(docs.find((d) => d.revokedAt)?.revokeReason).toBe(reason);
+
+    // Relevé du semestre : refait avec son numéro.
+    const result = await fx.owner.deliberationResult.findFirstOrThrow({
+      where: { deliberationId: period.id },
+      select: { id: true },
+    });
+    const first = await dgA.post(`/api/v1/deliberation-results/${result.id}/documents/bulletin`);
+    expect(first.status).toBe(200);
+    const bulletin = await dgA
+      .post(`/api/v1/deliberations/${period.id}/documents-revoke`)
+      .send({ kind: 'bulletin', reason });
+    expect(bulletin.body.revoked).toBeGreaterThanOrEqual(1);
+    const second = await dgA.post(`/api/v1/deliberation-results/${result.id}/documents/bulletin`);
+    expect(second.body.id).not.toBe(first.body.id);
+    expect(second.body.number).toBe(first.body.number);
+    expect(second.body.revokedAt).toBeNull();
+  });
 });

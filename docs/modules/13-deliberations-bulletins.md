@@ -29,6 +29,8 @@ Menu **Pédagogie → Délibérations** (`/deliberations`).
 
 Documents (après validation) : relevé de chaque étudiant ou de toute la classe en un PDF, attestation de réussite
 (délibération annuelle, admis), procès-verbal numéroté, listes des admis et des non-admis.
+« Refaire » (D-103, permission `documents.document.revoke`) révoque avec un motif les relevés, attestations ou
+diplômes déjà émis de la délibération ; réimprimés, ils reprennent leur numéro.
 
 ### Réglages (`/deliberations/reglages`)
 

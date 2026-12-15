@@ -1306,3 +1306,28 @@ donc « UE 1 : UE 111 (111) » au lieu de « UE 1 : Connaissances de base… (SI
 **Conséquences.** Les documents déjà émis ne changent pas (registre figé) : il faut les révoquer puis les émettre à
 nouveau. Une promotion importée avant cette décision doit recevoir ses nouveaux codes d'UE avant d'être réimportée,
 sinon ses UE seraient créées une seconde fois sous le nouveau code.
+
+## D-103 — « Refaire » les relevés, attestations et diplômes avec le même numéro (Acceptée le 15/12/2026, demande du client)
+
+**Contexte.** Les documents émis sont figés au registre (numéro, empreinte, QR). IUP-Santé a émis des relevés et des
+attestations avant d'avoir déposé la signature et le cachet, et avant la correction des intitulés (D-102). Il fallait
+les remplacer, mais un document révoqué gardait son numéro pour toujours (index unique sur `institution_id, number`) :
+une attestation refaite aurait reçu un autre numéro que celui du registre officiel de l'établissement
+(AA2425LSIO-I_A001…). Le directeur des études, qui émet ces documents, ne pouvait pas non plus les révoquer.
+
+**Décision.**
+
+- Un numéro n'est réservé que par un document **valide** : l'index unique devient partiel
+  (`generated_documents_number_valid_unique … WHERE revoked_at IS NULL`). Le document révoqué reste au registre avec
+  son numéro et son motif ; la page de vérification de son QR indique qu'il est révoqué.
+- Relevés, attestations et diplômes d'une délibération : bouton « Refaire » (Délibérations › Relevés et diplômes),
+  `POST /deliberations/:id/documents-revoke { kind: bulletin | attestation | diploma, reason }`, permission
+  `documents.document.revoke`. Tous les documents valides de ce type sont révoqués avec le motif ; le lien du résultat
+  vers l'ancien document est gardé.
+- À la prochaine impression, chaque document refait reprend le numéro de celui qu'il remplace, s'il est resté libre
+  (sinon numéro habituel). La liste des attestations et diplômes affiche ce numéro « à refaire ».
+- `documents.document.revoke` est aussi accordé au directeur des études (migration `20261231140000`).
+
+**Conséquences.** Deux lignes du registre peuvent porter le même numéro, une seule valide. Rien n'est effacé :
+suppression impossible, conformément aux règles d'historique (CLAUDE.md §5.6). La réouverture d'une délibération
+garde son comportement (documents révoqués, liens effacés, nouveaux numéros).

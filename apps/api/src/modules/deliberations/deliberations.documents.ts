@@ -395,11 +395,13 @@ export class DeliberationDocumentsService implements OnModuleInit {
     }
     const settings = await this.service.settings();
     // Réutilisé tant qu'il est valide et du modèle choisi ; un changement de modèle émet un nouveau relevé.
+    let number: string | undefined;
     if (found.bulletinDocumentId) {
       const existing = await this.registry.row(found.bulletinDocumentId, null).catch(() => null);
       if (existing && !existing.revokedAt && existing.templateKey === settings.bulletinTemplate) {
         return existing.id;
       }
+      number = await this.reusableNumber(existing);
     }
     const data = await this.bulletinData(found);
     const issued = await this.documents.issue({
@@ -408,6 +410,7 @@ export class DeliberationDocumentsService implements OnModuleInit {
       fileName: this.fileName('releve', found.student.matricule),
       studentId: found.studentId,
       holderName: data.student.fullName,
+      ...(number ? { number } : {}),
     });
     await this.repository.setResultDocument(found.id, { bulletinDocumentId: issued.id });
     await this.audit.log({
@@ -432,9 +435,12 @@ export class DeliberationDocumentsService implements OnModuleInit {
         'L’attestation de réussite est délivrée aux étudiants admis à l’issue de la délibération annuelle.',
       );
     }
+    let number = options.number;
     if (found.attestationDocumentId) {
       const existing = await this.registry.row(found.attestationDocumentId, null).catch(() => null);
       if (existing && !existing.revokedAt) return existing.id;
+      // Attestation refaite : elle reprend le numéro de celle qu'elle remplace (D-103).
+      number = (await this.reusableNumber(existing)) ?? number;
     }
     const bulletin = await this.bulletinData(found);
     // Crédits du cursus : délibérations annuelles validées de l'étudiant, une par année (la meilleure session).
@@ -468,14 +474,14 @@ export class DeliberationDocumentsService implements OnModuleInit {
         average: cursus?.complete ? fr(cursus.average) : bulletin.result.finalAverage,
       },
     };
-    await this.assertNumberFree(options.number);
+    await this.assertNumberFree(number);
     const issued = await this.documents.issue({
       template: 'deliberations.attestation',
       data,
       fileName: this.fileName('attestation-reussite', found.student.matricule),
       studentId: found.studentId,
       holderName: bulletin.student.fullName,
-      ...(options.number ? { number: options.number } : {}),
+      ...(number ? { number } : {}),
     });
     await this.repository.setResultDocument(found.id, { attestationDocumentId: issued.id });
     await this.audit.log({
@@ -485,6 +491,14 @@ export class DeliberationDocumentsService implements OnModuleInit {
       after: { template: 'deliberations.attestation', number: issued.number },
     });
     return issued.id;
+  }
+
+  /** Numéro d'un document révoqué, repris par le document qui le remplace s'il est resté libre (D-103). */
+  private async reusableNumber(
+    previous: { number: string; revokedAt: Date | null } | null,
+  ): Promise<string | undefined> {
+    if (!previous?.revokedAt) return undefined;
+    return (await this.registry.numberTaken(previous.number)) ? undefined : previous.number;
   }
 
   private async assertNumberFree(number: string | undefined) {
@@ -515,6 +529,7 @@ export class DeliberationDocumentsService implements OnModuleInit {
     if (found.diplomaDocumentId) {
       const existing = await this.registry.row(found.diplomaDocumentId, null).catch(() => null);
       if (existing && !existing.revokedAt) return existing.id;
+      number = (await this.reusableNumber(existing)) ?? number;
     }
     const bulletin = await this.bulletinData(found);
     const year = /(\d{4})\D*$/.exec(bulletin.enrollment.academicYear)?.[1] ?? '';
@@ -658,6 +673,7 @@ export class DeliberationDocumentsService implements OnModuleInit {
         periods: c.periods,
         complete: c.complete,
         number: existing && !existing.revokedAt ? existing.number : null,
+        previousNumber: (await this.reusableNumber(existing)) ?? null,
       });
     }
     rows.sort(
@@ -878,6 +894,42 @@ export class DeliberationDocumentsService implements OnModuleInit {
       }),
       fileName: `${which === 'admitted' ? 'admis' : 'non-admis'}-${detail.className.replace(/[^A-Za-z0-9_-]+/g, '_')}.pdf`,
     });
+  }
+
+  /**
+   * « Refaire » : révoque les relevés (délibération de période), les attestations ou les diplômes (délibération
+   * annuelle) déjà émis, avec le motif. Les liens sont gardés : à la prochaine émission, chaque document refait reprend
+   * le numéro de celui qu'il remplace (D-103).
+   */
+  async revokeIssued(
+    deliberationId: string,
+    kind: 'bulletin' | 'attestation' | 'diploma',
+    reason: string,
+  ): Promise<{ revoked: number }> {
+    const detail = await this.service.get(deliberationId);
+    if ((kind === 'bulletin') !== (detail.kind !== 'year')) {
+      throw conflict(
+        'WRONG_KIND',
+        kind === 'bulletin'
+          ? 'Les relevés se refont depuis les délibérations de semestre.'
+          : 'Les attestations et diplômes se refont depuis la délibération annuelle.',
+      );
+    }
+    let revoked = 0;
+    for (const r of await this.repository.issuedDocumentIds(deliberationId)) {
+      const id =
+        kind === 'bulletin'
+          ? r.bulletinDocumentId
+          : kind === 'attestation'
+            ? r.attestationDocumentId
+            : r.diplomaDocumentId;
+      if (!id) continue;
+      const row = await this.registry.row(id, null).catch(() => null);
+      if (!row || row.revokedAt) continue;
+      await this.registry.revoke(id, reason);
+      revoked++;
+    }
+    return { revoked };
   }
 
   /** Réouverture : les documents déjà émis sont révoqués (motif), puis réémis après la nouvelle validation. */

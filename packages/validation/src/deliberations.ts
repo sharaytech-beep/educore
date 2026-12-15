@@ -173,6 +173,14 @@ export type DeliberationJuryInput = z.infer<typeof deliberationJurySchema>;
 export const reopenDeliberationSchema = z.object({ reason: required(1000) });
 export type ReopenDeliberationInput = z.infer<typeof reopenDeliberationSchema>;
 
+/** « Refaire » : révocation des relevés, attestations ou diplômes émis, qui reprendront leur numéro (D-103). */
+export const DELIBERATION_REISSUE_KINDS = ['bulletin', 'attestation', 'diploma'] as const;
+export const revokeDeliberationDocumentsSchema = z.object({
+  kind: z.enum(DELIBERATION_REISSUE_KINDS),
+  reason: required(500),
+});
+export type RevokeDeliberationDocumentsInput = z.infer<typeof revokeDeliberationDocumentsSchema>;
+
 /** Décision du jury pour un étudiant (motif obligatoire si elle diffère de la proposition ou s'il y a des points). */
 export const juryDecisionSchema = z.object({
   decision: z.enum(DELIBERATION_DECISIONS),
@@ -427,6 +435,8 @@ export interface CursusAttestationRowDto {
   complete: boolean;
   /** Attestation déjà émise : son numéro. */
   number: string | null;
+  /** Document révoqué (« Refaire ») : numéro que reprendra le document refait (D-103). */
+  previousNumber: string | null;
 }
 
 /** Documents de fin de cursus émis en série pour une promotion. */

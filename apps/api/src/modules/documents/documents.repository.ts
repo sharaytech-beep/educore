@@ -56,7 +56,7 @@ export class DocumentsRepository {
   }
 
   countByNumber(number: string) {
-    return this.prisma.db.generatedDocument.count({ where: { number } });
+    return this.prisma.db.generatedDocument.count({ where: { number, revokedAt: null } });
   }
 
   findByCode(code: string) {

@@ -9,6 +9,8 @@ export const DeliberationsPermissions = {
   validate: 'deliberations.decision.validate',
   publish: 'deliberations.results.publish',
   reopen: 'deliberations.deliberation.reopen',
+  /** « Refaire » les documents émis d'une délibération (révocation, D-103). */
+  revokeDocuments: 'documents.document.revoke',
   /** Import d'une promotion depuis l'Excel de l'établissement (historique). */
   historyImport: 'deliberations.history.import',
   /** Résultats publiés et bulletin de l'étudiant (fiche, espace étudiant) : lecture des notes. */

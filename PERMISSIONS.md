@@ -151,7 +151,7 @@ de ses tuteurs (D-76).
 | `documents.template.manage`   | ✅  | —   | ✅  | —   | —   | —   | —   |
 | `documents.document.generate` | ✅  | ✅  | ✅  | ✅  | —   | —   | —   |
 | `documents.document.read`     | ✅  | ✅  | ✅  | ✅  | —   | 🎯  | 🎯  |
-| `documents.document.revoke`   | ✅  | —   | ✅  | —   | —   | —   | —   |
+| `documents.document.revoke`   | ✅  | ✅  | ✅  | —   | —   | —   | —   |
 | `documents.request.create`    | ✅  | —   | ✅  | —   | —   | 🎯  | —   |
 | `documents.request.approve`   | ✅  | —   | ✅  | —   | —   | —   | —   |
 | `documents.card.generate`     | ✅  | —   | ✅  | —   | —   | —   | —   |
