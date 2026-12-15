@@ -588,8 +588,8 @@ const ATTESTATION_BODY = `<style>
   .at .foot { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 5mm; font-size: 12.5pt; }
   .at .sig { text-align: center; width: 94mm; font-size: 10.5pt; line-height: 1.35; position: relative; }
   .at .sig .t { font-weight: 700; font-size: 12.5pt; color: #1E0B3D; border-bottom: .5mm solid var(--a); margin-bottom: .8mm; }
-  .at .sig .img { position: relative; height: 22mm; }
-  .at .sig .img img { position: absolute; left: 50%; top: 0; max-height: 22mm; max-width: 60mm; transform: translateX(-50%); }
+  .at .sig .img { position: absolute; left: 0; right: 0; top: 4mm; height: 26mm; }
+  .at .sig .img img { position: absolute; left: 50%; top: 0; max-height: 26mm; max-width: 60mm; transform: translateX(-50%); }
   .at .qr { position: absolute; bottom: 5mm; left: 0; display: flex; gap: 2mm; align-items: center; font-size: 6pt; color: #64748b; }
   .at .qr img { width: 13mm; height: 13mm; }
   .at .nb { position: absolute; bottom: 0; left: 0; right: 0; text-align: center; font-size: 8pt; color: #374151; }
@@ -619,8 +619,8 @@ const ATTESTATION_BODY = `<style>
     <div class="foot">
       <div class="b">{{#if institution.city}}Fait à {{institution.city}}, le{{else}}Le{{/if}} {{document.date}}</div>
       <div class="sig">{{#if signatory}}<div class="t">{{signatory.title}}</div>
-        {{#if images.signature}}<div class="img">{{#if images.stamp}}<img src="{{images.stamp}}" alt="">{{/if}}<img src="{{images.signature}}" alt=""></div>{{/if}}
-        <div>{{signatory.fullName}}</div>{{#if signatory.qualification}}<div>{{signatory.qualification}}</div>{{/if}}{{/if}}</div>
+        <div>{{signatory.fullName}}</div>{{#if signatory.qualification}}<div>{{signatory.qualification}}</div>{{/if}}
+        {{#if images.signature}}<div class="img">{{#if images.stamp}}<img src="{{images.stamp}}" alt="">{{/if}}<img src="{{images.signature}}" alt=""></div>{{/if}}{{/if}}</div>
     </div>
     <div class="qr">{{#if images.qr}}<img src="{{images.qr}}" alt="">{{/if}}<div>Vérification :<br>{{document.verificationUrl}}</div></div>
     <div class="nb">N.B : La présente attestation est délivrée en un seul exemplaire. Toute copie destinée à être produite doit être légalisée.</div>
