@@ -571,7 +571,7 @@ const ATTESTATION_BODY = `<style>
     background-size: 9mm 9mm; }
   .at { --c: {{institution.color}}; --a: {{institution.accentColor}}; --f: #5b21b6; }
   .at .frame { position: absolute; inset: 0; width: 210mm; height: 297mm; }
-  .at .in { position: absolute; top: 18mm; left: 21mm; right: 21mm; bottom: 16mm; }
+  .at .in { position: absolute; top: 18mm; left: 21mm; right: 21mm; bottom: 16mm; display: flex; flex-direction: column; }
   .at .head { display: flex; justify-content: space-between; align-items: flex-start; }
   .at .logo img { max-height: 24mm; max-width: 62mm; object-fit: contain; }
   .at .state { width: 64mm; text-align: center; line-height: 1.25; }
@@ -581,11 +581,11 @@ const ATTESTATION_BODY = `<style>
   .at .state .t { font-size: 4.6pt; text-transform: uppercase; color: #374151; }
   .at .num { text-align: right; font-weight: 700; font-size: 12.5pt; margin-top: 2mm; }
   .at h1 { text-align: center; font-size: 30pt; color: #14142b; margin: 1mm 0 4mm; letter-spacing: .01em; }
-  .at p { font-size: 12.5pt; line-height: 1.5; text-align: justify; margin: 0 0 3.2mm; }
+  .at p { font-size: 12.5pt; line-height: 1.55; text-align: justify; margin: 0 0 4mm; }
   .at .b { font-weight: 700; }
   .at .up { text-transform: uppercase; }
   .at .dip { line-height: 1.45; }
-  .at .foot { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 5mm; font-size: 12.5pt; }
+  .at .foot { display: flex; justify-content: space-between; align-items: flex-start; margin-top: auto; margin-bottom: 30mm; padding-top: 5mm; font-size: 12.5pt; }
   .at .sig { text-align: center; width: 94mm; font-size: 10.5pt; line-height: 1.35; position: relative; }
   .at .sig .t { font-weight: 700; font-size: 12.5pt; color: #1E0B3D; border-bottom: .5mm solid var(--a); margin-bottom: .8mm; }
   .at .sig .img { position: absolute; left: 0; right: 0; top: 4mm; height: 26mm; }
