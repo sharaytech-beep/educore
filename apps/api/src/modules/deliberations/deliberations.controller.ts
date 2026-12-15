@@ -292,6 +292,13 @@ export class DeliberationResultsController {
     return this.service.decide(id, body);
   }
 
+  /** Notes d'un étudiant pour un semestre : direction, ou l'étudiant (et ses tuteurs) pour un résultat publié. */
+  @RequirePermission(P.studentRead)
+  @Get(':id/marks')
+  marks(@Param('id', idPipe) id: string) {
+    return this.documents.marks(id);
+  }
+
   @RequirePermission(P.read)
   @Get(':id/changes')
   changes(@Param('id', idPipe) id: string) {

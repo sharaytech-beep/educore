@@ -13,6 +13,7 @@ import {
   type DeliberationStatus,
   type PaginatedResult,
   type StudentListItem,
+  type ResultMarksDto,
   type StudentResultDto,
 } from '@educore/validation';
 import {
@@ -31,7 +32,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useYearOptions } from '@/components/academics/shared';
 import { CursusDocuments } from '@/components/deliberations/attestations';
 import { useCan } from '@/components/providers/me-provider';
@@ -800,6 +801,7 @@ function StudentFile({ student }: { student: StudentListItem }) {
   );
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<ApiError | null>(null);
+  const [shown, setShown] = useState<string | null>(null);
   if (loading && !data) return <Loading />;
   if (error && !data) return <LoadError message={error.message} onRetry={reload} />;
   // Une ligne par délibération retenue : la session de rattrapage remplace la session normale.
@@ -830,6 +832,9 @@ function StudentFile({ student }: { student: StudentListItem }) {
         {student.lastName} {student.firstName} · {student.matricule}
       </p>
       {actionError && <Alert tone="error">{actionError.message}</Alert>}
+      {list.length > 0 && (
+        <p className="text-sm text-muted">Cliquez sur un semestre pour voir ses notes.</p>
+      )}
       {list.length === 0 ? (
         <p className="text-sm text-muted">Aucun résultat validé pour cet étudiant.</p>
       ) : (
@@ -845,39 +850,118 @@ function StudentFile({ student }: { student: StudentListItem }) {
           </THead>
           <tbody>
             {list.map((r) => (
-              <Tr key={r.resultId}>
-                <Td>{r.academicYearName}</Td>
-                <Td>{r.className}</Td>
-                <Td className="font-medium text-navy">{r.periodLabel}</Td>
-                <Td>{DELIBERATION_DECISION_LABELS[r.decision]}</Td>
-                <Td align="right">
-                  {r.kind === 'period' ? (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      loading={busy === r.resultId}
-                      onClick={() => void open(r.resultId)}
-                    >
-                      <FileDown className="size-4" />
-                      Relevé
-                    </Button>
-                  ) : r.decision === 'admitted' ? (
-                    <Link
-                      href={`/releves?${new URLSearchParams({ annee: r.academicYearId, classe: r.classId, onglet: 'attestations' }).toString()}`}
-                      className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-                    >
-                      Attestation et diplôme
-                      <ArrowRight className="size-4" aria-hidden />
-                    </Link>
-                  ) : (
-                    <span className="text-sm text-muted">—</span>
-                  )}
-                </Td>
-              </Tr>
+              <Fragment key={r.resultId}>
+                <Tr
+                  onClick={
+                    r.kind === 'period'
+                      ? () => setShown((x) => (x === r.resultId ? null : r.resultId))
+                      : undefined
+                  }
+                >
+                  <Td>{r.academicYearName}</Td>
+                  <Td>{r.className}</Td>
+                  <Td className="font-medium text-navy">
+                    {r.kind === 'period' ? (
+                      <span className="inline-flex items-center gap-1 text-primary">
+                        <ChevronRight
+                          className={`size-4 transition-transform ${shown === r.resultId ? 'rotate-90' : ''}`}
+                          aria-hidden
+                        />
+                        {r.periodLabel}
+                      </span>
+                    ) : (
+                      r.periodLabel
+                    )}
+                  </Td>
+                  <Td>{DELIBERATION_DECISION_LABELS[r.decision]}</Td>
+                  <Td align="right">
+                    {r.kind === 'period' ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        loading={busy === r.resultId}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void open(r.resultId);
+                        }}
+                      >
+                        <FileDown className="size-4" />
+                        Relevé
+                      </Button>
+                    ) : r.decision === 'admitted' ? (
+                      <Link
+                        href={`/releves?${new URLSearchParams({ annee: r.academicYearId, classe: r.classId, onglet: 'attestations' }).toString()}`}
+                        className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+                      >
+                        Attestation et diplôme
+                        <ArrowRight className="size-4" aria-hidden />
+                      </Link>
+                    ) : (
+                      <span className="text-sm text-muted">—</span>
+                    )}
+                  </Td>
+                </Tr>
+                {shown === r.resultId && (
+                  <tr>
+                    <td colSpan={5} className="bg-surface px-3 py-3">
+                      <ResultMarks resultId={r.resultId} />
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
             ))}
           </tbody>
         </Table>
       )}
+    </div>
+  );
+}
+
+/** Notes d'un semestre (mêmes valeurs que le relevé) : UE, matières, moyenne, crédits et décision. */
+function ResultMarks({ resultId }: { resultId: string }) {
+  const { data, error, loading, reload } = useApi<ResultMarksDto>(
+    `/deliberation-results/${resultId}/marks`,
+  );
+  if (loading && !data) return <Loading />;
+  if (error && !data) return <LoadError message={error.message} onRetry={reload} />;
+  if (!data) return null;
+  return (
+    <div className="space-y-3 text-sm">
+      {data.units.map((u) => (
+        <div key={u.code} className="rounded-lg border border-line bg-white">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line px-3 py-2">
+            <p className="font-semibold text-navy">
+              UE {u.index} : {u.name} <span className="font-normal text-muted">({u.code})</span>
+            </p>
+            <p className="text-muted">
+              Moyenne <b className="text-navy">{u.average}</b>/20 · Crédits{' '}
+              <b className="text-navy">
+                {u.creditsEarned}/{u.credits}
+              </b>{' '}
+              · <span className="text-navy">{u.statusLabel}</span>
+              {u.retake && <> · 2e session {u.retake}</>}
+            </p>
+          </div>
+          <ul className="divide-y divide-line">
+            {u.subjects.map((sub) => (
+              <li key={sub.code} className="flex justify-between gap-3 px-3 py-1.5">
+                <span>
+                  {sub.name} <span className="text-muted">({sub.code})</span>
+                </span>
+                <span className="tabular-nums font-medium text-navy">{sub.mark || '—'}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      <p className="rounded-lg bg-primary-light px-3 py-2 text-navy">
+        Moyenne du semestre <b>{data.result.finalAverage}</b>/20 · Mention{' '}
+        <b>{data.result.mention || '—'}</b> · Crédits{' '}
+        <b>
+          {data.result.creditsEarned}/{data.result.credits}
+        </b>{' '}
+        · Décision <b>{data.result.decisionLabel}</b>
+      </p>
     </div>
   );
 }

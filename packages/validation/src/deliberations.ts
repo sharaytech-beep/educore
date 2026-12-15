@@ -362,6 +362,32 @@ export interface StudentResultDto {
   canDownloadAttestation: boolean;
 }
 
+/** Notes d'un étudiant pour une délibération de période (mêmes valeurs que son relevé, rien n'est émis). */
+export interface ResultMarksDto {
+  title: string;
+  periodLabel: string;
+  academicYear: string;
+  units: {
+    index: number;
+    code: string;
+    name: string;
+    credits: number;
+    creditsEarned: number;
+    average: string;
+    statusLabel: string;
+    firstSession: string;
+    retake: string;
+    subjects: { code: string; name: string; mark: string }[];
+  }[];
+  result: {
+    finalAverage: string;
+    mention: string;
+    credits: number;
+    creditsEarned: number;
+    decisionLabel: string;
+  };
+}
+
 // ─── Attestations de réussite d'une promotion (fin de cursus) ───
 
 /**

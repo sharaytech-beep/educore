@@ -235,6 +235,27 @@ describe("import d'une promotion : enregistrement", () => {
     }
   });
 
+  it("donne les notes d'un semestre d'un étudiant, comme sur son relevé, sans rien émettre", async () => {
+    const s1 = await fx.owner.deliberation.findFirstOrThrow({
+      where: { institutionId: A.id, kind: 'period', periodIndex: 1 },
+    });
+    const result = await fx.owner.deliberationResult.findFirstOrThrow({
+      where: { deliberationId: s1.id },
+      select: { id: true, average: true },
+    });
+    const res = await dgA.get(`/api/v1/deliberation-results/${result.id}/marks`);
+    expect(res.status).toBe(200);
+    expect(res.body.units.length).toBeGreaterThan(0);
+    expect(res.body.units[0].subjects.length).toBeGreaterThan(0);
+    expect(res.body.result.finalAverage).toBe(Number(result.average).toFixed(2).replace('.', ','));
+    const issued = await fx.owner.deliberationResult.findUniqueOrThrow({
+      where: { id: result.id },
+      select: { bulletinDocumentId: true },
+    });
+    expect(issued.bulletinDocumentId).toBeNull();
+    expect((await dgB.get(`/api/v1/deliberation-results/${result.id}/marks`)).status).toBe(404);
+  });
+
   it("clôt l'année et n'a envoyé aucune notification aux étudiants", async () => {
     const res = await run(dgA, 'complete');
     expect(res.status).toBe(200);

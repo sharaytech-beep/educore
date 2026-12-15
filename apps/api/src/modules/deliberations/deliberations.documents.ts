@@ -11,6 +11,7 @@ import {
   type CursusAttestationsDto,
   type GeneratedDocumentDto,
   type JuryRole,
+  type ResultMarksDto,
   type StudentDetail,
 } from '@educore/validation';
 import type { PeriodResult, UnitResult } from '@educore/shared';
@@ -351,6 +352,39 @@ export class DeliberationDocumentsService implements OnModuleInit {
   }
 
   /** Relevé d'un étudiant : émis une fois (numéro, QR), réutilisé ensuite tant qu'il n'est pas révoqué. */
+  /** Notes d'un résultat de période, calculées comme pour le relevé, sans émettre de document. */
+  async marks(resultId: string): Promise<ResultMarksDto> {
+    const found = await this.service.resultFor(resultId, false);
+    if (found.deliberation.kind === 'year') {
+      throw conflict('BULLETIN_BY_PERIOD', 'Les notes se consultent par semestre.');
+    }
+    const d = await this.bulletinData(found);
+    return {
+      title: d.title,
+      periodLabel: d.period.label,
+      academicYear: d.enrollment.academicYear,
+      units: d.units.map((u) => ({
+        index: u.index,
+        code: u.code,
+        name: u.name,
+        credits: u.credits,
+        creditsEarned: u.creditsEarned,
+        average: u.average,
+        statusLabel: u.statusLabel,
+        firstSession: u.firstSession,
+        retake: u.retake,
+        subjects: u.subjects.map((s) => ({ code: s.code, name: s.name, mark: s.mark })),
+      })),
+      result: {
+        finalAverage: d.result.finalAverage,
+        mention: d.result.mention,
+        credits: d.result.credits,
+        creditsEarned: d.result.creditsEarned,
+        decisionLabel: d.result.decisionLabel,
+      },
+    };
+  }
+
   async bulletin(resultId: string, staffOnly: boolean): Promise<string> {
     const found = await this.service.resultFor(resultId, staffOnly);
     if (found.deliberation.kind === 'year') {
