@@ -14,10 +14,13 @@ import {
   type PaginatedResult,
 } from '@educore/validation';
 import {
+  ArrowRight,
+  CalendarRange,
   ChevronRight,
   FileDown,
   FileSpreadsheet,
   Gavel,
+  GraduationCap,
   Layers,
   Plus,
   Settings2,
@@ -272,6 +275,19 @@ function Tile({
   );
 }
 
+/** Couleur du point d'état (le statut est une information, pas un bouton). */
+const DOT: Record<DeliberationStatus, string> = {
+  entry: 'bg-slate-400',
+  verification: 'bg-slate-400',
+  entry_closed: 'bg-sky-500',
+  computed: 'bg-sky-500',
+  prepared: 'bg-sky-500',
+  jury: 'bg-warning',
+  decided: 'bg-warning',
+  validated: 'bg-success',
+  published: 'bg-success',
+};
+
 const order = (d: DeliberationDto) =>
   (d.kind === 'year' ? 100 : (d.periodIndex ?? 0)) * 2 + (d.session === 'retake' ? 1 : 0);
 
@@ -294,27 +310,50 @@ function ClassView({
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {sorted.map((d) => (
-            <Link key={d.id} href={`/deliberations/${d.id}`} className="block">
-              <Card className="h-full transition hover:border-primary">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
+            <Link
+              key={d.id}
+              href={`/deliberations/${d.id}`}
+              className="group block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <Card className="flex h-full flex-col transition group-hover:border-primary group-hover:shadow-md">
+                <div className="flex items-start gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-light text-primary">
+                    {d.kind === 'year' ? (
+                      <GraduationCap className="size-5" aria-hidden />
+                    ) : (
+                      <CalendarRange className="size-5" aria-hidden />
+                    )}
+                  </span>
+                  <div className="min-w-0">
                     <p className="font-semibold text-navy">{d.title}</p>
                     <p className="text-sm text-muted">{klass.name}</p>
                   </div>
-                  <DeliberationStatusBadge status={d.status} />
                 </div>
-                <p className="mt-3 text-sm text-muted">
-                  {d.results > 0 ? `${d.results} étudiant(s)` : 'Résultats non calculés'}
-                  {d.meetingAt && (
-                    <>
-                      {' · jury le '}
-                      <DateDisplay value={d.meetingAt.slice(0, 10)} />
-                    </>
+                <p className="mt-3 flex items-center gap-2 text-sm">
+                  <span className={`size-2 rounded-full ${DOT[d.status]}`} aria-hidden />
+                  <span className="text-navy">{DELIBERATION_STATUS_LABELS[d.status]}</span>
+                  {d.reopenCount > 0 && (
+                    <span className="text-xs text-warning">· rouverte {d.reopenCount} fois</span>
                   )}
                 </p>
-                {d.reopenCount > 0 && (
-                  <p className="mt-1 text-xs text-warning">Rouverte {d.reopenCount} fois</p>
-                )}
+                <div className="mt-4 flex items-center justify-between gap-2 border-t border-line pt-3 text-sm">
+                  <span className="text-muted">
+                    {d.results > 0 ? `${d.results} étudiant(s)` : 'Résultats non calculés'}
+                    {d.meetingAt && (
+                      <>
+                        {' · jury le '}
+                        <DateDisplay value={d.meetingAt.slice(0, 10)} />
+                      </>
+                    )}
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1 font-medium text-primary">
+                    Ouvrir
+                    <ArrowRight
+                      className="size-4 transition-transform group-hover:translate-x-0.5"
+                      aria-hidden
+                    />
+                  </span>
+                </div>
               </Card>
             </Link>
           ))}
