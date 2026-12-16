@@ -590,6 +590,37 @@ export const COMMUNICATION_EVENTS = {
       whatsapp: { body: 'Bonjour {{prenom}}, votre document {{document}} est prêt.' },
     },
   },
+  'documents.issued': {
+    label: 'Document officiel émis',
+    description:
+      'L’établissement délivre un relevé de notes, une attestation de réussite ou un diplôme à l’étudiant.',
+    audience: 'L’étudiant',
+    group: 'scolarite',
+    mandatory: false,
+    defaultChannels: ['in_app', 'email'],
+    variables: [
+      ...PERSON,
+      ...STUDENT,
+      { key: 'document', label: 'Document', example: 'Attestation de réussite' },
+      { key: 'numero', label: 'Numéro', example: 'AA2526SIO_A001' },
+    ],
+    defaults: {
+      in_app: {
+        subject: 'Nouveau document : {{document}}',
+        body: 'Votre document « {{document}} » est disponible dans votre espace (Documents).',
+      },
+      email: {
+        subject: '{{etablissement}} — {{document}} disponible',
+        body: 'Bonjour {{prenom}},\n\nVotre document « {{document}} » (n° {{numero}}) est disponible dans votre espace étudiant, rubrique Documents.',
+      },
+      sms: {
+        body: '{{etablissement}} : votre document {{document}} est disponible dans votre espace.',
+      },
+      whatsapp: {
+        body: 'Bonjour {{prenom}}, votre document {{document}} est disponible dans votre espace étudiant.',
+      },
+    },
+  },
   'communication.announcement': {
     label: 'Annonce',
     description: 'Annonce publiée par l’établissement (le texte est celui de l’annonce).',

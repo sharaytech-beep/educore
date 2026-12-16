@@ -23,6 +23,9 @@ l'invitation en attente (« Renvoyer », « Annuler ») ou le compte relié (« 
 dans le dossier ne crée aucun compte. Pour une promotion entière : liste des étudiants › « Ouvrir les espaces
 étudiants » (filtres de la liste, bilan, envoi par lots avec avancement, liste des dossiers sans adresse).
 
+**Documents** (D-106) : l'étudiant demande aussi son relevé de notes ou son attestation de réussite ; il est prévenu
+dès qu'un relevé, une attestation ou un diplôme est émis à son nom, et le télécharge dans la rubrique Documents.
+
 **Redirection après connexion** : un compte sans rôle de personnel (seulement étudiant, enseignant ou parent) arrive
 sur son portail ; un membre du personnel garde le back-office, avec les entrées « Mes espaces » s'il est aussi
 enseignant ou étudiant, et passe d'un espace à l'autre par le menu du compte.

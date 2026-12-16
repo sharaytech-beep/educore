@@ -1,12 +1,13 @@
 'use client';
 
 import {
+  REQUESTABLE_DOCUMENT_KEYS,
+  REQUESTABLE_DOCUMENT_LABELS,
   STUDENT_DOCUMENT_KEYS,
-  STUDENT_DOCUMENT_LABELS,
   type GeneratedDocumentDto,
   type PaginatedResult,
   type StudentDetail,
-  type StudentDocumentKey,
+  type RequestableDocumentKey,
 } from '@educore/validation';
 import { Ban, ExternalLink, FilePlus2, Send } from 'lucide-react';
 import { useState } from 'react';
@@ -133,7 +134,7 @@ export function StudentIssuedDocuments({ student }: { student: StudentDetail }) 
         open={dialog !== null}
         mode={dialog ?? 'issue'}
         student={student}
-        kinds={dialog === 'request' ? [...STUDENT_DOCUMENT_KEYS] : kinds}
+        kinds={dialog === 'request' ? [...REQUESTABLE_DOCUMENT_KEYS] : kinds}
         onClose={() => setDialog(null)}
         onDone={(opened) => {
           setDialog(null);
@@ -165,12 +166,12 @@ function IssueDialog({
   open: boolean;
   mode: 'issue' | 'request';
   student: StudentDetail;
-  kinds: StudentDocumentKey[];
+  kinds: RequestableDocumentKey[];
   onClose: () => void;
   onDone: (documentId: string | null) => void;
 }) {
   const toast = useToast();
-  const [templateKey, setKey] = useState<StudentDocumentKey>('students.school_certificate');
+  const [templateKey, setKey] = useState<RequestableDocumentKey>('students.school_certificate');
   const [purpose, setPurpose] = useState('');
   const [error, setError] = useState<ApiError | null>(null);
   const [saving, setSaving] = useState(false);
@@ -208,7 +209,7 @@ function IssueDialog({
       onDone(null);
     } else {
       const doc = result.data as GeneratedDocumentDto;
-      toast.success(`${STUDENT_DOCUMENT_LABELS[templateKey]} émis(e) : n° ${doc.number}.`);
+      toast.success(`${REQUESTABLE_DOCUMENT_LABELS[templateKey]} émis(e) : n° ${doc.number}.`);
       onDone(doc.id);
     }
   }
@@ -226,12 +227,12 @@ function IssueDialog({
         <SelectField
           label="Document *"
           value={templateKey}
-          onChange={(e) => setKey(e.target.value as StudentDocumentKey)}
+          onChange={(e) => setKey(e.target.value as RequestableDocumentKey)}
           error={fieldError(error, 'templateKey')}
         >
           {kinds.map((k) => (
             <option key={k} value={k}>
-              {STUDENT_DOCUMENT_LABELS[k]}
+              {REQUESTABLE_DOCUMENT_LABELS[k]}
             </option>
           ))}
         </SelectField>
@@ -240,7 +241,11 @@ function IssueDialog({
             label="Motif (facultatif)"
             value={purpose}
             onChange={(e) => setPurpose(e.target.value)}
-            placeholder="Ex. demande de bourse, stage, visa…"
+            placeholder={
+              templateKey === 'deliberations.transcript'
+                ? 'Ex. relevé du semestre 1, 2025-2026 — pour un dossier de bourse'
+                : 'Ex. demande de bourse, stage, visa…'
+            }
             error={fieldError(error, 'purpose')}
           />
         )}

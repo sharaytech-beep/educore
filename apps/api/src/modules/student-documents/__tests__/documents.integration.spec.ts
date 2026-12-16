@@ -4,7 +4,7 @@
  * débit, révocation, données figées garanties par la base, modèles personnalisés, demandes, cartes, isolation (404)
  * et refus (403).
  */
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -388,6 +388,53 @@ describe('demandes de documents', () => {
     const cancelled = await studentA.post(`/api/v1/document-requests/${req.body.id}/cancel`);
     expect(cancelled.status).toBe(201);
     expect(cancelled.body.status).toBe('cancelled');
+  });
+
+  it('relevé demandé par l’étudiant : délivré en remettant un relevé déjà émis (D-106)', async () => {
+    const req = await studentA.post('/api/v1/document-requests').send({
+      studentId: ids.awa,
+      templateKey: 'deliberations.transcript',
+      purpose: 'Relevé du semestre 1 pour une bourse',
+    });
+    expect(req.status).toBe(201);
+    const review = (body: object) =>
+      regA.post(`/api/v1/document-requests/${req.body.id}/review`).send(body);
+
+    // Sans document choisi, ou avec un document qui n'est pas un relevé : refus, la demande reste ouverte.
+    expect((await review({ decision: 'approve' })).status).toBe(400);
+    const wrong = await review({ decision: 'approve', documentId: ids.cert });
+    expect(wrong.status).toBe(409);
+    expect(wrong.body.error.code).toBe('DOCUMENT_MISMATCH');
+
+    // Relevé émis depuis les délibérations (simulé : même fichier, modèle de relevé).
+    const cert = await fx.owner.generatedDocument.findUniqueOrThrow({ where: { id: ids.cert } });
+    const transcript = await fx.owner.generatedDocument.create({
+      data: {
+        institutionId: cert.institutionId,
+        number: `REL-${randomUUID().slice(0, 8)}`,
+        templateKey: 'deliberations.transcript_components',
+        title: 'Relevé de notes — Semestre 1',
+        studentId: ids.awa,
+        holderName: cert.holderName,
+        data: {},
+        fileId: cert.fileId,
+        sha256: cert.sha256,
+        verificationCode: randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase(),
+      },
+    });
+    const ok = await review({ decision: 'approve', documentId: transcript.id });
+    expect(ok.status).toBe(201);
+    expect(ok.body).toMatchObject({ status: 'approved', documentId: transcript.id });
+    expect((await studentA.get(`/api/v1/documents/${transcript.id}`)).status).toBe(200);
+
+    // Le même relevé peut répondre à une seconde demande.
+    const again = await studentA
+      .post('/api/v1/document-requests')
+      .send({ studentId: ids.awa, templateKey: 'deliberations.transcript' });
+    const second = await regA
+      .post(`/api/v1/document-requests/${again.body.id}/review`)
+      .send({ decision: 'approve', documentId: transcript.id });
+    expect(second.status).toBe(201);
   });
 
   it('l’étudiant ne voit que ses propres documents', async () => {

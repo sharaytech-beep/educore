@@ -420,6 +420,23 @@ export class CommunicationSubscribers implements OnModuleInit {
       });
     });
 
+    on<{ studentId: string; documentName: string; number: string }>(
+      'documents.issued',
+      async (e, tx) => {
+        await this.toStudents(
+          tx,
+          'documents.issued',
+          [e.payload.studentId],
+          'student_only',
+          'documents',
+          {
+            values: { document: e.payload.documentName, numero: e.payload.number },
+            sourceId: e.id,
+          },
+        );
+      },
+    );
+
     on<{ studentId: string; documentName: string }>('documents.request_ready', async (e, tx) => {
       await this.toStudents(
         tx,

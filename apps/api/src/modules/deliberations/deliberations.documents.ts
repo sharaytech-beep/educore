@@ -410,6 +410,7 @@ export class DeliberationDocumentsService implements OnModuleInit {
       fileName: this.fileName('releve', found.student.matricule),
       studentId: found.studentId,
       holderName: data.student.fullName,
+      notifyHolder: staffOnly,
       ...(number ? { number } : {}),
     });
     await this.repository.setResultDocument(found.id, { bulletinDocumentId: issued.id });
@@ -481,6 +482,7 @@ export class DeliberationDocumentsService implements OnModuleInit {
       fileName: this.fileName('attestation-reussite', found.student.matricule),
       studentId: found.studentId,
       holderName: bulletin.student.fullName,
+      notifyHolder: staffOnly,
       ...(number ? { number } : {}),
     });
     await this.repository.setResultDocument(found.id, { attestationDocumentId: issued.id });
@@ -551,6 +553,7 @@ export class DeliberationDocumentsService implements OnModuleInit {
       fileName: this.fileName('diplome', found.student.matricule),
       studentId: found.studentId,
       holderName: bulletin.student.fullName,
+      notifyHolder: true,
       ...(number ? { number } : {}),
     });
     await this.repository.setResultDocument(found.id, { diplomaDocumentId: issued.id });

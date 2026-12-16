@@ -86,6 +86,11 @@ export interface IssueRequest<D = Record<string, unknown>> extends DocumentReque
   batchId?: string | null;
   /** Numéro déjà attribué par le module (ex. numéro de reçu) ; sinon séquence « document ». */
   number?: string;
+  /**
+   * Prévenir l'étudiant (événement `documents.issued`, notification du module 16) : relevé, attestation ou diplôme
+   * émis par l'établissement ; pas quand l'étudiant télécharge lui-même son document.
+   */
+  notifyHolder?: boolean;
 }
 
 export interface IssuedDocument {

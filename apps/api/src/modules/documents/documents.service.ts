@@ -6,7 +6,9 @@ import { AuditService } from '../../core/audit/audit.service';
 import { currentInstitutionId, currentUserId } from '../../core/common';
 import { ENV } from '../../core/config/config.module';
 import type { Env } from '../../core/config/env';
+import { PrismaService } from '../../core/database/prisma.service';
 import { ApiException } from '../../core/errors/api-exception';
+import { DomainEventsService } from '../../core/events/domain-events.service';
 import { StorageService } from '../../core/storage/storage.service';
 import { NumberingService } from '../institution/numbering.service';
 import { SettingsService } from '../institution/settings.service';
@@ -26,6 +28,16 @@ import {
   type IssueRequest,
 } from './document-generator';
 import { PdfRenderer, type PageFormat } from './pdf-renderer';
+
+/** Événement émis quand un document officiel est délivré à un étudiant (module 16 : « Document disponible »). */
+export const DOCUMENT_ISSUED = 'documents.issued';
+export interface DocumentIssuedPayload {
+  documentId: string;
+  studentId: string;
+  templateKey: string;
+  documentName: string;
+  number: string;
+}
 import { renderSource } from './template-language';
 import { stateHeader } from './state-header';
 
@@ -89,6 +101,8 @@ export class DocumentsService implements DocumentGenerator {
     private readonly storage: StorageService,
     private readonly audit: AuditService,
     @Inject(ENV) private readonly env: Env,
+    private readonly events: DomainEventsService,
+    private readonly prisma: PrismaService,
   ) {
     this.register({
       key: TABLE_TEMPLATE,
@@ -230,6 +244,16 @@ export class DocumentsService implements DocumentGenerator {
       entityId: row.id,
       after: { number, templateKey: template.key, holderName: request.holderName },
     });
+    if (request.notifyHolder && request.studentId) {
+      const payload: DocumentIssuedPayload = {
+        documentId: row.id,
+        studentId: request.studentId,
+        templateKey: template.key,
+        documentName: row.title,
+        number,
+      };
+      await this.prisma.tx((tx) => this.events.publish(tx, DOCUMENT_ISSUED, payload));
+    }
     return {
       id: row.id,
       number,

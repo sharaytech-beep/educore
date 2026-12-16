@@ -32,6 +32,35 @@ export const STUDENT_DOCUMENT_LABELS: Record<StudentDocumentKey, string> = {
   'students.card': 'Carte d’étudiant',
 };
 
+/**
+ * Documents qu'un étudiant (ou la scolarité pour lui) peut demander. Le relevé et l'attestation de réussite sont
+ * émis depuis les délibérations (module 13) : la demande est délivrée en y joignant un document déjà émis.
+ */
+export const LINKED_REQUEST_KEYS = [
+  'deliberations.transcript',
+  'deliberations.attestation',
+] as const;
+export type LinkedRequestKey = (typeof LINKED_REQUEST_KEYS)[number];
+export const REQUESTABLE_DOCUMENT_KEYS = [
+  ...STUDENT_DOCUMENT_KEYS,
+  ...LINKED_REQUEST_KEYS,
+] as const;
+export type RequestableDocumentKey = (typeof REQUESTABLE_DOCUMENT_KEYS)[number];
+export const REQUESTABLE_DOCUMENT_LABELS: Record<RequestableDocumentKey, string> = {
+  ...STUDENT_DOCUMENT_LABELS,
+  'deliberations.transcript': 'Relevé de notes',
+  'deliberations.attestation': 'Attestation de réussite',
+};
+export function isLinkedRequestKey(key: string): key is LinkedRequestKey {
+  return (LINKED_REQUEST_KEYS as readonly string[]).includes(key);
+}
+/** Documents émis qui peuvent délivrer une demande liée (préfixe du modèle). */
+export function matchesLinkedRequest(key: LinkedRequestKey, templateKey: string): boolean {
+  return key === 'deliberations.transcript'
+    ? templateKey.startsWith('deliberations.transcript')
+    : templateKey === 'deliberations.attestation';
+}
+
 // ─── Modèles personnalisables ──────────────────────────────────────────────────
 
 export interface DocumentTemplateVariable {
@@ -140,7 +169,7 @@ export const DOCUMENT_REQUEST_STATUS_LABELS: Record<DocumentRequestStatus, strin
 
 export const createDocumentRequestSchema = z.object({
   studentId: uuidSchema,
-  templateKey: z.enum(STUDENT_DOCUMENT_KEYS, { error: 'Choisissez un document.' }),
+  templateKey: z.enum(REQUESTABLE_DOCUMENT_KEYS, { error: 'Choisissez un document.' }),
   purpose: optionalText(300),
   copies: z.coerce.number().int().min(1, 'Au moins 1.').max(10, '10 au maximum.').default(1),
 });
@@ -150,6 +179,8 @@ export const reviewDocumentRequestSchema = z
   .object({
     decision: z.enum(['approve', 'reject']),
     note: optionalText(500),
+    /** Relevé ou attestation : document déjà émis (délibérations) remis à l'étudiant. */
+    documentId: uuidSchema.optional(),
   })
   .refine((v) => v.decision === 'approve' || !!v.note, {
     path: ['note'],
@@ -168,7 +199,7 @@ export interface DocumentRequestDto {
   studentId: string;
   studentName: string;
   matricule: string;
-  templateKey: StudentDocumentKey;
+  templateKey: RequestableDocumentKey;
   purpose: string | null;
   copies: number;
   status: DocumentRequestStatus;

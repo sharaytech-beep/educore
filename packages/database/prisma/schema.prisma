@@ -2003,7 +2003,7 @@ model GeneratedDocument {
 
   institution Institution      @relation(fields: [institutionId], references: [id], onDelete: Restrict)
   student     Student?         @relation(fields: [studentId], references: [id], onDelete: Restrict)
-  request     DocumentRequest?
+  requests    DocumentRequest[]
 
   // Numéro unique parmi les documents valides : index partiel `generated_documents_number_valid_unique` (SQL, D-103).
   @@index([institutionId, number])
@@ -2026,7 +2026,8 @@ model DocumentRequest {
   reviewedById  String?               @map("reviewed_by_id") @db.Uuid
   reviewedAt    DateTime?             @map("reviewed_at") @db.Timestamptz(3)
   reviewNote    String?               @map("review_note")
-  documentId    String?               @unique @map("document_id") @db.Uuid
+  /// Document remis ; un relevé ou une attestation déjà émis peut répondre à plusieurs demandes (D-106).
+  documentId    String?               @map("document_id") @db.Uuid
   createdAt     DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -2036,6 +2037,7 @@ model DocumentRequest {
 
   @@index([institutionId, status])
   @@index([studentId])
+  @@index([documentId])
   @@map("document_requests")
 }
 

@@ -1380,3 +1380,25 @@ rien, et un étudiant importé ou saisi à la main ne pouvait pas se connecter (
 
 **Conséquences.** La connexion par code e-mail (D-84) et l'invitation exigent un SMTP fonctionnel en production.
 Les tuteurs (portail parent) n'ont pas encore d'équivalent : à faire sur le même modèle.
+
+## D-106 — Relevé et attestation de réussite demandés depuis l'espace étudiant ; avis de document émis (Acceptée le 16/12/2026, demande du client)
+
+**Contexte.** L'étudiant ne pouvait demander qu'un certificat de scolarité, une attestation d'inscription ou sa carte.
+Les relevés, attestations de réussite et diplômes, émis depuis les délibérations (module 13), arrivaient dans son
+espace sans qu'il en soit prévenu.
+
+**Décision.**
+
+- « Relevé de notes » et « Attestation de réussite » s'ajoutent aux documents demandables
+  (`REQUESTABLE_DOCUMENT_KEYS`). Ces documents dépendent d'une délibération : la scolarité délivre la demande en
+  choisissant un document **déjà émis** de l'étudiant (relevé : modèles `deliberations.transcript_*` ; attestation :
+  `deliberations.attestation`), non révoqué ; s'il n'y en a pas, elle l'imprime d'abord depuis les délibérations.
+  Le même document peut répondre à plusieurs demandes (index unique de `document_requests.document_id` remplacé par
+  un index simple, migration `20261231170000`).
+- Événement `documents.issued` publié par `DocumentsService.issue` quand l'appelant le demande (`notifyHolder`) :
+  relevé, attestation et diplôme émis par l'établissement, pas quand l'étudiant télécharge lui-même son relevé.
+  Notification « Document officiel émis » (application et e-mail par défaut, modèle modifiable) vers la rubrique
+  Documents de l'espace étudiant ; jamais aux tuteurs (`student_only`).
+
+**Conséquences.** Imprimer les relevés d'une classe prévient chaque étudiant de la classe ; « Refaire » (D-103) les
+prévient de nouveau.

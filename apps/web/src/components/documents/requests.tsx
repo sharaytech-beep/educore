@@ -3,8 +3,12 @@
 import {
   DOCUMENT_REQUEST_STATUSES,
   DOCUMENT_REQUEST_STATUS_LABELS,
-  STUDENT_DOCUMENT_LABELS,
+  REQUESTABLE_DOCUMENT_LABELS,
+  isLinkedRequestKey,
+  matchesLinkedRequest,
   type DocumentRequestDto,
+  type GeneratedDocumentDto,
+  type PaginatedResult,
 } from '@educore/validation';
 import { Check, ExternalLink, Inbox, Undo2, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -19,6 +23,7 @@ import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { SelectField } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
 import { apiFetch, fieldError, type ApiError } from '@/lib/api-client';
+import { useApi } from '@/lib/use-api';
 import { openDocument } from './registry';
 import { RequestStatusBadge, frDateTime } from './shared';
 
@@ -64,7 +69,7 @@ export function DocumentRequests({ studentId }: { studentId?: string }) {
       header: 'Document',
       render: (r) => (
         <div>
-          <p className="text-navy">{STUDENT_DOCUMENT_LABELS[r.templateKey]}</p>
+          <p className="text-navy">{REQUESTABLE_DOCUMENT_LABELS[r.templateKey]}</p>
           <p className="text-xs text-muted">
             {[r.purpose, r.copies > 1 ? `${r.copies} exemplaires` : null]
               .filter(Boolean)
@@ -176,11 +181,26 @@ function ReviewDialogs({
 }) {
   const toast = useToast();
   const [note, setNote] = useState('');
+  const [documentId, setDocumentId] = useState('');
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
+  const linked =
+    action?.kind === 'approve' && isLinkedRequestKey(action.request.templateKey)
+      ? action.request
+      : null;
+  const issued = useApi<PaginatedResult<GeneratedDocumentDto>>(
+    linked ? `/documents?studentId=${linked.studentId}&pageSize=50&sort=-issuedAt` : null,
+  );
+  const candidates =
+    linked && isLinkedRequestKey(linked.templateKey)
+      ? (issued.data?.data ?? []).filter(
+          (d) => !d.revokedAt && matchesLinkedRequest(linked.templateKey as never, d.templateKey),
+        )
+      : [];
 
   function close() {
     setNote('');
+    setDocumentId('');
     setError(null);
     onClose();
   }
@@ -194,7 +214,11 @@ function ReviewDialogs({
       kind === 'cancel'
         ? await apiFetch(`/document-requests/${request.id}/cancel`, { method: 'POST' })
         : await apiFetch(`/document-requests/${request.id}/review`, {
-            body: { decision: kind, note: note || undefined },
+            body: {
+              decision: kind,
+              note: note || undefined,
+              documentId: linked ? documentId || candidates[0]?.id : undefined,
+            },
           });
     setBusy(false);
     if (!result.ok) {
@@ -203,13 +227,61 @@ function ReviewDialogs({
     }
     toast.success(
       kind === 'approve'
-        ? `${STUDENT_DOCUMENT_LABELS[request.templateKey]} délivré(e) à ${request.studentName}.`
+        ? `${REQUESTABLE_DOCUMENT_LABELS[request.templateKey]} délivré(e) à ${request.studentName}.`
         : kind === 'reject'
           ? 'Demande refusée.'
           : 'Demande annulée.',
     );
     setNote('');
     onDone();
+  }
+
+  if (linked) {
+    const label = REQUESTABLE_DOCUMENT_LABELS[linked.templateKey];
+    return (
+      <Dialog open onClose={close} title={`Délivrer : ${label}`}>
+        <div className="space-y-4">
+          <p className="text-sm text-muted">
+            {linked.studentName} · {linked.matricule}
+            {linked.purpose && <> — « {linked.purpose} »</>}
+          </p>
+          {issued.loading && !issued.data ? (
+            <p className="text-sm text-muted">Recherche des documents émis…</p>
+          ) : candidates.length === 0 ? (
+            <Alert tone="warning">
+              Aucun(e) {label.toLowerCase()} valide n’a encore été émis(e) pour cet étudiant.
+              Imprimez-le d’abord depuis Délibérations (relevés de la classe, ou Relevés et
+              diplômes), puis revenez délivrer la demande.
+            </Alert>
+          ) : (
+            <SelectField
+              label="Document remis à l’étudiant *"
+              value={documentId || candidates[0]!.id}
+              onChange={(e) => setDocumentId(e.target.value)}
+              error={fieldError(error, 'documentId')}
+            >
+              {candidates.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.title} — n° {d.number} ({new Date(d.issuedAt).toLocaleDateString('fr-FR')})
+                </option>
+              ))}
+            </SelectField>
+          )}
+          <p className="text-xs text-muted">
+            L’étudiant est prévenu et retrouve le document dans son espace (Documents).
+          </p>
+          {error && !error.details && <Alert tone="error">{error.message}</Alert>}
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={close} disabled={busy}>
+              Annuler
+            </Button>
+            <Button loading={busy} disabled={candidates.length === 0} onClick={() => void run()}>
+              Délivrer
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+    );
   }
 
   if (action?.kind === 'reject') {
@@ -250,7 +322,7 @@ function ReviewDialogs({
       open={action !== null}
       title={
         action?.kind === 'approve'
-          ? `Délivrer : ${STUDENT_DOCUMENT_LABELS[action.request.templateKey]}`
+          ? `Délivrer : ${REQUESTABLE_DOCUMENT_LABELS[action.request.templateKey]}`
           : 'Annuler la demande'
       }
       message={

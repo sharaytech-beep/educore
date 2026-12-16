@@ -2,7 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import {
   ENROLLMENT_TYPE_LABELS,
-  STUDENT_DOCUMENT_LABELS,
+  REQUESTABLE_DOCUMENT_LABELS,
+  isLinkedRequestKey,
+  matchesLinkedRequest,
+  type RequestableDocumentKey,
   type CreateDocumentRequestInput,
   type DocumentRequestDto,
   type DocumentRequestListQuery,
@@ -242,7 +245,7 @@ export class StudentDocumentsService implements OnModuleInit {
     if (await this.repository.findPending(student.id, input.templateKey)) {
       throw conflict(
         'REQUEST_PENDING',
-        `Une demande de ${STUDENT_DOCUMENT_LABELS[input.templateKey].toLowerCase()} est déjà en attente pour cet étudiant.`,
+        `Une demande de ${REQUESTABLE_DOCUMENT_LABELS[input.templateKey].toLowerCase()} est déjà en attente pour cet étudiant.`,
       );
     }
     const row = await this.repository.createRequest({
@@ -303,6 +306,24 @@ export class StudentDocumentsService implements OnModuleInit {
   async review(id: string, input: ReviewDocumentRequestInput): Promise<DocumentRequestDto> {
     const row = await this.visibleRequest(id);
     const userId = currentUserId();
+    const key = row.templateKey as RequestableDocumentKey;
+    // Relevé ou attestation : on remet un document déjà émis depuis les délibérations, de cet étudiant.
+    let linkedId: string | null = null;
+    if (input.decision === 'approve' && isLinkedRequestKey(key)) {
+      if (!input.documentId) {
+        throw new ApiException(400, 'VALIDATION_ERROR', 'Choisissez le document à remettre.', [
+          { path: 'documentId', message: 'Choisissez le document à remettre.' },
+        ]);
+      }
+      const doc = await this.registry.row(input.documentId, [row.studentId]);
+      if (doc.revokedAt || !matchesLinkedRequest(key, doc.templateKey)) {
+        throw conflict(
+          'DOCUMENT_MISMATCH',
+          `Ce document n’est pas un(e) ${REQUESTABLE_DOCUMENT_LABELS[key].toLowerCase()} valide de l’étudiant.`,
+        );
+      }
+      linkedId = doc.id;
+    }
     const closed = await this.repository.closeRequest(id, {
       status: input.decision === 'approve' ? 'approved' : 'rejected',
       reviewedById: userId,
@@ -312,22 +333,26 @@ export class StudentDocumentsService implements OnModuleInit {
     if (!closed) throw conflict('REQUEST_CLOSED', 'Cette demande a déjà été traitée.');
     if (input.decision === 'approve') {
       try {
-        const doc = await this.issue(row.studentId, {
-          templateKey: row.templateKey as StudentDocumentKey,
-          purpose: row.purpose,
-        });
-        await this.repository.setDocument(id, doc.id);
+        const documentId =
+          linkedId ??
+          (
+            await this.issue(row.studentId, {
+              templateKey: key as StudentDocumentKey,
+              purpose: row.purpose,
+            })
+          ).id;
+        await this.repository.setDocument(id, documentId);
       } catch (error) {
         await this.repository.reopen(id);
         throw error;
       }
-      const templateKey = row.templateKey as StudentDocumentKey;
+      const templateKey = key;
       await this.repository.tx((tx) =>
         this.events.publish(tx, StudentDocumentsEvents.requestReady, {
           requestId: id,
           studentId: row.studentId,
           templateKey,
-          documentName: STUDENT_DOCUMENT_LABELS[templateKey] ?? templateKey,
+          documentName: REQUESTABLE_DOCUMENT_LABELS[templateKey] ?? templateKey,
         }),
       );
     }
@@ -379,7 +404,7 @@ export class StudentDocumentsService implements OnModuleInit {
       studentId: r.studentId,
       studentName: `${r.student.lastName.toUpperCase()} ${r.student.firstName}`,
       matricule: r.student.matricule,
-      templateKey: r.templateKey as StudentDocumentKey,
+      templateKey: r.templateKey as RequestableDocumentKey,
       purpose: r.purpose,
       copies: r.copies,
       status: r.status,
