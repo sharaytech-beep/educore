@@ -13,6 +13,7 @@ import {
   signIn,
   testEnv,
 } from '../../../core/auth/__tests__/helpers';
+import { DomainEventsService } from '../../../core/events/domain-events.service';
 import { PROMOTION, RULE, sheet } from './history-import.fixture';
 
 const env = testEnv();
@@ -46,6 +47,23 @@ function semesterAverage(s: (typeof PROMOTION)[number]): number {
   const m2 = 0.4 * s.b1 + 0.6 * s.es2;
   return (2 * m1 + m2) / 3;
 }
+
+async function drain(): Promise<void> {
+  for (let k = 0; k < 50; k += 1) {
+    await app.get(DomainEventsService).drain();
+    const pending = await fx.owner.domainEvent.count({
+      where: { institutionId: A.id, processedAt: null, nextAttemptAt: { lte: new Date() } },
+    });
+    if (pending === 0) return;
+  }
+}
+
+type SnapshotUnit = {
+  id: string;
+  code: string;
+  name: string;
+  subjects: { lineId: string; code: string; name: string }[];
+};
 
 const run = (agent: Agent, phase: string, s = setup) =>
   agent
@@ -594,5 +612,106 @@ describe("import d'une promotion : enregistrement", () => {
     expect(second.body.id).not.toBe(first.body.id);
     expect(second.body.number).toBe(first.body.number);
     expect(second.body.revokedAt).toBeNull();
+  });
+
+  it('intitulés corrigés par fichier : repris par les délibérations validées et les relevés refaits (D-102, D-104)', async () => {
+    const period = await fx.owner.deliberation.findFirstOrThrow({
+      where: { institutionId: A.id, kind: 'period' },
+      select: { id: true, stats: true },
+    });
+    const units = (
+      period.stats as unknown as { structure: { units: SnapshotUnit[] }[] }
+    ).structure.flatMap((p) => p.units);
+    expect(units.length).toBeGreaterThan(0);
+    const locked = await fx.owner.deliberationResult.findMany({
+      where: { institutionId: A.id, lockedAt: { not: null } },
+      select: { id: true, average: true, decision: true, details: true },
+    });
+    expect(locked.length).toBeGreaterThan(0);
+    expect(
+      locked.some((r) => Object.keys((r.details as { unitCodes?: object }).unitCodes ?? {}).length),
+    ).toBe(true);
+
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('Intitulés');
+    ws.addRow(['Code', 'Intitulé', 'Nouveau code']);
+    for (const u of units) {
+      ws.addRow([u.code, `Unité ${u.code}`, `UE${u.code}`]);
+      for (const s of u.subjects) ws.addRow([s.code, `Matière ${s.code}`, '']);
+    }
+    const buffer = Buffer.from(await wb.xlsx.writeBuffer());
+    const applied = await dgA
+      .post(`/api/v1/programs/${ids.program}/labels`)
+      .field('apply', 'true')
+      .attach('file', buffer, 'intitules.xlsx');
+    expect(applied.status).toBe(200);
+    await drain();
+
+    const event = await fx.owner.domainEvent.findFirstOrThrow({
+      where: { institutionId: A.id, type: 'academics.labels_renamed' },
+      orderBy: { occurredAt: 'desc' },
+    });
+    expect(event.lastError).toBeNull();
+    expect(event.processedAt).not.toBeNull();
+
+    // Structure figée de la délibération validée : nouveaux intitulés et codes.
+    const after = await fx.owner.deliberation.findUniqueOrThrow({
+      where: { id: period.id },
+      select: { stats: true },
+    });
+    const renamed = (
+      after.stats as unknown as { structure: { units: SnapshotUnit[] }[] }
+    ).structure.flatMap((p) => p.units);
+    for (const u of units) {
+      const r = renamed.find((x) => x.id === u.id)!;
+      expect(r).toMatchObject({ code: `UE${u.code}`, name: `Unité ${u.code}` });
+      for (const s of u.subjects) {
+        expect(r.subjects.find((x) => x.lineId === s.lineId)?.name).toBe(`Matière ${s.code}`);
+      }
+    }
+
+    // Résultats : toujours verrouillés, notes et décisions identiques, codes d'UE recopiés.
+    const now = await fx.owner.deliberationResult.findMany({
+      where: { id: { in: locked.map((r) => r.id) } },
+      select: { id: true, average: true, decision: true, lockedAt: true, details: true },
+    });
+    let copied = 0;
+    for (const r of now) {
+      const old = locked.find((x) => x.id === r.id)!;
+      expect(r.lockedAt).not.toBeNull();
+      expect(String(r.average)).toBe(String(old.average));
+      expect(r.decision).toBe(old.decision);
+      const codes = (r.details as { unitCodes?: Record<string, string> }).unitCodes ?? {};
+      for (const u of units) {
+        if (codes[u.id] === undefined) continue;
+        expect(codes[u.id]).toBe(`UE${u.code}`);
+        copied += 1;
+      }
+    }
+    expect(copied).toBeGreaterThan(0);
+
+    // Le verrou ne laisse passer que les codes d'UE : toute autre modification reste refusée.
+    await expect(
+      fx.owner.$transaction(async (tx) => {
+        await tx.$executeRaw`SELECT set_config('educore.deliberation_relabel', 'on', true)`;
+        await tx.deliberationResult.update({
+          where: { id: locked[0]!.id },
+          data: {
+            details: { ...(locked[0]!.details as object), unitCodes: {}, extra: 1 },
+          },
+        });
+      }),
+    ).rejects.toThrow(/verrouillé/);
+
+    // Relevé refait : il porte les nouveaux intitulés.
+    const result = await fx.owner.deliberationResult.findFirstOrThrow({
+      where: { deliberationId: period.id },
+      select: { id: true },
+    });
+    await dgA
+      .post(`/api/v1/deliberations/${period.id}/documents-revoke`)
+      .send({ kind: 'bulletin', reason: 'Intitulés corrigés' });
+    const redone = await dgA.post(`/api/v1/deliberation-results/${result.id}/documents/bulletin`);
+    expect(redone.status).toBe(200);
   });
 });

@@ -67,6 +67,7 @@ export class DeliberationLabelsSync implements OnModuleInit {
           // Codes d'UE recopiés dans chaque résultat (report des UE acquises d'une année à l'autre).
           const codes = event.payload.unitCodes ?? {};
           if (Object.keys(codes).length === 0) continue;
+          await this.repository.allowRelabel(tx);
           for (const r of await this.repository.resultDetails(tx, row.id)) {
             const details = r.details as unknown as ResultDetails | null;
             if (!details?.unitCodes) continue;

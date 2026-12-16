@@ -4,6 +4,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
+### Corrigé
+
+- Intitulés corrigés par fichier (D-102) repris par les délibérations déjà validées (D-104) : la recopie des nouveaux codes d'UE dans les résultats verrouillés était refusée et annulait tout le renommage, si bien que les relevés refaits gardaient les codes. Seuls les codes d'UE peuvent changer dans un résultat verrouillé, et seulement pendant le renommage ; notes et décisions restent figées.
+
 ### Ajouté
 
 - « Refaire » les relevés, attestations et diplômes d'une filière (D-103) : Délibérations › Relevés et diplômes › « Refaire » révoque d'un coup les documents déjà émis, avec un motif ; réimprimés, ils reprennent le même numéro (index unique limité aux documents valides) avec la signature, le cachet et les intitulés à jour. Le directeur des études peut désormais révoquer un document.

@@ -1331,3 +1331,19 @@ une attestation refaite aurait reçu un autre numéro que celui du registre offi
 **Conséquences.** Deux lignes du registre peuvent porter le même numéro, une seule valide. Rien n'est effacé :
 suppression impossible, conformément aux règles d'historique (CLAUDE.md §5.6). La réouverture d'une délibération
 garde son comportement (documents révoqués, liens effacés, nouveaux numéros).
+
+## D-104 — Renommage des UE recopié dans les délibérations validées (Acceptée le 16/12/2026, correctif de D-102)
+
+**Contexte.** Le renommage par fichier (D-102) recopie les intitulés dans la structure figée des délibérations et les
+nouveaux codes d'UE dans le détail de chaque résultat (`details.unitCodes`, report des UE acquises). Sur une
+délibération validée, le verrou des résultats (`educore_deliberation_result_guard`) refusait cette seconde mise à
+jour : la recopie, faite en une seule transaction, était annulée en entier, réessayée dix fois puis abandonnée. Chez
+IUP-Santé (16/12/2026), les relevés refaits (D-103) portaient donc encore les codes au lieu des intitulés.
+
+**Décision.** Dans la transaction de renommage seulement (`set_config('educore.deliberation_relabel', 'on', true)`),
+le déclencheur ignore la clé `unitCodes` de `details` ; toute autre modification d'un résultat verrouillé (notes,
+moyennes, décisions, reste du détail) reste refusée (migration `20261231150000`). Test d'intégration : promotion
+importée, délibérations validées, renommage par fichier, relevé refait.
+
+**Conséquences.** L'événement bloqué en production doit être relancé une fois (remise à zéro de `attempts` et
+`next_attempt_at`) ; les relevés déjà refaits avec les codes sont à refaire une seconde fois.

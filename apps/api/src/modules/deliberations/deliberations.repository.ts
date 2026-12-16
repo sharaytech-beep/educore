@@ -58,6 +58,14 @@ export class DeliberationsRepository {
     });
   }
 
+  /**
+   * Renommage des UE (D-102, D-104) : le déclencheur laisse changer la seule clé `unitCodes` des résultats
+   * verrouillés, dans cette transaction.
+   */
+  async allowRelabel(tx: TenantTransactionClient) {
+    await tx.$executeRaw`SELECT set_config('educore.deliberation_relabel', 'on', true)`;
+  }
+
   updateResultDetails(tx: TenantTransactionClient, id: string, details: Prisma.InputJsonValue) {
     return tx.deliberationResult.update({ where: { id }, data: { details } });
   }
