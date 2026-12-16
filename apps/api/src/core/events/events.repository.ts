@@ -34,8 +34,9 @@ export class EventsRepository {
       SELECT * FROM educore_claim_domain_events(${limit}::int, ${lockSeconds}::int)`;
   }
 
+  /** Transaction d'un abonné : jusqu'à 50 s (sous la réservation de 60 s), certains recopient beaucoup de lignes. */
   tx<T>(fn: (tx: TenantTransactionClient) => Promise<T>): Promise<T> {
-    return this.prisma.tx(fn);
+    return this.prisma.tx(fn, { maxWait: 10_000, timeout: 50_000 });
   }
 
   async delivered(

@@ -51,23 +51,37 @@ export class DeliberationsRepository {
     return tx.deliberation.update({ where: { id }, data: { stats } });
   }
 
-  resultDetails(tx: TenantTransactionClient, deliberationId: string) {
-    return tx.deliberationResult.findMany({
-      where: { deliberationId },
-      select: { id: true, details: true },
-    });
-  }
-
   /**
-   * Renommage des UE (D-102, D-104) : le déclencheur laisse changer la seule clé `unitCodes` des résultats
-   * verrouillés, dans cette transaction.
+   * Renommage des UE (D-102, D-104) : recopie les nouveaux codes dans `details.unitCodes` de tous les résultats de
+   * l'établissement, en une seule requête (des centaines de résultats : une mise à jour par ligne dépassait le délai
+   * de la transaction). Le déclencheur laisse changer cette seule clé des résultats verrouillés, dans cette transaction.
+   * Renvoie le nombre de résultats modifiés.
    */
-  async allowRelabel(tx: TenantTransactionClient) {
+  async relabelResultCodes(
+    tx: TenantTransactionClient,
+    codes: Record<string, string>,
+  ): Promise<number> {
     await tx.$executeRaw`SELECT set_config('educore.deliberation_relabel', 'on', true)`;
-  }
-
-  updateResultDetails(tx: TenantTransactionClient, id: string, details: Prisma.InputJsonValue) {
-    return tx.deliberationResult.update({ where: { id }, data: { details } });
+    const map = JSON.stringify(codes);
+    return tx.$executeRaw`
+      UPDATE deliberation_results r
+         SET details = jsonb_set(
+               r.details,
+               '{unitCodes}',
+               (r.details -> 'unitCodes') || (
+                 SELECT jsonb_object_agg(e.key, ${map}::jsonb -> e.key)
+                   FROM jsonb_each_text(r.details -> 'unitCodes') e
+                  WHERE jsonb_exists(${map}::jsonb, e.key)
+               )
+             )
+       WHERE r.institution_id = educore_current_institution()
+         AND jsonb_typeof(r.details -> 'unitCodes') = 'object'
+         AND EXISTS (
+               SELECT 1
+                 FROM jsonb_each_text(r.details -> 'unitCodes') e
+                WHERE jsonb_exists(${map}::jsonb, e.key)
+                  AND ${map}::jsonb ->> e.key IS DISTINCT FROM e.value
+             )`;
   }
 
   // ─── Réglages ───

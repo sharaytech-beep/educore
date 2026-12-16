@@ -3,7 +3,7 @@ import type { Prisma } from '@educore/database';
 import { DomainEventsService } from '../../core/events/domain-events.service';
 import { AcademicsDomainEvents, type LabelsRenamedPayload } from '../academics/academics.events';
 import { DeliberationsRepository } from './deliberations.repository';
-import type { DeliberationSnapshot, ResultDetails } from './deliberations.service';
+import type { DeliberationSnapshot } from './deliberations.service';
 
 const CONSUMER = 'deliberations.labels';
 
@@ -64,29 +64,10 @@ export class DeliberationLabelsSync implements OnModuleInit {
             row.id,
             next as unknown as Prisma.InputJsonValue,
           );
-          // Codes d'UE recopiés dans chaque résultat (report des UE acquises d'une année à l'autre).
-          const codes = event.payload.unitCodes ?? {};
-          if (Object.keys(codes).length === 0) continue;
-          await this.repository.allowRelabel(tx);
-          for (const r of await this.repository.resultDetails(tx, row.id)) {
-            const details = r.details as unknown as ResultDetails | null;
-            if (!details?.unitCodes) continue;
-            let touched = false;
-            const unitCodes = { ...details.unitCodes };
-            for (const [id, code] of Object.entries(codes)) {
-              if (unitCodes[id] !== undefined && unitCodes[id] !== code) {
-                unitCodes[id] = code;
-                touched = true;
-              }
-            }
-            if (touched) {
-              await this.repository.updateResultDetails(tx, r.id, {
-                ...details,
-                unitCodes,
-              } as unknown as Prisma.InputJsonValue);
-            }
-          }
         }
+        // Codes d'UE recopiés dans chaque résultat (report des UE acquises d'une année à l'autre).
+        const codes = event.payload.unitCodes ?? {};
+        if (Object.keys(codes).length > 0) await this.repository.relabelResultCodes(tx, codes);
       },
     );
   }

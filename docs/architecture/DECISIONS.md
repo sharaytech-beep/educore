@@ -1342,7 +1342,9 @@ IUP-Santé (16/12/2026), les relevés refaits (D-103) portaient donc encore les 
 
 **Décision.** Dans la transaction de renommage seulement (`set_config('educore.deliberation_relabel', 'on', true)`),
 le déclencheur ignore la clé `unitCodes` de `details` ; toute autre modification d'un résultat verrouillé (notes,
-moyennes, décisions, reste du détail) reste refusée (migration `20261231150000`). Test d'intégration : promotion
+moyennes, décisions, reste du détail) reste refusée (migration `20261231150000`). Les codes sont recopiés dans tous les résultats
+de l'établissement en une seule requête : une mise à jour par résultat dépassait le délai de 5 s de la transaction
+en production ; la transaction d'un abonné aux événements a désormais 50 s (sous la réservation de 60 s). Test d'intégration : promotion
 importée, délibérations validées, renommage par fichier, relevé refait.
 
 **Conséquences.** L'événement bloqué en production doit être relancé une fois (remise à zéro de `attempts` et
