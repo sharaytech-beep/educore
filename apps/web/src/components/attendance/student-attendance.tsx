@@ -7,7 +7,7 @@ import {
   type StudentAttendanceDto,
   type StudentListItem,
 } from '@educore/validation';
-import { AlertTriangle, CalendarX, CheckCircle2, Clock, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, CalendarX, Clock, ShieldCheck } from 'lucide-react';
 import { KpiCard } from '@/components/ui/kpi-card';
 import { Card, EmptyState, LoadError, Loading } from '@/components/ui/states';
 import { useApi } from '@/lib/use-api';
@@ -28,13 +28,7 @@ export function StudentAttendance({ studentId }: { studentId: string }) {
   const t = data.totals;
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiCard
-          label="Séances appelées"
-          value={String(t.sessions)}
-          icon={<CheckCircle2 className="size-5" />}
-          tone="primary"
-        />
+      <div className="grid gap-4 sm:grid-cols-3">
         <KpiCard
           label="Absences non justifiées"
           value={String(t.unjustifiedAbsences)}

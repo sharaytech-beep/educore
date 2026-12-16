@@ -1371,6 +1371,12 @@ rien, et un étudiant importé ou saisi à la main ne pouvait pas se connecter (
 - « Retirer l'accès » (`DELETE /students/:id/account`) détache le compte et lui retire le rôle Étudiant ; le compte et
   le dossier sont conservés. L'adresse du compte n'est montrée qu'à qui peut modifier le dossier.
 - La liaison est faite par le socle (`InvitationService`), qui porte déjà les invitations et les rôles attribués.
+- **Envoi groupé** (liste des étudiants › « Ouvrir les espaces étudiants ») : bilan de la liste filtrée
+  (`GET /students/accounts/preview`, 3 000 dossiers au plus : à inviter, invitation en attente, sans adresse valable,
+  déjà ouverts ; dossiers abandonnés, exclus ou transférés ignorés), puis envoi par lots de 10 enchaînés par l'écran
+  (`POST /students/accounts`, 20 au plus), avec l'avancement et la liste des échecs. Une requête par lot évite
+  qu'un envoi de plusieurs centaines d'e-mails dépasse le délai d'une requête HTTP. Ouverture automatique à
+  l'inscription écartée : l'établissement choisit le moment (imports d'anciennes promotions).
 
 **Conséquences.** La connexion par code e-mail (D-84) et l'invitation exigent un SMTP fonctionnel en production.
 Les tuteurs (portail parent) n'ont pas encore d'équivalent : à faire sur le même modèle.

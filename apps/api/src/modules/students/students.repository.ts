@@ -424,6 +424,38 @@ export class StudentsRepository {
     });
   }
 
+  /** Dossiers de la liste filtrée, avec leur compte et leur invitation ouverte (envoi groupé). */
+  accountCandidates(where: Prisma.StudentWhereInput, take: number) {
+    const now = new Date();
+    return this.prisma.db.student.findMany({
+      where: { ...where, deletedAt: null },
+      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+      take,
+      select: {
+        id: true,
+        matricule: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        userId: true,
+        status: true,
+        accountInvitations: {
+          where: { acceptedAt: null, revokedAt: null, expiresAt: { gt: now } },
+          select: { id: true },
+          take: 1,
+        },
+      },
+    });
+  }
+
+  /** Dossiers visibles parmi `ids` (portée de l'utilisateur). */
+  scopedForAccounts(ids: string[], scope: Prisma.StudentWhereInput | null) {
+    return this.prisma.db.student.findMany({
+      where: { AND: [{ id: { in: ids }, deletedAt: null }, scope ?? {}] },
+      select: { id: true, email: true, userId: true, status: true },
+    });
+  }
+
   userEmail(id: string) {
     return this.prisma.db.user.findUnique({ where: { id }, select: { email: true } });
   }

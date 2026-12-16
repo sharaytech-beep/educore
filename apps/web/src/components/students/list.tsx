@@ -9,6 +9,7 @@ import { useCan } from '@/components/providers/me-provider';
 import { Button } from '@/components/ui/button';
 import { DataTable, type DataColumn } from '@/components/ui/data-table';
 import { SelectField } from '@/components/ui/select';
+import { BulkAccountsButton } from './bulk-accounts';
 import { StudentStatusBadge, frDate, useClasses, usePrograms, useYearOptions } from './shared';
 
 const columns: DataColumn<StudentListItem>[] = [
@@ -71,6 +72,7 @@ export function StudentsList() {
   const params = useSearchParams();
   const canCreate = useCan('students.student.create');
   const canExport = useCan('students.export.run');
+  const canUpdate = useCan('students.student.update');
   const { years, selected } = useYearOptions();
   const programs = usePrograms();
   const [academicYearId, setYear] = useState('');
@@ -94,14 +96,29 @@ export function StudentsList() {
       searchPlaceholder="Nom, matricule, téléphone ou e-mail…"
       onRowClick={(s) => router.push(`/etudiants/${s.id}`)}
       actions={
-        canCreate ? (
-          <Button
-            size="sm"
-            icon={<UserPlus className="size-4" />}
-            onClick={() => router.push('/etudiants/nouveau')}
-          >
-            Nouvel étudiant
-          </Button>
+        canCreate || canUpdate ? (
+          <>
+            {canUpdate && (
+              <BulkAccountsButton
+                filters={{
+                  academicYearId: yearId || undefined,
+                  programId,
+                  levelId,
+                  classId,
+                  status,
+                }}
+              />
+            )}
+            {canCreate && (
+              <Button
+                size="sm"
+                icon={<UserPlus className="size-4" />}
+                onClick={() => router.push('/etudiants/nouveau')}
+              >
+                Nouvel étudiant
+              </Button>
+            )}
+          </>
         ) : undefined
       }
       empty={{

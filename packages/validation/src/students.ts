@@ -153,6 +153,41 @@ export type UpdateStudentInput = z.infer<typeof updateStudentSchema>;
 export const openStudentAccountSchema = z.object({ email: emailSchema });
 export type OpenStudentAccountInput = z.infer<typeof openStudentAccountSchema>;
 
+/** Envoi groupé des invitations (liste des étudiants) : un lot de dossiers à la fois. */
+export const openStudentAccountsSchema = z.object({
+  studentIds: z.array(uuidSchema).min(1).max(20),
+});
+export type OpenStudentAccountsInput = z.infer<typeof openStudentAccountsSchema>;
+
+export interface StudentAccountTarget {
+  id: string;
+  matricule: string;
+  name: string;
+  email: string | null;
+}
+
+/** Bilan avant l'envoi groupé, pour les étudiants de la liste filtrée. */
+export interface StudentAccountsPreview {
+  /** Dossiers sans compte ni invitation en attente, avec une adresse valable. */
+  toInvite: StudentAccountTarget[];
+  /** Invitation envoyée et encore valable (à renvoyer si on le demande). */
+  pending: StudentAccountTarget[];
+  /** Sans adresse e-mail valable dans le dossier : à compléter. */
+  withoutEmail: StudentAccountTarget[];
+  /** Espace déjà ouvert. */
+  linked: number;
+  /** Dossiers abandonnés, exclus ou transférés : ignorés. */
+  closed: number;
+}
+
+export interface OpenStudentAccountsResult {
+  results: {
+    studentId: string;
+    status: 'invited' | 'linked' | 'skipped' | 'error';
+    message?: string;
+  }[];
+}
+
 /** Compte en ligne d'un dossier : adresse du compte relié, ou invitation en attente. */
 export interface StudentAccountDto {
   /** Adresse de connexion du compte relié ; null sans compte. */

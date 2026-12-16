@@ -12,6 +12,10 @@ import {
   type GuardianLinkInput,
   type GuardianOption,
   type OpenStudentAccountInput,
+  type OpenStudentAccountsInput,
+  type OpenStudentAccountsResult,
+  type StudentAccountsPreview,
+  emailSchema,
   type ReviewStudentDocumentInput,
   type StudentAccountDto,
   type StudentDetail,
@@ -74,6 +78,10 @@ const SORTABLE = ['lastName', 'firstName', 'matricule', 'createdAt', 'status'] a
 /** Fin de parcours : les inscriptions en cours sont closes. */
 const CLOSING: StudentStatus[] = ['graduated', 'dropped_out', 'excluded', 'transferred'];
 const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
+/** Envoi groupé des invitations : dossiers examinés au plus par bilan. */
+const MAX_ACCOUNT_BATCH = 3000;
+/** Dossiers clos auxquels on n'ouvre pas d'espace (les diplômés gardent l'espace « Anciens »). */
+const NO_ACCOUNT_STATUSES: StudentStatus[] = ['dropped_out', 'excluded', 'transferred'];
 
 /** Champs du dossier au format Prisma (dates ISO → Date). */
 function studentData(input: UpdateStudentInput): Prisma.StudentUncheckedUpdateInput {
@@ -508,6 +516,91 @@ export class StudentsService implements OnModuleInit {
       await this.repository.updateStudent(id, { email: input.email, updatedById: currentUserId() });
     }
     return { status: result.status, student: await this.get(id) };
+  }
+
+  /**
+   * Bilan avant l'envoi groupé (liste filtrée, 3 000 dossiers au plus) : à inviter, invitation en attente, sans
+   * adresse valable, déjà ouverts. Les dossiers abandonnés, exclus ou transférés sont ignorés.
+   */
+  async accountsPreview(query: StudentListQuery): Promise<StudentAccountsPreview> {
+    const { where } = await this.listFilters(query);
+    const rows = await this.repository.accountCandidates(where, MAX_ACCOUNT_BATCH + 1);
+    if (rows.length > MAX_ACCOUNT_BATCH) {
+      throw new ApiException(
+        400,
+        'TOO_MANY_STUDENTS',
+        `L'envoi groupé est limité à ${MAX_ACCOUNT_BATCH.toLocaleString('fr-SN')} étudiants : précisez les filtres (formation, classe…).`,
+      );
+    }
+    const preview: StudentAccountsPreview = {
+      toInvite: [],
+      pending: [],
+      withoutEmail: [],
+      linked: 0,
+      closed: 0,
+    };
+    for (const r of rows) {
+      if (r.userId) {
+        preview.linked += 1;
+        continue;
+      }
+      if (NO_ACCOUNT_STATUSES.includes(r.status)) {
+        preview.closed += 1;
+        continue;
+      }
+      const email = r.email ? emailSchema.safeParse(r.email) : null;
+      const target = {
+        id: r.id,
+        matricule: r.matricule,
+        name: `${r.lastName} ${r.firstName}`,
+        email: r.email,
+      };
+      if (!email?.success) preview.withoutEmail.push(target);
+      else if (r.accountInvitations.length > 0) preview.pending.push(target);
+      else preview.toInvite.push(target);
+    }
+    return preview;
+  }
+
+  /**
+   * Envoi groupé, un lot à la fois (l'écran enchaîne les lots et montre l'avancement) : invitation à l'adresse du
+   * dossier, ou compte existant relié. Un dossier en échec n'arrête pas le lot ; il est signalé avec son motif.
+   */
+  async openAccounts(input: OpenStudentAccountsInput): Promise<OpenStudentAccountsResult> {
+    const rows = await this.repository.scopedForAccounts(
+      input.studentIds,
+      await this.scope.where(),
+    );
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    const results: OpenStudentAccountsResult['results'] = [];
+    for (const studentId of input.studentIds) {
+      const row = byId.get(studentId);
+      if (!row) {
+        results.push({ studentId, status: 'error', message: 'Étudiant introuvable.' });
+        continue;
+      }
+      if (row.userId) {
+        results.push({ studentId, status: 'skipped', message: 'Espace déjà ouvert.' });
+        continue;
+      }
+      if (NO_ACCOUNT_STATUSES.includes(row.status)) {
+        results.push({ studentId, status: 'skipped', message: 'Dossier clos.' });
+        continue;
+      }
+      const email = row.email ? emailSchema.safeParse(row.email) : null;
+      if (!email?.success) {
+        results.push({ studentId, status: 'error', message: 'Pas d’adresse e-mail valable.' });
+        continue;
+      }
+      try {
+        const result = await this.invitations.openStudentSpace(studentId, email.data);
+        results.push({ studentId, status: result.status });
+      } catch (error) {
+        if (!(error instanceof ApiException)) throw error;
+        results.push({ studentId, status: 'error', message: error.message });
+      }
+    }
+    return { results };
   }
 
   /** Ferme l'espace étudiant : le compte n'est plus relié au dossier, l'invitation en attente est révoquée. */

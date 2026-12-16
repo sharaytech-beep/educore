@@ -6,7 +6,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
-- Espace étudiant ouvert depuis la fiche de l'étudiant (D-105) : « Ouvrir l'espace étudiant » envoie une invitation par e-mail pour créer le compte (ou relie tout de suite le compte existant d'un membre de l'établissement) ; le compte est relié au dossier à l'acceptation ; invitation à renvoyer ou annuler, accès à retirer ; 3 tests d'intégration.
+- Espace étudiant ouvert depuis la fiche de l'étudiant (D-105) : « Ouvrir l'espace étudiant » envoie une invitation par e-mail pour créer le compte (ou relie tout de suite le compte existant d'un membre de l'établissement) ; le compte est relié au dossier à l'acceptation ; invitation à renvoyer ou annuler, accès à retirer. Envoi groupé depuis la liste des étudiants (« Ouvrir les espaces étudiants » : bilan de la liste filtrée, envoi par lots avec avancement, dossiers sans adresse signalés) ; 5 tests d'intégration.
+- Fiche de l'étudiant › Absences : carte « Séances appelées » retirée.
 
 ### Corrigé
 

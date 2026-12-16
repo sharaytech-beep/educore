@@ -33,6 +33,7 @@ import {
   updateGuardianLinkSchema,
   updateStudentSchema,
   openStudentAccountSchema,
+  openStudentAccountsSchema,
   uuidSchema,
   type BulkReenrollInput,
   type ChangeStudentStatusInput,
@@ -41,6 +42,7 @@ import {
   type EnrollmentInput,
   type GuardianLinkInput,
   type OpenStudentAccountInput,
+  type OpenStudentAccountsInput,
   type ReviewStudentDocumentInput,
   type StudentListQuery,
   type UpdateEnrollmentInput,
@@ -119,6 +121,23 @@ export class StudentsController {
   @Get('export.pdf')
   async exportPdf(@Query(listPipe) query: StudentListQuery, @Res() res: Response): Promise<void> {
     sendPdf(res, await this.students.exportPdf(query));
+  }
+
+  /** Envoi groupé des invitations : bilan pour la liste filtrée. */
+  @RequirePermission(P.update)
+  @Get('accounts/preview')
+  accountsPreview(@Query(listPipe) query: StudentListQuery) {
+    return this.students.accountsPreview(query);
+  }
+
+  /** Envoi groupé des invitations : un lot de 20 dossiers au plus. */
+  @RequirePermission(P.update)
+  @Post('accounts')
+  @HttpCode(HttpStatus.OK)
+  openAccounts(
+    @Body(new ZodValidationPipe(openStudentAccountsSchema)) body: OpenStudentAccountsInput,
+  ) {
+    return this.students.openAccounts(body);
   }
 
   @RequirePermission(P.create)

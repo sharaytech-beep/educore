@@ -716,3 +716,55 @@ describe('espace étudiant ouvert depuis la fiche (module 17)', () => {
     expect(invalid.status).toBe(400);
   });
 });
+
+describe('envoi groupé des invitations à l’espace étudiant', () => {
+  it('fait le bilan de la liste, envoie par lot et signale les dossiers sans adresse', async () => {
+    const email = fx.email('etu-lot');
+    const withEmail = await regA
+      .post('/api/v1/students')
+      .send({ student: person('Lot', 'Mariama', { email }), confirmDuplicate: true });
+    const withoutEmail = await regA
+      .post('/api/v1/students')
+      .send({ student: person('Lot', 'Ousmane'), confirmDuplicate: true });
+    expect(withEmail.status).toBe(201);
+    expect(withoutEmail.status).toBe(201);
+
+    const preview = await regA.get('/api/v1/students/accounts/preview');
+    expect(preview.status).toBe(200);
+    const ids_ = (list: { id: string }[]) => list.map((t) => t.id);
+    expect(ids_(preview.body.toInvite)).toContain(withEmail.body.id);
+    expect(ids_(preview.body.withoutEmail)).toContain(withoutEmail.body.id);
+    expect(ids_(preview.body.toInvite)).not.toContain(ids.awa);
+    expect(preview.body.linked).toBeGreaterThanOrEqual(1);
+
+    const sent = await regA.post('/api/v1/students/accounts').send({
+      studentIds: [withEmail.body.id, withoutEmail.body.id, ids.awa],
+    });
+    expect(sent.status).toBe(200);
+    expect(sent.body.results.map((r: { status: string }) => r.status)).toEqual([
+      'invited',
+      'error',
+      'skipped',
+    ]);
+    expect(mail.lastToken(email)).toBeTruthy();
+
+    const after = await regA.get('/api/v1/students/accounts/preview');
+    expect(ids_(after.body.pending)).toContain(withEmail.body.id);
+    expect(ids_(after.body.toInvite)).not.toContain(withEmail.body.id);
+  });
+
+  it('refuse sans la permission (403) ; un autre établissement ne trouve pas les dossiers', async () => {
+    expect((await accA.get('/api/v1/students/accounts/preview')).status).toBe(403);
+    expect(
+      (await accA.post('/api/v1/students/accounts').send({ studentIds: [ids.awa2] })).status,
+    ).toBe(403);
+    const other = await dgB.post('/api/v1/students/accounts').send({ studentIds: [ids.awa2] });
+    expect(other.status).toBe(200);
+    expect(other.body.results[0]).toMatchObject({
+      status: 'error',
+      message: 'Étudiant introuvable.',
+    });
+    const previewB = await dgB.get('/api/v1/students/accounts/preview');
+    expect(JSON.stringify(previewB.body)).not.toContain(ids.awa2);
+  });
+});
