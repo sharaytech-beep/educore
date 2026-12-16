@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AuthModule } from '../../core/auth/auth.module';
 import { AcademicsModule } from '../academics/academics.module';
 import { AdmissionsModule } from '../admissions/admissions.module';
 import { DocumentsModule } from '../documents/documents.module';
@@ -24,7 +25,14 @@ import { StudentsWorkspace } from './students.workspace';
  * exports. Consomme `admission.accepted` (module 06) pour créer l'étudiant admis. Contrat public : `StudentsService`.
  */
 @Module({
-  imports: [InstitutionModule, AcademicsModule, AdmissionsModule, DocumentsModule, TeachersModule],
+  imports: [
+    AuthModule,
+    InstitutionModule,
+    AcademicsModule,
+    AdmissionsModule,
+    DocumentsModule,
+    TeachersModule,
+  ],
   controllers: [StudentsController, EnrollmentsController, GuardiansController],
   providers: [
     StudentsRepository,

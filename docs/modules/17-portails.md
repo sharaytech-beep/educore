@@ -16,6 +16,12 @@ Trois espaces pensés d'abord pour le téléphone, installables comme une applic
 
 Communs à tous : messagerie, annonces, « Mon compte » (écrans du module 16 et du socle), cloche en temps réel.
 
+**Ouvrir l'espace d'un étudiant** (D-105) : fiche de l'étudiant › « Ouvrir l'espace étudiant ». L'étudiant reçoit un
+e-mail « Votre espace étudiant » avec un lien pour créer son compte et choisir son mot de passe (7 jours) ; si
+l'adresse est déjà celle d'un compte de l'établissement, ce compte est relié tout de suite. La même fenêtre montre
+l'invitation en attente (« Renvoyer », « Annuler ») ou le compte relié (« Retirer l'accès »). Enregistrer une adresse
+dans le dossier ne crée aucun compte.
+
 **Redirection après connexion** : un compte sans rôle de personnel (seulement étudiant, enseignant ou parent) arrive
 sur son portail ; un membre du personnel garde le back-office, avec les entrées « Mes espaces » s'il est aussi
 enseignant ou étudiant, et passe d'un espace à l'autre par le menu du compte.

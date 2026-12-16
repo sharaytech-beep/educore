@@ -4,6 +4,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
+### Ajouté
+
+- Espace étudiant ouvert depuis la fiche de l'étudiant (D-105) : « Ouvrir l'espace étudiant » envoie une invitation par e-mail pour créer le compte (ou relie tout de suite le compte existant d'un membre de l'établissement) ; le compte est relié au dossier à l'acceptation ; invitation à renvoyer ou annuler, accès à retirer ; 3 tests d'intégration.
+
 ### Corrigé
 
 - Intitulés corrigés par fichier (D-102) repris par les délibérations déjà validées (D-104) : la recopie des nouveaux codes d'UE dans les résultats verrouillés était refusée et annulait tout le renommage, si bien que les relevés refaits gardaient les codes. Seuls les codes d'UE peuvent changer dans un résultat verrouillé, et seulement pendant le renommage ; notes et décisions restent figées.

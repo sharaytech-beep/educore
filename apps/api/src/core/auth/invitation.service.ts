@@ -9,7 +9,11 @@ import { currentContext, withTenant } from '../context/request-context';
 import { PrismaService } from '../database/prisma.service';
 import { ApiException } from '../errors/api-exception';
 import { MailService } from '../mail/mail.service';
-import { invitationMail } from '../mail/templates';
+import {
+  invitationMail,
+  studentSpaceInvitationMail,
+  studentSpaceOpenedMail,
+} from '../mail/templates';
 import { randomToken, sha256 } from './crypto';
 import { InvitationRepository } from './invitation.repository';
 
@@ -48,10 +52,13 @@ export class InvitationService {
   /**
    * `trusted` : invitation du premier Directeur général par le Super Admin (module 19), qui a vérifié
    * platform.institution.create ; le contrôle anti-escalade, fait sur les droits dans l'établissement, ne s'applique pas.
+   * Il ne s'applique pas non plus au rôle Étudiant attribué depuis la fiche d'un étudiant (`studentId`, module 17) :
+   * la route a vérifié students.student.update et le rôle ne donne accès qu'aux données de l'étudiant lui-même.
+   * `studentId` : dossier relié au compte à l'acceptation.
    */
   async create(
     input: CreateInvitationInput,
-    options: { trusted?: boolean } = {},
+    options: { trusted?: boolean; studentId?: string } = {},
   ): Promise<{ id: string; email: string; expiresAt: Date }> {
     const ctx = currentContext();
     const institutionId = ctx.institutionId;
@@ -99,6 +106,7 @@ export class InvitationService {
       roleId: role.id,
       scopeType: input.scopeType,
       scopeId: input.scopeId ?? null,
+      studentId: options.studentId ?? null,
       expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
       createdById: ctx.userId ?? null,
     });
@@ -106,11 +114,12 @@ export class InvitationService {
     const institution = await this.repository.findInstitution(institutionId);
     try {
       await this.mail.send(
-        invitationMail(
+        this.invitationMessage(
           input.email,
           institution?.name ?? 'EDUCORE',
           role.name,
-          `${this.env.APP_URL}/invitation?token=${token}`,
+          token,
+          Boolean(options.studentId),
         ),
       );
     } catch (error) {
@@ -152,11 +161,12 @@ export class InvitationService {
     const institution = await this.repository.findInstitution(invitation.institutionId);
     try {
       await this.mail.send(
-        invitationMail(
+        this.invitationMessage(
           invitation.email,
           institution?.name ?? 'EDUCORE',
           invitation.role.name,
-          `${this.env.APP_URL}/invitation?token=${token}`,
+          token,
+          Boolean(invitation.studentId),
         ),
       );
     } catch (error) {
@@ -175,6 +185,118 @@ export class InvitationService {
       after: { email: invitation.email, expiresAt: expiresAt.toISOString() },
     });
     return { id: invitation.id, email: invitation.email, expiresAt };
+  }
+
+  /**
+   * Espace étudiant (module 17) : ouvre le compte en ligne d'un dossier étudiant.
+   * - adresse d'un membre actif de l'établissement : le compte est relié tout de suite et reçoit le rôle Étudiant ;
+   * - sinon : invitation par e-mail (rôle Étudiant), le compte est relié au dossier quand elle est acceptée.
+   * Les invitations encore ouvertes du dossier sont révoquées (une seule à la fois). La route appelante a vérifié
+   * students.student.update et la visibilité du dossier.
+   */
+  async openStudentSpace(
+    studentId: string,
+    email: string,
+  ): Promise<{ status: 'linked' | 'invited'; email: string; expiresAt: Date | null }> {
+    const ctx = currentContext();
+    const institutionId = ctx.institutionId;
+    if (!institutionId) throw new Error('Établissement courant requis.');
+    const role = await this.repository.findRoleByCode('student');
+    if (!role) {
+      throw new ApiException(
+        HttpStatus.CONFLICT,
+        'STUDENT_ROLE_MISSING',
+        'Le rôle « Étudiant » n’existe plus dans l’établissement : recréez-le dans Rôles et permissions.',
+      );
+    }
+    await this.repository.revokeStudentPending(studentId);
+
+    const existing = await this.repository.findUserIdByEmail(email);
+    const membership = existing ? await this.repository.findMembership(existing.id) : null;
+    if (!existing || membership?.status !== 'active') {
+      const invitation = await this.create(
+        { email, roleId: role.id, scopeType: 'institution' },
+        { trusted: true, studentId },
+      );
+      return { status: 'invited', email, expiresAt: invitation.expiresAt };
+    }
+
+    await this.prisma.tx(async (tx) => {
+      await this.linkStudent(tx, studentId, existing.id);
+      await this.repository.ensureRole(tx, {
+        institutionId,
+        userId: existing.id,
+        roleId: role.id,
+        scopeType: 'institution',
+        scopeId: null,
+        createdById: ctx.userId ?? null,
+      });
+      await this.audit.log(
+        {
+          action: 'users.student_space.linked',
+          entity: 'student',
+          entityId: studentId,
+          after: { userId: existing.id, email, roleId: role.id },
+        },
+        tx,
+      );
+    });
+    const institution = await this.repository.findInstitution(institutionId);
+    try {
+      await this.mail.send(
+        studentSpaceOpenedMail(
+          email,
+          institution?.name ?? 'EDUCORE',
+          `${this.env.APP_URL}/connexion`,
+        ),
+      );
+    } catch (error) {
+      // Le compte est relié : l'e-mail n'est qu'une information, son échec ne défait rien.
+      this.logger.warn(
+        `Avis d'ouverture de l'espace étudiant non envoyé : ${(error as Error).message}`,
+      );
+    }
+    return { status: 'linked', email, expiresAt: null };
+  }
+
+  /** Invitation ouverte et valable de l'espace étudiant d'un dossier (affichée sur la fiche). */
+  openStudentInvitation(studentId: string): Promise<{ email: string; expiresAt: Date } | null> {
+    return this.repository.openStudentInvitation(studentId);
+  }
+
+  /**
+   * Ferme l'espace étudiant d'un dossier : le compte n'y est plus relié et perd le rôle Étudiant s'il n'est plus
+   * l'étudiant d'aucun dossier ; les invitations ouvertes du dossier sont révoquées. Le compte lui-même reste.
+   */
+  async closeStudentSpace(studentId: string): Promise<void> {
+    const role = await this.repository.findRoleByCode('student');
+    await this.prisma.tx(async (tx) => {
+      const userId = await this.repository.unlinkStudent(tx, studentId);
+      await this.repository.revokeStudentPending(studentId, tx);
+      if (userId && role) await this.repository.removeRole(tx, userId, role.id);
+      await this.audit.log(
+        {
+          action: 'users.student_space.closed',
+          entity: 'student',
+          entityId: studentId,
+          before: { userId },
+        },
+        tx,
+      );
+    });
+  }
+
+  private invitationMessage(
+    email: string,
+    institutionName: string,
+    roleName: string,
+    token: string,
+    student: boolean,
+  ) {
+    const url = `${this.env.APP_URL}/invitation?token=${token}`;
+    return student
+      ? studentSpaceInvitationMail(email, institutionName, url)
+      : invitationMail(email, institutionName, roleName, url);
   }
 
   /** Révocation : le lien envoyé ne fonctionne plus. */
@@ -270,18 +392,52 @@ export class InvitationService {
           scopeId: invitation.scopeId,
           createdById: invitation.createdById,
         });
+        if (invitation.studentId) {
+          await this.linkStudent(tx, invitation.studentId, user.id);
+        }
         await this.audit.log(
           {
             action: 'users.invitation.accepted',
             entity: 'invitation',
             entityId: invitation.id,
             actorUserId: user.id,
-            after: { userId: user.id, roleId: invitation.roleId },
+            after: {
+              userId: user.id,
+              roleId: invitation.roleId,
+              studentId: invitation.studentId ?? null,
+            },
           },
           tx,
         );
       }),
     );
+  }
+
+  /**
+   * Relie le compte au dossier étudiant de l'invitation. Refus si le compte est déjà celui d'un autre dossier
+   * ou si le dossier a reçu un autre compte entre-temps : un dossier n'a qu'un compte, un compte qu'un dossier.
+   */
+  private async linkStudent(
+    tx: Parameters<InvitationRepository['markAccepted']>[0],
+    studentId: string,
+    userId: string,
+  ): Promise<void> {
+    const other = await this.repository.studentOfUser(tx, userId);
+    if (other && other.id !== studentId) {
+      throw new ApiException(
+        HttpStatus.CONFLICT,
+        'ACCOUNT_ALREADY_LINKED',
+        'Ce compte est déjà relié à un autre dossier étudiant. Contactez la scolarité.',
+      );
+    }
+    if (other) return;
+    if (!(await this.repository.linkStudent(tx, studentId, userId))) {
+      throw new ApiException(
+        HttpStatus.CONFLICT,
+        'STUDENT_ALREADY_LINKED',
+        'Ce dossier étudiant a déjà un compte en ligne. Contactez la scolarité.',
+      );
+    }
   }
 
   private isUsable(invitation: {

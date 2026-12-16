@@ -11,7 +11,9 @@ import {
   type DuplicateQuery,
   type GuardianLinkInput,
   type GuardianOption,
+  type OpenStudentAccountInput,
   type ReviewStudentDocumentInput,
+  type StudentAccountDto,
   type StudentDetail,
   type StudentInput,
   type StudentListItem,
@@ -29,6 +31,7 @@ import type {
   SelfProfileInput,
 } from '@educore/validation';
 import { AuditService } from '../../core/audit/audit.service';
+import { InvitationService } from '../../core/auth/invitation.service';
 import {
   conflict,
   currentInstitutionId,
@@ -42,7 +45,11 @@ import {
   toIsoDate,
 } from '../../core/common';
 import { ApiException } from '../../core/errors/api-exception';
-import { activeCampusId, outsideTransaction } from '../../core/context/request-context';
+import {
+  activeCampusId,
+  currentContext,
+  outsideTransaction,
+} from '../../core/context/request-context';
 import { DomainEventsService } from '../../core/events/domain-events.service';
 import { MAX_EXPORT_ROWS } from '../../core/export/xlsx';
 import {
@@ -58,6 +65,7 @@ import { EnrollmentsService, type Placement } from './enrollments.service';
 import { toDetail, toListItem } from './students.mapper';
 import { ADMISSION_CONSUMER, StudentsAudit } from './students.events';
 import { StudentsRepository, type EnrollmentRow, type GuardianTopic } from './students.repository';
+import { StudentsPermissions } from './students.permissions';
 import { StudentsScope } from './students.scope';
 import { PlanLimitsService } from '../../core/plans/plan-limits.service';
 
@@ -129,6 +137,7 @@ export class StudentsService implements OnModuleInit {
     private readonly admissions: AdmissionsContract,
     private readonly documents: DocumentsService,
     private readonly limits: PlanLimitsService,
+    private readonly invitations: InvitationService,
   ) {}
 
   onModuleInit(): void {
@@ -450,11 +459,62 @@ export class StudentsService implements OnModuleInit {
       this.repository.fileInfos(row.documents.map((d) => d.fileId)),
       this.repository.userNames(row.statusHistory.map((h) => h.actorUserId)),
     ]);
-    return toDetail(
+    const detail = toDetail(
       row,
       new Map(files.map((f) => [f.id, f])),
       new Map(users.map((u) => [u.id, `${u.firstName} ${u.lastName}`])),
     );
+    // Compte en ligne : réservé à ceux qui peuvent l'ouvrir ou le fermer (l'adresse du compte est personnelle).
+    if (currentContext().permissions?.has(StudentsPermissions.update)) {
+      detail.account = await this.account(row.id, row.userId);
+    }
+    return detail;
+  }
+
+  private async account(studentId: string, userId: string | null): Promise<StudentAccountDto> {
+    if (userId) {
+      const user = await this.repository.userEmail(userId);
+      return { email: user?.email ?? null, invitation: null };
+    }
+    const invitation = await this.invitations.openStudentInvitation(studentId);
+    return {
+      email: null,
+      invitation: invitation
+        ? { email: invitation.email, expiresAt: invitation.expiresAt.toISOString() }
+        : null,
+    };
+  }
+
+  /**
+   * Ouvre l'espace étudiant (module 17) : un compte existant de l'établissement est relié tout de suite, sinon
+   * l'étudiant reçoit une invitation par e-mail pour créer son compte. Sans adresse au dossier, celle-ci y est
+   * enregistrée. Renvoyer l'invitation = rappeler cette route (le lien précédent ne fonctionne plus).
+   */
+  async openAccount(
+    id: string,
+    input: OpenStudentAccountInput,
+  ): Promise<{ status: 'linked' | 'invited'; student: StudentDetail }> {
+    await this.visible(id);
+    const row = await this.repository.findStudentBasic(id);
+    if (!row) throw notFound('Étudiant introuvable.');
+    if (row.userId) {
+      throw conflict(
+        'STUDENT_ALREADY_LINKED',
+        'Ce dossier a déjà un compte en ligne. Fermez d’abord l’accès pour en relier un autre.',
+      );
+    }
+    const result = await this.invitations.openStudentSpace(id, input.email);
+    if (!row.email) {
+      await this.repository.updateStudent(id, { email: input.email, updatedById: currentUserId() });
+    }
+    return { status: result.status, student: await this.get(id) };
+  }
+
+  /** Ferme l'espace étudiant : le compte n'est plus relié au dossier, l'invitation en attente est révoquée. */
+  async closeAccount(id: string): Promise<StudentDetail> {
+    await this.visible(id);
+    await this.invitations.closeStudentSpace(id);
+    return this.get(id);
   }
 
   /** Dossiers ressemblants (avant création) : même identité, même téléphone ou même e-mail. */

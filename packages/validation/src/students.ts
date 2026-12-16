@@ -149,6 +149,17 @@ export type StudentInput = z.infer<typeof studentSchema>;
 export const updateStudentSchema = studentSchema.partial();
 export type UpdateStudentInput = z.infer<typeof updateStudentSchema>;
 
+/** Ouverture de l'espace étudiant depuis la fiche : adresse de connexion du compte (module 17). */
+export const openStudentAccountSchema = z.object({ email: emailSchema });
+export type OpenStudentAccountInput = z.infer<typeof openStudentAccountSchema>;
+
+/** Compte en ligne d'un dossier : adresse du compte relié, ou invitation en attente. */
+export interface StudentAccountDto {
+  /** Adresse de connexion du compte relié ; null sans compte. */
+  email: string | null;
+  invitation: { email: string; expiresAt: string } | null;
+}
+
 export const enrollmentInputSchema = z.object({
   academicYearId: uuidSchema,
   programId: uuidSchema,
@@ -412,6 +423,8 @@ export interface StudentDetail extends Omit<StudentListItem, 'enrollment'> {
   photoUrl: string | null;
   applicationId: string | null;
   hasAccount: boolean;
+  /** Compte en ligne (espace étudiant), pour ceux qui peuvent modifier le dossier ; null sinon. */
+  account: StudentAccountDto | null;
   createdAt: string;
   enrollments: EnrollmentDto[];
   guardians: GuardianLinkDto[];

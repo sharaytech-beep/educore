@@ -424,6 +424,10 @@ export class StudentsRepository {
     });
   }
 
+  userEmail(id: string) {
+    return this.prisma.db.user.findUnique({ where: { id }, select: { email: true } });
+  }
+
   userNames(ids: (string | null)[]) {
     const unique = [...new Set(ids.filter((id): id is string => !!id))];
     if (unique.length === 0) return Promise.resolve([]);

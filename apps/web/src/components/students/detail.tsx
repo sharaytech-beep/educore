@@ -33,6 +33,7 @@ import {
 import Link from 'next/link';
 import { useRef, useState, type ReactNode } from 'react';
 import { StudentIssuedDocuments } from '@/components/documents/student-documents';
+import { StudentAccountButton } from './account-access';
 import { useCan } from '@/components/providers/me-provider';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -233,6 +234,7 @@ function Header({ student, update }: { student: StudentDetail; update: Update })
             )}
           </p>
         </div>
+        <StudentAccountButton student={student} onChange={update} />
         {canStatus && student.allowedTransitions.length > 0 && (
           <Button
             variant="secondary"

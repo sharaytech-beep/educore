@@ -32,6 +32,7 @@ import {
   updateEnrollmentSchema,
   updateGuardianLinkSchema,
   updateStudentSchema,
+  openStudentAccountSchema,
   uuidSchema,
   type BulkReenrollInput,
   type ChangeStudentStatusInput,
@@ -39,6 +40,7 @@ import {
   type DuplicateQuery,
   type EnrollmentInput,
   type GuardianLinkInput,
+  type OpenStudentAccountInput,
   type ReviewStudentDocumentInput,
   type StudentListQuery,
   type UpdateEnrollmentInput,
@@ -179,6 +181,24 @@ export class StudentsController {
     @Body(new ZodValidationPipe(updateStudentSchema)) body: UpdateStudentInput,
   ) {
     return this.students.update(id, body);
+  }
+
+  /** Espace étudiant : compte relié tout de suite (membre existant) ou invitation par e-mail. */
+  @RequirePermission(P.update)
+  @Post(':id/account')
+  @HttpCode(HttpStatus.OK)
+  openAccount(
+    @Param('id', idPipe) id: string,
+    @Body(new ZodValidationPipe(openStudentAccountSchema)) body: OpenStudentAccountInput,
+  ) {
+    return this.students.openAccount(id, body);
+  }
+
+  /** Ferme l'espace étudiant : le compte n'est plus relié au dossier (il n'est pas supprimé). */
+  @RequirePermission(P.update)
+  @Delete(':id/account')
+  closeAccount(@Param('id', idPipe) id: string) {
+    return this.students.closeAccount(id);
   }
 
   @RequirePermission(P.changeStatus)

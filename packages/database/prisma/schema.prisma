@@ -357,6 +357,8 @@ model Invitation {
   roleId        String    @map("role_id") @db.Uuid
   scopeType     RoleScope @default(institution) @map("scope_type")
   scopeId       String?   @map("scope_id") @db.Uuid
+  /// Dossier étudiant relié au compte quand l'invitation est acceptée (espace étudiant, module 17).
+  studentId     String?   @map("student_id") @db.Uuid
   expiresAt     DateTime  @map("expires_at") @db.Timestamptz(3)
   acceptedAt    DateTime? @map("accepted_at") @db.Timestamptz(3)
   revokedAt     DateTime? @map("revoked_at") @db.Timestamptz(3)
@@ -365,9 +367,11 @@ model Invitation {
 
   institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
   role        Role        @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  student     Student?    @relation(fields: [studentId], references: [id], onDelete: Restrict)
 
   @@index([institutionId])
   @@index([institutionId, email])
+  @@index([studentId])
   @@map("invitations")
 }
 
@@ -1793,6 +1797,7 @@ model Student {
   internships    Internship[]
   logbookEntries LogbookEntry[]
   alumniRecords  AlumniRecord[]
+  accountInvitations Invitation[]
 
   @@unique([institutionId, matricule])
   @@index([institutionId])

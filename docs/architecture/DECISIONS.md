@@ -1349,3 +1349,28 @@ importée, délibérations validées, renommage par fichier, relevé refait.
 
 **Conséquences.** L'événement bloqué en production doit être relancé une fois (remise à zéro de `attempts` et
 `next_attempt_at`) ; les relevés déjà refaits avec les codes sont à refaire une seconde fois.
+
+## D-105 — Ouverture de l'espace étudiant depuis la fiche de l'étudiant (Acceptée le 16/12/2026, demande du client)
+
+**Contexte.** Le portail étudiant (module 17) s'ouvre quand un compte est relié au dossier (`students.user_id`). Seuls
+le seed et la conversion d'une candidature reliaient un compte : saisir une adresse e-mail dans le dossier ne créait
+rien, et un étudiant importé ou saisi à la main ne pouvait pas se connecter (constaté par le client le 16/12/2026).
+
+**Décision.**
+
+- Fiche de l'étudiant › « Ouvrir l'espace étudiant » (`POST /students/:id/account`, permission
+  `students.student.update`, dossier visible) avec l'adresse de connexion (adresse du dossier proposée, enregistrée
+  dans le dossier s'il n'en avait pas).
+- Adresse d'un compte déjà membre actif de l'établissement : compte relié tout de suite, rôle Étudiant ajouté, avis
+  par e-mail. Sinon : invitation par e-mail (rôle Étudiant, 7 jours) portant le dossier (`invitations.student_id`,
+  migration `20261231160000`) ; le compte créé ou existant est relié au dossier quand l'invitation est acceptée, dans
+  la même transaction. Une seule invitation ouverte par dossier : renvoyer révoque la précédente.
+- Un dossier n'a qu'un compte et un compte n'est l'étudiant que d'un seul dossier de l'établissement (409).
+- Le contrôle anti-escalade des invitations ne s'applique pas à ce rôle Étudiant : la route a vérifié la permission de
+  modifier le dossier et le rôle ne donne accès qu'aux données de l'étudiant lui-même.
+- « Retirer l'accès » (`DELETE /students/:id/account`) détache le compte et lui retire le rôle Étudiant ; le compte et
+  le dossier sont conservés. L'adresse du compte n'est montrée qu'à qui peut modifier le dossier.
+- La liaison est faite par le socle (`InvitationService`), qui porte déjà les invitations et les rôles attribués.
+
+**Conséquences.** La connexion par code e-mail (D-84) et l'invitation exigent un SMTP fonctionnel en production.
+Les tuteurs (portail parent) n'ont pas encore d'équivalent : à faire sur le même modèle.

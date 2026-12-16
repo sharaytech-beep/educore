@@ -116,6 +116,49 @@ export function invitationMail(
   });
 }
 
+/** Invitation envoyée depuis la fiche d'un étudiant : création du compte de l'espace étudiant. */
+export function studentSpaceInvitationMail(
+  to: string,
+  institutionName: string,
+  url: string,
+): MailMessage {
+  return mail(to, `Votre espace étudiant ${institutionName}`, {
+    brand: institutionName,
+    title: 'Votre espace étudiant est prêt',
+    paragraphs: [
+      `${institutionName} vous ouvre votre espace étudiant sur EDUCORE : emploi du temps, notes, absences, factures et documents.`,
+      'Cliquez sur le bouton ci-dessous pour créer votre compte et choisir votre mot de passe. Vous vous connecterez ensuite avec cette adresse e-mail et ce mot de passe.',
+    ],
+    facts: [
+      ['Établissement', institutionName],
+      ['Adresse de connexion', to],
+      ['Valable', '7 jours'],
+    ],
+    action: { label: 'Créer mon compte', url },
+  });
+}
+
+/** Compte existant relié à un dossier étudiant : l'espace étudiant s'ouvre avec les identifiants habituels. */
+export function studentSpaceOpenedMail(
+  to: string,
+  institutionName: string,
+  url: string,
+): MailMessage {
+  return mail(to, `Votre espace étudiant ${institutionName}`, {
+    brand: institutionName,
+    title: 'Votre espace étudiant est ouvert',
+    paragraphs: [
+      `Votre compte EDUCORE est maintenant relié à votre dossier étudiant de ${institutionName}.`,
+      'Connectez-vous avec votre adresse e-mail et votre mot de passe habituels pour retrouver votre espace étudiant.',
+    ],
+    facts: [
+      ['Établissement', institutionName],
+      ['Adresse de connexion', to],
+    ],
+    action: { label: 'Ouvrir mon espace', url },
+  });
+}
+
 export function exceptionalAccessMail(
   to: string,
   institutionName: string,

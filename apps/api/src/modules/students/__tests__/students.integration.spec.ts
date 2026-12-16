@@ -7,6 +7,7 @@
 import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import ExcelJS from 'exceljs';
+import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   createTestApp,
@@ -614,5 +615,104 @@ describe('exports, isolation, permissions et portée', () => {
     expect(visible).toContain(ids.awa);
     expect(visible).not.toContain(ids.awa2);
     expect((await teacherA.get(`/api/v1/students/${ids.awa}`)).status).toBe(200);
+  });
+});
+
+describe('espace étudiant ouvert depuis la fiche (module 17)', () => {
+  const http = () => request(app.getHttpServer());
+  const accEmail = () => fx.email('acca');
+
+  it('invite l’étudiant, qui crée son compte et arrive dans son espace', async () => {
+    const email = fx.email('etu-awa');
+    const open = await regA.post(`/api/v1/students/${ids.awa}/account`).send({ email });
+    expect(open.status).toBe(200);
+    expect(open.body.status).toBe('invited');
+    expect(open.body.student.hasAccount).toBe(false);
+    expect(open.body.student.account.invitation.email).toBe(email);
+
+    const message = [...mail.sent].reverse().find((m) => m.to === email)!;
+    expect(message.subject).toContain('espace étudiant');
+    const token = mail.lastToken(email);
+
+    // Renvoyer : l'ancien lien ne fonctionne plus.
+    expect((await regA.post(`/api/v1/students/${ids.awa}/account`).send({ email })).status).toBe(
+      200,
+    );
+    expect(mail.lastToken(email)).not.toBe(token);
+    const stale = await http()
+      .post('/api/v1/invitations/accept')
+      .send({ token, firstName: 'Awa', lastName: 'Diop', password: 'Bienvenue-2026' });
+    expect(stale.status).toBe(404);
+
+    const accept = await http()
+      .post('/api/v1/invitations/accept')
+      .send({
+        token: mail.lastToken(email),
+        firstName: 'Awa',
+        lastName: 'Diop',
+        password: 'Bienvenue-2026',
+      });
+    expect(accept.status).toBe(204);
+
+    const student = request.agent(app.getHttpServer());
+    const login = await student
+      .post('/api/v1/auth/login')
+      .send({ email, password: 'Bienvenue-2026' });
+    expect(login.body.state).toBe('active');
+    const me = await student.get('/api/v1/portal/me');
+    expect(me.status).toBe(200);
+    expect(me.body.portals).toContain('student');
+    expect(me.body.student.id).toBe(ids.awa);
+
+    const detail = await regA.get(`/api/v1/students/${ids.awa}`);
+    expect(detail.body.hasAccount).toBe(true);
+    expect(detail.body.account).toEqual({ email, invitation: null });
+
+    const again = await regA.post(`/api/v1/students/${ids.awa}/account`).send({ email });
+    expect(again.status).toBe(409);
+    expect(again.body.error.code).toBe('STUDENT_ALREADY_LINKED');
+
+    // Un compte n'est l'étudiant que d'un seul dossier.
+    const twice = await regA.post(`/api/v1/students/${ids.awa2}/account`).send({ email });
+    expect(twice.status).toBe(409);
+    expect(twice.body.error.code).toBe('ACCOUNT_ALREADY_LINKED');
+  });
+
+  it('relie tout de suite le compte d’un membre de l’établissement, puis retire l’accès', async () => {
+    const open = await regA
+      .post(`/api/v1/students/${ids.awa2}/account`)
+      .send({ email: accEmail().toUpperCase() });
+    expect(open.status).toBe(200);
+    expect(open.body.status).toBe('linked');
+    expect(open.body.student.account.email).toBe(accEmail());
+    expect(mail.sent.at(-1)?.subject).toContain('espace étudiant');
+    const me = await accA.get('/api/v1/portal/me');
+    expect(me.body.student.id).toBe(ids.awa2);
+    expect(me.body.staff).toBe(true);
+
+    const close = await regA.delete(`/api/v1/students/${ids.awa2}/account`);
+    expect(close.status).toBe(200);
+    expect(close.body.hasAccount).toBe(false);
+    expect((await accA.get('/api/v1/portal/me')).body.student).toBeNull();
+    const roles = await fx.owner.userRole.findMany({
+      where: { user: { email: accEmail() }, institutionId: A.id },
+      select: { roleId: true },
+    });
+    expect(roles.map((r) => r.roleId)).not.toContain(A.roles.student);
+  });
+
+  it('refuse sans la permission (403) et hors de l’établissement (404)', async () => {
+    const email = fx.email('etu-x');
+    expect((await accA.post(`/api/v1/students/${ids.awa2}/account`).send({ email })).status).toBe(
+      403,
+    );
+    expect((await dgB.post(`/api/v1/students/${ids.awa2}/account`).send({ email })).status).toBe(
+      404,
+    );
+    expect((await dgB.delete(`/api/v1/students/${ids.awa}/account`)).status).toBe(404);
+    const invalid = await regA
+      .post(`/api/v1/students/${ids.awa2}/account`)
+      .send({ email: 'pas-un-email' });
+    expect(invalid.status).toBe(400);
   });
 });

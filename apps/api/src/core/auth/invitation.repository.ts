@@ -26,6 +26,49 @@ export class InvitationRepository {
     });
   }
 
+  /** Rôle par défaut de l'établissement courant (ex. `student`). */
+  findRoleByCode(code: string) {
+    return this.prisma.db.role.findFirst({ where: { code, deletedAt: null } });
+  }
+
+  /** Révoque les invitations encore ouvertes d'un dossier étudiant. */
+  revokeStudentPending(studentId: string, client: Client = this.prisma.db) {
+    return client.invitation.updateMany({
+      where: { studentId, acceptedAt: null, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+  }
+
+  /** Invitation ouverte et valable d'un dossier étudiant (affichée sur la fiche). */
+  openStudentInvitation(studentId: string) {
+    return this.prisma.db.invitation.findFirst({
+      where: { studentId, acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
+      orderBy: { createdAt: 'desc' },
+      select: { email: true, expiresAt: true },
+    });
+  }
+
+  /** Détache le compte du dossier ; renvoie le compte détaché (null s'il n'y en avait pas). */
+  async unlinkStudent(tx: TenantTransactionClient, studentId: string): Promise<string | null> {
+    const row = await tx.student.findFirst({
+      where: { id: studentId, deletedAt: null },
+      select: { userId: true },
+    });
+    if (!row?.userId) return null;
+    await tx.student.updateMany({ where: { id: studentId }, data: { userId: null } });
+    return row.userId;
+  }
+
+  /** Retire un rôle au compte, s'il n'est plus l'étudiant d'aucun dossier de l'établissement. */
+  async removeRole(tx: TenantTransactionClient, userId: string, roleId: string) {
+    const still = await tx.student.findFirst({
+      where: { userId, deletedAt: null },
+      select: { id: true },
+    });
+    if (still) return;
+    await tx.userRole.deleteMany({ where: { userId, roleId } });
+  }
+
   findRole(roleId: string) {
     return this.prisma.db.role.findFirst({ where: { id: roleId, deletedAt: null } });
   }
@@ -85,6 +128,20 @@ export class InvitationRepository {
     const result = await tx.invitation.updateMany({
       where: { id, acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
       data: { acceptedAt: new Date() },
+    });
+    return result.count === 1;
+  }
+
+  /** Dossier étudiant déjà relié à ce compte dans l'établissement courant. */
+  studentOfUser(tx: TenantTransactionClient, userId: string) {
+    return tx.student.findFirst({ where: { userId, deletedAt: null }, select: { id: true } });
+  }
+
+  /** Relie le compte au dossier s'il n'en a pas encore ; false sinon. */
+  async linkStudent(tx: TenantTransactionClient, studentId: string, userId: string) {
+    const result = await tx.student.updateMany({
+      where: { id: studentId, userId: null, deletedAt: null },
+      data: { userId },
     });
     return result.count === 1;
   }

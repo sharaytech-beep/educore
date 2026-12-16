@@ -88,6 +88,7 @@ export function toDetail(
       : null,
     applicationId: row.applicationId,
     hasAccount: !!row.userId,
+    account: null,
     createdAt: row.createdAt.toISOString(),
     enrollments: row.enrollments.map(toEnrollmentDto),
     guardians: row.guardians.map((l) => ({
