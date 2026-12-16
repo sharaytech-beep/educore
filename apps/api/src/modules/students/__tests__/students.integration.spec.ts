@@ -644,15 +644,19 @@ describe('espace étudiant ouvert depuis la fiche (module 17)', () => {
       .send({ token, firstName: 'Awa', lastName: 'Diop', password: 'Bienvenue-2026' });
     expect(stale.status).toBe(404);
 
+    // Identité reprise du dossier : l'étudiant ne choisit que son mot de passe.
+    const dossier = await fx.owner.student.findUniqueOrThrow({
+      where: { id: ids.awa },
+      select: { firstName: true, lastName: true },
+    });
+    const preview = await http().get(`/api/v1/invitations/${mail.lastToken(email)}`);
+    expect(preview.body.holder).toEqual(dossier);
     const accept = await http()
       .post('/api/v1/invitations/accept')
-      .send({
-        token: mail.lastToken(email),
-        firstName: 'Awa',
-        lastName: 'Diop',
-        password: 'Bienvenue-2026',
-      });
+      .send({ token: mail.lastToken(email), password: 'Bienvenue-2026' });
     expect(accept.status).toBe(204);
+    const created = await fx.owner.user.findUnique({ where: { email } });
+    expect(created).toMatchObject(dossier);
 
     const student = request.agent(app.getHttpServer());
     const login = await student

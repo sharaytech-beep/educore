@@ -30,6 +30,8 @@ export interface InvitationPreview {
   email: string;
   roleName: string;
   accountExists: boolean;
+  /** Invitation à l'espace étudiant : nom et prénom repris du dossier, la personne ne les ressaisit pas. */
+  holder: { firstName: string; lastName: string } | null;
 }
 
 /**
@@ -327,6 +329,9 @@ export class InvitationService {
         email: invitation.email,
         roleName: invitation.role.name,
         accountExists: Boolean(user),
+        holder: invitation.student
+          ? { firstName: invitation.student.firstName, lastName: invitation.student.lastName }
+          : null,
       };
     });
   }
@@ -353,18 +358,17 @@ export class InvitationService {
           );
         }
         if (!user) {
+          // Espace étudiant : l'identité vient du dossier.
+          const firstName = invitation.student?.firstName ?? input.firstName;
+          const lastName = invitation.student?.lastName ?? input.lastName;
           const details = [
-            ...(!input.firstName
-              ? [{ path: 'firstName', message: 'Ce champ est obligatoire.' }]
-              : []),
-            ...(!input.lastName
-              ? [{ path: 'lastName', message: 'Ce champ est obligatoire.' }]
-              : []),
+            ...(!firstName ? [{ path: 'firstName', message: 'Ce champ est obligatoire.' }] : []),
+            ...(!lastName ? [{ path: 'lastName', message: 'Ce champ est obligatoire.' }] : []),
             ...(!passwordHash
               ? [{ path: 'password', message: 'Le mot de passe est obligatoire.' }]
               : []),
           ];
-          if (details.length > 0 || !input.firstName || !input.lastName || !passwordHash) {
+          if (details.length > 0 || !firstName || !lastName || !passwordHash) {
             throw new ApiException(
               HttpStatus.BAD_REQUEST,
               'VALIDATION_ERROR',
@@ -374,8 +378,8 @@ export class InvitationService {
           }
           user = await this.repository.createUser(tx, {
             email: invitation.email,
-            firstName: input.firstName,
-            lastName: input.lastName,
+            firstName,
+            lastName,
             passwordHash,
             passwordChangedAt: new Date(),
             // Le lien a été reçu à cette adresse : elle est donc vérifiée.

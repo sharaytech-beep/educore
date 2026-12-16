@@ -13,6 +13,8 @@ export interface InvitationPreview {
   email: string;
   roleName: string;
   accountExists: boolean;
+  /** Invitation à l'espace étudiant : identité reprise du dossier. */
+  holder?: { firstName: string; lastName: string } | null;
 }
 
 export function AcceptInvitationForm({
@@ -45,7 +47,11 @@ export function AcceptInvitationForm({
     }
     setLoading(true);
     setError(null);
-    const body = preview.accountExists ? { token } : { token, firstName, lastName, password };
+    const body = preview.accountExists
+      ? { token }
+      : preview.holder
+        ? { token, password }
+        : { token, firstName, lastName, password };
     const result = await apiFetch('/invitations/accept', { body });
     setLoading(false);
     if (result.ok) setDone(true);
@@ -55,7 +61,11 @@ export function AcceptInvitationForm({
   if (done) {
     return (
       <div className="space-y-4">
-        <Alert tone="success">Bienvenue ! Vous avez rejoint {preview.institutionName}.</Alert>
+        <Alert tone="success">
+          {preview.holder
+            ? 'Votre compte est créé : connectez-vous avec votre adresse e-mail et votre mot de passe pour ouvrir votre espace étudiant.'
+            : `Bienvenue ! Vous avez rejoint ${preview.institutionName}.`}
+        </Alert>
         <Link href="/connexion" className="block text-center text-sm text-primary hover:underline">
           Se connecter
         </Link>
@@ -66,32 +76,47 @@ export function AcceptInvitationForm({
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       {error && !error.details && <Alert tone="error">{error.message}</Alert>}
-      <Alert tone="info">
-        Rôle proposé : <strong>{preview.roleName}</strong>, pour l’adresse{' '}
-        <strong>{preview.email}</strong>.
-      </Alert>
+      {preview.holder ? (
+        <Alert tone="info">
+          Bienvenue{' '}
+          <strong>
+            {preview.holder.firstName} {preview.holder.lastName}
+          </strong>{' '}
+          ! Choisissez votre mot de passe pour ouvrir votre espace étudiant. Vous vous connecterez
+          avec <strong>{preview.email}</strong>.
+        </Alert>
+      ) : (
+        <Alert tone="info">
+          Rôle proposé : <strong>{preview.roleName}</strong>, pour l’adresse{' '}
+          <strong>{preview.email}</strong>.
+        </Alert>
+      )}
       {preview.accountExists ? (
         <p className="text-sm text-navy">
           Vous avez déjà un compte EDUCORE : acceptez pour rejoindre cet établissement.
         </p>
       ) : (
         <>
-          <Field
-            label="Prénom"
-            autoComplete="given-name"
-            required
-            value={firstName}
-            onChange={(e) => setFirstName(e.target.value)}
-            error={fieldError(error, 'firstName')}
-          />
-          <Field
-            label="Nom"
-            autoComplete="family-name"
-            required
-            value={lastName}
-            onChange={(e) => setLastName(e.target.value)}
-            error={fieldError(error, 'lastName')}
-          />
+          {!preview.holder && (
+            <>
+              <Field
+                label="Prénom"
+                autoComplete="given-name"
+                required
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                error={fieldError(error, 'firstName')}
+              />
+              <Field
+                label="Nom"
+                autoComplete="family-name"
+                required
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+                error={fieldError(error, 'lastName')}
+              />
+            </>
+          )}
           <Field
             label="Mot de passe"
             type="password"
@@ -113,7 +138,7 @@ export function AcceptInvitationForm({
         </>
       )}
       <Button type="submit" className="w-full" loading={loading}>
-        Accepter l’invitation
+        {preview.holder && !preview.accountExists ? 'Créer mon compte' : 'Accepter l’invitation'}
       </Button>
     </form>
   );

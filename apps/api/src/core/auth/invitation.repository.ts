@@ -22,6 +22,7 @@ export class InvitationRepository {
       include: {
         role: { select: { id: true, name: true, deletedAt: true } },
         institution: { select: { name: true } },
+        student: { select: { firstName: true, lastName: true } },
       },
     });
   }
