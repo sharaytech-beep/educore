@@ -6,6 +6,10 @@ import {
   type CourseMaterialDto,
   type CourseMaterialInput,
   type CourseMaterialListQuery,
+  type MaterialSubmissionDto,
+  type MaterialSubmissionInput,
+  type MaterialSubmissionsDto,
+  type SubmissionFeedbackInput,
   type GuardianRightsInput,
   type PaginatedResult,
   type PortalMeDto,
@@ -23,6 +27,7 @@ import {
   skipTake,
 } from '../../core/common';
 import { ApiException } from '../../core/errors/api-exception';
+import { DomainEventsService } from '../../core/events/domain-events.service';
 import {
   StorageService,
   type StoredFileContent,
@@ -32,7 +37,7 @@ import { StructureService } from '../academics/structure.service';
 import { StudentsService } from '../students/students.service';
 import { TeachersAccess } from '../teachers/teachers.access';
 import { TeachersService } from '../teachers/teachers.service';
-import { PortalAudit } from './portal.events';
+import { PortalAudit, PortalEvents } from './portal.events';
 import { PortalPermissions as P } from './portal.permissions';
 import { PortalRepository } from './portal.repository';
 
@@ -61,6 +66,7 @@ export class PortalService {
     private readonly structure: StructureService,
     private readonly storage: StorageService,
     private readonly audit: AuditService,
+    private readonly events: DomainEventsService,
   ) {}
 
   // ─── Profil du compte ───
@@ -212,6 +218,8 @@ export class PortalService {
       subjectId: input.subjectId ?? null,
       title: input.title,
       description: input.description ?? null,
+      kind: input.kind,
+      dueAt: input.kind === 'exercise' && input.dueAt ? new Date(input.dueAt) : null,
       fileId: file.id,
       fileName: upload?.originalname.slice(0, 200) || 'support',
       createdById: currentUserId(),
@@ -220,9 +228,221 @@ export class PortalService {
       action: PortalAudit.materialPublished,
       entity: 'course_material',
       entityId: row.id,
-      after: { classId: input.classId, subjectId: input.subjectId ?? null, title: input.title },
+      after: {
+        classId: input.classId,
+        subjectId: input.subjectId ?? null,
+        title: input.title,
+        kind: input.kind,
+        dueAt: row.dueAt?.toISOString() ?? null,
+      },
     });
+    await this.repository.tx((tx) =>
+      this.events.publish(tx, PortalEvents.materialPublished, {
+        materialId: row.id,
+        classId: row.classId,
+        subjectId: row.subjectId,
+        title: row.title,
+        kind: row.kind,
+        dueAt: row.dueAt?.toISOString() ?? null,
+      }),
+    );
     return this.material(row.id);
+  }
+
+  // ─── Exercices à rendre (D-107) ───
+
+  /** L'utilisateur gère les rendus de ce support : droit complet, ou enseignant affecté à la classe et la matière. */
+  private async canManage(row: { classId: string; subjectId: string | null }): Promise<boolean> {
+    return (
+      (await this.teachersAccess.hasFull(P.materialPublish)) ||
+      (await this.teachersAccess.teacherCanAccess(row.classId, row.subjectId))
+    );
+  }
+
+  private async exercise(id: string) {
+    const row = await this.visibleMaterial(id);
+    if (row.kind !== 'exercise') {
+      throw new ApiException(
+        HttpStatus.CONFLICT,
+        'NOT_EXERCISE',
+        'Ce support n’attend pas de rendu.',
+      );
+    }
+    return row;
+  }
+
+  /**
+   * Rendu de l'étudiant : un par exercice, remplaçable jusqu'à la date limite ; après, un premier rendu reste
+   * accepté mais marqué en retard. Seul l'étudiant inscrit dans la classe rend (pas un tuteur).
+   */
+  async submit(
+    id: string,
+    input: MaterialSubmissionInput,
+    upload: UploadedImage | undefined,
+  ): Promise<MaterialSubmissionDto> {
+    const row = await this.exercise(id);
+    const userId = currentUserId();
+    const studentId = userId ? await this.students.ownStudentId(userId) : null;
+    if (!studentId || !(await this.students.classIdsOf(studentId)).includes(row.classId)) {
+      throw new ApiException(
+        HttpStatus.FORBIDDEN,
+        'NOT_IN_CLASS',
+        'Seuls les étudiants de la classe rendent cet exercice.',
+      );
+    }
+    const now = new Date();
+    const late = row.dueAt !== null && now > row.dueAt;
+    const existing = await this.repository.findSubmission(row.id, studentId);
+    if (existing && late) {
+      throw new ApiException(
+        HttpStatus.CONFLICT,
+        'DEADLINE_PASSED',
+        'La date limite est passée : votre rendu ne peut plus être remplacé.',
+      );
+    }
+    if (existing?.reviewedAt) {
+      throw new ApiException(
+        HttpStatus.CONFLICT,
+        'ALREADY_REVIEWED',
+        'L’enseignant a déjà commenté votre rendu : il ne peut plus être remplacé.',
+      );
+    }
+    const file = await this.storage.saveDocument(upload, {
+      purpose: 'material_submission',
+      formats: ['pdf', 'jpeg', 'png', 'webp', 'docx', 'pptx', 'xlsx'],
+      maxBytes: MATERIAL_MAX_BYTES,
+    });
+    const fileName = upload?.originalname.slice(0, 200) || 'rendu';
+    const saved = await this.repository.saveSubmission(
+      {
+        institutionId: currentInstitutionId(),
+        materialId: row.id,
+        studentId,
+        fileId: file.id,
+        fileName,
+        comment: input.comment ?? null,
+        submittedAt: now,
+        late,
+      },
+      { fileId: file.id, fileName, comment: input.comment ?? null, submittedAt: now, late },
+    );
+    await this.audit.log({
+      action: PortalAudit.submissionSaved,
+      entity: 'material_submission',
+      entityId: saved.id,
+      after: { materialId: row.id, studentId, late, replaced: Boolean(existing) },
+    });
+    return (await this.submissionDtos([saved]))[0]!;
+  }
+
+  /** Rendus d'un exercice : tous les étudiants de la classe, rendu ou non (enseignant de la classe, direction). */
+  async submissions(id: string): Promise<MaterialSubmissionsDto> {
+    const row = await this.exercise(id);
+    if (!(await this.canManage(row))) {
+      throw new ApiException(
+        HttpStatus.FORBIDDEN,
+        'NOT_ASSIGNED',
+        'Seul l’enseignant de la classe ou la direction voit les rendus.',
+      );
+    }
+    const [material, roster, rows] = await Promise.all([
+      this.material(row.id),
+      this.students.classRoster(row.classId),
+      this.repository.listSubmissions(row.id),
+    ]);
+    const dtos = new Map((await this.submissionDtos(rows)).map((d) => [d.studentId, d]));
+    const inRoster = new Set(roster.map((s) => s.id));
+    // Étudiants sortis de la classe après avoir rendu : leur rendu reste visible.
+    const leftover = rows.filter((r) => !inRoster.has(r.studentId)).map((r) => r.studentId);
+    const extra = leftover.length ? await this.students.portalNames(leftover) : [];
+    return {
+      material,
+      rows: [
+        ...roster.map((s) => ({
+          studentId: s.id,
+          matricule: s.matricule,
+          name: `${s.lastName.toUpperCase()} ${s.firstName}`,
+          submission: dtos.get(s.id) ?? null,
+        })),
+        ...extra.map((s) => ({
+          studentId: s.id,
+          matricule: s.matricule,
+          name: s.name,
+          submission: dtos.get(s.id) ?? null,
+        })),
+      ],
+    };
+  }
+
+  /** Fichier d'un rendu : son auteur, ou l'enseignant de la classe et la direction. */
+  async submissionFile(
+    id: string,
+    submissionId: string,
+  ): Promise<StoredFileContent & { fileName: string }> {
+    const row = await this.exercise(id);
+    const sub = await this.repository.findSubmissionById(row.id, submissionId);
+    if (!sub) throw notFound('Rendu introuvable.');
+    const userId = currentUserId();
+    const own = userId ? await this.students.ownStudentId(userId) : null;
+    if (own !== sub.studentId && !(await this.canManage(row))) throw notFound('Rendu introuvable.');
+    const file = await this.storage.read(sub.fileId);
+    if (!file) throw notFound('Rendu introuvable.');
+    return { ...file, fileName: sub.fileName };
+  }
+
+  /** Commentaire de l'enseignant sur un rendu ; l'étudiant est prévenu. */
+  async review(
+    id: string,
+    submissionId: string,
+    input: SubmissionFeedbackInput,
+  ): Promise<MaterialSubmissionDto> {
+    const row = await this.exercise(id);
+    if (!(await this.canManage(row))) {
+      throw new ApiException(
+        HttpStatus.FORBIDDEN,
+        'NOT_ASSIGNED',
+        'Seul l’enseignant de la classe ou la direction commente les rendus.',
+      );
+    }
+    const sub = await this.repository.findSubmissionById(row.id, submissionId);
+    if (!sub) throw notFound('Rendu introuvable.');
+    const saved = await this.repository.setFeedback(sub.id, {
+      feedback: input.feedback,
+      reviewedById: currentUserId(),
+    });
+    await this.audit.log({
+      action: PortalAudit.submissionReviewed,
+      entity: 'material_submission',
+      entityId: sub.id,
+      before: { feedback: sub.feedback },
+      after: { feedback: input.feedback },
+    });
+    await this.repository.tx((tx) =>
+      this.events.publish(tx, PortalEvents.submissionReviewed, {
+        materialId: row.id,
+        studentId: sub.studentId,
+        title: row.title,
+      }),
+    );
+    return (await this.submissionDtos([saved]))[0]!;
+  }
+
+  private async submissionDtos(
+    rows: Awaited<ReturnType<PortalRepository['listSubmissions']>>,
+  ): Promise<MaterialSubmissionDto[]> {
+    const users = await this.repository.userNames(rows.map((r) => r.reviewedById));
+    const names = new Map(users.map((u) => [u.id, `${u.firstName} ${u.lastName}`]));
+    return rows.map((r) => ({
+      id: r.id,
+      studentId: r.studentId,
+      fileName: r.fileName,
+      comment: r.comment,
+      submittedAt: r.submittedAt.toISOString(),
+      late: r.late,
+      feedback: r.feedback,
+      reviewedAt: r.reviewedAt?.toISOString() ?? null,
+      reviewerName: (r.reviewedById && names.get(r.reviewedById)) || null,
+    }));
   }
 
   private async visibleMaterial(id: string) {
@@ -272,11 +492,30 @@ export class PortalService {
   private async materialDtos(
     rows: NonNullable<Awaited<ReturnType<PortalRepository['findMaterial']>>>[],
   ): Promise<CourseMaterialDto[]> {
-    const [files, users, full] = await Promise.all([
+    const userId = currentUserId();
+    const exercises = rows.filter((r) => r.kind === 'exercise');
+    const [files, users, full, ownStudent] = await Promise.all([
       this.repository.fileInfos(rows.map((r) => r.fileId)),
       this.repository.userNames(rows.map((r) => r.createdById)),
       this.teachersAccess.hasFull(P.materialPublish),
+      exercises.length && userId ? this.students.ownStudentId(userId) : Promise.resolve(null),
     ]);
+    // Exercices : rendu de l'étudiant connecté, et décompte des rendus pour qui les gère.
+    const ownRows = ownStudent
+      ? await this.repository.submissionsOf(
+          exercises.map((r) => r.id),
+          ownStudent,
+        )
+      : [];
+    const ownDtos = await this.submissionDtos(ownRows);
+    const mineByMaterial = new Map(ownRows.map((r, i) => [r.materialId, ownDtos[i]!]));
+    const managed: typeof exercises = [];
+    for (const r of exercises) if (full || (await this.canManage(r))) managed.push(r);
+    const counts = await this.repository.submissionCounts(managed.map((r) => r.id));
+    const headcounts = new Map<string, number>();
+    for (const classId of new Set(managed.map((r) => r.classId))) {
+      headcounts.set(classId, await this.students.classHeadcount(classId));
+    }
     const fileMap = new Map(files.map((f) => [f.id, f]));
     const userMap = new Map(users.map((u) => [u.id, `${u.firstName} ${u.lastName}`]));
     const out: CourseMaterialDto[] = [];
@@ -296,6 +535,12 @@ export class PortalService {
         authorName: (r.createdById && userMap.get(r.createdById)) || '—',
         createdAt: r.createdAt.toISOString(),
         canDelete: await this.canDelete(r.createdById, full),
+        kind: r.kind,
+        dueAt: r.dueAt?.toISOString() ?? null,
+        mySubmission: mineByMaterial.get(r.id) ?? null,
+        submissions: managed.includes(r)
+          ? { submitted: counts.get(r.id) ?? 0, total: headcounts.get(r.classId) ?? 0 }
+          : null,
       });
     }
     return out;

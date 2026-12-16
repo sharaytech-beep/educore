@@ -9,6 +9,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Espace étudiant ouvert depuis la fiche de l'étudiant (D-105) : « Ouvrir l'espace étudiant » envoie une invitation par e-mail pour créer le compte (ou relie tout de suite le compte existant d'un membre de l'établissement) ; le compte est relié au dossier à l'acceptation ; invitation à renvoyer ou annuler, accès à retirer. Envoi groupé depuis la liste des étudiants (« Ouvrir les espaces étudiants » : bilan de la liste filtrée, envoi par lots avec avancement, dossiers sans adresse signalés) ; 5 tests d'intégration.
 - Fiche de l'étudiant › Absences : carte « Séances appelées » retirée.
 - Relevé de notes et attestation de réussite demandables depuis l'espace étudiant (D-106) : la scolarité délivre la demande en remettant le document déjà émis depuis les délibérations. L'étudiant est prévenu (application et e-mail) dès qu'un relevé, une attestation ou un diplôme est émis à son nom.
+- Exercices à rendre (D-107) : l'enseignant publie un exercice avec une date limite, les étudiants de la classe sont prévenus et déposent leur travail depuis leur espace (rubrique Cours) ; l'enseignant voit qui a rendu (en retard ou non), télécharge et commente, l'étudiant est prévenu du commentaire ; 4 tests d'intégration.
 
 ### Corrigé
 

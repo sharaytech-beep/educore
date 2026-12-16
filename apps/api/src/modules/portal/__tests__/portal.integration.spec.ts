@@ -419,6 +419,136 @@ describe('supports de cours', () => {
   });
 });
 
+describe('exercices à rendre (D-107)', () => {
+  const publish = (title: string, dueAt: string | null) => {
+    const req = profA
+      .post('/api/v1/course-materials')
+      .field('classId', ids.class!)
+      .field('subjectId', ids.subject!)
+      .field('title', title)
+      .field('kind', 'exercise');
+    if (dueAt) req.field('dueAt', dueAt);
+    return req.attach('file', PDF, 'sujet.pdf');
+  };
+  const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+
+  it('l’enseignant publie un exercice ; les étudiants de la classe sont prévenus', async () => {
+    const res = await publish('Exercice 1 : os du crâne', inDays(7));
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ kind: 'exercise', submissions: { submitted: 0 } });
+    expect(res.body.dueAt).toBeTruthy();
+    ids.exercise = res.body.id;
+    const event = await fx.owner.domainEvent.findFirst({
+      where: { institutionId: A.id, type: 'academics.material_published' },
+      orderBy: { occurredAt: 'desc' },
+    });
+    expect(event?.payload).toMatchObject({ materialId: ids.exercise, kind: 'exercise' });
+
+    const support = await profA
+      .post('/api/v1/course-materials')
+      .field('classId', ids.class!)
+      .field('subjectId', ids.subject!)
+      .field('title', 'Support daté')
+      .field('dueAt', inDays(3))
+      .attach('file', PDF, 'support.pdf');
+    expect(support.status).toBe(400);
+  });
+
+  it('l’étudiant de la classe rend, remplace, puis ne remplace plus un rendu commenté', async () => {
+    const before = await adultA.get(`/api/v1/course-materials/${ids.exercise}`);
+    expect(before.body).toMatchObject({ mySubmission: null, submissions: null });
+
+    const sent = await adultA
+      .post(`/api/v1/course-materials/${ids.exercise}/submission`)
+      .field('comment', 'Voici mon travail')
+      .attach('file', PDF, 'rendu.pdf');
+    expect(sent.status).toBe(200);
+    expect(sent.body).toMatchObject({ late: false, fileName: 'rendu.pdf' });
+    const replaced = await adultA
+      .post(`/api/v1/course-materials/${ids.exercise}/submission`)
+      .attach('file', PDF, 'rendu-v2.pdf');
+    expect(replaced.status).toBe(200);
+    expect(replaced.body.id).toBe(sent.body.id);
+    const mine = await adultA.get(`/api/v1/course-materials/${ids.exercise}`);
+    expect(mine.body.mySubmission.fileName).toBe('rendu-v2.pdf');
+
+    // Autre classe : l'exercice n'est pas visible. Parent : pas de droit sur les supports.
+    expect(
+      (
+        await minorA
+          .post(`/api/v1/course-materials/${ids.exercise}/submission`)
+          .attach('file', PDF, 'x.pdf')
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await parentA
+          .post(`/api/v1/course-materials/${ids.exercise}/submission`)
+          .attach('file', PDF, 'x.pdf')
+      ).status,
+    ).toBe(403);
+
+    // L'enseignant voit toute la classe, télécharge et commente.
+    const list = await profA.get(`/api/v1/course-materials/${ids.exercise}/submissions`);
+    expect(list.status).toBe(200);
+    const row = list.body.rows.find((r: { studentId: string }) => r.studentId === ids.adult);
+    expect(row.submission.fileName).toBe('rendu-v2.pdf');
+    expect(list.body.material.submissions.submitted).toBe(1);
+    const fileUrl = `/api/v1/course-materials/${ids.exercise}/submissions/${row.submission.id}/file`;
+    expect((await profA.get(fileUrl)).status).toBe(200);
+    expect((await adultA.get(fileUrl)).status).toBe(200);
+    expect((await minorA.get(fileUrl)).status).toBe(404);
+    expect((await prof2A.get(`/api/v1/course-materials/${ids.exercise}/submissions`)).status).toBe(
+      404,
+    );
+    expect((await adultA.get(`/api/v1/course-materials/${ids.exercise}/submissions`)).status).toBe(
+      403,
+    );
+
+    const feedback = await profA
+      .post(`/api/v1/course-materials/${ids.exercise}/submissions/${row.submission.id}/feedback`)
+      .send({ feedback: 'Bon travail, revoir le sphénoïde.' });
+    expect(feedback.status).toBe(200);
+    expect(feedback.body.reviewerName).toBeTruthy();
+    const locked = await adultA
+      .post(`/api/v1/course-materials/${ids.exercise}/submission`)
+      .attach('file', PDF, 'rendu-v3.pdf');
+    expect(locked.status).toBe(409);
+    expect(locked.body.error.code).toBe('ALREADY_REVIEWED');
+  });
+
+  it('après la date limite : premier rendu marqué en retard, plus de remplacement', async () => {
+    const res = await publish('Exercice 2 : déjà échu', inDays(-1));
+    expect(res.status).toBe(201);
+    const late = await adultA
+      .post(`/api/v1/course-materials/${res.body.id}/submission`)
+      .attach('file', PDF, 'tard.pdf');
+    expect(late.status).toBe(200);
+    expect(late.body.late).toBe(true);
+    const again = await adultA
+      .post(`/api/v1/course-materials/${res.body.id}/submission`)
+      .attach('file', PDF, 'tard-2.pdf');
+    expect(again.status).toBe(409);
+    expect(again.body.error.code).toBe('DEADLINE_PASSED');
+    // Un support de cours n'attend pas de rendu.
+    const support = await adultA
+      .get('/api/v1/course-materials')
+      .then((r) => r.body.data.find((m: { kind: string }) => m.kind === 'material'));
+    if (support) {
+      const refused = await adultA
+        .post(`/api/v1/course-materials/${support.id}/submission`)
+        .attach('file', PDF, 'x.pdf');
+      expect(refused.status).toBe(409);
+    }
+  });
+
+  it('un autre établissement ne voit pas les rendus', async () => {
+    expect((await dgB.get(`/api/v1/course-materials/${ids.exercise}/submissions`)).status).toBe(
+      404,
+    );
+  });
+});
+
 describe('isolation des établissements', () => {
   it('un établissement ne voit ni les supports ni les dossiers de l’autre (404)', async () => {
     const res = await profA

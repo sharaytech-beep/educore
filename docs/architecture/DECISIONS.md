@@ -1402,3 +1402,27 @@ espace sans qu'il en soit prévenu.
 
 **Conséquences.** Imprimer les relevés d'une classe prévient chaque étudiant de la classe ; « Refaire » (D-103) les
 prévient de nouveau.
+
+## D-107 — Exercices à rendre (Acceptée le 16/12/2026, demande du client)
+
+**Contexte.** Les enseignants publiaient des supports de cours (D-77) ; le client veut aussi des exercices que les
+étudiants rendent dans leur espace (choix « recevoir et rendre » du 16/12/2026).
+
+**Décision.**
+
+- Un support peut être un exercice (`course_materials.kind = exercise`) avec une date limite facultative (`due_at`,
+  refusée pour un simple support). La publication émet `academics.material_published` : notification « Nouveau
+  support ou exercice » aux étudiants de la classe (pas aux tuteurs), lien vers la rubrique Cours.
+- Table `material_submissions` (RLS, `TENANT_MODELS`) : un rendu par étudiant et par exercice
+  (`POST /course-materials/:id/submission`, fichier PDF, image ou Office de 25 Mo au plus, message facultatif).
+  Seul l'étudiant inscrit dans la classe rend (pas un tuteur). Il remplace son rendu jusqu'à la date limite ;
+  après, un premier rendu est accepté et marqué « en retard », un remplacement est refusé ; un rendu commenté n'est
+  plus remplaçable.
+- L'enseignant affecté à la classe et à la matière, ou la direction (`academics.material.publish` complet), voit la
+  liste de la classe (rendu ou non, en retard), télécharge les rendus et les commente
+  (`academics.submission_reviewed` : l'étudiant est prévenu). Aucune note n'est attribuée ici : la notation reste
+  dans le module Notes.
+- Aucune nouvelle permission : rendre relève de `academics.material.read`, gérer les rendus de
+  `academics.material.publish`, la portée étant vérifiée par le service.
+
+**Conséquences.** Les rendus sont conservés même si l'étudiant change de classe (ils restent visibles dans la liste).

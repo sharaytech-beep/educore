@@ -456,6 +456,13 @@ export class StudentsRepository {
     });
   }
 
+  namesByIds(ids: string[]) {
+    return this.prisma.db.student.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, matricule: true, firstName: true, lastName: true },
+    });
+  }
+
   userEmail(id: string) {
     return this.prisma.db.user.findUnique({ where: { id }, select: { email: true } });
   }

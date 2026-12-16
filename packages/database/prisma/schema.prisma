@@ -203,6 +203,7 @@ model Institution {
   communicationSettings   CommunicationSettings?
   portalSettings          PortalSettings?
   courseMaterials         CourseMaterial[]
+  materialSubmissions     MaterialSubmission[]
   libraryResources        LibraryResource[]
   reportCache             ReportCache[]
   dashboardLayouts        DashboardLayout[]
@@ -1798,6 +1799,7 @@ model Student {
   logbookEntries LogbookEntry[]
   alumniRecords  AlumniRecord[]
   accountInvitations Invitation[]
+  materialSubmissions MaterialSubmission[]
 
   @@unique([institutionId, matricule])
   @@index([institutionId])
@@ -4204,6 +4206,10 @@ model CourseMaterial {
   subjectId     String?   @map("subject_id") @db.Uuid
   title         String
   description   String?
+  /// Support de cours ou exercice à rendre (D-107).
+  kind          CourseMaterialKind @default(material)
+  /// Exercice : date limite de rendu ; un rendu après cette date est marqué en retard.
+  dueAt         DateTime? @map("due_at") @db.Timestamptz(3)
   /// Fichier déposé (table files) ; servi par l'API après contrôle des droits.
   fileId        String    @map("file_id") @db.Uuid
   fileName      String    @map("file_name")
@@ -4216,9 +4222,43 @@ model CourseMaterial {
   institution   Institution   @relation(fields: [institutionId], references: [id], onDelete: Restrict)
   academicClass AcademicClass @relation(fields: [classId], references: [id], onDelete: Restrict)
   subject       Subject?      @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  submissions   MaterialSubmission[]
 
   @@index([institutionId, classId, createdAt(sort: Desc)])
   @@map("course_materials")
+}
+
+enum CourseMaterialKind {
+  material
+  exercise
+}
+
+/// Travail rendu par un étudiant pour un exercice (D-107) : un rendu par étudiant, remplaçable avant la date limite.
+model MaterialSubmission {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  materialId    String    @map("material_id") @db.Uuid
+  studentId     String    @map("student_id") @db.Uuid
+  fileId        String    @map("file_id") @db.Uuid
+  fileName      String    @map("file_name")
+  comment       String?
+  submittedAt   DateTime  @default(now()) @map("submitted_at") @db.Timestamptz(3)
+  /// Rendu après la date limite de l'exercice.
+  late          Boolean   @default(false)
+  feedback      String?
+  reviewedById  String?   @map("reviewed_by_id") @db.Uuid
+  reviewedAt    DateTime? @map("reviewed_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution Institution    @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  material    CourseMaterial @relation(fields: [materialId], references: [id], onDelete: Restrict)
+  student     Student        @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@unique([materialId, studentId])
+  @@index([institutionId])
+  @@index([studentId])
+  @@map("material_submissions")
 }
 
 /// Module 22 (première partie) : bibliothèque numérique. Ressource = fichier déposé (PDF, document…), vidéo ou lien

@@ -39,7 +39,7 @@ export type GuardianFlag = 'finance' | 'results' | 'attendance' | null | 'studen
 
 /** Rubriques des portails étudiant et parent vers lesquelles mènent les notifications (module 17). */
 export type PortalSection =
-  '' | 'notes' | 'absences' | 'finances' | 'documents' | 'emploi-du-temps';
+  '' | 'notes' | 'absences' | 'finances' | 'documents' | 'emploi-du-temps' | 'cours';
 
 export interface DispatchInput {
   eventKey: CommunicationEventKey;

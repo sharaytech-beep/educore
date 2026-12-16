@@ -429,6 +429,64 @@ export const COMMUNICATION_EVENTS = {
       },
     },
   },
+  'academics.material_published': {
+    label: 'Nouveau support ou exercice',
+    description:
+      'Un enseignant publie un support de cours ou un exercice à rendre pour la classe (espace étudiant, Cours).',
+    audience: 'Les étudiants de la classe',
+    group: 'pedagogie',
+    mandatory: false,
+    defaultChannels: ['in_app', 'email'],
+    variables: [
+      ...PERSON,
+      ...STUDENT,
+      { key: 'titre', label: 'Titre', example: 'Exercice 3 — Pharmacologie' },
+      { key: 'type', label: 'Type', example: 'exercice à rendre' },
+      { key: 'matiere', label: 'Matière', example: 'Pharmacologie' },
+      {
+        key: 'echeance',
+        label: 'Date limite (exercice)',
+        example: 'à rendre avant le 20/12/2026 23:59',
+      },
+    ],
+    defaults: {
+      in_app: {
+        subject: 'Nouveau : {{titre}}',
+        body: '{{type}} en {{matiere}} {{echeance}}.',
+      },
+      email: {
+        subject: '{{etablissement}} — {{type}} : {{titre}}',
+        body: 'Bonjour {{prenom}},\n\nNouveau {{type}} en {{matiere}} : « {{titre}} » {{echeance}}.\nRetrouvez-le dans votre espace étudiant, rubrique Cours.',
+      },
+      sms: { body: '{{etablissement}} : {{type}} « {{titre}} » {{echeance}}.' },
+      whatsapp: { body: 'Bonjour {{prenom}}, nouveau {{type}} : « {{titre}} » {{echeance}}.' },
+    },
+  },
+  'academics.submission_reviewed': {
+    label: 'Rendu commenté',
+    description: 'L’enseignant a commenté le travail rendu par l’étudiant pour un exercice.',
+    audience: 'L’étudiant',
+    group: 'pedagogie',
+    mandatory: false,
+    defaultChannels: ['in_app'],
+    variables: [
+      ...PERSON,
+      ...STUDENT,
+      { key: 'titre', label: 'Exercice', example: 'Exercice 3 — Pharmacologie' },
+    ],
+    defaults: {
+      in_app: {
+        subject: 'Rendu commenté : {{titre}}',
+        body: 'Votre enseignant a commenté votre travail.',
+      },
+      email: {
+        subject: '{{etablissement}} — rendu commenté : {{titre}}',
+        body: 'Bonjour {{prenom}},\n\nVotre enseignant a commenté votre travail pour « {{titre}} ». Retrouvez son commentaire dans votre espace étudiant, rubrique Cours.',
+      },
+      sms: { body: '{{etablissement}} : votre rendu « {{titre}} » a été commenté.' },
+      whatsapp: { body: 'Bonjour {{prenom}}, votre rendu « {{titre}} » a été commenté.' },
+    },
+  },
   'grades.assessment_validated': {
     label: 'Nouvelle note',
     description: 'Les notes d’une évaluation sont validées et visibles.',

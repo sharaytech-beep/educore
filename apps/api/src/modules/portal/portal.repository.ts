@@ -1,11 +1,15 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '@educore/database';
+import type { Prisma, TenantTransactionClient } from '@educore/database';
 import { PrismaService } from '../../core/database/prisma.service';
 
 /** Accès Prisma du module 17 (CLAUDE.md §4) : réglages des portails, supports de cours. */
 @Injectable()
 export class PortalRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  tx<T>(fn: (tx: TenantTransactionClient) => Promise<T>): Promise<T> {
+    return this.prisma.tx(fn);
+  }
 
   /** Codes des rôles du compte dans l'établissement courant (RLS). */
   roleCodes(userId: string) {
@@ -67,6 +71,59 @@ export class PortalRepository {
     return this.prisma.db.courseMaterial.update({
       where: { id },
       data: { deletedAt: new Date(), deletedById },
+    });
+  }
+
+  // ─── Rendus des exercices (D-107) ───
+
+  submissionsOf(materialIds: string[], studentId: string) {
+    if (materialIds.length === 0) return Promise.resolve([]);
+    return this.prisma.db.materialSubmission.findMany({
+      where: { materialId: { in: materialIds }, studentId },
+    });
+  }
+
+  async submissionCounts(materialIds: string[]): Promise<Map<string, number>> {
+    if (materialIds.length === 0) return new Map();
+    const rows = await this.prisma.db.materialSubmission.groupBy({
+      by: ['materialId'],
+      where: { materialId: { in: materialIds } },
+      _count: { _all: true },
+    });
+    return new Map(rows.map((r) => [r.materialId, r._count._all]));
+  }
+
+  findSubmission(materialId: string, studentId: string) {
+    return this.prisma.db.materialSubmission.findUnique({
+      where: { materialId_studentId: { materialId, studentId } },
+    });
+  }
+
+  findSubmissionById(materialId: string, id: string) {
+    return this.prisma.db.materialSubmission.findFirst({ where: { id, materialId } });
+  }
+
+  listSubmissions(materialId: string) {
+    return this.prisma.db.materialSubmission.findMany({ where: { materialId } });
+  }
+
+  saveSubmission(
+    data: Prisma.MaterialSubmissionUncheckedCreateInput,
+    update: Prisma.MaterialSubmissionUncheckedUpdateInput,
+  ) {
+    return this.prisma.db.materialSubmission.upsert({
+      where: {
+        materialId_studentId: { materialId: data.materialId, studentId: data.studentId },
+      },
+      create: data,
+      update,
+    });
+  }
+
+  setFeedback(id: string, data: { feedback: string; reviewedById: string | null }) {
+    return this.prisma.db.materialSubmission.update({
+      where: { id },
+      data: { ...data, reviewedAt: new Date() },
     });
   }
 

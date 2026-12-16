@@ -282,6 +282,21 @@ export class StudentsService implements OnModuleInit {
     return this.repository.activeClassIds({ id: studentId });
   }
 
+  /** Matricule et nom de dossiers déjà autorisés par l'appelant (ex. rendus d'exercices, module 17). */
+  async portalNames(ids: string[]): Promise<{ id: string; matricule: string; name: string }[]> {
+    const rows = await this.repository.namesByIds(ids);
+    return rows.map((r) => ({
+      id: r.id,
+      matricule: r.matricule,
+      name: `${r.lastName.toUpperCase()} ${r.firstName}`,
+    }));
+  }
+
+  /** Dossier étudiant du compte lui-même (pas ses enfants) ; null s'il n'en a pas. */
+  async ownStudentId(userId: string): Promise<string | null> {
+    return (await this.repository.findByUser(userId))?.id ?? null;
+  }
+
   /** Classes des étudiants liés à un compte : le sien (étudiant) et ceux dont il est tuteur. */
   ownClassIds(userId: string): Promise<string[]> {
     return this.repository.activeClassIds({

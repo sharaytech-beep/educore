@@ -1,8 +1,22 @@
 'use client';
 
-import type { AssignmentDto, CourseMaterialDto, PaginatedResult } from '@educore/validation';
-import { MATERIAL_MAX_BYTES } from '@educore/validation';
-import { Download, FileText, Plus, Search, Trash2, Upload } from 'lucide-react';
+import type {
+  AssignmentDto,
+  CourseMaterialDto,
+  CourseMaterialKind,
+  PaginatedResult,
+} from '@educore/validation';
+import { COURSE_MATERIAL_KIND_LABELS, MATERIAL_MAX_BYTES } from '@educore/validation';
+import {
+  ClipboardList,
+  Download,
+  FileText,
+  Plus,
+  Search,
+  Trash2,
+  Upload,
+  Users,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { TextArea } from '@/components/admissions/shared';
 import { Alert } from '@/components/ui/alert';
@@ -17,6 +31,8 @@ import { useToast } from '@/components/ui/toast';
 import { apiFetch, apiForm, fieldError, type ApiError } from '@/lib/api-client';
 import { downloadFile } from '@/lib/download';
 import { useApi } from '@/lib/use-api';
+import { Badge } from '@/components/ui/badge';
+import { SubmissionsDialog, SubmitDialog, dueLabel } from './submissions';
 
 const ACCEPT =
   '.pdf,.jpg,.jpeg,.png,.webp,.docx,.pptx,.xlsx,application/pdf,image/jpeg,image/png,image/webp';
@@ -46,6 +62,8 @@ export function CourseMaterials({ teacherId }: { teacherId?: string }) {
   const [page, setPage] = useState(1);
   const [classId, setClassId] = useState('');
   const [publishing, setPublishing] = useState(false);
+  const [submitting, setSubmitting] = useState<CourseMaterialDto | null>(null);
+  const [reviewing, setReviewing] = useState<CourseMaterialDto | null>(null);
   const [removing, setRemoving] = useState<CourseMaterialDto | null>(null);
   const [busy, setBusy] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
@@ -154,11 +172,24 @@ export function CourseMaterials({ teacherId }: { teacherId?: string }) {
               key={m.id}
               className="flex items-start gap-3 rounded-xl border border-line bg-white p-3 shadow-card"
             >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-light text-primary">
-                <FileText className="size-5" aria-hidden />
+              <span
+                className={
+                  m.kind === 'exercise'
+                    ? 'flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-warning'
+                    : 'flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-light text-primary'
+                }
+              >
+                {m.kind === 'exercise' ? (
+                  <ClipboardList className="size-5" aria-hidden />
+                ) : (
+                  <FileText className="size-5" aria-hidden />
+                )}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="font-medium text-navy">{m.title}</p>
+                <p className="flex flex-wrap items-center gap-2 font-medium text-navy">
+                  {m.title}
+                  {m.kind === 'exercise' && <Badge tone="warning">Exercice à rendre</Badge>}
+                </p>
                 <p className="text-sm text-muted">
                   {m.subjectName ?? 'Tous cours'} · {m.className}
                 </p>
@@ -169,6 +200,14 @@ export function CourseMaterials({ teacherId }: { teacherId?: string }) {
                   {kind(m.mimeType)} · {size(m.sizeBytes)} · {m.authorName} ·{' '}
                   <DateDisplay value={m.createdAt} />
                 </p>
+                {m.kind === 'exercise' && (
+                  <ExerciseStatus
+                    material={m}
+                    student={!teacherId}
+                    onSubmit={() => setSubmitting(m)}
+                    onReview={() => setReviewing(m)}
+                  />
+                )}
               </div>
               <div className="flex shrink-0 flex-col gap-1 sm:flex-row">
                 <Button
@@ -203,6 +242,26 @@ export function CourseMaterials({ teacherId }: { teacherId?: string }) {
         <Pagination meta={data.meta} onPage={setPage} unit="supports" />
       )}
 
+      {submitting && (
+        <SubmitDialog
+          material={submitting}
+          onClose={() => setSubmitting(null)}
+          onDone={() => {
+            setSubmitting(null);
+            toast.success('Travail rendu : votre enseignant le verra dans ses rendus.');
+            reload();
+          }}
+        />
+      )}
+      {reviewing && (
+        <SubmissionsDialog
+          material={reviewing}
+          onClose={() => {
+            setReviewing(null);
+            reload();
+          }}
+        />
+      )}
       {teacherId && (
         <PublishDialog
           open={publishing}
@@ -210,7 +269,7 @@ export function CourseMaterials({ teacherId }: { teacherId?: string }) {
           onClose={() => setPublishing(false)}
           onDone={() => {
             setPublishing(false);
-            toast.success('Support publié : il est visible par les étudiants de la classe.');
+            toast.success('Publié : les étudiants de la classe sont prévenus.');
             setPage(1);
             reload();
           }}
@@ -243,6 +302,8 @@ function PublishDialog({
   onDone: () => void;
 }) {
   const [assignment, setAssignment] = useState('');
+  const [materialKind, setMaterialKind] = useState<CourseMaterialKind>('material');
+  const [dueAt, setDueAt] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -261,6 +322,8 @@ function PublishDialog({
     form.set('subjectId', chosen.subjectId);
     form.set('title', title);
     form.set('description', description);
+    form.set('kind', materialKind);
+    if (materialKind === 'exercise' && dueAt) form.set('dueAt', new Date(dueAt).toISOString());
     form.set('file', file);
     const result = await apiForm<CourseMaterialDto>('/course-materials', form);
     setSaving(false);
@@ -269,6 +332,8 @@ function PublishDialog({
       return;
     }
     setAssignment('');
+    setMaterialKind('material');
+    setDueAt('');
     setTitle('');
     setDescription('');
     setFile(null);
@@ -276,7 +341,7 @@ function PublishDialog({
   }
 
   return (
-    <Dialog open={open} onClose={onClose} title="Publier un support de cours">
+    <Dialog open={open} onClose={onClose} title="Publier un support ou un exercice">
       <form className="space-y-4" onSubmit={(e) => void submit(e)}>
         {error && !Array.isArray(error.details) && <Alert tone="error">{error.message}</Alert>}
         <SelectField
@@ -293,6 +358,27 @@ function PublishDialog({
             </option>
           ))}
         </SelectField>
+        <SelectField
+          label="Type"
+          value={materialKind}
+          onChange={(e) => setMaterialKind(e.target.value as CourseMaterialKind)}
+        >
+          {(Object.keys(COURSE_MATERIAL_KIND_LABELS) as CourseMaterialKind[]).map((k) => (
+            <option key={k} value={k}>
+              {COURSE_MATERIAL_KIND_LABELS[k]}
+            </option>
+          ))}
+        </SelectField>
+        {materialKind === 'exercise' && (
+          <Field
+            label="À rendre avant le (facultatif)"
+            type="datetime-local"
+            value={dueAt}
+            onChange={(e) => setDueAt(e.target.value)}
+            error={fieldError(error, 'dueAt')}
+            hint="Les étudiants déposent leur travail dans leur espace ; un rendu après cette date est marqué en retard."
+          />
+        )}
         <Field
           label="Titre"
           value={title}
@@ -340,5 +426,61 @@ function PublishDialog({
         </div>
       </form>
     </Dialog>
+  );
+}
+
+/** État d'un exercice : rendu de l'étudiant, ou décompte des rendus pour l'enseignant. */
+function ExerciseStatus({
+  material: m,
+  student,
+  onSubmit,
+  onReview,
+}: {
+  material: CourseMaterialDto;
+  student: boolean;
+  onSubmit: () => void;
+  onReview: () => void;
+}) {
+  const due = dueLabel(m.dueAt);
+  const passed = m.dueAt !== null && new Date(m.dueAt) < new Date();
+  const mine = m.mySubmission;
+  const canReplace = mine ? !passed && !mine.reviewedAt : true;
+  return (
+    <div className="mt-2 space-y-2 rounded-lg bg-surface p-2.5 text-sm">
+      {due && <p className={passed ? 'text-danger' : 'text-navy'}>{due}</p>}
+      {student && (
+        <>
+          {mine ? (
+            <p className="text-success">
+              Rendu le <DateDisplay value={mine.submittedAt} /> ({mine.fileName})
+              {mine.late && <span className="ml-1 text-warning">— en retard</span>}
+            </p>
+          ) : (
+            <p className="text-muted">Pas encore rendu.</p>
+          )}
+          {mine?.feedback && (
+            <p className="whitespace-pre-line rounded-lg bg-white p-2 text-navy">
+              <span className="font-medium">Commentaire de l’enseignant : </span>
+              {mine.feedback}
+            </p>
+          )}
+          {canReplace && (
+            <Button size="sm" icon={<Upload className="size-4" />} onClick={onSubmit}>
+              {mine ? 'Remplacer mon rendu' : 'Rendre mon travail'}
+            </Button>
+          )}
+        </>
+      )}
+      {m.submissions && (
+        <Button
+          size="sm"
+          variant="secondary"
+          icon={<Users className="size-4" />}
+          onClick={onReview}
+        >
+          Rendus : {m.submissions.submitted} / {m.submissions.total}
+        </Button>
+      )}
+    </div>
   );
 }

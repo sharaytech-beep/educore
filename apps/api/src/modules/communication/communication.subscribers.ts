@@ -437,6 +437,54 @@ export class CommunicationSubscribers implements OnModuleInit {
       },
     );
 
+    on<{
+      classId: string;
+      subjectId: string | null;
+      title: string;
+      kind: 'material' | 'exercise';
+      dueAt: string | null;
+    }>('academics.material_published', async (e, tx) => {
+      const [studentIds, subject, tz] = await Promise.all([
+        this.repository.classStudentIds(e.payload.classId, tx),
+        this.repository.subjectName(e.payload.subjectId, tx),
+        this.timezone(tx, e.institutionId),
+      ]);
+      const due = e.payload.dueAt
+        ? `à rendre avant le ${new Intl.DateTimeFormat('fr-FR', {
+            timeZone: tz,
+            dateStyle: 'short',
+            timeStyle: 'short',
+          }).format(new Date(e.payload.dueAt))}`
+        : '';
+      await this.toStudents(
+        tx,
+        'academics.material_published',
+        studentIds,
+        'student_only',
+        'cours',
+        {
+          values: {
+            titre: e.payload.title,
+            type: e.payload.kind === 'exercise' ? 'exercice à rendre' : 'support de cours',
+            matiere: subject?.name ?? 'cours',
+            echeance: due,
+          },
+          sourceId: e.id,
+        },
+      );
+    });
+
+    on<{ studentId: string; title: string }>('academics.submission_reviewed', async (e, tx) => {
+      await this.toStudents(
+        tx,
+        'academics.submission_reviewed',
+        [e.payload.studentId],
+        'student_only',
+        'cours',
+        { values: { titre: e.payload.title }, sourceId: e.id },
+      );
+    });
+
     on<{ studentId: string; documentName: string }>('documents.request_ready', async (e, tx) => {
       await this.toStudents(
         tx,

@@ -153,15 +153,33 @@ export type PortalSettingsDto = PortalSettingsInput;
 export const MATERIAL_MAX_BYTES = 25 * 1024 * 1024;
 
 /** Champs du dépôt (multipart, avec le fichier `file`). */
-export const courseMaterialSchema = z.object({
-  classId: uuidSchema,
-  subjectId: z
-    .union([uuidSchema, z.literal('')])
-    .transform((v) => (v === '' ? null : v))
-    .nullish(),
-  title: required(200),
-  description: optionalText(2000),
-});
+export const COURSE_MATERIAL_KINDS = ['material', 'exercise'] as const;
+export type CourseMaterialKind = (typeof COURSE_MATERIAL_KINDS)[number];
+export const COURSE_MATERIAL_KIND_LABELS: Record<CourseMaterialKind, string> = {
+  material: 'Support de cours',
+  exercise: 'Exercice à rendre',
+};
+
+export const courseMaterialSchema = z
+  .object({
+    classId: uuidSchema,
+    subjectId: z
+      .union([uuidSchema, z.literal('')])
+      .transform((v) => (v === '' ? null : v))
+      .nullish(),
+    title: required(200),
+    description: optionalText(2000),
+    kind: z.enum(COURSE_MATERIAL_KINDS).default('material'),
+    /** Exercice : date limite de rendu (facultative). */
+    dueAt: z
+      .union([z.iso.datetime({ offset: true, error: 'Date et heure invalides.' }), z.literal('')])
+      .transform((v) => (v === '' ? null : v))
+      .nullish(),
+  })
+  .refine((v) => v.kind === 'exercise' || !v.dueAt, {
+    path: ['dueAt'],
+    message: 'Seul un exercice a une date limite.',
+  });
 export type CourseMaterialInput = z.infer<typeof courseMaterialSchema>;
 
 export const courseMaterialListQuerySchema = listQuerySchema.extend({
@@ -185,4 +203,41 @@ export interface CourseMaterialDto {
   createdAt: string;
   /** L'utilisateur peut retirer ce support (auteur ou droit complet). */
   canDelete: boolean;
+  kind: CourseMaterialKind;
+  dueAt: string | null;
+  /** Exercice, vu par l'étudiant : son rendu (null s'il n'a pas rendu). */
+  mySubmission: MaterialSubmissionDto | null;
+  /** Exercice, vu par l'enseignant ou la direction : rendus reçus sur l'effectif de la classe. */
+  submissions: { submitted: number; total: number } | null;
+}
+
+/** Rendu d'un exercice par l'étudiant (fichier joint en multipart). */
+export const materialSubmissionSchema = z.object({ comment: optionalText(1000) });
+export type MaterialSubmissionInput = z.infer<typeof materialSubmissionSchema>;
+
+/** Commentaire de l'enseignant sur un rendu. */
+export const submissionFeedbackSchema = z.object({ feedback: required(2000) });
+export type SubmissionFeedbackInput = z.infer<typeof submissionFeedbackSchema>;
+
+export interface MaterialSubmissionDto {
+  id: string;
+  studentId: string;
+  fileName: string;
+  comment: string | null;
+  submittedAt: string;
+  late: boolean;
+  feedback: string | null;
+  reviewedAt: string | null;
+  reviewerName: string | null;
+}
+
+/** Rendus d'un exercice : tous les étudiants de la classe, rendu ou non. */
+export interface MaterialSubmissionsDto {
+  material: CourseMaterialDto;
+  rows: {
+    studentId: string;
+    matricule: string;
+    name: string;
+    submission: MaterialSubmissionDto | null;
+  }[];
 }

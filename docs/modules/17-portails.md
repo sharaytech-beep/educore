@@ -26,6 +26,10 @@ dans le dossier ne crée aucun compte. Pour une promotion entière : liste des �
 **Documents** (D-106) : l'étudiant demande aussi son relevé de notes ou son attestation de réussite ; il est prévenu
 dès qu'un relevé, une attestation ou un diplôme est émis à son nom, et le télécharge dans la rubrique Documents.
 
+**Exercices à rendre** (D-107) : dans « Cours », l'enseignant publie un support ou un exercice (date limite
+facultative) ; l'étudiant rend son travail (photo, PDF, Word…), le remplace jusqu'à la date limite et lit le
+commentaire de l'enseignant ; l'enseignant ouvre « Rendus » pour voir toute la classe.
+
 **Redirection après connexion** : un compte sans rôle de personnel (seulement étudiant, enseignant ou parent) arrive
 sur son portail ; un membre du personnel garde le back-office, avec les entrées « Mes espaces » s'il est aussi
 enseignant ou étudiant, et passe d'un espace à l'autre par le menu du compte.
