@@ -477,6 +477,61 @@ describe('cartes d’étudiant', () => {
     expect(cards).toHaveLength(2);
     expect(new Set(cards.map((c) => c.batchId)).size).toBe(1);
   });
+
+  it('suit l’année de la classe choisie : année passée, inscriptions terminées (promotion importée)', async () => {
+    const year = await dgA
+      .post('/api/v1/academic-years')
+      .send({ name: '2022-2023', startDate: '2022-10-01', endDate: '2023-07-31' });
+    expect(year.status).toBe(201);
+    const klass = await dgA.post('/api/v1/classes').send({
+      academicYearId: year.body.id,
+      programId: ids.program,
+      levelId: ids.level,
+      code: 'SI-L1-22',
+      name: 'SI L1 2022',
+    });
+    expect(klass.status).toBe(201);
+    const classId = klass.body.id as string;
+    // Personne dans la classe : ni lot, ni carte seule.
+    expect((await regA.post('/api/v1/cards/batch').send({ classId })).body.error.code).toBe(
+      'EMPTY_CLASS',
+    );
+    const refused = await regA.post(`/api/v1/students/${ids.awa}/card`).send({ classId });
+    expect(refused.status).toBe(409);
+    expect(refused.body.error.code).toBe('NOT_ENROLLED');
+
+    const current = await fx.owner.studentEnrollment.findFirstOrThrow({
+      where: { studentId: ids.awa, academicYearId: ids.year },
+    });
+    await fx.owner.studentEnrollment.create({
+      data: {
+        institutionId: A.id,
+        studentId: ids.awa,
+        academicYearId: year.body.id,
+        programId: ids.program,
+        levelId: ids.level,
+        classId,
+        campusId: current.campusId,
+        type: 'first',
+        status: 'completed',
+        enrolledOn: new Date('2022-10-01'),
+      },
+    });
+    const batch = await regA.post('/api/v1/cards/batch').send({ classId }).buffer().parse(binary);
+    expect(batch.status).toBe(200);
+    expect(batch.headers['x-cards-count']).toBe('1');
+    const single = await regA.post(`/api/v1/students/${ids.awa}/card`).send({ classId });
+    expect(single.status).toBe(201);
+    expect(single.body.validUntil).toBe('2023-07-31');
+    const row = await fx.owner.generatedDocument.findUniqueOrThrow({
+      where: { id: single.body.id },
+    });
+    expect(row.data).toMatchObject({
+      enrollment: { academicYear: '2022-2023', className: 'SI L1 2022' },
+    });
+    // Classe d'un autre établissement : introuvable.
+    expect((await dgB.post('/api/v1/cards/batch').send({ classId })).status).toBe(404);
+  });
 });
 
 describe('isolation et permissions', () => {

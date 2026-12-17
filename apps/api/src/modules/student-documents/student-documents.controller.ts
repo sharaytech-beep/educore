@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Post, Query, Res } from '@nestjs/common';
 import {
   cardBatchSchema,
+  studentCardSchema,
   createDocumentRequestSchema,
   documentRequestListQuerySchema,
   generatedDocumentListQuerySchema,
@@ -9,6 +10,7 @@ import {
   reviewDocumentRequestSchema,
   uuidSchema,
   type CardBatchInput,
+  type StudentCardInput,
   type CreateDocumentRequestInput,
   type DocumentRequestListQuery,
   type GeneratedDocumentListQuery,
@@ -88,8 +90,16 @@ export class StudentDocumentsController {
 
   @RequirePermission(P.cards)
   @Post('students/:id/card')
-  card(@Param('id', idPipe) id: string) {
-    return this.service.issue(id, { templateKey: 'students.card', purpose: null });
+  card(
+    @Param('id', idPipe) id: string,
+    @Body(new ZodValidationPipe(studentCardSchema)) body: StudentCardInput,
+  ) {
+    return this.service.issue(
+      id,
+      { templateKey: 'students.card', purpose: null },
+      null,
+      body.classId ?? null,
+    );
   }
 
   /** Planche A4 des cartes d'une classe (chaque carte est émise et vérifiable). */

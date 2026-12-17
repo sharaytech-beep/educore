@@ -141,6 +141,10 @@ export type IssueStudentDocumentInput = z.infer<typeof issueStudentDocumentSchem
 export const cardBatchSchema = z.object({ classId: uuidSchema });
 export type CardBatchInput = z.infer<typeof cardBatchSchema>;
 
+/** Carte d'un étudiant : au titre d'une classe (et de son année), sinon de l'année de travail. */
+export const studentCardSchema = z.object({ classId: uuidSchema.optional() }).default({});
+export type StudentCardInput = z.infer<typeof studentCardSchema>;
+
 // ─── Vérification publique ─────────────────────────────────────────────────────
 
 /** Ce que montre /verifier/<code> : aucune donnée confidentielle (nom partiellement masqué). */

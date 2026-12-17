@@ -35,17 +35,17 @@ export function CardsBatch() {
   useEffect(() => {
     setStudent('');
     setStudents([]);
-    if (!classId) return;
+    if (!classId || !yearId) return;
     let live = true;
     void apiFetch<PaginatedResult<StudentListItem>>(
-      `/students?classId=${classId}&status=active&pageSize=100&sort=lastName`,
+      `/students?classId=${classId}&academicYearId=${yearId}&status=active&pageSize=100&sort=lastName`,
     ).then((r) => {
       if (live && r.ok) setStudents(r.data.data);
     });
     return () => {
       live = false;
     };
-  }, [classId]);
+  }, [classId, yearId]);
 
   async function generate() {
     if (!classId) return;
@@ -54,6 +54,7 @@ export function CardsBatch() {
     if (studentId) {
       const issued = await apiFetch<GeneratedDocumentDto>(`/students/${studentId}/card`, {
         method: 'POST',
+        body: { classId },
       });
       const file = issued.ok ? await downloadFile(`/documents/${issued.data.id}/file`) : issued;
       setBusy(false);

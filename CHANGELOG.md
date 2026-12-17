@@ -17,6 +17,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Corrigé
 
+- Cartes d'étudiant d'une année passée : la génération était refusée (« pas d'inscription active pour l'année académique en cours ») car l'année de travail était vérifiée au lieu de celle de la classe choisie, et les inscriptions terminées des promotions importées étaient écartées. La liste « Étudiant » de l'écran suit aussi l'année choisie.
 - Intitulés corrigés par fichier (D-102) repris par les délibérations déjà validées (D-104) : la recopie des nouveaux codes d'UE dans les résultats verrouillés était refusée et annulait tout le renommage, si bien que les relevés refaits gardaient les codes. Seuls les codes d'UE peuvent changer dans un résultat verrouillé, et seulement pendant le renommage ; notes et décisions restent figées.
 
 ### Ajouté

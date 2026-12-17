@@ -5,6 +5,7 @@ import {
   REQUESTABLE_DOCUMENT_LABELS,
   isLinkedRequestKey,
   matchesLinkedRequest,
+  type ClassDto,
   type RequestableDocumentKey,
   type CreateDocumentRequestInput,
   type DocumentRequestDto,
@@ -91,11 +92,29 @@ export class StudentDocumentsService implements OnModuleInit {
 
   // ─── Émission ────────────────────────────────────────────────────────────────
 
-  /** Données figées d'un document : inscription principale active de l'année en cours. */
+  /**
+   * Inscription principale d'un étudiant dans l'année d'une classe : l'active, sinon celle, terminée, de cette classe
+   * (année passée, promotion importée). Une autre classe que celle demandée signale un changement en cours d'année.
+   */
+  private classEnrollment(student: StudentDetail, klass: ClassDto) {
+    const ofYear = student.enrollments.filter(
+      (e) =>
+        e.academicYearId === klass.academicYearId && e.status !== 'cancelled' && !e.isSecondary,
+    );
+    const enrollment =
+      ofYear.find((e) => e.status === 'active') ?? ofYear.find((e) => e.classId === klass.id);
+    return enrollment?.classId === klass.id ? enrollment : undefined;
+  }
+
+  /**
+   * Données figées d'un document : inscription principale active de l'année en cours, ou inscription dans `klass`
+   * et son année quand la classe est choisie (cartes).
+   */
   async data(
     student: StudentDetail,
     purpose: string | null,
     withPhoto = false,
+    klass: ClassDto | null = null,
   ): Promise<{ data: StudentDocumentData; validUntil: string }> {
     if (student.status !== 'active') {
       throw conflict(
@@ -103,20 +122,25 @@ export class StudentDocumentsService implements OnModuleInit {
         'Ce document n’est délivré qu’à un étudiant au statut « Actif ».',
       );
     }
-    const year = await this.years.resolveActive();
-    const enrollment = year
-      ? student.enrollments.find(
-          (e) => e.academicYearId === year.id && e.status === 'active' && !e.isSecondary,
-        )
-      : undefined;
+    const year = klass
+      ? await this.years.get(klass.academicYearId)
+      : await this.years.resolveActive();
+    const enrollment = klass
+      ? this.classEnrollment(student, klass)
+      : student.enrollments.find(
+          (e) => e.academicYearId === year?.id && e.status === 'active' && !e.isSecondary,
+        );
     if (!year || !enrollment) {
       throw conflict(
         'NOT_ENROLLED',
-        'L’étudiant n’a pas d’inscription active pour l’année académique en cours.',
+        klass
+          ? `L’étudiant n’est pas inscrit dans la classe ${klass.name}.`
+          : 'L’étudiant n’a pas d’inscription active pour l’année académique en cours.',
       );
     }
     const tz = 'Africa/Dakar';
-    const validUntil = toIsoDate(year.endDate);
+    const isoDate = (d: Date | string) => (typeof d === 'string' ? d : toIsoDate(d));
+    const validUntil = isoDate(year.endDate);
     const [birthYear, birthMonth, birthDay] = student.birthDate
       ? student.birthDate.slice(0, 10).split('-')
       : [null, null, null];
@@ -144,7 +168,7 @@ export class StudentDocumentsService implements OnModuleInit {
         },
         enrollment: {
           academicYear: enrollment.academicYearName,
-          yearStart: toIsoDate(year.startDate).slice(0, 4),
+          yearStart: isoDate(year.startDate).slice(0, 4),
           yearEnd: validUntil.slice(0, 4),
           program: enrollment.programName,
           level: enrollment.levelName,
@@ -162,15 +186,17 @@ export class StudentDocumentsService implements OnModuleInit {
     };
   }
 
-  /** Émet un document pour un étudiant visible (404 sinon). */
+  /** Émet un document pour un étudiant visible (404 sinon) ; `classId` : carte au titre de cette classe. */
   async issue(
     studentId: string,
     input: IssueStudentDocumentInput,
     batchId: string | null = null,
+    classId: string | null = null,
   ): Promise<GeneratedDocumentDto> {
     const student = await this.students.get(studentId);
+    const klass = classId ? await this.structure.getClass(classId) : null;
     const card = input.templateKey === 'students.card';
-    const { data, validUntil } = await this.data(student, input.purpose ?? null, card);
+    const { data, validUntil } = await this.data(student, input.purpose ?? null, card, klass);
     const issued = await this.documents.issue({
       template: input.templateKey,
       data,
@@ -185,7 +211,8 @@ export class StudentDocumentsService implements OnModuleInit {
 
   /**
    * Cartes d'une classe : une carte émise (et vérifiable) par étudiant actif de la classe, puis un seul PDF A6 à
-   * imprimer en recto verso (une carte = deux pages), D-99.
+   * imprimer en recto verso (une carte = deux pages), D-99. L'année est celle de la classe, même passée ; un étudiant
+   * passé dans une autre classe la même année a sa carte dans cette autre classe.
    */
   async classCards(classId: string): Promise<{ buffer: Buffer; fileName: string; count: number }> {
     const klass = await this.structure.getClass(classId);
@@ -211,7 +238,8 @@ export class StudentDocumentsService implements OnModuleInit {
     const cards: Parameters<DocumentsService['printSheet']>[1] = [];
     for (const row of rows) {
       const student = await this.students.get(row.id);
-      const { data, validUntil } = await this.data(student, null, true);
+      if (!this.classEnrollment(student, klass)) continue;
+      const { data, validUntil } = await this.data(student, null, true, klass);
       const issued = await this.documents.issue({
         template: 'students.card',
         data,
@@ -226,6 +254,9 @@ export class StudentDocumentsService implements OnModuleInit {
         number: issued.number,
         url: issued.verificationUrl,
       });
+    }
+    if (cards.length === 0) {
+      throw conflict('EMPTY_CLASS', 'Aucun étudiant actif dans cette classe.');
     }
     await this.audit.log({
       action: DocumentsAudit.cardsIssued,
