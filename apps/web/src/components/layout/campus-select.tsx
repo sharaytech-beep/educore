@@ -40,7 +40,7 @@ export function CampusSelect() {
     <Menu
       label="Campus"
       trigger={(open) => (
-        <span className="flex items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm text-navy hover:bg-surface">
+        <span className="flex items-center gap-2 whitespace-nowrap rounded-lg border border-line px-3 py-1.5 text-sm text-navy hover:bg-surface">
           <MapPin className="size-4 text-primary" aria-hidden />
           <span className="max-w-32 truncate font-medium">
             {data.selected?.name ?? 'Tous les campus'}

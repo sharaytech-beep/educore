@@ -440,7 +440,7 @@ function GridView({
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-line">
+    <div className="relative overflow-x-auto rounded-xl border border-line">
       <div className="flex min-w-[720px]">
         <div className="w-14 shrink-0 border-r border-line bg-surface/60">
           <div className="h-12 border-b border-line" />

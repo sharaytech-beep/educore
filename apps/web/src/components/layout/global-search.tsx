@@ -119,7 +119,7 @@ export function GlobalSearch() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="hidden h-9 w-64 items-center gap-2 rounded-lg border border-line bg-surface/60 px-3 text-sm text-muted transition-colors hover:border-primary/40 hover:bg-white md:flex"
+        className="hidden h-9 w-40 items-center gap-2 rounded-lg border border-line bg-surface/60 px-3 text-sm text-muted transition-colors hover:border-primary/40 hover:bg-white xl:flex 2xl:w-64"
       >
         <Search className="size-4" aria-hidden />
         <span className="flex-1 text-left">Rechercher…</span>
@@ -130,7 +130,7 @@ export function GlobalSearch() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="rounded-lg p-2 text-muted hover:bg-surface md:hidden"
+        className="rounded-lg p-2 text-muted hover:bg-surface xl:hidden"
         aria-label="Rechercher"
       >
         <Search className="size-5" />
@@ -144,7 +144,7 @@ export function GlobalSearch() {
           close();
         }}
         aria-label="Recherche"
-        className="mx-auto mt-[12vh] w-full max-w-xl rounded-2xl border border-line bg-white p-0 shadow-pop backdrop:bg-navy/40 backdrop:backdrop-blur-[2px]"
+        className="mx-auto mt-[12vh] w-[calc(100%-1.5rem)] max-w-xl rounded-2xl border border-line bg-white p-0 shadow-pop backdrop:bg-navy/40 backdrop:backdrop-blur-[2px]"
       >
         <div className="flex items-center gap-3 border-b border-line px-4">
           <Search className="size-5 text-muted" aria-hidden />
@@ -166,7 +166,7 @@ export function GlobalSearch() {
             }}
             placeholder="Écran, campus, salle…"
             aria-label="Rechercher"
-            className="h-14 flex-1 bg-transparent text-base text-navy outline-none placeholder:text-muted"
+            className="h-14 min-w-0 flex-1 bg-transparent text-base text-navy outline-none placeholder:text-muted"
           />
           {searching && <span className="text-xs text-muted">Recherche…</span>}
         </div>

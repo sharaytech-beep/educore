@@ -37,7 +37,7 @@ export function AcademicYearSelect() {
     <Menu
       label="Année académique"
       trigger={(open) => (
-        <span className="flex items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm text-navy hover:bg-surface">
+        <span className="flex items-center gap-2 whitespace-nowrap rounded-lg border border-line px-3 py-1.5 text-sm text-navy hover:bg-surface">
           <CalendarDays className="size-4 text-primary" aria-hidden />
           <span className="font-medium">{data.selected?.name ?? 'Choisir une année'}</span>
           {data.selected?.isCurrent && (

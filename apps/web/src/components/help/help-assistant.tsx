@@ -162,7 +162,7 @@ function Assistant({ onClose }: { onClose: () => void }) {
     <div
       role="dialog"
       aria-label="Assistant EDUCORE"
-      className="fixed bottom-24 right-4 z-50 flex h-[min(640px,calc(100dvh-8rem))] w-[min(420px,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl bg-white shadow-[0_30px_80px_rgba(30,11,61,0.35)] ring-1 ring-line"
+      className="fixed inset-x-3 bottom-[5.5rem] z-50 flex h-[min(640px,calc(100dvh-8rem))] sm:left-auto sm:right-4 sm:w-[420px] flex-col overflow-hidden rounded-3xl bg-white shadow-[0_30px_80px_rgba(30,11,61,0.35)] ring-1 ring-line"
     >
       <div className="relative isolate overflow-hidden bg-gradient-to-br from-primary to-navy px-5 py-4 text-white">
         <span

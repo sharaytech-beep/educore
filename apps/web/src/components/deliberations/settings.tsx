@@ -133,7 +133,7 @@ export function DeliberationSettings() {
         </div>
         {form.mentions.map((m, i) => (
           <div key={i} className="flex items-end gap-2">
-            <div className="flex-1">
+            <div className="min-w-0 flex-1">
               <Field
                 label="Mention"
                 value={m.label}
@@ -147,7 +147,7 @@ export function DeliberationSettings() {
                 }
               />
             </div>
-            <div className="w-40">
+            <div className="w-28 shrink-0 sm:w-40">
               <Field
                 label="À partir de"
                 inputMode="decimal"
@@ -213,7 +213,7 @@ export function DeliberationSettings() {
           </p>
           {form.appreciations.map((a, i) => (
             <div key={i} className="flex items-end gap-2">
-              <div className="flex-1">
+              <div className="min-w-0 flex-1">
                 <Field
                   label={`Appréciation ${i + 1}`}
                   value={a}

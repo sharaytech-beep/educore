@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 /** Tableau de données : en-têtes discrets, lignes aérées, survol, défilement horizontal sur petit écran. */
 export function Table({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn('-mx-px overflow-x-auto', className)}>
+    <div className={cn('relative -mx-px overflow-x-auto', className)}>
       <table className="w-full border-separate border-spacing-0 text-left text-sm">
         {children}
       </table>

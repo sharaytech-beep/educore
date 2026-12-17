@@ -149,7 +149,7 @@ function ThresholdsCard() {
           Définissez des seuils par défaut, puis, au besoin, des seuils propres à une formation.
         </EmptyState>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-line">
+        <div className="relative overflow-x-auto rounded-xl border border-line">
           <table className="w-full text-sm">
             <thead className="bg-surface text-left text-muted">
               <tr>

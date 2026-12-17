@@ -60,7 +60,7 @@ export function AcademicStructure() {
   const degrees = tree.data ?? [];
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(260px,340px)_1fr]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(260px,340px)_1fr]">
       <Card
         title="Arborescence"
         description="Diplômes, formations et niveaux."

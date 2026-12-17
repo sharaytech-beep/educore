@@ -105,7 +105,7 @@ export function NotificationBell() {
       )}
     >
       {(close) => (
-        <div className="w-80">
+        <div className="w-80 max-w-full">
           <div className="flex items-center justify-between px-2.5 pb-2 pt-1">
             <p className="text-sm font-semibold text-navy">Notifications</p>
             {summary.unread > 0 && (

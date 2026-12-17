@@ -30,7 +30,7 @@ export function SecurityLog() {
       description="Les entrées ne peuvent être ni modifiées ni supprimées."
     >
       <form
-        className="mb-4 w-80"
+        className="mb-4 w-full sm:w-80"
         onSubmit={(e) => {
           e.preventDefault();
           setPage(1);

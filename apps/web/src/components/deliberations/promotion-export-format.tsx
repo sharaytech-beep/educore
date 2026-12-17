@@ -55,10 +55,13 @@ function Columns<V extends string>({
       </div>
       <div className="space-y-1.5">
         {columns.map((c, i) => (
-          <div key={i} className="flex items-center gap-2">
+          <div
+            key={i}
+            className="flex flex-wrap items-center gap-2 max-sm:border-b max-sm:border-line max-sm:pb-3"
+          >
             <input
               aria-label={`En-tête ${i + 1}`}
-              className="h-9 w-48 rounded-lg border border-line px-2 text-sm"
+              className="h-9 w-full rounded-lg sm:w-48 border border-line px-2 text-sm"
               value={c.header}
               disabled={disabled}
               onChange={(e) =>
@@ -67,7 +70,7 @@ function Columns<V extends string>({
             />
             <select
               aria-label={`Valeur ${i + 1}`}
-              className="h-9 flex-1 rounded-lg border border-line px-2 text-sm"
+              className="h-9 min-w-0 flex-1 rounded-lg border border-line px-2 text-sm"
               value={c.value}
               disabled={disabled}
               onChange={(e) =>

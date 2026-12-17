@@ -730,7 +730,7 @@ function ConfigEditor({
           >
             Ajouter une composante
           </Button>
-          <div className="w-80">
+          <div className="w-full sm:w-80">
             <SelectField
               label="Composante non saisie"
               value={c.missingAssessment}
@@ -1060,7 +1060,7 @@ function Simulator({ rules }: { rules: GradingRuleDto[] }) {
               ))}
             </SelectField>
           </div>
-          <div className="w-72">
+          <div className="w-full sm:w-72">
             <SelectField
               label="Maquette"
               value={cid}

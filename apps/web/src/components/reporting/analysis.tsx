@@ -357,7 +357,7 @@ export function AnalysisView({ data }: { data: DashboardDto }) {
       {groups.length > 1 && (
         <nav
           aria-label="Domaines"
-          className="sticky top-16 z-10 -mx-1 flex gap-2 overflow-x-auto rounded-xl bg-surface/90 px-1 py-2 backdrop-blur"
+          className="sticky top-14 z-10 lg:top-16 -mx-1 flex gap-2 overflow-x-auto rounded-xl bg-surface/90 px-1 py-2 backdrop-blur"
         >
           {groups.map(({ module }) => {
             const d = domain(module);

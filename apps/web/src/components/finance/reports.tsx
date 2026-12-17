@@ -168,7 +168,7 @@ function Report({ data }: { data: FinanceReportDto }) {
         {data.series.length === 0 ? (
           <p className="text-sm text-muted">Aucun encaissement sur la période.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <div
               className="flex h-56 min-w-full items-end gap-1.5 border-b border-line pt-6"
               role="img"

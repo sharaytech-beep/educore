@@ -67,7 +67,9 @@ export function Card({
   actions?: ReactNode;
 }) {
   return (
-    <section className={cn('rounded-xl border border-line bg-white p-5 shadow-card', className)}>
+    <section
+      className={cn('min-w-0 rounded-xl border border-line bg-white p-5 shadow-card', className)}
+    >
       {(title || actions) && (
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>

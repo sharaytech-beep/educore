@@ -312,7 +312,10 @@ function CampaignForm({
             </p>
           )}
           {criteria.map((c, i) => (
-            <div key={i} className="grid grid-cols-[1fr_7rem_auto] items-end gap-2">
+            <div
+              key={i}
+              className="grid grid-cols-[minmax(0,1fr)_4.5rem_auto] sm:grid-cols-[1fr_7rem_auto] items-end gap-2"
+            >
               <Field
                 label={`Critère ${i + 1}`}
                 value={c.label}
@@ -655,7 +658,10 @@ function ProgramsEditor({
       {rows.map((r, i) => {
         const program = options.find((o) => o.id === r.programId);
         return (
-          <div key={i} className="grid grid-cols-[1fr_10rem_6rem_auto] items-end gap-2">
+          <div
+            key={i}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 border-b border-line pb-4 last:border-0 sm:grid-cols-[minmax(0,1fr)_10rem_6rem_auto] sm:border-0 sm:pb-0 max-sm:[&>*:nth-child(-n+2)]:col-span-2"
+          >
             <SelectField
               label="Formation"
               value={r.programId}

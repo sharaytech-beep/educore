@@ -38,7 +38,7 @@ export function StudentResults({ studentId }: { studentId: string }) {
       <h3 className="flex items-center gap-2 font-semibold text-navy">
         <Award className="size-4" /> Résultats des délibérations
       </h3>
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-line text-left text-xs uppercase text-muted">

@@ -140,7 +140,7 @@ function SimpleTable({
   rows: Array<Array<{ text: string; numeric?: boolean }>>;
 }) {
   return (
-    <div className="-mx-1 overflow-x-auto">
+    <div className="relative -mx-1 overflow-x-auto">
       <table className="w-full min-w-max text-sm">
         <thead>
           <tr className="border-b border-line text-left text-xs text-muted">

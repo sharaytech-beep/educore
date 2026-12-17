@@ -341,7 +341,7 @@ export function GradeSheet({ assessmentId }: { assessmentId: string }) {
               : ''}
           </p>
         </div>
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-line text-left text-xs uppercase text-muted">
@@ -726,7 +726,7 @@ export function SubjectAverages({ classId, subjectId }: { classId: string; subje
           {data[0]!.ruleVersion}).
         </p>
       </div>
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-line text-left text-xs uppercase text-muted">
@@ -793,7 +793,7 @@ export function UnitMarks({
           {data[0]!.ruleVersion}). La moyenne de l’UE est calculée à la délibération.
         </p>
       </div>
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-line text-left text-xs uppercase text-muted">

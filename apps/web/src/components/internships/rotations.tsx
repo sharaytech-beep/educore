@@ -288,7 +288,7 @@ export function RotationGrid({ id }: { id: string }) {
             </span>
           </Alert>
         )}
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full min-w-[640px] border-separate border-spacing-0 text-sm">
             <thead>
               <tr>
@@ -359,7 +359,7 @@ export function RotationGrid({ id }: { id: string }) {
       </Card>
 
       <Card title="Occupation des services">
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full min-w-[520px] text-sm">
             <thead>
               <tr className="text-left text-muted">

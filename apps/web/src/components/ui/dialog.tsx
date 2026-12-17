@@ -33,10 +33,10 @@ export function Dialog({
         e.preventDefault();
         onClose();
       }}
-      className={`m-auto w-full ${wide ? 'max-w-2xl' : 'max-w-lg'} rounded-2xl border border-line bg-white p-0 shadow-pop backdrop:bg-navy/40 backdrop:backdrop-blur-[2px]`}
+      className={`m-auto w-[calc(100%-1.5rem)] ${wide ? 'max-w-2xl' : 'max-w-lg'} rounded-2xl border border-line bg-white p-0 shadow-pop backdrop:bg-navy/40 backdrop:backdrop-blur-[2px]`}
     >
       {open && (
-        <div className="space-y-4 p-6">
+        <div className="space-y-4 p-4 sm:p-6">
           <div className="flex items-start justify-between gap-4">
             <h2 className="text-lg font-semibold text-navy">{title}</h2>
             <button
@@ -81,7 +81,7 @@ export function ConfirmDialog({
     <Dialog open={open} onClose={onClose} title={title}>
       <div className="text-sm text-navy">{message}</div>
       {error}
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="secondary" onClick={onClose} disabled={loading}>
           Annuler
         </Button>

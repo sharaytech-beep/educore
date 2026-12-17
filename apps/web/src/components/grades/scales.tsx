@@ -187,7 +187,10 @@ function ScaleDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
               compté).
             </p>
             {levels.map((l, i) => (
-              <div key={i} className="grid grid-cols-[5rem,1fr,6rem,auto,auto] items-end gap-2">
+              <div
+                key={i}
+                className="grid grid-cols-[5rem_1fr] items-end gap-2 border-b border-line pb-3 last:border-0 sm:grid-cols-[5rem_1fr_6rem_auto_auto] sm:border-0 sm:pb-0"
+              >
                 <Field
                   label="Code"
                   value={l.code}

@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-/** Menu déroulant léger : fermé au clic extérieur et avec Échap. */
+/** Menu déroulant léger : fermé au clic extérieur et avec Échap, gardé dans l'écran sur téléphone. */
 export function Menu({
   trigger,
   children,
@@ -17,6 +17,19 @@ export function Menu({
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+
+  // Un déclencheur loin du bord ferait sortir le menu de l'écran : on le décale d'autant.
+  useLayoutEffect(() => {
+    const el = panel.current;
+    if (!open || !el) return;
+    const margin = 8;
+    const { left, right } = el.getBoundingClientRect();
+    const width = document.documentElement.clientWidth;
+    const shift =
+      left < margin ? margin - left : right > width - margin ? width - margin - right : 0;
+    if (shift) el.style.transform = `translateX(${shift}px)`;
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -33,21 +46,23 @@ export function Menu({
   }, [open]);
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative min-w-0">
       <button
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={label}
         onClick={() => setOpen((o) => !o)}
+        className="block max-w-full"
       >
         {trigger(open)}
       </button>
       {open && (
         <div
+          ref={panel}
           role="menu"
           className={cn(
-            'absolute top-full z-40 mt-2 min-w-56 rounded-xl border border-line bg-white p-1.5 shadow-pop',
+            'absolute top-full z-40 mt-2 min-w-56 max-w-[calc(100vw-1rem)] rounded-xl border border-line bg-white p-1.5 shadow-pop',
             align === 'right' ? 'right-0' : 'left-0',
           )}
         >

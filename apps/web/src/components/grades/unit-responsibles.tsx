@@ -43,7 +43,7 @@ export function UnitResponsibles() {
 
   return (
     <div className="space-y-4">
-      <div className="w-72">
+      <div className="w-full sm:w-72">
         <SelectField label="Classe" value={classId} onChange={(e) => setClassId(e.target.value)}>
           <option value="">Choisir une classe…</option>
           {classes.map((c) => (
@@ -66,47 +66,49 @@ export function UnitResponsibles() {
         <EmptyState title="Aucune UE">La maquette de cette classe n’a pas encore d’UE.</EmptyState>
       ) : (
         <Card>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-line text-left text-xs uppercase text-muted">
-                <th className="py-2 pr-3 font-medium">Période</th>
-                <th className="px-2 py-2 font-medium">UE</th>
-                <th className="px-2 py-2 text-right font-medium">Crédits</th>
-                <th className="py-2 pl-3 font-medium">Responsable</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.map((u) => (
-                <tr key={u.teachingUnitId} className="border-b border-line last:border-0">
-                  <td className="py-2 pr-3 text-muted">{u.periodLabel}</td>
-                  <td className="px-2 py-2">
-                    <span className="font-medium text-navy">{u.unitCode}</span> — {u.unitName}
-                  </td>
-                  <td className="px-2 py-2 text-right tabular-nums">{u.credits}</td>
-                  <td className="w-72 py-2 pl-3">
-                    <SelectField
-                      label={`Responsable de ${u.unitCode}`}
-                      value={u.teacherId ?? ''}
-                      disabled={saving === u.teachingUnitId}
-                      onChange={(e) => void assign(u.teachingUnitId, e.target.value)}
-                    >
-                      <option value="">— Aucun —</option>
-                      {u.candidates.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </SelectField>
-                    {u.candidates.length === 0 && (
-                      <p className="mt-1 text-xs text-muted">
-                        Aucun enseignant affecté à une matière de l’UE.
-                      </p>
-                    )}
-                  </td>
+          <div className="relative overflow-x-auto">
+            <table className="w-full min-w-[640px] text-sm">
+              <thead>
+                <tr className="border-b border-line text-left text-xs uppercase text-muted">
+                  <th className="py-2 pr-3 font-medium">Période</th>
+                  <th className="px-2 py-2 font-medium">UE</th>
+                  <th className="px-2 py-2 text-right font-medium">Crédits</th>
+                  <th className="py-2 pl-3 font-medium">Responsable</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {data.map((u) => (
+                  <tr key={u.teachingUnitId} className="border-b border-line last:border-0">
+                    <td className="py-2 pr-3 text-muted">{u.periodLabel}</td>
+                    <td className="px-2 py-2">
+                      <span className="font-medium text-navy">{u.unitCode}</span> — {u.unitName}
+                    </td>
+                    <td className="px-2 py-2 text-right tabular-nums">{u.credits}</td>
+                    <td className="w-72 py-2 pl-3">
+                      <SelectField
+                        label={`Responsable de ${u.unitCode}`}
+                        value={u.teacherId ?? ''}
+                        disabled={saving === u.teachingUnitId}
+                        onChange={(e) => void assign(u.teachingUnitId, e.target.value)}
+                      >
+                        <option value="">— Aucun —</option>
+                        {u.candidates.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </SelectField>
+                      {u.candidates.length === 0 && (
+                        <p className="mt-1 text-xs text-muted">
+                          Aucun enseignant affecté à une matière de l’UE.
+                        </p>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Card>
       )}
       {saveError && <Alert tone="error">{saveError.message}</Alert>}

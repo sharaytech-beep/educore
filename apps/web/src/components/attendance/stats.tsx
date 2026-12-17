@@ -104,7 +104,7 @@ export function AttendanceStats() {
           Les statistiques se remplissent à mesure que les appels sont faits.
         </EmptyState>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-line">
+        <div className="relative overflow-x-auto rounded-xl border border-line">
           <table className="w-full text-sm">
             <thead className="bg-surface text-left text-muted">
               <tr>

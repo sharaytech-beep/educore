@@ -212,7 +212,7 @@ function RespondDialog({
           void submit();
         }}
       >
-        <dl className="grid grid-cols-[auto,1fr] gap-x-4 gap-y-1 text-sm">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
           <dt className="text-muted">Évaluation</dt>
           <dd>
             {c.assessmentTitle} ({c.subjectName}, {c.className})

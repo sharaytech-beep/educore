@@ -408,7 +408,7 @@ export function ExamSessionView({ sessionId }: { sessionId: string }) {
             concernées deviennent candidats.
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line text-left text-xs uppercase text-muted">

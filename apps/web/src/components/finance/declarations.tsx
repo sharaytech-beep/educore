@@ -353,7 +353,7 @@ export function DeclarationsQueue() {
           setSearch(q.trim());
         }}
       >
-        <div className="w-72">
+        <div className="w-full sm:w-72">
           <Field
             label="Rechercher"
             value={q}
