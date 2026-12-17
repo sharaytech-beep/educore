@@ -1,7 +1,8 @@
 /* eslint-disable @next/next/no-img-element -- images du site servies telles quelles depuis public/site */
-import { ArrowRight, House, Phone } from 'lucide-react';
+import { ArrowRight, House, Phone, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { getMe } from '@/lib/session';
 import { FORMATIONS } from '../content/formations';
 import { FOOTER_HOME, FOOTER_LINKS, SITE } from '../content/site';
 import { LangProvider, LangSwitch } from '../i18n/client';
@@ -79,8 +80,51 @@ export async function RotatingBadge({
   );
 }
 
+/**
+ * Visiteur connecté à EDUCORE (session complète) : prénom et nom à afficher sur le site, sinon null.
+ * Une API injoignable ne doit pas casser le site public : on affiche alors le lien de connexion.
+ */
+async function connectedVisitor(): Promise<string | null> {
+  try {
+    const me = await getMe();
+    if (!me || me.state !== 'active') return null;
+    return `${me.user.firstName} ${me.user.lastName}`.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Pastille « Bonjour Prénom Nom » d'un visiteur connecté ; elle mène à son espace (la connexion redirige). */
+export function ConnectedBadge({
+  name,
+  hello,
+  title,
+  className = '',
+}: {
+  name: string;
+  hello: string;
+  title: string;
+  className?: string;
+}) {
+  return (
+    <Link
+      href="/connexion"
+      title={title}
+      className={`flex items-center gap-1.5 font-semibold hover:underline ${className}`}
+    >
+      <span className="relative grid size-6 place-items-center rounded-full bg-white/15">
+        <UserRound className="size-4" aria-hidden />
+        <span className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-[#670CD7] bg-[#0ABA00]" />
+      </span>
+      <span className="max-w-[220px] truncate">
+        {hello} {name}
+      </span>
+    </Link>
+  );
+}
+
 /** Barre du haut comme sur iupsante.sn : téléphones à gauche, bibliothèque, EDUCORE et réseaux à droite. */
-async function TopBar() {
+async function TopBar({ visitor }: { visitor: string | null }) {
   const T = await getT();
   const [phone, whatsapp] = SITE.phones;
   return (
@@ -118,16 +162,32 @@ async function TopBar() {
           </Link>
           <span className="text-[#0ABA00]">|</span>
           {/* Entrée dans l'application EDUCORE (connexion du personnel, des étudiants, des enseignants et des parents). */}
-          <Link href="/connexion" className="font-semibold hover:underline">
-            EDUCORE
-          </Link>
+          {visitor ? (
+            <ConnectedBadge
+              name={visitor}
+              hello={T('Bonjour')}
+              title={T('Connecté : ouvrir mon espace EDUCORE')}
+            />
+          ) : (
+            <Link href="/connexion" className="font-semibold hover:underline">
+              EDUCORE
+            </Link>
+          )}
           <span className="text-[#0ABA00]">|</span>
           <span>{T('Suivez-nous:')}</span>
           <SocialLinks dark />
           <span className="text-[#0ABA00]">|</span>
           <LangSwitch dark />
         </div>
-        <div className="md:hidden">
+        <div className="flex items-center gap-3 md:hidden">
+          {visitor && (
+            <ConnectedBadge
+              name={visitor}
+              hello={T('Bonjour')}
+              title={T('Connecté : ouvrir mon espace EDUCORE')}
+              className="text-[13px]"
+            />
+          )}
           <LangSwitch dark />
         </div>
       </div>
@@ -376,6 +436,7 @@ export async function SiteShell({ children }: { children: ReactNode }) {
   const lang = await getLang();
   const t = DICTS[lang];
   const T = await getT();
+  const visitor = await connectedVisitor();
   const bot: BotData = {
     formations: FORMATIONS.map((f) => ({
       slug: f.slug,
@@ -401,8 +462,8 @@ export async function SiteShell({ children }: { children: ReactNode }) {
   return (
     <LangProvider lang={lang}>
       <div className="iup-site bg-white font-[family-name:var(--font-roboto)] leading-[1.6] text-[#54595F]">
-        <TopBar />
-        <SiteHeader />
+        <TopBar visitor={visitor} />
+        <SiteHeader connected={visitor !== null} />
         <main>{children}</main>
         <Newsletter />
         <Footer />

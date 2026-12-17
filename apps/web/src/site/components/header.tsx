@@ -12,7 +12,7 @@ import { Social } from './icons';
  * En-tête collant comme sur iupsante.sn : logo, menu à méga-menus (survol ou clavier), bouton « Demande
  * d'admission » ; menu repliable sur mobile.
  */
-export function SiteHeader() {
+export function SiteHeader({ connected = false }: { connected?: boolean }) {
   const pathname = usePathname();
   const T = useTr();
   const [open, setOpen] = useState(false);
@@ -101,7 +101,7 @@ export function SiteHeader() {
               {T('Application mobile')}
             </Link>
             <Link href="/connexion" onClick={() => setOpen(false)} className="font-semibold">
-              EDUCORE
+              {connected ? T('Mon espace EDUCORE') : 'EDUCORE'}
             </Link>
           </div>
         </nav>
