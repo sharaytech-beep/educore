@@ -611,7 +611,7 @@ html:has(.iup-site) {
 
 /* Bande du slogan : une lumière parcourt l'électrocardiogramme de gauche, éclaire le slogan, repart à droite. */
 .site-ecg-light {
-  --beam: clamp(70px, 14vw, 200px);
+  --beam: clamp(50px, 10vw, 140px);
   mask-image: linear-gradient(90deg, transparent, #000 75%, transparent);
   mask-repeat: no-repeat;
   mask-size: var(--beam) 100%;
@@ -619,7 +619,7 @@ html:has(.iup-site) {
   animation: site-ecg-light 5s linear infinite;
 }
 .site-ecg-light svg {
-  filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 10px #b6ff9e);
+  filter: drop-shadow(0 0 3px rgb(255 255 255 / 0.8));
 }
 .site-ecg-light-late {
   animation-name: site-ecg-light-late;

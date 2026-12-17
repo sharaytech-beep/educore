@@ -8,16 +8,16 @@ import { getLang, getT } from '../i18n/server';
 import { articleDate } from './format';
 import { HomeSlider } from './slider';
 
-/** Un battement de l'électrocardiogramme (181 unités de large, ligne de base à y = 65). */
-const BEAT = 'h32 l9,-30 l13,59 l13,-50 l8,21 h19 l13,-62 l13,108 l13,-46 h24 l7,-30 l9,53 l8,-23';
-const BEATS = 7;
+/** Un battement de l'électrocardiogramme (265 unités de large, ligne de base à y = 65). */
+const BEAT = 'h116 l9,-30 l13,59 l13,-50 l8,21 h19 l13,-62 l13,108 l13,-46 h24 l7,-30 l9,53 l8,-23';
+const BEATS = 14;
 
 /**
  * Tracé d'électrocardiogramme qui touche le slogan par son point et file jusqu'au bord de l'écran.
  * Le tracé est dessiné deux fois : une ligne douce, et une ligne vive que révèle une lumière mobile (globals.css).
  */
 function Heartbeat({ side }: { side: 'left' | 'right' }) {
-  const width = 181 * BEATS + 50;
+  const width = 265 * BEATS + 50;
   const left = side === 'left';
   const path = `M0,65 ${Array(BEATS).fill(BEAT).join(' ')} h50`;
   const dot = left ? width - 5 : 5;
@@ -38,8 +38,8 @@ function Heartbeat({ side }: { side: 'left' | 'right' }) {
     </svg>
   );
   return (
-    <div className="relative h-11 min-w-0 flex-1 overflow-x-clip sm:h-16 lg:h-[84px]" aria-hidden>
-      {trace('text-white/55')}
+    <div className="relative h-[22px] min-w-0 flex-1 overflow-x-clip sm:h-8 lg:h-10" aria-hidden>
+      {trace('text-white/45')}
       <div className={`site-ecg-light absolute inset-0 ${left ? '' : 'site-ecg-light-late'}`}>
         {trace('text-white')}
       </div>
