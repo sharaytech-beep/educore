@@ -113,10 +113,6 @@ async function TopBar() {
             {T('Bibliothèque numérique')}
           </Link>
           <span className="text-[#0ABA00]">|</span>
-          <Link href="/application" className="hover:underline">
-            {T('Application mobile')}
-          </Link>
-          <span className="text-[#0ABA00]">|</span>
           {/* Entrée dans l'application EDUCORE (connexion du personnel, des étudiants, des enseignants et des parents). */}
           <Link href="/connexion" className="font-semibold hover:underline">
             EDUCORE
