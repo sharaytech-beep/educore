@@ -1,6 +1,6 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- images du site servies telles quelles depuis public/site */
-import { ChevronDown, Menu, UserRound, X } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Menu, UserRound, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
@@ -45,9 +45,10 @@ export function SiteHeader({ visitor = null }: { visitor?: string | null }) {
         <div className="flex items-center gap-3 xl:gap-4">
           <Link
             href="/admission"
-            className="hidden bg-[#0ABA00] px-[13px] py-[11px] font-[family-name:var(--font-poppins)] text-[14px] font-semibold text-white transition hover:bg-[#670CD7] lg:inline-block"
+            className="hidden items-center gap-2 rounded-full bg-[#8EF04F] px-5 py-[11px] font-[family-name:var(--font-poppins)] text-[14px] font-semibold whitespace-nowrap text-[#0B2E00] transition hover:bg-[#670CD7] hover:text-white lg:inline-flex"
           >
             {T('Demande d’admission')}
+            <ArrowUpRight className="hidden size-4 stroke-[2.5] xl:block" aria-hidden />
           </Link>
 
           {visitor && <ConnectedBadge name={visitor} />}
@@ -93,9 +94,10 @@ export function SiteHeader({ visitor = null }: { visitor?: string | null }) {
           <Link
             href="/admission"
             onClick={() => setOpen(false)}
-            className="mt-4 inline-block bg-[#0ABA00] px-4 py-3 text-[14px] font-semibold text-white"
+            className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#8EF04F] px-5 py-3 text-[14px] font-semibold text-[#0B2E00]"
           >
             {T('Demande d’admission')}
+            <ArrowUpRight className="size-4 stroke-[2.5]" aria-hidden />
           </Link>
           <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[14px] text-[#670CD7]">
             <Link href="/bibliotheque-numerique" onClick={() => setOpen(false)}>
