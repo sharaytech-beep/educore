@@ -1,6 +1,6 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- images du site servies telles quelles depuis public/site */
-import { ChevronDown, Menu, X } from 'lucide-react';
+import { ChevronDown, Menu, UserRound, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
@@ -10,9 +10,9 @@ import { Social } from './icons';
 
 /**
  * En-tête collant comme sur iupsante.sn : logo, menu à méga-menus (survol ou clavier), bouton « Demande
- * d'admission » ; menu repliable sur mobile.
+ * d'admission », puis « Bonjour Prénom Nom » si le visiteur est connecté ; menu repliable sur mobile.
  */
-export function SiteHeader({ connected = false }: { connected?: boolean }) {
+export function SiteHeader({ visitor = null }: { visitor?: string | null }) {
   const pathname = usePathname();
   const T = useTr();
   const [open, setOpen] = useState(false);
@@ -42,22 +42,26 @@ export function SiteHeader({ connected = false }: { connected?: boolean }) {
           ))}
         </nav>
 
-        <Link
-          href="/admission"
-          className="hidden bg-[#0ABA00] px-[13px] py-[11px] font-[family-name:var(--font-poppins)] text-[14px] font-semibold text-white transition hover:bg-[#670CD7] lg:inline-block"
-        >
-          {T('Demande d’admission')}
-        </Link>
+        <div className="flex items-center gap-3 xl:gap-4">
+          <Link
+            href="/admission"
+            className="hidden bg-[#0ABA00] px-[13px] py-[11px] font-[family-name:var(--font-poppins)] text-[14px] font-semibold text-white transition hover:bg-[#670CD7] lg:inline-block"
+          >
+            {T('Demande d’admission')}
+          </Link>
 
-        <button
-          type="button"
-          className="p-2 text-[#670CD7] lg:hidden"
-          aria-label={open ? T('Fermer le menu') : T('Ouvrir le menu')}
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
-        >
-          {open ? <X className="size-7" /> : <Menu className="size-7" />}
-        </button>
+          {visitor && <ConnectedBadge name={visitor} />}
+
+          <button
+            type="button"
+            className="p-2 text-[#670CD7] lg:hidden"
+            aria-label={open ? T('Fermer le menu') : T('Ouvrir le menu')}
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+          >
+            {open ? <X className="size-7" /> : <Menu className="size-7" />}
+          </button>
+        </div>
       </div>
 
       {open && (
@@ -101,12 +105,39 @@ export function SiteHeader({ connected = false }: { connected?: boolean }) {
               {T('Application mobile')}
             </Link>
             <Link href="/connexion" onClick={() => setOpen(false)} className="font-semibold">
-              {connected ? T('Mon espace EDUCORE') : 'EDUCORE'}
+              {visitor ? T('Mon espace EDUCORE') : 'EDUCORE'}
             </Link>
           </div>
         </nav>
       )}
     </header>
+  );
+}
+
+/**
+ * « Bonjour Prénom Nom » d'un visiteur connecté, avec un point vert ; mène à son espace (la connexion redirige).
+ * Entre 1024 et 1280 px, le menu occupe toute la largeur : seule l'icône reste, le nom est dans l'infobulle.
+ */
+function ConnectedBadge({ name }: { name: string }) {
+  const T = useTr();
+  return (
+    <Link
+      href="/connexion"
+      title={`${T('Bonjour')} ${name} — ${T('Connecté : ouvrir mon espace EDUCORE')}`}
+      aria-label={`${T('Bonjour')} ${name}`}
+      className="group/badge flex items-center gap-2 font-[family-name:var(--font-poppins)] text-[#23014E]"
+    >
+      <span className="relative grid size-9 shrink-0 place-items-center rounded-full bg-[#F4EEFD] text-[#670CD7]">
+        <UserRound className="size-5" aria-hidden />
+        <span className="absolute right-0 bottom-0 size-2.5 rounded-full border-2 border-white bg-[#0ABA00]" />
+      </span>
+      <span className="block leading-tight lg:hidden xl:block">
+        <span className="block text-[12px] text-[#54595F]">{T('Bonjour')}</span>
+        <span className="block max-w-[90px] truncate text-[14px] font-semibold group-hover/badge:underline sm:max-w-[130px]">
+          {name}
+        </span>
+      </span>
+    </Link>
   );
 }
 

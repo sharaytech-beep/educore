@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- images du site servies telles quelles depuis public/site */
-import { ArrowRight, House, Phone, UserRound } from 'lucide-react';
+import { ArrowRight, House, Phone } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { getMe } from '@/lib/session';
@@ -94,37 +94,8 @@ async function connectedVisitor(): Promise<string | null> {
   }
 }
 
-/** Pastille « Bonjour Prénom Nom » d'un visiteur connecté ; elle mène à son espace (la connexion redirige). */
-export function ConnectedBadge({
-  name,
-  hello,
-  title,
-  className = '',
-}: {
-  name: string;
-  hello: string;
-  title: string;
-  className?: string;
-}) {
-  return (
-    <Link
-      href="/connexion"
-      title={title}
-      className={`flex items-center gap-1.5 font-semibold hover:underline ${className}`}
-    >
-      <span className="relative grid size-6 place-items-center rounded-full bg-white/15">
-        <UserRound className="size-4" aria-hidden />
-        <span className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-[#670CD7] bg-[#0ABA00]" />
-      </span>
-      <span className="max-w-[220px] truncate">
-        {hello} {name}
-      </span>
-    </Link>
-  );
-}
-
 /** Barre du haut comme sur iupsante.sn : téléphones à gauche, bibliothèque, EDUCORE et réseaux à droite. */
-async function TopBar({ visitor }: { visitor: string | null }) {
+async function TopBar() {
   const T = await getT();
   const [phone, whatsapp] = SITE.phones;
   return (
@@ -162,32 +133,16 @@ async function TopBar({ visitor }: { visitor: string | null }) {
           </Link>
           <span className="text-[#0ABA00]">|</span>
           {/* Entrée dans l'application EDUCORE (connexion du personnel, des étudiants, des enseignants et des parents). */}
-          {visitor ? (
-            <ConnectedBadge
-              name={visitor}
-              hello={T('Bonjour')}
-              title={T('Connecté : ouvrir mon espace EDUCORE')}
-            />
-          ) : (
-            <Link href="/connexion" className="font-semibold hover:underline">
-              EDUCORE
-            </Link>
-          )}
+          <Link href="/connexion" className="font-semibold hover:underline">
+            EDUCORE
+          </Link>
           <span className="text-[#0ABA00]">|</span>
           <span>{T('Suivez-nous:')}</span>
           <SocialLinks dark />
           <span className="text-[#0ABA00]">|</span>
           <LangSwitch dark />
         </div>
-        <div className="flex items-center gap-3 md:hidden">
-          {visitor && (
-            <ConnectedBadge
-              name={visitor}
-              hello={T('Bonjour')}
-              title={T('Connecté : ouvrir mon espace EDUCORE')}
-              className="text-[13px]"
-            />
-          )}
+        <div className="md:hidden">
           <LangSwitch dark />
         </div>
       </div>
@@ -462,8 +417,8 @@ export async function SiteShell({ children }: { children: ReactNode }) {
   return (
     <LangProvider lang={lang}>
       <div className="iup-site bg-white font-[family-name:var(--font-roboto)] leading-[1.6] text-[#54595F]">
-        <TopBar visitor={visitor} />
-        <SiteHeader connected={visitor !== null} />
+        <TopBar />
+        <SiteHeader visitor={visitor} />
         <main>{children}</main>
         <Newsletter />
         <Footer />
