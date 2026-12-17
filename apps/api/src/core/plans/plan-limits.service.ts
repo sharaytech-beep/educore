@@ -1,4 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
+import { withModuleParts } from '@educore/shared';
 import { currentContext } from '../context/request-context';
 import { ApiException } from '../errors/api-exception';
 import { PlansRepository, type PlansClient } from './plans.repository';
@@ -24,7 +25,7 @@ export class PlanLimitsService {
   async allowedModules(institutionId: string): Promise<ReadonlySet<string> | null> {
     const subscription = await this.repository.currentSubscription(institutionId);
     return subscription
-      ? new Set([...subscription.plan.modules, ...subscription.extraModules])
+      ? withModuleParts([...subscription.plan.modules, ...subscription.extraModules])
       : null;
   }
 

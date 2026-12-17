@@ -36,6 +36,7 @@ import { Table, Td, Th, THead, Tr } from '@/components/ui/table';
 import { useToast } from '@/components/ui/toast';
 import { apiFetch, apiForm, fieldError, type ApiError } from '@/lib/api-client';
 import { useApi } from '@/lib/use-api';
+import { useModule } from '@/components/providers/me-provider';
 import { EmployeeDialog, EmployeeStatusBadge, FileLink, frDate, LeaveStatusBadge } from './common';
 import { LeaveDecisionDialog } from './leaves-admin';
 
@@ -46,6 +47,7 @@ export function EmployeeDetail({ id }: { id: string }) {
   const { data, error, loading, reload, mutate } = useApi<Detail>(`/hr/employees/${id}`);
   const [editing, setEditing] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
+  const leaveOpen = useModule('hr_leave');
 
   if (loading && !data) return <Loading />;
   if (error && !data) return <LoadError message={error.message} onRetry={reload} />;
@@ -124,7 +126,7 @@ export function EmployeeDetail({ id }: { id: string }) {
       </section>
 
       <Contracts employee={data} onChange={mutate} />
-      <Leaves employee={data} onChange={reload} />
+      {leaveOpen && <Leaves employee={data} onChange={reload} />}
       <div className="grid gap-6 xl:grid-cols-2">
         <Absences employee={data} onChange={mutate} />
         <Documents employee={data} onChange={mutate} />

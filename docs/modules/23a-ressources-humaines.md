@@ -30,6 +30,7 @@ Référence : PRD (extensions, RH) ; prompt `docs/prompts/21-23-extensions.md` ;
   - annulation : demande en attente (par l'employé ou les RH), congé accordé à venir (par l'employé) ou accordé (RH).
     La trace de la décision (qui, quand) est conservée.
   - **Mes congés** (`/mes-conges`) : soldes, demande, suivi, pour tout membre qui a `hr.leave.request` et une fiche.
+  - **Désactivation** : l'établissement peut fermer les congés seuls (Établissement › Modules › « Congés », D-109).
 - **Rémunérations** (`/rh/remunerations`) : par mois, « Reprendre les salaires des contrats » (une fois par employé,
   relançable sans doublon), primes et retenues saisies, clôture (le mois ne se modifie plus), export Excel
   (synthèse et détail) pour le logiciel de paie ou le comptable. EDUCORE **ne calcule ni cotisations ni impôt** : le

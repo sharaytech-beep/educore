@@ -1448,3 +1448,20 @@ prévient de nouveau.
 
 **Conséquences.** Écrans : bouton « Réclamer » sur chaque note validée de l'étudiant avec l'état et la réponse,
 onglet Notes › Réclamations du back-office et page Réclamations du portail enseignant.
+
+## D-109 — Congés : partie des Ressources humaines, désactivable seule (Acceptée le 17/12/2026, demande du client)
+
+**Contexte.** L'école veut fermer les congés en gardant le personnel et les rémunérations. Le rôle du directeur
+général étant verrouillé, retirer les permissions rôle par rôle ne suffisait pas.
+
+**Décision.**
+
+- Module `hr_leave` (« Congés ») dans le registre, avec le préfixe `hr.leave` : le préfixe le plus précis décide du
+  module d'une permission. Il s'active et se désactive dans Établissement › Modules, sans permission nouvelle ni
+  migration (le registre est recopié au démarrage de l'API).
+- Attribut `partOf` : une partie suit toujours son module. Elle est fermée avec lui, comprise dans les offres qui le
+  contiennent, et n'apparaît pas dans la console du Super Admin (offres, maintenance).
+- Congés fermés : « Congés du personnel » et « Mes congés » disparaissent, ainsi que la carte Congés de la fiche
+  employé, les types de congé et les jours fériés (ils ne servent qu'au décompte). Les données sont conservées.
+
+**Conséquences.** Les rôles existants ne changent pas. Un module absent des choix de l'établissement reste activé.

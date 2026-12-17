@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { withModuleParts } from '@educore/shared';
 import { PrismaService } from '../database/prisma.service';
 
 export interface MembershipRow {
@@ -91,13 +92,14 @@ export class AccessRepository {
       }),
     ]);
     const allowed = subscription
-      ? new Set([...subscription.plan.modules, ...subscription.extraModules])
+      ? withModuleParts([...subscription.plan.modules, ...subscription.extraModules])
       : null;
     const out = new Set(disabled.map((m) => m.moduleCode));
     for (const m of modules) {
       if (m.status === 'maintenance' || (allowed && !allowed.has(m.code))) out.add(m.code);
     }
-    return [...out];
+    // Une partie de module (congés) est fermée avec son module (ressources humaines).
+    return [...withModuleParts(out)];
   }
 
   async permissionCodes(userId: string): Promise<string[]> {

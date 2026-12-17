@@ -223,7 +223,7 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
         href: '/rh/conges',
         icon: 'leave',
         any: ['hr.leave.approve'],
-        module: 'hr',
+        module: 'hr_leave',
       },
       {
         label: 'Rémunérations',
@@ -320,7 +320,7 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
         href: '/mes-conges',
         icon: 'leave',
         any: ['hr.leave.request'],
-        module: 'hr',
+        module: 'hr_leave',
       },
       {
         label: 'Signaler un incident',

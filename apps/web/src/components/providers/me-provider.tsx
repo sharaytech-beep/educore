@@ -2,6 +2,7 @@
 
 import type { MeResponse } from '@educore/validation';
 import type { PermissionCode } from '@educore/permissions';
+import type { ModuleCode } from '@educore/shared';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 
 const MeContext = createContext<MeResponse | null>(null);
@@ -15,6 +16,11 @@ export function useMe(): MeResponse {
   const me = useContext(MeContext);
   if (!me) throw new Error('useMe() doit être utilisé sous <MeProvider>.');
   return me;
+}
+
+/** Vrai si le module est ouvert dans l'établissement actif (masquage de l'interface, l'API vérifie aussi). */
+export function useModule(module: ModuleCode): boolean {
+  return !useMe().disabledModules.includes(module);
 }
 
 /**

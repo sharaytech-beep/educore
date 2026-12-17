@@ -11,8 +11,13 @@ export interface ModuleDefinition {
   version: string;
   /** Modules qui doivent être activés pour que celui-ci fonctionne. */
   dependencies: readonly string[];
-  /** Préfixes de permissions appartenant au module. */
+  /** Préfixes de permissions appartenant au module (`hr`, ou `hr.leave` pour une partie d'un module). */
   permissionPrefixes: readonly string[];
+  /**
+   * Partie d'un autre module, que l'établissement peut fermer seule (D-109). Elle suit toujours son module :
+   * fermée avec lui, comprise dans les mêmes offres, jamais vendue ni mise en maintenance à part.
+   */
+  partOf?: string;
 }
 
 export const MODULE_CATALOG = [
@@ -107,10 +112,19 @@ export const MODULE_CATALOG = [
   {
     code: 'hr',
     name: 'Ressources humaines',
-    description: 'Personnel administratif et congés.',
+    description: 'Personnel administratif, contrats et rémunérations.',
     version: '1.0.0',
     dependencies: [],
     permissionPrefixes: ['hr'],
+  },
+  {
+    code: 'hr_leave',
+    name: 'Congés',
+    description: 'Demandes de congé du personnel, soldes et décisions.',
+    version: '1.0.0',
+    dependencies: ['hr'],
+    permissionPrefixes: ['hr.leave'],
+    partOf: 'hr',
   },
   {
     code: 'facilities',
@@ -196,14 +210,32 @@ export function isModuleCode(value: string): value is ModuleCode {
   return MODULE_CATALOG.some((m) => m.code === value);
 }
 
-/** Module d'une permission ; null pour une fonction transverse (toujours active). */
+/** Module d'une permission (le préfixe le plus précis l'emporte) ; null pour une fonction transverse. */
 export function moduleOfPermission(code: string): ModuleCode | null {
-  return BY_PREFIX.get(code.split('.')[0] ?? '') ?? null;
+  const [module = '', resource = ''] = code.split('.');
+  return BY_PREFIX.get(`${module}.${resource}`) ?? BY_PREFIX.get(module) ?? null;
+}
+
+/** Module dont celui-ci est une partie (les congés → ressources humaines) ; null pour un module entier. */
+export function parentModule(code: string): ModuleCode | null {
+  const module: ModuleDefinition | undefined = MODULE_CATALOG.find((m) => m.code === code);
+  return (module?.partOf as ModuleCode | undefined) ?? null;
+}
+
+/** Ajoute à une liste de modules (permis par une offre, ou désactivés) les parties de ces modules. */
+export function withModuleParts(codes: Iterable<string>): Set<string> {
+  const out = new Set(codes);
+  for (const m of MODULE_CATALOG) {
+    const parent = parentModule(m.code);
+    if (parent && out.has(parent)) out.add(m.code);
+  }
+  return out;
 }
 
 /**
  * Contrôle d'un changement d'activation : on n'active pas un module dont une dépendance est désactivée,
- * on ne désactive pas un module dont un module activé dépend. Renvoie les modules bloquants.
+ * on ne désactive pas un module dont un module activé dépend (ses propres parties se ferment avec lui).
+ * Renvoie les modules bloquants.
  */
 export function activationBlockers(
   code: ModuleCode,
@@ -215,6 +247,9 @@ export function activationBlockers(
   if (enable)
     return (module.dependencies as readonly ModuleCode[]).filter((dep) => !isEnabled(dep));
   return MODULE_CATALOG.filter(
-    (m) => isEnabled(m.code) && (m.dependencies as readonly string[]).includes(code),
+    (m) =>
+      isEnabled(m.code) &&
+      (m.dependencies as readonly string[]).includes(code) &&
+      parentModule(m.code) !== code,
   ).map((m) => m.code);
 }

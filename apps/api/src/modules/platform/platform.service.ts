@@ -1,5 +1,11 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { activationBlockers, isModuleCode, MODULE_CATALOG, type ModuleCode } from '@educore/shared';
+import {
+  activationBlockers,
+  isModuleCode,
+  MODULE_CATALOG,
+  parentModule,
+  type ModuleCode,
+} from '@educore/shared';
 import type {
   CreatePlatformInstitutionInput,
   ListQuery,
@@ -44,6 +50,10 @@ function usageDto(row: UsageRow | undefined): UsageDto {
     storageMb: Math.ceil(Number(row?.storage_bytes ?? 0) / 1024 / 1024),
   };
 }
+
+/** Module géré par la console : connu du registre, et entier. */
+const isPlatformModule = (code: string): code is ModuleCode =>
+  isModuleCode(code) && parentModule(code) === null;
 
 /**
  * Console du Super Admin (module 19, PRD §3.1, §6.4) : établissements, registre et activation des modules,
@@ -268,10 +278,11 @@ export class PlatformService {
 
   // ─── Modules ───
 
+  /** Modules entiers seulement : une partie (congés) suit son module et se règle dans l'établissement (D-109). */
   async modules(): Promise<PlatformModuleDto[]> {
     const rows = await this.repository.modules();
     return rows
-      .filter((m) => isModuleCode(m.code))
+      .filter((m) => isPlatformModule(m.code))
       .map((m) => ({
         code: m.code,
         name: m.name,
@@ -283,7 +294,7 @@ export class PlatformService {
   }
 
   async setModuleStatus(code: string, status: 'available' | 'maintenance'): Promise<void> {
-    if (!isModuleCode(code)) throw notFound('Module introuvable.');
+    if (!isPlatformModule(code)) throw notFound('Module introuvable.');
     await this.repository.setModuleStatus(code, status);
     await this.audit.log({
       action: 'platform.module.status_changed',
@@ -314,7 +325,7 @@ export class PlatformService {
    * dépendances que pour le directeur. Désactiver ne supprime aucune donnée (CLAUDE.md §5.9).
    */
   async setInstitutionModule(institutionId: string, code: string, enabled: boolean): Promise<void> {
-    if (!isModuleCode(code)) throw notFound('Module introuvable.');
+    if (!isPlatformModule(code)) throw notFound('Module introuvable.');
     if (!(await this.repository.findInstitution(institutionId))) {
       throw notFound('Établissement introuvable.');
     }

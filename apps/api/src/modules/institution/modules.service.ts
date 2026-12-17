@@ -1,5 +1,11 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { activationBlockers, isModuleCode, MODULE_CATALOG, type ModuleCode } from '@educore/shared';
+import {
+  activationBlockers,
+  isModuleCode,
+  MODULE_CATALOG,
+  parentModule,
+  type ModuleCode,
+} from '@educore/shared';
 import type { InstitutionModuleDto } from '@educore/validation';
 import { AuditService } from '../../core/audit/audit.service';
 import { PlanLimitsService } from '../../core/plans/plan-limits.service';
@@ -27,6 +33,7 @@ export class ModulesService {
       this.plans.allowedModules(currentInstitutionId()),
     ]);
     const choice = new Map(activations.map((a) => [a.moduleCode, a.enabled]));
+    const chosen = (code: string) => choice.get(code) ?? true;
     // Le registre du code fait foi : un module retiré du code n'est plus proposé.
     return catalog
       .filter((m) => isModuleCode(m.code))
@@ -37,7 +44,8 @@ export class ModulesService {
         version: m.version,
         dependencies: m.dependencies,
         status: m.status,
-        enabled: choice.get(m.code) ?? true,
+        // Une partie de module est fermée avec lui ; son propre choix est gardé pour la réouverture.
+        enabled: chosen(m.code) && chosen(parentModule(m.code) ?? m.code),
         inPlan: allowed ? allowed.has(m.code) : null,
       }));
   }

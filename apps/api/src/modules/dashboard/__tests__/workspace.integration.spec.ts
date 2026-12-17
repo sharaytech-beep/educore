@@ -78,10 +78,10 @@ afterAll(async () => {
 });
 
 describe('registre des modules', () => {
-  it('liste les 21 modules, activés par défaut', async () => {
+  it('liste les 22 modules, activés par défaut', async () => {
     const res = await dgA.get('/api/v1/institution/modules');
     expect(res.status).toBe(200);
-    expect(res.body).toHaveLength(21);
+    expect(res.body).toHaveLength(22);
     expect(res.body.every((m: { enabled: boolean }) => m.enabled)).toBe(true);
   });
 

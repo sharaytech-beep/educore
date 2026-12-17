@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { isModuleCode } from '@educore/shared';
+import { isModuleCode, parentModule } from '@educore/shared';
 import type {
   CreateSubscriptionInput,
   CreateSubscriptionPaymentInput,
@@ -18,9 +18,9 @@ import { PlatformRepository } from './platform.repository';
 const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 const isoOrNull = (d: Date | null) => (d ? toIsoDate(d) : null);
 
-/** Refuse les codes de modules inconnus du registre (packages/shared/src/modules.ts). */
+/** Refuse les codes inconnus du registre (packages/shared/src/modules.ts) et les parties de module. */
 function assertModuleCodes(codes: readonly string[]): string[] {
-  const unknown = codes.filter((c) => !isModuleCode(c));
+  const unknown = codes.filter((c) => !isModuleCode(c) || parentModule(c) !== null);
   if (unknown.length > 0) {
     throw new ApiException(
       HttpStatus.BAD_REQUEST,

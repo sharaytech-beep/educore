@@ -12,6 +12,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Exercices à rendre (D-107) : l'enseignant publie un exercice avec une date limite, les étudiants de la classe sont prévenus et déposent leur travail depuis leur espace (rubrique Cours) ; l'enseignant voit qui a rendu (en retard ou non), télécharge et commente, l'étudiant est prévenu du commentaire ; 4 tests d'intégration.
 - Réclamations des étudiants sur leurs notes (D-108) : bouton « Réclamer » sur une note validée de l'espace étudiant ; l'enseignant de la matière est prévenu et répond (Notes › Réclamations, ou page Réclamations de son portail) ; fondée, la note corrigée part en demande de correction approuvée par la direction des études ; l'étudiant est prévenu de la réponse ; 2 tests d'intégration.
 - Site IUP-Santé : page « Télécharger l'application » (/application), liens dans la barre du haut, le menu mobile et la page de connexion. Elle reconnaît le téléphone : bouton « Installer l'application » sur Android (Chrome), guide pas à pas sur iPhone et iPad (Safari › Partager › « Sur l'écran d'accueil », seule méthode permise par Apple), avertissement et « Copier le lien » quand la page est ouverte depuis WhatsApp ou Facebook, code QR à scanner depuis un ordinateur.
+- Congés désactivables seuls (D-109) : Établissement › Modules › « Congés » ferme « Congés du personnel » et « Mes congés » pour tout le monde, directeur général compris ; le personnel et les rémunérations restent ouverts, les demandes sont conservées.
+- Site IUP-Santé : un visiteur connecté à EDUCORE voit « Bonjour Prénom Nom » après le bouton « Demande d’admission » ; un clic ouvre son espace.
 
 ### Corrigé
 

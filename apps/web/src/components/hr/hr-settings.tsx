@@ -3,6 +3,7 @@
 import type { HrPositionDto, LeaveTypeDto, PublicHolidayDto } from '@educore/validation';
 import { CalendarPlus, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { useModule } from '@/components/providers/me-provider';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -16,8 +17,13 @@ import { apiFetch, fieldError, type ApiError } from '@/lib/api-client';
 import { useApi } from '@/lib/use-api';
 import { frDate } from './common';
 
-/** Réglages RH : postes, types de congé (droits annuels), jours fériés de l'année. */
+/**
+ * Réglages RH : postes, types de congé (droits annuels), jours fériés de l'année. Les jours fériés ne servent
+ * qu'au décompte des congés : sans les congés, il ne reste que les postes.
+ */
 export function HrSettings() {
+  const leave = useModule('hr_leave');
+  if (!leave) return <Positions />;
   return (
     <div className="space-y-6">
       <div className="grid gap-6 xl:grid-cols-2">

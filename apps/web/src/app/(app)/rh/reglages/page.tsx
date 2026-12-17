@@ -8,10 +8,7 @@ export const metadata: Metadata = { title: 'Réglages RH' };
 export default function Page() {
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Réglages RH"
-        description="Postes, types de congé et jours fériés de l’établissement."
-      />
+      <PageHeader title="Réglages RH" description="Réglages du personnel de l’établissement." />
       <HrTabs />
       <HrSettings />
     </div>

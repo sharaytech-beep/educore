@@ -435,6 +435,43 @@ describe('isolation et module', () => {
     expect((await rhA.get('/api/v1/hr/employees')).status).toBe(200);
   });
 
+  it('congés désactivés seuls : le personnel et les rémunérations restent ouverts (D-109)', async () => {
+    const toggle = (module: string, enabled: boolean) =>
+      dgA.patch(`/api/v1/institution/modules/${module}`).send({ enabled });
+    const leaves = await fx.owner.leaveRequest.count({ where: { institutionId: A.id } });
+    expect(leaves).toBeGreaterThan(0);
+
+    expect((await toggle('hr_leave', false)).status).toBe(200);
+    const closed = await profA.get('/api/v1/hr/leaves/mine');
+    expect(closed.status).toBe(403);
+    expect(closed.body.error.code).toBe('MODULE_DISABLED');
+    expect((await dgA.get('/api/v1/hr/leaves')).status).toBe(403);
+    expect((await rhA.get('/api/v1/hr/employees')).status).toBe(200);
+    expect((await rhA.get(`/api/v1/hr/employees/${ids.prof}`)).status).toBe(200);
+    const me = (await dgA.get('/api/v1/auth/me')).body;
+    expect(me.disabledModules).toEqual(['hr_leave']);
+    expect(me.permissions).not.toContain('hr.leave.approve');
+    expect(me.permissions).toContain('hr.payroll.manage');
+    // Le choix d'un établissement ne change rien pour un autre ; les demandes sont conservées.
+    expect((await dgB.get('/api/v1/hr/leaves')).status).toBe(200);
+    expect(await fx.owner.leaveRequest.count({ where: { institutionId: A.id } })).toBe(leaves);
+
+    expect((await toggle('hr_leave', true)).status).toBe(200);
+    expect((await dgA.get('/api/v1/hr/leaves')).status).toBe(200);
+  });
+
+  it('les congés se ferment et se rouvrent avec les ressources humaines', async () => {
+    const toggle = (module: string, enabled: boolean) =>
+      dgA.patch(`/api/v1/institution/modules/${module}`).send({ enabled });
+    expect((await toggle('hr', false)).status).toBe(200);
+    expect((await profA.get('/api/v1/hr/leaves/mine')).status).toBe(403);
+    const refused = await toggle('hr_leave', true);
+    expect(refused.status).toBe(409);
+    expect(refused.body.error.code).toBe('MODULE_DEPENDENCY_DISABLED');
+    expect((await toggle('hr', true)).status).toBe(200);
+    expect((await profA.get('/api/v1/hr/leaves/mine')).status).toBe(200);
+  });
+
   it('une requête sans session est refusée', async () => {
     expect((await request(app.getHttpServer()).get('/api/v1/hr/employees')).status).toBe(401);
   });
