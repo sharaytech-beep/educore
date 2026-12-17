@@ -45,7 +45,7 @@ export function SiteHeader({ visitor = null }: { visitor?: string | null }) {
         <div className="flex items-center gap-3 xl:gap-4">
           <Link
             href="/admission"
-            className="hidden items-center gap-2 rounded-full bg-[#8EF04F] px-5 py-[11px] font-[family-name:var(--font-poppins)] text-[14px] font-semibold whitespace-nowrap text-[#0B2E00] transition hover:bg-[#670CD7] hover:text-white lg:inline-flex"
+            className="hidden items-center gap-2 rounded-full bg-[#0ABA00] px-5 py-[11px] font-[family-name:var(--font-poppins)] text-[14px] font-semibold whitespace-nowrap text-[#0B2E00] transition hover:bg-[#670CD7] hover:text-white lg:inline-flex"
           >
             {T('Demande d’admission')}
             <ArrowUpRight className="hidden size-4 stroke-[2.5] xl:block" aria-hidden />
@@ -94,7 +94,7 @@ export function SiteHeader({ visitor = null }: { visitor?: string | null }) {
           <Link
             href="/admission"
             onClick={() => setOpen(false)}
-            className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#8EF04F] px-5 py-3 text-[14px] font-semibold text-[#0B2E00]"
+            className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#0ABA00] px-5 py-3 text-[14px] font-semibold text-[#0B2E00]"
           >
             {T('Demande d’admission')}
             <ArrowUpRight className="size-4 stroke-[2.5]" aria-hidden />
