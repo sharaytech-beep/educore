@@ -7,17 +7,25 @@ import {
   type StudentListItem,
 } from '@educore/validation';
 import { ClipboardList } from 'lucide-react';
+import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/toast';
 import { DateDisplay } from '@/components/ui/display';
 import { Card, EmptyState, LoadError, Loading } from '@/components/ui/states';
 import { StudentResults } from '@/components/deliberations/student-results';
 import { useApi } from '@/lib/use-api';
+import { ClaimDialog, ClaimStatusBadge } from './claims';
 import { AssessmentStatusBadge, fr, gradeText } from './shared';
 
 /** Onglet « Notes » d'une fiche étudiant : notes par matière et moyenne calculée (évaluations validées). */
 export function StudentGrades({ studentId }: { studentId: string }) {
   const { data, error, loading, reload } = useApi<StudentGradesDto>(
     `/students/${studentId}/grades`,
+  );
+  const toast = useToast();
+  const [claiming, setClaiming] = useState<{ id: string; title: string; grade: string } | null>(
+    null,
   );
   if (loading && !data) return <Loading />;
   if (error && !data) return <LoadError message={error.message} onRetry={reload} />;
@@ -93,6 +101,28 @@ export function StudentGrades({ studentId }: { studentId: string }) {
                     </td>
                     <td className="py-2 pl-3">
                       <AssessmentStatusBadge status={g.status} />
+                      {g.claim && (
+                        <div className="mt-1 max-w-xs space-y-0.5">
+                          <p className="text-xs text-muted">
+                            Réclamation : <ClaimStatusBadge status={g.claim.status} />
+                          </p>
+                          {g.claim.response && (
+                            <p className="text-xs text-muted">Réponse : {g.claim.response}</p>
+                          )}
+                        </div>
+                      )}
+                      {g.canClaim && (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          className="mt-1"
+                          onClick={() =>
+                            setClaiming({ id: g.assessmentId, title: g.title, grade: gradeText(g) })
+                          }
+                        >
+                          Réclamer
+                        </Button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -107,6 +137,19 @@ export function StudentGrades({ studentId }: { studentId: string }) {
           )}
         </Card>
       ))}
+      {claiming && (
+        <ClaimDialog
+          assessmentId={claiming.id}
+          title={claiming.title}
+          grade={claiming.grade}
+          onClose={() => setClaiming(null)}
+          onDone={() => {
+            toast.success('Réclamation envoyée à votre enseignant.');
+            setClaiming(null);
+            reload();
+          }}
+        />
+      )}
     </div>
   );
 }

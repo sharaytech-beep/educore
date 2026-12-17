@@ -310,6 +310,65 @@ export const gradeCorrectionListQuerySchema = listQuerySchema.extend({
 });
 export type GradeCorrectionListQuery = z.infer<typeof gradeCorrectionListQuerySchema>;
 
+// ─── Réclamations des étudiants (D-108) ─────────────────────────────────────────
+
+export const GRADE_CLAIM_STATUSES = ['pending', 'founded', 'rejected'] as const;
+export type GradeClaimStatus = (typeof GRADE_CLAIM_STATUSES)[number];
+export const GRADE_CLAIM_STATUS_LABELS: Record<GradeClaimStatus, string> = {
+  pending: 'En attente',
+  founded: 'Fondée',
+  rejected: 'Non fondée',
+};
+
+/** Réclamation de l'étudiant sur sa note d'une évaluation validée. */
+export const gradeClaimSchema = z.object({
+  assessmentId: uuidSchema,
+  reason: required(1000),
+});
+export type GradeClaimInput = z.infer<typeof gradeClaimSchema>;
+
+/** Réponse de l'enseignant ; fondée, elle propose la nouvelle note (correction soumise à la direction). */
+export const respondGradeClaimSchema = gradeValue
+  .partial()
+  .extend({
+    decision: z.enum(['founded', 'rejected']),
+    response: required(1000),
+  })
+  .refine((v) => v.decision === 'rejected' || !!v.state, {
+    path: ['state'],
+    message: 'Indiquez la note corrigée.',
+  });
+export type RespondGradeClaimInput = z.infer<typeof respondGradeClaimSchema>;
+
+export const gradeClaimListQuerySchema = listQuerySchema.extend({
+  status: z.enum(GRADE_CLAIM_STATUSES).optional(),
+  studentId: uuidSchema.optional(),
+});
+export type GradeClaimListQuery = z.infer<typeof gradeClaimListQuerySchema>;
+
+export interface GradeClaimDto {
+  id: string;
+  assessmentId: string;
+  assessmentTitle: string;
+  subjectName: string;
+  className: string;
+  studentId: string;
+  studentName: string;
+  matricule: string;
+  /** Note réclamée, en clair (ex. « 8,5 / 20 », « Absent »). */
+  grade: string;
+  reason: string;
+  status: GradeClaimStatus;
+  response: string | null;
+  respondedByName: string | null;
+  respondedAt: string | null;
+  createdAt: string;
+  /** Correction proposée (réclamation fondée) et son état. */
+  correction: { status: GradeCorrectionStatus; newGrade: string } | null;
+  /** L'utilisateur peut répondre (enseignant de la matière, direction). */
+  canRespond: boolean;
+}
+
 export interface GradeCorrectionDto {
   id: string;
   gradeId: string;
@@ -498,6 +557,15 @@ export interface StudentGradeLine {
   value: string | null;
   levelCode: string | null;
   comment: string | null;
+  /** Dernière réclamation de l'étudiant sur cette note (D-108). */
+  claim: {
+    id: string;
+    status: GradeClaimStatus;
+    reason: string;
+    response: string | null;
+  } | null;
+  /** L'étudiant connecté peut réclamer (note validée, aucune réclamation en attente). */
+  canClaim: boolean;
 }
 
 export interface StudentGradesDto {

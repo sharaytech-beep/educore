@@ -513,6 +513,67 @@ export const COMMUNICATION_EVENTS = {
       },
     },
   },
+  'grades.claim_submitted': {
+    label: 'Réclamation sur une note',
+    description: 'Un étudiant conteste sa note d’une évaluation validée.',
+    audience: 'Les enseignants de la matière (à défaut, la direction des études)',
+    group: 'pedagogie',
+    mandatory: false,
+    defaultChannels: ['in_app', 'email'],
+    variables: [
+      ...PERSON,
+      { key: 'etudiant', label: 'Étudiant', example: 'Awa DIOP' },
+      { key: 'evaluation', label: 'Évaluation', example: 'Devoir 1' },
+      { key: 'matiere', label: 'Matière ou UE', example: 'Pharmacologie' },
+      { key: 'classe', label: 'Classe', example: 'LSIO 3' },
+    ],
+    defaults: {
+      in_app: {
+        subject: 'Réclamation : {{evaluation}}',
+        body: '{{etudiant}} ({{classe}}) conteste sa note en {{matiere}}.',
+      },
+      email: {
+        subject: '{{etablissement}} — réclamation sur une note',
+        body: 'Bonjour {{prenom}},\n\n{{etudiant}} ({{classe}}) a déposé une réclamation sur sa note de « {{evaluation}} » ({{matiere}}). Merci d’y répondre depuis la page Réclamations.',
+      },
+      sms: { body: '{{etablissement}} : réclamation de {{etudiant}} sur {{evaluation}}.' },
+      whatsapp: {
+        body: 'Bonjour {{prenom}}, {{etudiant}} a déposé une réclamation sur {{evaluation}} ({{matiere}}).',
+      },
+    },
+  },
+  'grades.claim_answered': {
+    label: 'Réponse à une réclamation',
+    description: 'L’enseignant a répondu à la réclamation de l’étudiant sur sa note.',
+    audience: 'L’étudiant',
+    group: 'pedagogie',
+    mandatory: false,
+    defaultChannels: ['in_app', 'email'],
+    variables: [
+      ...PERSON,
+      ...STUDENT,
+      { key: 'evaluation', label: 'Évaluation', example: 'Devoir 1' },
+      {
+        key: 'decision',
+        label: 'Décision',
+        example: 'fondée : la note corrigée attend l’approbation de la direction',
+      },
+    ],
+    defaults: {
+      in_app: {
+        subject: 'Réclamation {{evaluation}}',
+        body: 'Votre réclamation est {{decision}}.',
+      },
+      email: {
+        subject: '{{etablissement}} — réponse à votre réclamation',
+        body: 'Bonjour {{prenom}},\n\nVotre réclamation sur « {{evaluation}} » est {{decision}}. Retrouvez la réponse de l’enseignant dans votre espace étudiant, rubrique Notes.',
+      },
+      sms: { body: '{{etablissement}} : réclamation {{evaluation}} {{decision}}.' },
+      whatsapp: {
+        body: 'Bonjour {{prenom}}, votre réclamation sur {{evaluation}} est {{decision}}.',
+      },
+    },
+  },
   'results.published': {
     label: 'Résultats publiés',
     description: 'Les résultats d’une délibération sont publiés.',

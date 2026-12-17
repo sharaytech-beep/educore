@@ -21,6 +21,17 @@ export const correctionInclude = {
 } satisfies Prisma.GradeCorrectionInclude;
 export type CorrectionRow = Prisma.GradeCorrectionGetPayload<{ include: typeof correctionInclude }>;
 
+export const claimInclude = {
+  grade: {
+    include: {
+      student: { select: { id: true, firstName: true, lastName: true, matricule: true } },
+      assessment: true,
+    },
+  },
+  correction: true,
+} satisfies Prisma.GradeClaimInclude;
+export type ClaimRow = Prisma.GradeClaimGetPayload<{ include: typeof claimInclude }>;
+
 export const paperInclude = {
   assessment: {
     select: {
@@ -236,6 +247,57 @@ export class GradesRepository {
 
   findCorrection(id: string, client: Client = this.prisma.db) {
     return client.gradeCorrection.findFirst({ where: { id }, include: correctionInclude });
+  }
+
+  // ─── Réclamations (D-108) ───
+
+  findGradeOf(assessmentId: string, studentId: string) {
+    return this.prisma.db.grade.findUnique({
+      where: { assessmentId_studentId: { assessmentId, studentId } },
+    });
+  }
+
+  pendingClaim(gradeId: string) {
+    return this.prisma.db.gradeClaim.findFirst({ where: { gradeId, status: 'pending' } });
+  }
+
+  createClaim(data: Prisma.GradeClaimUncheckedCreateInput) {
+    return this.prisma.db.gradeClaim.create({ data });
+  }
+
+  findClaim(id: string) {
+    return this.prisma.db.gradeClaim.findFirst({ where: { id }, include: claimInclude });
+  }
+
+  listClaims(params: { where: Prisma.GradeClaimWhereInput; skip: number; take: number }) {
+    return Promise.all([
+      this.prisma.db.gradeClaim.count({ where: params.where }),
+      this.prisma.db.gradeClaim.findMany({
+        where: params.where,
+        orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
+        skip: params.skip,
+        take: params.take,
+        include: claimInclude,
+      }),
+    ]).then(([total, rows]) => ({ total, rows }));
+  }
+
+  /** Dernière réclamation de chaque note d'un étudiant. */
+  async latestClaims(studentId: string, gradeIds: string[]) {
+    if (gradeIds.length === 0) return new Map<string, ClaimRow>();
+    const rows = await this.prisma.db.gradeClaim.findMany({
+      where: { studentId, gradeId: { in: gradeIds } },
+      orderBy: { createdAt: 'desc' },
+      include: claimInclude,
+    });
+    const map = new Map<string, ClaimRow>();
+    for (const r of rows) if (!map.has(r.gradeId)) map.set(r.gradeId, r);
+    return map;
+  }
+
+  /** Clôt une réclamation encore en attente ; 0 si elle l'a déjà été. */
+  respondClaim(id: string, data: Prisma.GradeClaimUncheckedUpdateManyInput) {
+    return this.prisma.db.gradeClaim.updateMany({ where: { id, status: 'pending' }, data });
   }
 
   pendingCorrection(gradeId: string, client: Client = this.prisma.db) {

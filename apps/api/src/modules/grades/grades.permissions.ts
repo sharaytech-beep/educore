@@ -28,6 +28,8 @@ export const GradesAudit = {
   correctionRequested: 'grades.correction.requested',
   correctionApproved: 'grades.correction.approved',
   correctionRejected: 'grades.correction.rejected',
+  claimCreated: 'grades.claim.created',
+  claimAnswered: 'grades.claim.answered',
   examSessionCreated: 'grades.exam_session.created',
   examSessionUpdated: 'grades.exam_session.updated',
   paperCreated: 'grades.exam_paper.created',
@@ -42,4 +44,8 @@ export const GradesEvents = {
   assessmentValidated: 'grades.assessment_validated',
   correctionApproved: 'grades.correction_approved',
   averagesComputed: 'grades.averages_computed',
+  /** Réclamation d'un étudiant (D-108) : { claimId, studentId, classId, subjectId, teachingUnitId, title }. */
+  claimSubmitted: 'grades.claim_submitted',
+  /** Réponse à une réclamation : { claimId, studentId, title, decision }. */
+  claimAnswered: 'grades.claim_answered',
 } as const;

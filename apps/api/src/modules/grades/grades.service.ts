@@ -16,7 +16,11 @@ import {
   type AssessmentListQuery,
   type AssessmentStatus,
   type ClassDto,
+  type GradeClaimDto,
+  type GradeClaimInput,
+  type GradeClaimListQuery,
   type GradeCorrectionDto,
+  type RespondGradeClaimInput,
   type GradeCorrectionInput,
   type GradeCorrectionListQuery,
   type GradeEntryInput,
@@ -61,7 +65,12 @@ import { StudentsService } from '../students/students.service';
 import { AssignmentsService } from '../teachers/assignments.service';
 import { TeachersAccess } from '../teachers/teachers.access';
 import { GradesAudit as A, GradesEvents as E, GradesPermissions as P } from './grades.permissions';
-import { GradesRepository, type AssessmentRow, type CorrectionRow } from './grades.repository';
+import {
+  GradesRepository,
+  type AssessmentRow,
+  type ClaimRow,
+  type CorrectionRow,
+} from './grades.repository';
 
 type ScaleRow = NonNullable<Awaited<ReturnType<GradesRepository['findScale']>>>;
 type GradeValue = { state: GradeState; value: string | null; levelCode: string | null };
@@ -937,6 +946,209 @@ export class GradesService {
     return (await this.correctionDtos([(await this.repository.findCorrection(id))!]))[0]!;
   }
 
+  // ─── Réclamations des étudiants (D-108) ───
+
+  /** L'étudiant réclame sur sa note d'une évaluation validée ; l'enseignant de la matière est prévenu. */
+  async createClaim(input: GradeClaimInput): Promise<GradeClaimDto> {
+    const userId = currentUserId();
+    const studentId = userId ? await this.students.ownStudentId(userId) : null;
+    if (!studentId) {
+      throw new ApiException(
+        HttpStatus.FORBIDDEN,
+        'NOT_STUDENT',
+        'Seul l’étudiant concerné peut réclamer sur sa note.',
+      );
+    }
+    const assessment = await this.repository.findAssessment(input.assessmentId);
+    const grade = assessment ? await this.repository.findGradeOf(assessment.id, studentId) : null;
+    if (!assessment || !grade) throw notFound('Note introuvable.');
+    if (assessment.status !== 'validated' || !grade.lockedAt) {
+      throw conflict(
+        'GRADE_NOT_VALIDATED',
+        'Vous ne pouvez réclamer que sur une note validée et publiée.',
+      );
+    }
+    if (await this.repository.pendingClaim(grade.id)) {
+      throw conflict('CLAIM_PENDING', 'Une réclamation est déjà en attente sur cette note.');
+    }
+    const row = await this.repository.createClaim({
+      institutionId: currentInstitutionId(),
+      gradeId: grade.id,
+      studentId,
+      reason: input.reason,
+      createdById: userId,
+    });
+    await this.audit.log({
+      action: A.claimCreated,
+      entity: 'grade_claim',
+      entityId: row.id,
+      after: { assessmentId: assessment.id, studentId, reason: input.reason },
+    });
+    await this.repository.tx((tx) =>
+      this.events.publish(tx, E.claimSubmitted, {
+        claimId: row.id,
+        studentId,
+        classId: assessment.classId,
+        subjectId: assessment.subjectId,
+        teachingUnitId: assessment.teachingUnitId,
+        title: assessment.title,
+      }),
+    );
+    return this.claim(row.id);
+  }
+
+  /** Portée des réclamations : la direction voit tout, l'enseignant celles de ses matières, l'étudiant les siennes. */
+  private async claimWhere(): Promise<Prisma.GradeClaimWhereInput> {
+    if (await this.access.hasFull(P.request)) return {};
+    const scope = await this.scope();
+    if (scope.kind === 'full') return {};
+    if (scope.kind === 'teacher') return { grade: { assessment: this.scopeWhere(scope) } };
+    if (scope.kind === 'student') return { studentId: { in: scope.studentIds } };
+    return { id: '00000000-0000-0000-0000-000000000000' };
+  }
+
+  async listClaims(query: GradeClaimListQuery): Promise<PaginatedResult<GradeClaimDto>> {
+    const and: Prisma.GradeClaimWhereInput[] = [await this.claimWhere()];
+    if (query.status) and.push({ status: query.status });
+    if (query.studentId) and.push({ studentId: query.studentId });
+    if (query.q) {
+      const q = query.q.trim();
+      and.push({
+        OR: [
+          { reason: { contains: q, mode: 'insensitive' } },
+          { student: { lastName: { contains: q, mode: 'insensitive' } } },
+          { student: { matricule: { contains: q, mode: 'insensitive' } } },
+          { grade: { assessment: { title: { contains: q, mode: 'insensitive' } } } },
+        ],
+      });
+    }
+    const { total, rows } = await this.repository.listClaims({
+      where: { AND: and },
+      ...skipTake(query),
+    });
+    return paginated(await this.claimDtos(rows), total, query);
+  }
+
+  async claim(id: string): Promise<GradeClaimDto> {
+    const row = await this.repository.findClaim(id);
+    if (!row) throw notFound('Réclamation introuvable.');
+    const where = await this.claimWhere();
+    const visible =
+      Object.keys(where).length === 0 ||
+      (await this.repository.listClaims({ where: { AND: [where, { id }] }, skip: 0, take: 1 }))
+        .total === 1;
+    if (!visible) throw notFound('Réclamation introuvable.');
+    return (await this.claimDtos([row]))[0]!;
+  }
+
+  /**
+   * Réponse de l'enseignant de la matière (ou de la direction). Non fondée : la réponse est envoyée à l'étudiant.
+   * Fondée : une demande de correction est créée avec la note proposée ; la direction des études l'approuve ou la
+   * refuse par le circuit des corrections (la note ne change qu'à l'approbation).
+   */
+  async respondClaim(id: string, input: RespondGradeClaimInput): Promise<GradeClaimDto> {
+    const row = await this.repository.findClaim(id);
+    if (!row) throw notFound('Réclamation introuvable.');
+    const assessment = row.grade.assessment;
+    if (!(await this.access.hasFull(P.request)) && !(await this.canTeach(assessment))) {
+      throw notFound('Réclamation introuvable.');
+    }
+    if (row.status !== 'pending') {
+      throw conflict('CLAIM_CLOSED', 'Cette réclamation a déjà reçu une réponse.');
+    }
+    let correctionId: string | null = null;
+    if (input.decision === 'founded') {
+      const correction = await this.requestCorrection({
+        gradeId: row.gradeId,
+        state: input.state!,
+        value: input.value ?? null,
+        levelCode: input.levelCode ?? null,
+        reason: `Réclamation de l’étudiant fondée : ${input.response}`.slice(0, 500),
+      });
+      correctionId = correction.id;
+    }
+    const done = await this.repository.respondClaim(id, {
+      status: input.decision,
+      response: input.response,
+      respondedById: currentUserId(),
+      respondedAt: new Date(),
+      correctionId,
+    });
+    if (done.count === 0) {
+      throw conflict('CLAIM_CLOSED', 'Cette réclamation a déjà reçu une réponse.');
+    }
+    await this.audit.log({
+      action: A.claimAnswered,
+      entity: 'grade_claim',
+      entityId: id,
+      after: { decision: input.decision, response: input.response, correctionId },
+    });
+    await this.repository.tx((tx) =>
+      this.events.publish(tx, E.claimAnswered, {
+        claimId: id,
+        studentId: row.studentId,
+        title: assessment.title,
+        decision: input.decision,
+      }),
+    );
+    return this.claim(id);
+  }
+
+  private async claimDtos(rows: ClaimRow[]): Promise<GradeClaimDto[]> {
+    if (rows.length === 0) return [];
+    const users = await this.repository.userNames(rows.map((r) => r.respondedById));
+    const subjects = await this.structure.subjectNames([
+      ...new Set(
+        rows.flatMap((r) => (r.grade.assessment.subjectId ? [r.grade.assessment.subjectId] : [])),
+      ),
+    ]);
+    const unitNames = await this.unitNames(rows.map((r) => r.grade.assessment));
+    const classNames = new Map<string, string>();
+    for (const cid of new Set(rows.map((r) => r.grade.assessment.classId))) {
+      classNames.set(cid, (await this.structure.getClass(cid).catch(() => null))?.name ?? '');
+    }
+    const full = await this.access.hasFull(P.request);
+    const out: GradeClaimDto[] = [];
+    for (const r of rows) {
+      const a = r.grade.assessment;
+      out.push({
+        id: r.id,
+        assessmentId: a.id,
+        assessmentTitle: a.title,
+        className: classNames.get(a.classId) ?? '',
+        subjectName: a.teachingUnitId
+          ? (unitNames.get(`${a.classId}:${a.teachingUnitId}`) ?? 'UE')
+          : (subjects.get(a.subjectId!) ?? ''),
+        studentId: r.studentId,
+        studentName: `${r.grade.student.lastName} ${r.grade.student.firstName}`,
+        matricule: r.grade.student.matricule,
+        grade: gradeText({
+          state: r.grade.state,
+          value: dec(r.grade.value),
+          levelCode: r.grade.levelCode,
+        }),
+        reason: r.reason,
+        status: r.status,
+        response: r.response,
+        respondedByName: r.respondedById ? (users.get(r.respondedById) ?? null) : null,
+        respondedAt: r.respondedAt?.toISOString() ?? null,
+        createdAt: r.createdAt.toISOString(),
+        correction: r.correction
+          ? {
+              status: r.correction.status,
+              newGrade: gradeText({
+                state: r.correction.newState,
+                value: dec(r.correction.newValue),
+                levelCode: r.correction.newLevelCode,
+              }),
+            }
+          : null,
+        canRespond: r.status === 'pending' && (full || (await this.canTeach(a))),
+      });
+    }
+    return out;
+  }
+
   // ─── Moyennes ───
 
   /**
@@ -1298,6 +1510,13 @@ export class GradesService {
       ).map((g) => [g.assessmentId, g]),
     );
     const dtos = await this.dtos(assessments);
+    // Réclamations (D-108) : la dernière de chaque note ; seul l'étudiant lui-même réclame.
+    const userId = currentUserId();
+    const self = userId ? (await this.students.ownStudentId(userId)) === studentId : false;
+    const claims = await this.repository.latestClaims(
+      studentId,
+      [...grades.values()].map((g) => g.id),
+    );
     const averages = await this.averageDtos(
       await this.repository.averages({ studentId, academicYearId }),
     );
@@ -1347,6 +1566,17 @@ export class GradesService {
         value: showValue ? dec(g?.value) : null,
         levelCode: showValue ? (g?.levelCode ?? null) : null,
         comment: showValue ? (g?.comment ?? null) : null,
+        claim: (() => {
+          const c = g ? claims.get(g.id) : undefined;
+          return showValue && c
+            ? { id: c.id, status: c.status, reason: c.reason, response: c.response }
+            : null;
+        })(),
+        canClaim:
+          self &&
+          a.status === 'validated' &&
+          !!g?.lockedAt &&
+          (g ? claims.get(g.id)?.status !== 'pending' : false),
       });
     }
     return {

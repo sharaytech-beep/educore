@@ -254,6 +254,35 @@ export class CommunicationRepository {
     });
   }
 
+  /** Enseignants en poste sur la matière de la classe, ou responsables de l'UE (réclamations, D-108). */
+  async courseTeacherIds(
+    classId: string,
+    subjectId: string | null,
+    teachingUnitId: string | null,
+    client: Client = this.prisma.db,
+  ): Promise<string[]> {
+    if (teachingUnitId) {
+      const rows = await client.unitResponsible.findMany({
+        where: { classId, teachingUnitId },
+        select: { teacherId: true },
+      });
+      return [...new Set(rows.map((r) => r.teacherId))];
+    }
+    if (!subjectId) return [];
+    const rows = await client.teachingAssignment.findMany({
+      where: { classId, subjectId, endedAt: null },
+      select: { teacherId: true },
+    });
+    return [...new Set(rows.map((r) => r.teacherId))];
+  }
+
+  student(id: string, client: Client = this.prisma.db) {
+    return client.student.findFirst({
+      where: { id },
+      select: { firstName: true, lastName: true, matricule: true },
+    });
+  }
+
   // ─── Variables des messages ───
 
   className(id: string | null | undefined, client: Client = this.prisma.db) {

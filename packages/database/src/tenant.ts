@@ -160,6 +160,7 @@ export const TENANT_MODELS: Readonly<Record<string, { platformRows?: boolean }>>
   PortalSettings: {},
   CourseMaterial: {},
   MaterialSubmission: {},
+  GradeClaim: {},
   LibraryResource: {},
   PartnerOrganization: {},
   InternshipSupervisor: {},

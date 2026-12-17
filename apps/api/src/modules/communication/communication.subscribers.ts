@@ -485,6 +485,90 @@ export class CommunicationSubscribers implements OnModuleInit {
       );
     });
 
+    on<{
+      studentId: string;
+      classId: string;
+      subjectId: string | null;
+      teachingUnitId: string | null;
+      title: string;
+    }>('grades.claim_submitted', async (e, tx) => {
+      const p = e.payload;
+      const [teacherIds, student, klass, subject, unit] = await Promise.all([
+        this.repository.courseTeacherIds(p.classId, p.subjectId, p.teachingUnitId, tx),
+        this.repository.student(p.studentId, tx),
+        this.repository.className(p.classId, tx),
+        this.repository.subjectName(p.subjectId, tx),
+        this.repository.unitName(p.teachingUnitId, tx),
+      ]);
+      const teachers = (await this.repository.teachers(teacherIds, tx)).filter((t) => t.userId);
+      let recipients: Recipient[];
+      if (teachers.length > 0) {
+        const users = await this.userEmails(
+          tx,
+          teachers.map((t) => t.userId),
+        );
+        recipients = teachers.map((t) => ({
+          userId: t.userId,
+          firstName: t.firstName,
+          lastName: t.lastName,
+          email: t.email ?? (t.userId ? users.get(t.userId) : null),
+          phone: t.phone,
+          link: '/enseignant/reclamations',
+        }));
+      } else {
+        // Aucun enseignant rattaché : la direction des études est prévenue.
+        const ids = await this.repository.usersWithPermission(
+          e.institutionId,
+          'grades.correction.request',
+          tx,
+        );
+        recipients = (await this.repository.users(ids, tx)).map((u) => ({
+          userId: u.id,
+          firstName: u.firstName,
+          lastName: u.lastName,
+          email: u.email,
+          phone: null,
+          link: '/notes/reclamations',
+        }));
+      }
+      if (recipients.length === 0) return;
+      await this.communication.dispatch(tx, {
+        eventKey: 'grades.claim_submitted',
+        recipients,
+        values: {
+          etudiant: student ? `${student.firstName} ${student.lastName}` : '',
+          evaluation: p.title,
+          matiere: unit?.name ?? subject?.name ?? '',
+          classe: klass?.name ?? '',
+        },
+        link: '/notes/reclamations',
+        sourceId: e.id,
+      });
+    });
+
+    on<{ studentId: string; title: string; decision: 'founded' | 'rejected' }>(
+      'grades.claim_answered',
+      async (e, tx) => {
+        await this.toStudents(
+          tx,
+          'grades.claim_answered',
+          [e.payload.studentId],
+          'student_only',
+          'notes',
+          {
+            values: {
+              evaluation: e.payload.title,
+              decision:
+                e.payload.decision === 'founded'
+                  ? 'fondée : la note corrigée attend l’approbation de la direction des études'
+                  : 'jugée non fondée',
+            },
+            sourceId: e.id,
+          },
+        );
+      },
+    );
+
     on<{ studentId: string; documentName: string }>('documents.request_ready', async (e, tx) => {
       await this.toStudents(
         tx,

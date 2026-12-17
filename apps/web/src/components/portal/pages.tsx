@@ -8,6 +8,7 @@ import { Card, EmptyState, LoadError, Loading } from '@/components/ui/states';
 import { useToast } from '@/components/ui/toast';
 import { downloadFile, openPdf } from '@/lib/download';
 import { useApi } from '@/lib/use-api';
+import { ClaimsTable } from '@/components/grades/claims';
 import { WeekAgenda } from './agenda';
 import { CourseMaterials } from './materials';
 import {
@@ -122,6 +123,19 @@ export function TeacherMaterialsPage() {
         description="Visibles par les étudiants de la classe choisie."
       />
       {me.teacher && <CourseMaterials teacherId={me.teacher.id} />}
+    </>
+  );
+}
+
+/** Réclamations des étudiants sur les notes des matières de l'enseignant (D-108). */
+export function TeacherClaimsPage() {
+  return (
+    <>
+      <PortalTitle
+        title="Réclamations"
+        description="Répondez aux réclamations de vos étudiants ; une note corrigée est approuvée par la direction des études."
+      />
+      <ClaimsTable />
     </>
   );
 }

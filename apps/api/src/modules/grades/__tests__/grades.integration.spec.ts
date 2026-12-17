@@ -648,3 +648,131 @@ describe('isolation et refus', () => {
     expect((await studentA.post('/api/v1/grade-corrections').send({})).status).toBe(403);
   });
 });
+
+describe('réclamations des étudiants (D-108)', () => {
+  it('l’étudiante réclame, l’enseignant répond, la direction approuve la correction', async () => {
+    const own = await studentA.get(`/api/v1/students/${ids.aminata}/grades`);
+    const line = own.body.subjects[0].grades.find(
+      (g: { assessmentId: string }) => g.assessmentId === ids.cc,
+    );
+    expect(line).toMatchObject({ canClaim: true, claim: null });
+
+    // Seule l'étudiante concernée réclame ; la direction ne réclame pas à sa place.
+    expect(
+      (await dgA.post('/api/v1/grade-claims').send({ assessmentId: ids.cc, reason: 'x' })).body
+        .error.code,
+    ).toBe('NOT_STUDENT');
+    const claim = await studentA
+      .post('/api/v1/grade-claims')
+      .send({ assessmentId: ids.cc, reason: 'Une question n’a pas été comptée.' });
+    expect(claim.status).toBe(201);
+    expect(claim.body).toMatchObject({
+      status: 'pending',
+      studentName: 'Ndiaye Aminata',
+      grade: expect.stringContaining('15'),
+      canRespond: false,
+    });
+    const again = await studentA
+      .post('/api/v1/grade-claims')
+      .send({ assessmentId: ids.cc, reason: 'Encore' });
+    expect(again.status).toBe(409);
+    expect(again.body.error.code).toBe('CLAIM_PENDING');
+    const after = await studentA.get(`/api/v1/students/${ids.aminata}/grades`);
+    expect(
+      after.body.subjects[0].grades.find(
+        (g: { assessmentId: string }) => g.assessmentId === ids.cc,
+      ),
+    ).toMatchObject({ canClaim: false, claim: { status: 'pending' } });
+    const submitted = await fx.owner.domainEvent.count({
+      where: { institutionId: A.id, type: 'grades.claim_submitted' },
+    });
+    expect(submitted).toBe(1);
+
+    // L'enseignant de la matière la voit ; un autre enseignant ni ne la voit ni n'y répond.
+    const mine = await profA.get('/api/v1/grade-claims?status=pending');
+    expect(mine.body.meta.total).toBe(1);
+    expect(mine.body.data[0].canRespond).toBe(true);
+    expect((await prof2A.get('/api/v1/grade-claims')).body.meta.total).toBe(0);
+    expect(
+      (
+        await prof2A
+          .post(`/api/v1/grade-claims/${claim.body.id}/respond`)
+          .send({ decision: 'rejected', response: 'Non' })
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await studentA
+          .post(`/api/v1/grade-claims/${claim.body.id}/respond`)
+          .send({ decision: 'rejected', response: 'Non' })
+      ).status,
+    ).toBe(403);
+    // Fondée sans nouvelle note : refusé.
+    expect(
+      (
+        await profA
+          .post(`/api/v1/grade-claims/${claim.body.id}/respond`)
+          .send({ decision: 'founded', response: 'Exact' })
+      ).status,
+    ).toBe(400);
+
+    const answered = await profA.post(`/api/v1/grade-claims/${claim.body.id}/respond`).send({
+      decision: 'founded',
+      response: 'Exact, la question 3 vaut 1 point.',
+      state: 'graded',
+      value: '16',
+    });
+    expect(answered.status).toBe(200);
+    expect(answered.body).toMatchObject({
+      status: 'founded',
+      correction: { status: 'pending' },
+    });
+    const closed = await profA
+      .post(`/api/v1/grade-claims/${claim.body.id}/respond`)
+      .send({ decision: 'rejected', response: 'Non' });
+    expect(closed.body.error.code).toBe('CLAIM_CLOSED');
+    // La note ne change qu'à l'approbation de la direction.
+    const grade = await fx.owner.grade.findFirst({
+      where: { assessmentId: ids.cc, studentId: ids.aminata },
+    });
+    expect(grade!.value!.toString()).toBe('15');
+    const correction = await fx.owner.gradeClaim.findUnique({ where: { id: claim.body.id } });
+    const ok = await deA
+      .post(`/api/v1/grade-corrections/${correction!.correctionId}/review`)
+      .send({ status: 'approved' });
+    expect(ok.status).toBe(200);
+    const updated = await fx.owner.grade.findUnique({ where: { id: grade!.id } });
+    expect(updated!.value!.toString()).toBe('16');
+
+    const seen = await studentA.get(`/api/v1/grade-claims/${claim.body.id}`);
+    expect(seen.body).toMatchObject({
+      status: 'founded',
+      response: 'Exact, la question 3 vaut 1 point.',
+      correction: { status: 'approved' },
+    });
+    const answeredEvents = await fx.owner.domainEvent.count({
+      where: { institutionId: A.id, type: 'grades.claim_answered' },
+    });
+    expect(answeredEvents).toBe(1);
+    expect((await dgB.get(`/api/v1/grade-claims/${claim.body.id}`)).status).toBe(404);
+    expect((await dgB.get('/api/v1/grade-claims')).body.meta.total).toBe(0);
+  });
+
+  it('réclamation non fondée : la note reste, l’étudiante peut réclamer de nouveau', async () => {
+    const claim = await studentA
+      .post('/api/v1/grade-claims')
+      .send({ assessmentId: ids.exam, reason: 'Je pense mériter plus.' });
+    expect(claim.status).toBe(201);
+    const res = await deA
+      .post(`/api/v1/grade-claims/${claim.body.id}/respond`)
+      .send({ decision: 'rejected', response: 'Barème appliqué correctement.' });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ status: 'rejected', correction: null });
+    const own = await studentA.get(`/api/v1/students/${ids.aminata}/grades`);
+    expect(
+      own.body.subjects[0].grades.find(
+        (g: { assessmentId: string }) => g.assessmentId === ids.exam,
+      ),
+    ).toMatchObject({ canClaim: true, claim: { status: 'rejected' } });
+  });
+});

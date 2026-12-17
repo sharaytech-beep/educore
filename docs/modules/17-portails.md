@@ -30,6 +30,10 @@ dès qu'un relevé, une attestation ou un diplôme est émis à son nom, et le t
 facultative) ; l'étudiant rend son travail (photo, PDF, Word…), le remplace jusqu'à la date limite et lit le
 commentaire de l'enseignant ; l'enseignant ouvre « Rendus » pour voir toute la classe.
 
+**Réclamations sur les notes** (D-108) : sur chaque note validée, l'étudiant clique « Réclamer » et explique le
+problème ; l'enseignant de la matière répond depuis sa page Réclamations (non fondée, ou fondée avec la note
+corrigée, que la direction des études approuve) ; l'étudiant voit l'état et la réponse sous la note.
+
 **Redirection après connexion** : un compte sans rôle de personnel (seulement étudiant, enseignant ou parent) arrive
 sur son portail ; un membre du personnel garde le back-office, avec les entrées « Mes espaces » s'il est aussi
 enseignant ou étudiant, et passe d'un espace à l'autre par le menu du compte.

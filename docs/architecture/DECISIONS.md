@@ -1426,3 +1426,25 @@ prévient de nouveau.
   `academics.material.publish`, la portée étant vérifiée par le service.
 
 **Conséquences.** Les rendus sont conservés même si l'étudiant change de classe (ils restent visibles dans la liste).
+
+## D-108 — Réclamations des étudiants sur leurs notes (Acceptée le 17/12/2026, demande du client)
+
+**Contexte.** Le client veut que l'étudiant puisse contester une note depuis son espace (circuit choisi le
+16/12/2026 : « l'enseignant puis la direction »).
+
+**Décision.**
+
+- Table `grade_claims` (RLS, `TENANT_MODELS`) : une réclamation porte sur une note validée et verrouillée de
+  l'étudiant lui-même (`POST /grade-claims`, motif obligatoire). Une seule réclamation en attente par note (index
+  unique partiel) ; après une réponse, l'étudiant peut réclamer de nouveau. Un tuteur ou un membre du personnel ne
+  réclame pas à la place de l'étudiant.
+- L'enseignant affecté à la matière (ou responsable de l'UE) est prévenu (`grades.claim_submitted` ; à défaut
+  d'enseignant rattaché, la direction des études) et répond (`POST /grade-claims/:id/respond`) : non fondée, la note
+  reste ; fondée, il indique la note corrigée et une demande de correction (D-12 du module Notes) est créée et liée ;
+  la note ne change qu'à l'approbation de la direction (onglet Corrections). L'étudiant est prévenu de la réponse
+  (`grades.claim_answered`).
+- Aucune nouvelle permission : réclamer et lire relèvent de `grades.grade.read` (portée : ses propres notes),
+  répondre de `grades.correction.request` (enseignant de la matière ou direction).
+
+**Conséquences.** Écrans : bouton « Réclamer » sur chaque note validée de l'étudiant avec l'état et la réponse,
+onglet Notes › Réclamations du back-office et page Réclamations du portail enseignant.

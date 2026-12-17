@@ -22,9 +22,12 @@ import {
   examPaperSchema,
   examSessionSchema,
   excludeCandidateSchema,
+  gradeClaimListQuerySchema,
+  gradeClaimSchema,
   gradeCorrectionListQuerySchema,
   gradeCorrectionSchema,
   gradeScaleSchema,
+  respondGradeClaimSchema,
   reviewGradeCorrectionSchema,
   saveGradesSchema,
   studentGradesQuerySchema,
@@ -38,9 +41,12 @@ import {
   type ExamPaperInput,
   type ExamSessionInput,
   type ExcludeCandidateInput,
+  type GradeClaimInput,
+  type GradeClaimListQuery,
   type GradeCorrectionInput,
   type GradeCorrectionListQuery,
   type GradeScaleInput,
+  type RespondGradeClaimInput,
   type ReviewGradeCorrectionInput,
   type SaveGradesInput,
   type StudentGradesQuery,
@@ -264,6 +270,40 @@ export class GradeCorrectionsController {
     @Body(new ZodValidationPipe(reviewGradeCorrectionSchema)) body: ReviewGradeCorrectionInput,
   ) {
     return this.grades.reviewCorrection(id, body);
+  }
+}
+
+/** Réclamations des étudiants sur leurs notes (D-108) : l'enseignant répond, la direction approuve la correction. */
+@Controller('grade-claims')
+export class GradeClaimsController {
+  constructor(private readonly grades: GradesService) {}
+
+  @RequirePermission(P.read)
+  @Get()
+  list(@Query(new ZodValidationPipe(gradeClaimListQuerySchema)) query: GradeClaimListQuery) {
+    return this.grades.listClaims(query);
+  }
+
+  @RequirePermission(P.read)
+  @Post()
+  create(@Body(new ZodValidationPipe(gradeClaimSchema)) body: GradeClaimInput) {
+    return this.grades.createClaim(body);
+  }
+
+  @RequirePermission(P.read)
+  @Get(':id')
+  get(@Param('id', idPipe) id: string) {
+    return this.grades.claim(id);
+  }
+
+  @RequirePermission(P.request)
+  @Post(':id/respond')
+  @HttpCode(HttpStatus.OK)
+  respond(
+    @Param('id', idPipe) id: string,
+    @Body(new ZodValidationPipe(respondGradeClaimSchema)) body: RespondGradeClaimInput,
+  ) {
+    return this.grades.respondClaim(id, body);
   }
 }
 

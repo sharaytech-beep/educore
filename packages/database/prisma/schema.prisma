@@ -204,6 +204,7 @@ model Institution {
   portalSettings          PortalSettings?
   courseMaterials         CourseMaterial[]
   materialSubmissions     MaterialSubmission[]
+  gradeClaims             GradeClaim[]
   libraryResources        LibraryResource[]
   reportCache             ReportCache[]
   dashboardLayouts        DashboardLayout[]
@@ -1800,6 +1801,7 @@ model Student {
   alumniRecords  AlumniRecord[]
   accountInvitations Invitation[]
   materialSubmissions MaterialSubmission[]
+  gradeClaims         GradeClaim[]
 
   @@unique([institutionId, matricule])
   @@index([institutionId])
@@ -2799,6 +2801,7 @@ model Grade {
   assessment  Assessment        @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
   student     Student           @relation(fields: [studentId], references: [id], onDelete: Restrict)
   corrections GradeCorrection[]
+  claims      GradeClaim[]
 
   @@unique([assessmentId, studentId])
   @@index([institutionId])
@@ -2827,10 +2830,46 @@ model GradeCorrection {
 
   institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
   grade       Grade       @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  claims      GradeClaim[]
 
   @@index([institutionId])
   @@index([gradeId])
   @@map("grade_corrections")
+}
+
+enum GradeClaimStatus {
+  pending
+  founded
+  rejected
+}
+
+/// Réclamation d'un étudiant sur une note validée (D-108) : l'enseignant répond ; si elle est fondée, il propose la
+/// correction, que la direction des études approuve par le circuit des corrections (D-47).
+model GradeClaim {
+  id            String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  institutionId String           @map("institution_id") @db.Uuid
+  gradeId       String           @map("grade_id") @db.Uuid
+  studentId     String           @map("student_id") @db.Uuid
+  reason        String
+  status        GradeClaimStatus @default(pending)
+  response      String?
+  respondedById String?          @map("responded_by_id") @db.Uuid
+  respondedAt   DateTime?        @map("responded_at") @db.Timestamptz(3)
+  /// Correction proposée quand la réclamation est fondée.
+  correctionId  String?          @map("correction_id") @db.Uuid
+  createdById   String?          @map("created_by_id") @db.Uuid
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution Institution      @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  grade       Grade            @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  student     Student          @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  correction  GradeCorrection? @relation(fields: [correctionId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId, status])
+  @@index([gradeId])
+  @@index([studentId])
+  @@map("grade_claims")
 }
 
 /// Session d'examens (normale ou rattrapage) d'une année, éventuellement d'une période.

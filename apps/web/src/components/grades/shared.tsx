@@ -7,7 +7,14 @@ import {
   type GradeCorrectionStatus,
   type GradeState,
 } from '@educore/validation';
-import { ClipboardList, FileClock, Layers, Ruler, ScrollText } from 'lucide-react';
+import {
+  ClipboardList,
+  FileClock,
+  Layers,
+  MessageSquareWarning,
+  Ruler,
+  ScrollText,
+} from 'lucide-react';
 import { useCan } from '@/components/providers/me-provider';
 import { Badge } from '@/components/ui/badge';
 import { SectionTabs } from '@/components/ui/section-tabs';
@@ -37,6 +44,9 @@ export function GradesTabs() {
         },
         ...(canRequest || canApprove
           ? [{ href: '/notes/corrections', label: 'Corrections', icon: FileClock }]
+          : []),
+        ...(canRequest
+          ? [{ href: '/notes/reclamations', label: 'Réclamations', icon: MessageSquareWarning }]
           : []),
         ...(canExams || canValidate
           ? [{ href: '/notes/examens', label: 'Sessions d’examen', icon: ScrollText }]
