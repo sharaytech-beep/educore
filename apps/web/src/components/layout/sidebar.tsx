@@ -40,7 +40,7 @@ import { visibleNav, type NavIcon } from '@/lib/nav';
 import { EducoreMark } from '@/components/ui/educore-mark';
 import { cn } from '@/lib/utils';
 
-const ICONS: Record<NavIcon, typeof LayoutDashboard> = {
+export const NAV_ICONS: Record<NavIcon, typeof LayoutDashboard> = {
   dashboard: LayoutDashboard,
   institution: Building2,
   users: Users,
@@ -172,7 +172,7 @@ export function Sidebar({
               </p>
               <ul className="space-y-1">
                 {group.items.map((item) => {
-                  const Icon = ICONS[item.icon];
+                  const Icon = NAV_ICONS[item.icon];
                   const active = isActive(item.href);
                   return (
                     <li key={item.href}>

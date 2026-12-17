@@ -6,6 +6,7 @@ import { useMe } from '@/components/providers/me-provider';
 import { ToastProvider } from '@/components/ui/toast';
 import { brandStyle } from '@/lib/theme';
 import { cn } from '@/lib/utils';
+import { MobileNav } from './mobile-nav';
 import { Sidebar } from './sidebar';
 import { Topbar } from './topbar';
 
@@ -45,8 +46,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
         >
           <Topbar onOpenMobile={() => setMobileOpen(true)} />
-          <main className="mx-auto max-w-7xl px-4 py-6 lg:px-8 lg:py-8">{children}</main>
+          <main className="mx-auto max-w-7xl px-4 pb-28 pt-4 sm:py-6 lg:px-8 lg:py-8">
+            {children}
+          </main>
         </div>
+        <MobileNav onOpenMenu={() => setMobileOpen(true)} />
         {/* Assistant guidé (mode d'emploi) : pour les membres d'un établissement. */}
         {me.activeInstitution && <HelpAssistant />}
       </ToastProvider>

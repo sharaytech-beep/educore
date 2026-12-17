@@ -162,7 +162,7 @@ function Assistant({ onClose }: { onClose: () => void }) {
     <div
       role="dialog"
       aria-label="Assistant EDUCORE"
-      className="fixed inset-x-3 bottom-[5.5rem] z-50 flex h-[min(640px,calc(100dvh-8rem))] sm:left-auto sm:right-4 sm:w-[420px] flex-col overflow-hidden rounded-3xl bg-white shadow-[0_30px_80px_rgba(30,11,61,0.35)] ring-1 ring-line"
+      className="fixed inset-x-0 bottom-0 z-50 flex h-[88dvh] rounded-b-none! sm:bottom-24 sm:left-auto sm:h-[min(640px,calc(100dvh-8rem))] sm:rounded-b-3xl! sm:right-4 sm:w-[420px] flex-col overflow-hidden rounded-3xl bg-white shadow-[0_30px_80px_rgba(30,11,61,0.35)] ring-1 ring-line"
     >
       <div className="relative isolate overflow-hidden bg-gradient-to-br from-primary to-navy px-5 py-4 text-white">
         <span
@@ -301,7 +301,7 @@ export function HelpAssistant() {
         aria-label={open ? 'Fermer l’assistant' : 'Ouvrir l’assistant EDUCORE'}
         aria-expanded={open}
         title={open ? undefined : 'Une question ? L’assistant vous guide'}
-        className="fixed bottom-5 right-5 z-50 grid size-14 place-items-center rounded-full bg-gradient-to-br from-primary to-navy text-white shadow-[0_14px_30px_rgba(103,12,215,0.4)] transition hover:-translate-y-0.5 hover:scale-105"
+        className={`fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-30 size-12 place-items-center sm:bottom-5 sm:right-5 sm:z-50 sm:grid sm:size-14 ${open ? 'hidden' : 'grid'} rounded-full bg-gradient-to-br from-primary to-navy text-white shadow-[0_14px_30px_rgba(103,12,215,0.4)] transition hover:-translate-y-0.5 hover:scale-105`}
       >
         {!open && (
           <span

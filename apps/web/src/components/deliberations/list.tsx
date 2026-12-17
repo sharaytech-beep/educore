@@ -747,7 +747,7 @@ function StudentSearch() {
   );
   return (
     <Card className="space-y-3">
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="filter-row flex flex-wrap items-end gap-3">
         <div className="min-w-64 flex-1">
           <Field
             label="Rechercher un étudiant"

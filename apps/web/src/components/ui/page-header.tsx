@@ -15,12 +15,12 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-4">
       <div className="min-w-0">
         {breadcrumbs && breadcrumbs.length > 0 && (
           <nav
             aria-label="Fil d’Ariane"
-            className="mb-1.5 flex items-center gap-1 text-xs text-muted"
+            className="mb-1.5 hidden items-center gap-1 text-xs text-muted sm:flex"
           >
             {breadcrumbs.map((b, i) => (
               <span key={b.label} className="flex items-center gap-1">
@@ -37,7 +37,11 @@ export function PageHeader({
           </nav>
         )}
         <h1 className="text-2xl font-semibold tracking-tight text-navy">{title}</h1>
-        {description && <p className="mt-1 max-w-3xl text-sm text-muted">{description}</p>}
+        {description && (
+          <p className="mt-1 line-clamp-2 max-w-3xl text-sm text-muted sm:line-clamp-none">
+            {description}
+          </p>
+        )}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>

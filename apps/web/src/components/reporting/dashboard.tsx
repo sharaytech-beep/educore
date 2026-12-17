@@ -57,7 +57,7 @@ export function DashboardBoard() {
     window.localStorage.setItem(VIEW_KEY, next);
   }
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div
         role="tablist"
         aria-label="Vue du tableau de bord"
@@ -111,8 +111,8 @@ function Board({ view }: { view: View }) {
   const computedAt = data.widgets.map((w) => w.computedAt).sort()[0];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:gap-3">
         <p className="text-sm text-muted">
           {data.academicYear ? `Année ${data.academicYear.name}` : 'Aucune année académique'}
           {computedAt &&

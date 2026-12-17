@@ -40,7 +40,7 @@ export function CourseDay({ mode }: { mode: 'teacher' | 'supervisor' }) {
     <Card className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h2 className="font-semibold text-navy first-letter:uppercase">{frDay(date)}</h2>
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="filter-row flex flex-wrap items-end gap-3">
           {mode === 'supervisor' && canFilter && (
             <div className="w-48">
               <SelectField

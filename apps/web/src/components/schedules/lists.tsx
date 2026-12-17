@@ -380,7 +380,7 @@ export function RoomBookingsTable() {
           </Button>
         }
         filters={
-          <div className="flex flex-wrap items-end gap-3">
+          <div className="filter-row flex flex-wrap items-end gap-3">
             <div className="w-44">
               <SelectField label="Salle" value={roomId} onChange={(e) => setRoomId(e.target.value)}>
                 <option value="">Toutes</option>

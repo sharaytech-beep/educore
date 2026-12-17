@@ -68,7 +68,10 @@ export function Card({
 }) {
   return (
     <section
-      className={cn('min-w-0 rounded-xl border border-line bg-white p-5 shadow-card', className)}
+      className={cn(
+        'min-w-0 rounded-xl border border-line bg-white p-4 shadow-card sm:p-5',
+        className,
+      )}
     >
       {(title || actions) && (
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">

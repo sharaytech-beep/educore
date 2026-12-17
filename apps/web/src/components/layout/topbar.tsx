@@ -150,7 +150,7 @@ export function Topbar({ onOpenMobile }: { onOpenMobile: () => void }) {
               href={help ? `/aide#${help.id}` : '/aide'}
               title={help ? `Aide : ${help.title}` : 'Aide'}
               aria-label={help ? `Aide : ${help.title}` : 'Aide'}
-              className="rounded-lg p-2 text-muted hover:bg-surface hover:text-primary"
+              className="hidden rounded-lg p-2 text-muted hover:bg-surface hover:text-primary sm:block"
             >
               <CircleHelp className="size-5" aria-hidden />
             </Link>

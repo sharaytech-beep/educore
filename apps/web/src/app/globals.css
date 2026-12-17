@@ -70,10 +70,110 @@
     scrollbar-width: thin;
     scrollbar-color: rgb(255 255 255 / 0.15) transparent;
   }
+  .scroll-none {
+    scrollbar-width: none;
+  }
   /* Barre de défilement du menu latéral : vert EDUCORE sur le fond gris. */
   .scroll-brand {
     scrollbar-width: thin;
     scrollbar-color: #16a34a transparent;
+  }
+}
+
+/* Téléphone : les filtres d'un écran se rangent sur deux colonnes au lieu de s'empiler. */
+@media (max-width: 639px) {
+  .filter-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .filter-row > * {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    margin-left: 0;
+  }
+  .filter-row > :has(> input:not([type='date']), input[type='checkbox']) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Téléphone : une ligne de tableau = une carte (composant Table, qui pose data-label sur chaque cellule). */
+@media (max-width: 639px) {
+  .table-cards,
+  .table-cards > tbody,
+  .table-cards > tfoot {
+    display: block;
+  }
+  .table-cards > thead {
+    display: none;
+  }
+  .table-cards > :is(tbody, tfoot) > tr {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 0.625rem;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.875rem;
+    background: #fff;
+    box-shadow: var(--shadow-card);
+  }
+  .table-cards > :is(tbody, tfoot) > tr.cursor-pointer:active {
+    background: var(--color-primary-light);
+  }
+  .table-cards > :is(tbody, tfoot) > tr > td {
+    position: relative;
+    display: block;
+    width: auto;
+    max-width: none;
+    min-height: 1.75rem;
+    padding: 0.2rem 0 0.2rem 38%;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .table-cards > :is(tbody, tfoot) > tr > td::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 0;
+    width: 35%;
+    padding-top: 0.1rem;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    font-weight: 400;
+  }
+  .table-cards > :is(tbody, tfoot) > tr > td:empty {
+    display: none;
+  }
+  /* Titre de la carte, et cellules sans en-tête (actions, texte sur toute la ligne). */
+  .table-cards > :is(tbody, tfoot) > tr > td[data-title],
+  .table-cards > :is(tbody, tfoot) > tr > td[data-label=''] {
+    padding-left: 0;
+  }
+  .table-cards > :is(tbody, tfoot) > tr > td[data-title] {
+    order: -1;
+    padding-right: 2rem;
+    padding-bottom: 0.35rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  .table-cards > :is(tbody, tfoot) > tr > td[data-title]::before,
+  .table-cards > :is(tbody, tfoot) > tr > td[data-label='']::before {
+    display: none;
+  }
+  .table-cards td[data-title] :is(.font-medium, a, button) {
+    font-weight: 700;
+  }
+  .table-cards td[data-title] .text-xs {
+    font-weight: 400;
+  }
+  /* Case à cocher d'une ligne : en haut à droite de la carte. */
+  .table-cards > :is(tbody, tfoot) > tr > td:has(> input[type='checkbox']:only-child) {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.875rem;
+    z-index: 1;
   }
 }
 
@@ -509,13 +609,88 @@ html:has(.iup-site) {
   text-align: justify;
 }
 
-/* Police « Brotherhood » des brochures d'IUP-Santé (bandeau du slogan) : fichier sous licence, à déposer dans
-   public/site/fonts/Brotherhood.woff2 ; tant qu'il manque, le slogan s’affiche en Calibri gras. */
-@font-face {
-  font-family: 'Brotherhood';
-  src:
-    url('/site/fonts/Brotherhood.woff2') format('woff2'),
-    url('/site/fonts/Brotherhood.otf') format('opentype'),
-    url('/site/fonts/Brotherhood.ttf') format('truetype');
-  font-display: swap;
+/* Bande du slogan : une lumière parcourt l'électrocardiogramme de gauche, éclaire le slogan, repart à droite. */
+.site-ecg-light {
+  --beam: clamp(70px, 14vw, 200px);
+  mask-image: linear-gradient(90deg, transparent, #000 75%, transparent);
+  mask-repeat: no-repeat;
+  mask-size: var(--beam) 100%;
+  mask-position: calc(-1 * var(--beam)) 0;
+  animation: site-ecg-light 5s linear infinite;
+}
+.site-ecg-light svg {
+  filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 10px #b6ff9e);
+}
+.site-ecg-light-late {
+  animation-name: site-ecg-light-late;
+}
+@keyframes site-ecg-light {
+  0% {
+    mask-position: calc(-1 * var(--beam)) 0;
+  }
+  42%,
+  100% {
+    mask-position: calc(100% + var(--beam)) 0;
+  }
+}
+@keyframes site-ecg-light-late {
+  0%,
+  52% {
+    mask-position: calc(-1 * var(--beam)) 0;
+  }
+  94%,
+  100% {
+    mask-position: calc(100% + var(--beam)) 0;
+  }
+}
+.site-ecg-slogan::before {
+  content: '';
+  position: absolute;
+  inset: -40% -4%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.3), transparent);
+  opacity: 0;
+  animation: site-ecg-slogan 5s ease-in-out infinite;
+}
+.site-ecg-slogan > * {
+  position: relative;
+}
+@keyframes site-ecg-slogan {
+  0%,
+  34%,
+  64%,
+  100% {
+    opacity: 0;
+  }
+  48% {
+    opacity: 1;
+  }
+}
+/* « Chiffres clés » : l'anneau mauve foncé tourne en portant une petite lueur. */
+.site-ring {
+  animation: spin 9s linear infinite;
+}
+.site-ring::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 9deg, #48089a 0 66%, #5f17bd 84%, #8d4df0 96%, #48089a);
+  mask-image: radial-gradient(closest-side, transparent 71.2%, #000 71.7%, #000 99.5%, transparent);
+}
+.site-ring-spark {
+  position: absolute;
+  top: 7.1%;
+  left: 50%;
+  width: 18%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff 0 12%, rgb(228 205 255 / 0.65) 30%, transparent);
+  transform: translate(-50%, -50%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-ecg-light,
+  .site-ecg-slogan::before,
+  .site-ring {
+    animation: none;
+  }
 }

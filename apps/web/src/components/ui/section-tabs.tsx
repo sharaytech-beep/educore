@@ -3,6 +3,7 @@
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 
 /** Onglets d'une section ; l'onglet actif est celui dont le chemin correspond le plus précisément. */
@@ -17,9 +18,17 @@ export function SectionTabs({
   const active = tabs
     .filter((t) => pathname === t.href || pathname.startsWith(`${t.href}/`))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  // Téléphone : l'onglet ouvert reste visible même s'il est loin dans la barre.
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const bar = nav.current;
+    const tab = bar?.querySelector<HTMLElement>('[aria-current=page]');
+    if (bar && tab) bar.scrollLeft = tab.offsetLeft - (bar.clientWidth - tab.clientWidth) / 2;
+  }, [active]);
   return (
     <nav
-      className="flex gap-1 overflow-x-auto rounded-xl border border-line bg-white p-1 shadow-card"
+      ref={nav}
+      className="scroll-none relative flex gap-1 overflow-x-auto rounded-xl border border-line bg-white p-1 shadow-card"
       aria-label={label}
     >
       {tabs.map((tab) => (

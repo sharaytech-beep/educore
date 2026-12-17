@@ -73,7 +73,7 @@ export function CurriculaList() {
       }
       className="space-y-4"
     >
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="filter-row flex flex-wrap items-end gap-3">
         <div className="w-44">
           <SelectField
             label="Année"

@@ -71,7 +71,7 @@ export function FinanceReports() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="filter-row flex flex-wrap items-end gap-3">
           <Field
             label="Du"
             type="date"

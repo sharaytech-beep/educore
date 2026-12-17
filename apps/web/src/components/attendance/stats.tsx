@@ -53,7 +53,7 @@ export function AttendanceStats() {
   return (
     <Card className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="filter-row flex flex-wrap items-end gap-3">
           <div className="w-40">
             <SelectField
               label="Regrouper"

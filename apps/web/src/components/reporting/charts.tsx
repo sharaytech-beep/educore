@@ -136,8 +136,12 @@ export function Donut({
 }) {
   const total = rows.reduce((s, r) => s + r.value, 0);
   return (
-    <div className={`flex flex-col items-center gap-4 ${stacked ? '' : 'sm:flex-row'}`}>
-      <div className="relative size-40 shrink-0" role="img" aria-label="Graphique en anneau">
+    <div className={`flex items-center gap-4 ${stacked ? 'flex-col' : ''}`}>
+      <div
+        className={`relative shrink-0 ${stacked ? 'size-40' : 'size-28 sm:size-40'}`}
+        role="img"
+        aria-label="Graphique en anneau"
+      >
         {centerLabel && (
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
             <span className="text-lg font-semibold tabular-nums text-navy">
@@ -166,7 +170,7 @@ export function Donut({
           </PieChart>
         </ResponsiveContainer>
       </div>
-      <ul className="w-full min-w-0 space-y-1.5 text-sm sm:max-w-md">
+      <ul className="w-full min-w-0 space-y-1.5 text-[13px] sm:max-w-md sm:text-sm">
         {rows.map((r, i) => (
           <li key={r.key} className="flex items-center gap-2">
             <span

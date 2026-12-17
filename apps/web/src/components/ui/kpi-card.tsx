@@ -39,7 +39,7 @@ export function KpiCard({
       </div>
     </div>
   );
-  const classes = 'block rounded-xl border border-line bg-white p-5 shadow-card';
+  const classes = 'block rounded-xl border border-line bg-white p-4 shadow-card sm:p-5';
   return href ? (
     <Link
       href={href}

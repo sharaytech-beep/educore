@@ -2,6 +2,7 @@
 
 import type { DashboardDto, DashboardWidgetDto, IndicatorResult } from '@educore/validation';
 import {
+  ChevronDown,
   Activity,
   ArrowDownRight,
   ArrowRight,
@@ -93,7 +94,7 @@ function HeadlineCard({ w, trend }: { w: DashboardWidgetDto; trend?: DashboardWi
           <Icon className="size-4" style={{ color: d.color }} aria-hidden />
         </span>
       </div>
-      <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-navy">
+      <p className="mt-2 text-xl font-bold sm:mt-3 sm:text-3xl tracking-tight tabular-nums text-navy">
         {formatValue(r.value, w.unit)}
       </p>
       <div className="mt-1.5 flex min-h-6 flex-wrap items-center gap-2">
@@ -115,7 +116,7 @@ function HeadlineCard({ w, trend }: { w: DashboardWidgetDto; trend?: DashboardWi
     </>
   );
   const classes =
-    'relative block overflow-hidden rounded-2xl border border-line bg-white p-5 shadow-card';
+    'relative block min-w-0 overflow-hidden rounded-2xl border border-line bg-white p-3.5 shadow-card sm:p-5';
   return w.href ? (
     <Link
       href={w.href}
@@ -135,7 +136,7 @@ function KpiTile({ w }: { w: DashboardWidgetDto }) {
   const body = (
     <>
       <p className="truncate text-xs font-medium uppercase tracking-wide text-muted">{w.label}</p>
-      <p className="mt-1.5 text-2xl font-bold tracking-tight tabular-nums text-navy">
+      <p className="mt-1.5 text-xl font-bold tracking-tight sm:text-2xl tabular-nums text-navy">
         {formatValue(r.value, w.unit)}
       </p>
       {r.hint && <p className="mt-0.5 truncate text-xs text-muted">{r.hint}</p>}
@@ -152,7 +153,8 @@ function KpiTile({ w }: { w: DashboardWidgetDto }) {
       </div>
     </>
   );
-  const classes = 'block rounded-xl border border-line bg-white p-4 shadow-card border-l-4';
+  const classes =
+    'block min-w-0 rounded-xl border border-l-4 border-line bg-white p-3.5 shadow-card sm:p-4';
   return w.href ? (
     <Link
       href={w.href}
@@ -180,7 +182,7 @@ function ChartCard({
 }) {
   const [showTable, setShowTable] = useState(false);
   return (
-    <section className="flex min-w-0 flex-col rounded-xl border border-line bg-white p-5 shadow-card">
+    <section className="flex min-w-0 flex-col rounded-xl border border-line bg-white p-4 shadow-card sm:p-5">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="font-semibold text-navy">
@@ -192,7 +194,7 @@ function ChartCard({
               w.label
             )}
           </h3>
-          <p className="mt-0.5 text-xs text-muted">{w.description}</p>
+          <p className="mt-0.5 text-xs text-muted max-sm:hidden">{w.description}</p>
         </div>
         <button
           type="button"
@@ -286,7 +288,18 @@ function AnalysisChart({ w }: { w: DashboardWidgetDto }) {
   );
 }
 
-function DomainSection({ module, widgets }: { module: string; widgets: DashboardWidgetDto[] }) {
+/** Rubrique d'un domaine ; sur téléphone elle se déplie au toucher, sur grand écran elle est toujours ouverte. */
+function DomainSection({
+  module,
+  widgets,
+  open,
+  onToggle,
+}: {
+  module: string;
+  widgets: DashboardWidgetDto[];
+  open: boolean;
+  onToggle: () => void;
+}) {
   const d = domain(module);
   const Icon = d.icon;
   const metrics = widgets.filter((w) => w.result.kind === 'metric');
@@ -294,7 +307,7 @@ function DomainSection({ module, widgets }: { module: string; widgets: Dashboard
   const blocks = widgets.filter((w) => w.result.kind === 'table' || w.result.kind === 'list');
   return (
     <section id={`domaine-${module}`} className="scroll-mt-24 space-y-4">
-      <div className="flex items-center gap-3">
+      <div className="relative flex items-center gap-3 max-sm:rounded-xl max-sm:border max-sm:border-line max-sm:bg-white max-sm:p-3 max-sm:shadow-card">
         <span className="grid size-10 place-items-center rounded-xl" style={{ background: d.soft }}>
           <Icon className="size-5" style={{ color: d.color }} aria-hidden />
         </span>
@@ -304,25 +317,38 @@ function DomainSection({ module, widgets }: { module: string; widgets: Dashboard
             {widgets.length} indicateur{widgets.length > 1 ? 's' : ''}
           </p>
         </div>
-        <span className="ml-2 h-px flex-1 bg-line" aria-hidden />
+        <span className="ml-2 h-px flex-1 bg-line max-sm:invisible" aria-hidden />
+        <ChevronDown
+          className={cn('size-5 text-muted transition-transform sm:hidden', open && 'rotate-180')}
+          aria-hidden
+        />
+        <button
+          type="button"
+          className="absolute inset-0 rounded-xl sm:hidden"
+          aria-expanded={open}
+          aria-label={`${open ? 'Replier' : 'Déplier'} : ${d.title}`}
+          onClick={onToggle}
+        />
       </div>
-      {metrics.length > 0 && (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-          {metrics.map((w) => (
-            <KpiTile key={w.code} w={w} />
-          ))}
-        </div>
-      )}
-      {charts.length > 0 && (
-        <div className="grid gap-4 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2">
-          {charts.map((w) => (
-            <AnalysisChart key={w.code} w={w} />
-          ))}
-        </div>
-      )}
-      {blocks.map((w) => (
-        <IndicatorBlock key={w.code} value={w} />
-      ))}
+      <div className={cn('space-y-4', !open && 'max-sm:hidden')}>
+        {metrics.length > 0 && (
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+            {metrics.map((w) => (
+              <KpiTile key={w.code} w={w} />
+            ))}
+          </div>
+        )}
+        {charts.length > 0 && (
+          <div className="grid gap-4 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2">
+            {charts.map((w) => (
+              <AnalysisChart key={w.code} w={w} />
+            ))}
+          </div>
+        )}
+        {blocks.map((w) => (
+          <IndicatorBlock key={w.code} value={w} />
+        ))}
+      </div>
     </section>
   );
 }
@@ -343,11 +369,13 @@ export function AnalysisView({ data }: { data: DashboardDto }) {
   const byModule = new Map<string, DashboardWidgetDto[]>();
   for (const w of data.widgets) byModule.set(w.module, [...(byModule.get(w.module) ?? []), w]);
   const groups = [...byModule].map(([module, widgets]) => ({ module, widgets }));
+  // Téléphone : seule la première rubrique est dépliée, le tableau de bord reste court.
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-4 sm:space-y-10">
       {headlines.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           {headlines.map(({ w, trend }) => (
             <HeadlineCard key={w.code} w={w} trend={trend} />
           ))}
@@ -357,7 +385,7 @@ export function AnalysisView({ data }: { data: DashboardDto }) {
       {groups.length > 1 && (
         <nav
           aria-label="Domaines"
-          className="sticky top-14 z-10 lg:top-16 -mx-1 flex gap-2 overflow-x-auto rounded-xl bg-surface/90 px-1 py-2 backdrop-blur"
+          className="sticky top-14 z-10 -mx-1 hidden gap-2 overflow-x-auto rounded-xl bg-surface/90 px-1 py-2 backdrop-blur sm:flex lg:top-16"
         >
           {groups.map(({ module }) => {
             const d = domain(module);
@@ -376,9 +404,18 @@ export function AnalysisView({ data }: { data: DashboardDto }) {
         </nav>
       )}
 
-      {groups.map((g) => (
-        <DomainSection key={g.module} module={g.module} widgets={g.widgets} />
-      ))}
+      {groups.map((g, i) => {
+        const open = toggled[g.module] ?? i === 0;
+        return (
+          <DomainSection
+            key={g.module}
+            module={g.module}
+            widgets={g.widgets}
+            open={open}
+            onToggle={() => setToggled((t) => ({ ...t, [g.module]: !open }))}
+          />
+        );
+      })}
     </div>
   );
 }

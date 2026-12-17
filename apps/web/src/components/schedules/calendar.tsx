@@ -19,7 +19,7 @@ import {
   FileDown,
   Repeat,
 } from 'lucide-react';
-import { useMemo, useState, type DragEvent } from 'react';
+import { useEffect, useMemo, useState, type DragEvent } from 'react';
 import { useCan } from '@/components/providers/me-provider';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -79,6 +79,10 @@ export function ScheduleCalendar() {
   const canFilterRooms = useCan('institution.settings.read');
 
   const [view, setView] = useState<View>('week');
+  // Téléphone : la grille de la semaine est trop large, on ouvre sur la liste.
+  useEffect(() => {
+    if (window.matchMedia('(max-width: 639px)').matches) setView('list');
+  }, []);
   const [anchor, setAnchor] = useState(todayIso());
   const [filters, setFilters] = useState<Filters>({
     classId: '',
@@ -236,7 +240,7 @@ export function ScheduleCalendar() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="filter-row flex flex-wrap items-end gap-3">
         {canFilterStructure &&
           filterSelect(
             'classId',
@@ -441,7 +445,7 @@ function GridView({
 
   return (
     <div className="relative overflow-x-auto rounded-xl border border-line">
-      <div className="flex min-w-[720px]">
+      <div className={cn('flex', days.length > 1 && 'min-w-[720px]')}>
         <div className="w-14 shrink-0 border-r border-line bg-surface/60">
           <div className="h-12 border-b border-line" />
           <div className="relative" style={{ height }}>
@@ -591,16 +595,18 @@ function ListView({
                     onClick={() => onOpen(s)}
                     className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-left text-sm hover:bg-surface/60"
                   >
-                    <span className="w-24 font-medium tabular-nums text-navy">
+                    <span className="w-24 font-medium tabular-nums text-navy max-sm:w-full">
                       {s.startTime}–{s.endTime}
                     </span>
-                    <span className="min-w-40 flex-1">
+                    <span className="min-w-40 flex-1 max-sm:w-full max-sm:flex-none">
                       <span className="font-medium text-navy">{s.subjectName}</span>
                       <span className="text-muted"> · {COURSE_TYPE_LABELS[s.courseType]}</span>
                     </span>
-                    <span className="w-28 text-muted">{s.className}</span>
-                    <span className="w-40 text-muted">{s.teacherName}</span>
-                    <span className="w-24 text-muted">{s.roomName ?? 'Sans salle'}</span>
+                    <span className="w-28 text-muted max-sm:w-auto">{s.className}</span>
+                    <span className="w-40 text-muted max-sm:w-auto">{s.teacherName}</span>
+                    <span className="w-24 text-muted max-sm:w-auto">
+                      {s.roomName ?? 'Sans salle'}
+                    </span>
                     <SessionStatusBadge status={s.status} />
                   </button>
                 </li>

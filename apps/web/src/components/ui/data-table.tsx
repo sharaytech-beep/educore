@@ -1,13 +1,22 @@
 'use client';
 
 import type { PaginatedResult } from '@educore/validation';
-import { ArrowDown, ArrowUp, ArrowUpDown, FileSpreadsheet, FileText, Search } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  FileSpreadsheet,
+  FileText,
+  Search,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { downloadFile } from '@/lib/download';
 import { useApi } from '@/lib/use-api';
 import { cn } from '@/lib/utils';
 import { Button } from './button';
 import { Pagination } from './pagination';
+import { FilterSelect } from './filter-select';
 import { EmptyState, LoadError, Loading } from './states';
 import { Table, Td, Th, THead, Tr } from './table';
 import { useToast } from './toast';
@@ -72,6 +81,8 @@ export function DataTable<T extends { id: string }>({
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<string | undefined>(defaultSort);
   const [selected, setSelected] = useState<Map<string, T>>(new Map());
+  /** Téléphone : filtres, tri et exports repliés, pour que la liste arrive tout de suite. */
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [exporting, setExporting] = useState<'xlsx' | 'pdf' | null>(null);
 
   useEffect(() => {
@@ -122,12 +133,14 @@ export function DataTable<T extends { id: string }>({
 
   const rows = data?.data ?? [];
   const allSelected = rows.length > 0 && rows.every((r) => selected.has(r.id));
+  const sortable = columns.filter((c) => c.sortKey);
+  const hasTools = !!filters || sortable.length > 0 || !!exportPath || !!pdfExportPath;
   const clear = () => setSelected(new Map());
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="relative min-w-56 flex-1 sm:max-w-sm">
+      <div className="flex flex-wrap items-end gap-2 sm:gap-3">
+        <label className="relative min-w-0 flex-1 sm:min-w-56 sm:max-w-sm">
           <span className="sr-only">{searchPlaceholder}</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
           <input
@@ -137,14 +150,63 @@ export function DataTable<T extends { id: string }>({
             className="h-10 w-full rounded-lg border border-line bg-white pl-9 pr-3 text-sm text-navy shadow-sm outline-none placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
         </label>
-        {filters}
+        {hasTools && (
+          <Button
+            type="button"
+            variant="secondary"
+            className={cn('px-3 sm:hidden', toolsOpen && 'text-primary ring-primary')}
+            aria-expanded={toolsOpen}
+            icon={<SlidersHorizontal className="size-4" />}
+            onClick={() => setToolsOpen((o) => !o)}
+          >
+            Filtres
+          </Button>
+        )}
+        {(filters || sortable.length > 0) && (
+          <div
+            className={cn(
+              'w-full grid-cols-2 items-end gap-3 rounded-xl border border-line bg-white p-3 shadow-card sm:contents max-sm:[&_select]:w-full max-sm:[&>*]:w-full max-sm:[&>*]:min-w-0',
+              toolsOpen ? 'grid' : 'hidden',
+            )}
+          >
+            {filters}
+            {sortable.length > 0 && (
+              <div className="sm:hidden">
+                <FilterSelect
+                  label="Trier par"
+                  value={sort ?? ''}
+                  onChange={(v) => {
+                    setSort(v || undefined);
+                    setPage(1);
+                  }}
+                >
+                  <option value="">Tri par défaut</option>
+                  {sortable.flatMap((c) => [
+                    <option key={c.key} value={c.sortKey}>
+                      {c.header} ↑
+                    </option>,
+                    <option key={`-${c.key}`} value={`-${c.sortKey}`}>
+                      {c.header} ↓
+                    </option>,
+                  ])}
+                </FilterSelect>
+              </div>
+            )}
+          </div>
+        )}
         {(exportPath || pdfExportPath || actions) && (
-          <div className="ml-auto flex flex-wrap gap-2">
+          <div
+            className={cn(
+              'ml-auto flex flex-wrap gap-2 max-sm:w-full max-sm:[&>button]:flex-auto max-sm:[&>button]:whitespace-nowrap',
+              !actions && !toolsOpen && 'max-sm:hidden',
+            )}
+          >
             {exportPath && (
               <Button
                 type="button"
                 variant="secondary"
                 size="sm"
+                className={cn(!toolsOpen && 'max-sm:hidden')}
                 loading={exporting === 'xlsx'}
                 icon={<FileSpreadsheet className="size-4" />}
                 onClick={() => void exportList('xlsx')}
@@ -157,6 +219,7 @@ export function DataTable<T extends { id: string }>({
                 type="button"
                 variant="secondary"
                 size="sm"
+                className={cn(!toolsOpen && 'max-sm:hidden')}
                 loading={exporting === 'pdf'}
                 icon={<FileText className="size-4" />}
                 onClick={() => void exportList('pdf')}

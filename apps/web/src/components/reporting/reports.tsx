@@ -130,7 +130,7 @@ function FilterBar({
   const active = Object.entries(values).some(([k, v]) => v && (withYear || k !== 'annee'));
 
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-white p-4 shadow-card">
+    <div className="filter-row flex flex-wrap items-end gap-3 rounded-xl border border-line bg-white p-4 shadow-card">
       {withYear && (
         <SelectField
           label="Année"
@@ -396,7 +396,7 @@ export function CompareView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end gap-4 rounded-xl border border-line bg-white p-4 shadow-card">
+      <div className="filter-row flex flex-wrap items-end gap-4 rounded-xl border border-line bg-white p-4 shadow-card">
         <SelectField
           label="Rapport"
           value={category}

@@ -17,7 +17,7 @@ export function Pagination({
       <span className="flex gap-3">
         <button
           type="button"
-          className="text-primary hover:underline disabled:text-muted disabled:no-underline"
+          className="py-2 text-primary hover:underline disabled:text-muted disabled:no-underline"
           disabled={meta.page <= 1}
           onClick={() => onPage(meta.page - 1)}
         >
@@ -25,7 +25,7 @@ export function Pagination({
         </button>
         <button
           type="button"
-          className="text-primary hover:underline disabled:text-muted disabled:no-underline"
+          className="py-2 text-primary hover:underline disabled:text-muted disabled:no-underline"
           disabled={meta.page >= meta.totalPages}
           onClick={() => onPage(meta.page + 1)}
         >

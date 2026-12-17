@@ -46,6 +46,8 @@ const PORTAL_LABELS: Record<PortalKind, string> = {
 
 interface Tab {
   label: string;
+  /** Libellé de la barre du bas, quand l'intitulé ne tient pas sur une ligne. */
+  short?: string;
   href: string;
   icon: ReactNode;
   /** Onglet principal : dans la barre du bas sur mobile (les autres vont dans « Plus »). */
@@ -59,6 +61,7 @@ const TABS: Record<PortalKind, Tab[]> = {
     { label: 'Accueil', href: '/etudiant', icon: icon(Home), primary: true },
     {
       label: 'Emploi du temps',
+      short: 'Planning',
       href: '/etudiant/emploi-du-temps',
       icon: icon(CalendarDays),
       primary: true,
@@ -76,6 +79,7 @@ const TABS: Record<PortalKind, Tab[]> = {
     { label: 'Accueil', href: '/enseignant', icon: icon(Home), primary: true },
     {
       label: 'Emploi du temps',
+      short: 'Planning',
       href: '/enseignant/emploi-du-temps',
       icon: icon(CalendarDays),
       primary: true,
@@ -371,7 +375,7 @@ export function PortalShell({
                     )}
                   >
                     {t.icon}
-                    {t.label}
+                    {t.short ?? t.label}
                   </Link>
                 ))}
               <button

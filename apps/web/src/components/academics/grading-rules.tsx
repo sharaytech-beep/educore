@@ -929,7 +929,7 @@ function ResolveCard() {
       title="Règle applicable à une formation"
       description="Vérifiez quelle règle sera utilisée pour calculer les résultats d’une formation une année donnée."
     >
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="filter-row flex flex-wrap items-end gap-3">
         <div className="w-64">
           <SelectField label="Formation" value={pid} onChange={(e) => setProgramId(e.target.value)}>
             {programs.map((p) => (
@@ -1046,7 +1046,7 @@ function Simulator({ rules }: { rules: GradingRuleDto[] }) {
       description="Saisissez des notes fictives sur une maquette de l’année pour vérifier le comportement d’une règle (compensation, dettes, rattrapage). Rien n’est enregistré. « ABS » = absent."
     >
       <div className="space-y-4">
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="filter-row flex flex-wrap items-end gap-3">
           <div className="w-64">
             <SelectField
               label="Règle"

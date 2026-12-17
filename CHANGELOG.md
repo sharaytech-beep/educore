@@ -6,6 +6,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Application sur téléphone, interface refaite : barre de navigation en bas de l'écran selon les droits, tableau de bord condensé (chiffres sur deux colonnes, rubriques dépliables), tableaux affichés en cartes, filtres repliés derrière un bouton, emploi du temps en liste, assistant en plein panneau. Présentation sur ordinateur inchangée.
+- Site IUP-Santé : bande du slogan avec la signature manuscrite des brochures, en blanc, entre deux électrocardiogrammes parcourus par une lumière ; « Chiffres clés » : l'anneau mauve tourne avec une petite lueur et le texte tourne autour de la flèche.
 - Site IUP-Santé : slider de l'accueil refait (double voile violet puis violet-vert, zoom lent, textes en cascade, flèches, glissement au doigt, barre de progression et pause) ; au survol des photos, une lumière tamisée suit la souris ; barre de défilement au vert du logo.
 - Espace étudiant ouvert depuis la fiche de l'étudiant (D-105) : « Ouvrir l'espace étudiant » envoie une invitation par e-mail pour créer le compte (ou relie tout de suite le compte existant d'un membre de l'établissement) ; le compte est relié au dossier à l'acceptation ; invitation à renvoyer ou annuler, accès à retirer. Envoi groupé depuis la liste des étudiants (« Ouvrir les espaces étudiants » : bilan de la liste filtrée, envoi par lots avec avancement, dossiers sans adresse signalés) ; 5 tests d'intégration.
 - Fiche de l'étudiant › Absences : carte « Séances appelées » retirée.
