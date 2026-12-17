@@ -150,6 +150,7 @@ export const FOOTER_HOME = [
   { label: 'Campus', href: '/campus' },
   { label: 'Actualités', href: '/actualites' },
   { label: 'Admission', href: '/admission' },
+  { label: 'Application mobile', href: '/application' },
 ];
 
 export const FOOTER_LINKS = [

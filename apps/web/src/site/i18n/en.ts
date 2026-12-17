@@ -610,6 +610,8 @@ export const EN: Record<string, string> = {
   "Niveau d'études": 'Level of education',
   'Venez vite travailler pour la santé •': 'Come and work for health •',
   'Bibliothèque numérique': 'Digital library',
+  'App Mobile': 'Mobile app',
+  'Application mobile': 'Mobile app',
   'Suivez-nous:': 'Follow us:',
   'Contactez - nous': 'Contact us',
   'Abonnez-vous à': 'Subscribe to',

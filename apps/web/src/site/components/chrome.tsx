@@ -108,9 +108,13 @@ async function TopBar() {
           )}
           <span className="hidden text-[#0ABA00] sm:inline">|</span>
         </div>
-        <div className="hidden shrink-0 items-center gap-4 md:flex">
+        <div className="hidden shrink-0 items-center gap-3 md:flex">
           <Link href="/bibliotheque-numerique" className="hover:underline">
             {T('Bibliothèque numérique')}
+          </Link>
+          <span className="text-[#0ABA00]">|</span>
+          <Link href="/application" className="hover:underline">
+            {T('App Mobile')}
           </Link>
           <span className="text-[#0ABA00]">|</span>
           {/* Entrée dans l'application EDUCORE (connexion du personnel, des étudiants, des enseignants et des parents). */}
