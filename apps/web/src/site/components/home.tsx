@@ -81,7 +81,7 @@ export async function HomePage() {
             <RotatingBadge className="relative hidden shrink-0 md:block" />
           </div>
           <div className="mt-10 grid gap-5 md:grid-cols-[1.9fr_1fr_1fr]">
-            <div className="relative min-h-[420px] overflow-hidden">
+            <div className="site-light relative min-h-[420px] overflow-hidden">
               <img
                 src={img('2025-11-Iupsante-image.webp')}
                 alt=""
@@ -125,7 +125,9 @@ export async function HomePage() {
         <div className="mt-10 grid gap-10 md:grid-cols-3">
           {RESEARCH.map((r) => (
             <Link key={r.tag} href="/politique-de-recherche" className="group block">
-              <img src={r.image} alt={T(r.tag)} className="aspect-square w-full object-cover" />
+              <span className="site-light relative block overflow-hidden ">
+                <img src={r.image} alt={T(r.tag)} className="aspect-square w-full object-cover" />
+              </span>
               <div className="flex min-h-[120px] items-start justify-between gap-4 bg-[#670CD7] p-5 text-[16px] text-white">
                 <span>{T(r.label)}</span>
                 <ArrowRight className="size-7 shrink-0 stroke-[1.5] transition group-hover:translate-x-1" />
@@ -146,7 +148,7 @@ export async function HomePage() {
             )}
           </p>
           <div className="mt-8 grid gap-3 md:grid-cols-[1.95fr_1fr_1fr]">
-            <div className="relative min-h-[400px] overflow-hidden">
+            <div className="site-light relative min-h-[400px] overflow-hidden">
               <img
                 src={img('2025-07-0J9A0710-1.webp')}
                 alt=""
@@ -168,7 +170,7 @@ export async function HomePage() {
               </div>
             </div>
             {CAMPUS_LIFE.slice(0, 2).map((c) => (
-              <div key={c.label} className="relative min-h-[400px] overflow-hidden">
+              <div key={c.label} className="site-light relative min-h-[400px] overflow-hidden">
                 <img src={c.image} alt="" className="absolute inset-0 size-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                 <div className="absolute inset-x-5 bottom-6 text-white">
@@ -180,7 +182,7 @@ export async function HomePage() {
           </div>
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             {CAMPUS_LIFE.slice(2).map((c) => (
-              <div key={c.label} className="relative min-h-[220px] overflow-hidden">
+              <div key={c.label} className="site-light relative min-h-[220px] overflow-hidden">
                 <img src={c.image} alt="" className="absolute inset-0 size-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                 <div className="absolute inset-x-5 bottom-6 text-white">
@@ -201,11 +203,9 @@ export async function HomePage() {
             <Title className="mt-4">{T('Actualités')}</Title>
             <div className="mt-6 grid gap-10 md:grid-cols-2">
               <Link href={`/actualites/${lead.slug}`} className="group">
-                <img
-                  src={img(lead.cover)}
-                  alt=""
-                  className="aspect-[4/3] w-full rounded-[10px] border border-[#ddd] object-cover"
-                />
+                <span className="site-light relative block overflow-hidden rounded-[10px] border border-[#ddd]">
+                  <img src={img(lead.cover)} alt="" className="aspect-[4/3] w-full object-cover" />
+                </span>
                 <p className="mt-6 text-[24px] leading-[1.25] font-medium text-[#333] group-hover:text-[#670CD7]">
                   {T(lead.title)}
                 </p>
@@ -215,7 +215,9 @@ export async function HomePage() {
                 {others.map((a) => (
                   <li key={a.slug} className="border-b border-[#670CD7] py-5 first:pt-0">
                     <Link href={`/actualites/${a.slug}`} className="group flex gap-4">
-                      <img src={img(a.cover)} alt="" className="size-20 shrink-0 object-cover" />
+                      <span className="site-light relative block overflow-hidden size-20 shrink-0">
+                        <img src={img(a.cover)} alt="" className="size-full object-cover" />
+                      </span>
                       <div>
                         <p className="text-[14px] leading-[1.25] font-medium text-[#0ABA00] group-hover:underline">
                           {T(a.title)}
@@ -245,12 +247,10 @@ async function HomeFormationCard({
 }: (typeof HOME_FORMATIONS)[number] & { wide?: boolean }) {
   const T = await getT();
   return (
-    <div className={`group relative overflow-hidden ${wide ? 'min-h-[280px]' : 'min-h-[420px]'}`}>
-      <img
-        src={image}
-        alt=""
-        className="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105"
-      />
+    <div
+      className={`site-light group relative overflow-hidden ${wide ? 'min-h-[280px]' : 'min-h-[420px]'}`}
+    >
+      <img src={image} alt="" className="absolute inset-0 size-full object-cover" />
       <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent" />
       <div className="absolute inset-x-7 bottom-7 text-white">
         <p className="font-[family-name:var(--font-roboto)] text-[28px] font-black">{code}</p>

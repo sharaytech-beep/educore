@@ -424,7 +424,7 @@ const en: Dict = {
     slides: {
       'Rentrée Académique 2026 - 2027': '2026 – 2027 academic year opening',
       'Lundi 05 Octobre 2026': 'Monday 5 October 2026',
-      'Remise des diplomes': 'Graduation ceremony',
+      'Remise des diplômes': 'Graduation ceremony',
     },
     figures: {
       Etudiants: 'students',

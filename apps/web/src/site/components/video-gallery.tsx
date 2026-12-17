@@ -98,14 +98,9 @@ export function VideoGallery({
           } ${compact ? 'items-center p-2.5' : 'h-full flex-col overflow-hidden'}`}
         >
           <span
-            className={`relative block shrink-0 overflow-hidden ${compact ? 'aspect-video w-[136px] rounded-xl' : 'aspect-video w-full'}`}
+            className={`site-light relative block shrink-0 overflow-hidden ${compact ? 'aspect-video w-[136px] rounded-xl' : 'aspect-video w-full'}`}
           >
-            <img
-              src={thumb(v.id, 'mq')}
-              alt=""
-              loading="lazy"
-              className="size-full object-cover transition duration-500 group-hover:scale-[1.06]"
-            />
+            <img src={thumb(v.id, 'mq')} alt="" loading="lazy" className="size-full object-cover" />
             <span className="absolute inset-0 grid place-items-center bg-[#1E0B3D]/15">
               <span className="grid size-9 place-items-center rounded-full bg-white/90 text-[#710B83] transition group-hover:bg-[#36A900] group-hover:text-white">
                 <Play className="ml-0.5 size-4 fill-current" />

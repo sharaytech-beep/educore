@@ -12,12 +12,11 @@ import { FormationTabs } from './formation-tabs';
 export async function FormationCard({ f }: { f: Formation }) {
   const T = await getT();
   return (
-    <Link href={`/${f.slug}`} className="group relative block min-h-[350px] overflow-hidden">
-      <img
-        src={img(f.card)}
-        alt=""
-        className="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105"
-      />
+    <Link
+      href={`/${f.slug}`}
+      className="site-light group relative block min-h-[350px] overflow-hidden"
+    >
+      <img src={img(f.card)} alt="" className="absolute inset-0 size-full object-cover" />
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
       <div className="absolute inset-x-4 bottom-5 text-white">
         <div className="flex items-center justify-between gap-2">

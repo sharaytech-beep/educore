@@ -212,7 +212,7 @@ export const SLIDES = [
     href: '/admission',
   },
   {
-    title: 'Remise des diplomes',
+    title: 'Remise des diplômes',
     subtitle: '2025 – 2026',
     image: img('2025-11-slider-IUP-1536x864.webp'),
     href: '/actualites',

@@ -1,58 +1,150 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- images du site servies telles quelles depuis public/site */
+import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { SLIDES } from '../content/site';
 import { useTr } from '../i18n/client';
 
-/** Diaporama de l'accueil : défilement automatique (6 s), pastilles de navigation. */
+/** Déplacement du doigt (px) à partir duquel on change de diapositive. */
+const SWIPE = 45;
+
+const delay = (ms: number) => ({ '--rise-delay': `${ms}ms` }) as CSSProperties;
+
+/**
+ * Diaporama de l'accueil : zoom lent, double voile (violet nuit qui monte du bas, puis violet et vert du logo), textes
+ * en cascade, flèches, glissement au doigt. La barre de progression commande le défilement : il s'arrête avec elle
+ * (pause, survol, clavier) et reste manuel si le visiteur a réduit les animations.
+ */
 export function HomeSlider() {
   const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const touch = useRef<{ x: number; y: number } | null>(null);
   const T = useTr();
-  useEffect(() => {
-    const t = window.setInterval(() => setIndex((i) => (i + 1) % SLIDES.length), 6000);
-    return () => window.clearInterval(t);
-  }, []);
+  const go = (step: number) => setIndex((i) => (i + step + SLIDES.length) % SLIDES.length);
+
   return (
     <section
-      className="relative h-[420px] overflow-hidden bg-[#23014E] md:h-[600px]"
+      className="group/slider relative h-[480px] touch-pan-y overflow-hidden bg-[#23014E] md:h-[640px]"
       aria-roledescription="carrousel"
+      aria-label={T('À la une')}
+      onTouchStart={(e) => {
+        const t = e.touches[0];
+        touch.current = t ? { x: t.clientX, y: t.clientY } : null;
+      }}
+      onTouchEnd={(e) => {
+        const start = touch.current;
+        const end = e.changedTouches[0];
+        touch.current = null;
+        if (!start || !end) return;
+        const dx = end.clientX - start.x;
+        if (Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(end.clientY - start.y)) {
+          go(dx < 0 ? 1 : -1);
+        }
+      }}
     >
-      {SLIDES.map((s, i) => (
-        <div
-          key={s.title}
-          className={`absolute inset-0 transition-opacity duration-1000 ${i === index ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
-          aria-hidden={i !== index}
-        >
-          <img src={s.image} alt="" className="size-full object-cover" />
-          <div className="absolute inset-0 bg-black/15" />
-          <div className="absolute inset-x-0 bottom-[70px] flex flex-col items-center px-4 text-center text-white">
-            <h2 className="font-[family-name:var(--font-roboto)] text-[30px] font-black tracking-wide [text-shadow:0_2px_8px_rgba(0,0,0,0.45)] md:text-[44px]">
-              {T(s.title)}
-            </h2>
-            <p className="mt-3 font-[family-name:var(--font-roboto)] text-[20px] font-black [text-shadow:0_2px_8px_rgba(0,0,0,0.45)] md:text-[26px]">
-              {T(s.subtitle)}
-            </p>
-            <Link
-              href={s.href}
-              tabIndex={i === index ? 0 : -1}
-              className="mt-6 bg-[#0ABA00] px-[15px] py-[11px] font-[family-name:var(--font-poppins)] text-[14px] font-semibold transition hover:bg-[#670CD7]"
-            >
-              {T('En savoir plus')}
-            </Link>
+      {SLIDES.map((s, i) => {
+        const active = i === index;
+        const rise = active ? 'site-rise' : '';
+        return (
+          <div
+            key={s.title}
+            className={`absolute inset-0 transition-opacity duration-[1200ms] ease-in-out ${active ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+            aria-hidden={!active}
+          >
+            <img
+              src={s.image}
+              alt=""
+              fetchPriority={i === 0 ? 'high' : 'auto'}
+              className="site-kenburns size-full object-cover"
+            />
+            {/* Voile 1 : violet nuit, dense en bas pour le texte. Voile 2 : couleurs du logo, en biais. */}
+            <div className="absolute inset-0 bg-gradient-to-t from-[#23014E]/90 via-[#23014E]/40 to-[#23014E]/10" />
+            <div className="absolute inset-0 bg-[linear-gradient(115deg,rgb(103_12_215/0.45)_0%,rgb(103_12_215/0.12)_45%,rgb(10_186_0/0.28)_100%)]" />
+            <div className="absolute inset-x-0 bottom-[92px] flex flex-col items-center px-5 text-center text-white md:bottom-[112px]">
+              <h2
+                className={`${rise} max-w-4xl font-[family-name:var(--font-roboto)] text-[32px] leading-[1.15] font-black tracking-wide text-balance [text-shadow:0_2px_14px_rgba(35,1,78,0.6)] md:text-[54px]`}
+                style={delay(250)}
+              >
+                {T(s.title)}
+              </h2>
+              <span
+                className={`${rise} mt-4 block h-1 w-20 rounded-full bg-[#0ABA00]`}
+                style={delay(400)}
+                aria-hidden
+              />
+              <p
+                className={`${rise} mt-4 font-[family-name:var(--font-roboto)] text-[19px] font-bold [text-shadow:0_2px_10px_rgba(35,1,78,0.6)] md:text-[26px]`}
+                style={delay(520)}
+              >
+                {T(s.subtitle)}
+              </p>
+              <div className={rise} style={delay(680)}>
+                <Link
+                  href={s.href}
+                  tabIndex={active ? 0 : -1}
+                  className="group/cta mt-6 inline-flex items-center gap-2 rounded-full bg-[#0ABA00] px-6 py-3 font-[family-name:var(--font-poppins)] text-[15px] font-semibold text-white shadow-[0_12px_30px_rgba(10,186,0,0.35)] transition hover:bg-[#670CD7] hover:shadow-[0_12px_30px_rgba(103,12,215,0.45)]"
+                >
+                  {T('En savoir plus')}
+                  <ArrowRight
+                    className="size-4 transition group-hover/cta:translate-x-1"
+                    aria-hidden
+                  />
+                </Link>
+              </div>
+            </div>
           </div>
-        </div>
+        );
+      })}
+
+      {[
+        { step: -1, label: 'Diapositive précédente', Icon: ChevronLeft, side: 'left-5' },
+        { step: 1, label: 'Diapositive suivante', Icon: ChevronRight, side: 'right-5' },
+      ].map(({ step, label, Icon, side }) => (
+        <button
+          key={label}
+          type="button"
+          aria-label={T(label)}
+          onClick={() => go(step)}
+          className={`absolute top-1/2 ${side} hidden size-12 -translate-y-1/2 place-items-center rounded-full bg-white/15 text-white ring-1 ring-white/35 backdrop-blur-sm transition hover:bg-[#0ABA00] hover:ring-[#0ABA00] md:grid`}
+        >
+          <Icon className="size-6" aria-hidden />
+        </button>
       ))}
-      <div className="absolute inset-x-0 bottom-6 flex justify-center gap-2">
+
+      <div className="absolute inset-x-0 bottom-6 flex items-center justify-center gap-2 md:bottom-9">
         {SLIDES.map((s, i) => (
           <button
             key={s.title}
             type="button"
             aria-label={`${T('Diapositive')} ${i + 1} : ${T(s.title)}`}
+            aria-current={i === index}
             onClick={() => setIndex(i)}
-            className={`size-3 rounded-full transition ${i === index ? 'bg-[#0ABA00]' : 'bg-white/70'}`}
-          />
+            className="w-12 py-3 md:w-16"
+          >
+            <span className="block h-1 overflow-hidden rounded-full bg-white/35">
+              {i === index && (
+                <span
+                  key={index}
+                  className={`site-slide-progress block h-full rounded-full bg-[#0ABA00] group-hover/slider:[animation-play-state:paused] group-has-[:focus-visible]/slider:[animation-play-state:paused] ${paused ? '[animation-play-state:paused]' : ''}`}
+                  onAnimationEnd={() => go(1)}
+                />
+              )}
+            </span>
+          </button>
         ))}
+        <button
+          type="button"
+          aria-label={T(paused ? 'Reprendre le défilement' : 'Mettre le défilement en pause')}
+          onClick={() => setPaused((v) => !v)}
+          className="ml-1 grid size-8 place-items-center rounded-full text-white/85 transition hover:bg-white/15 hover:text-white motion-reduce:hidden"
+        >
+          {paused ? (
+            <Play className="size-4 fill-current" aria-hidden />
+          ) : (
+            <Pause className="size-4 fill-current" aria-hidden />
+          )}
+        </button>
       </div>
     </section>
   );

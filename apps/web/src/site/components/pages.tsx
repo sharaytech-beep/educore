@@ -38,7 +38,9 @@ export async function CampusContent() {
       <div className="mt-8 grid items-start gap-5 md:grid-cols-2">
         {CAMPUS.sites.map((s) => (
           <article key={s.name}>
-            <img src={s.image} alt={T(s.name)} className="aspect-[5/3] w-full object-cover" />
+            <span className="site-light relative block overflow-hidden ">
+              <img src={s.image} alt={T(s.name)} className="aspect-[5/3] w-full object-cover" />
+            </span>
             <div className="bg-[#670CD7] px-6 py-8 text-white">
               <h3 className="text-center text-[24px] font-semibold">{T(s.name)}</h3>
               <span className="mx-auto mt-4 block h-[3px] w-40 bg-[#0ABA00]" />
@@ -66,7 +68,7 @@ export async function CampusContent() {
         {CAMPUS.traits.map((t) => (
           <div
             key={t.name}
-            className="relative min-h-[392px] overflow-hidden border-b-4 border-[#0ABA00]"
+            className="site-light relative min-h-[392px] overflow-hidden border-b-4 border-[#0ABA00]"
           >
             <img src={t.image} alt="" className="absolute inset-0 size-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/55 to-transparent" />
@@ -124,7 +126,9 @@ export async function NewsList() {
     <section className="mx-auto grid max-w-[1140px] gap-8 px-4 py-6 sm:grid-cols-2 lg:grid-cols-3">
       {ARTICLES.map((a) => (
         <article key={a.slug} className="bg-white shadow-[0_0_10px_rgba(0,0,0,0.08)]">
-          <img src={img(a.cover)} alt="" className="aspect-[16/10] w-full object-cover" />
+          <span className="site-light relative block overflow-hidden ">
+            <img src={img(a.cover)} alt="" className="aspect-[16/10] w-full object-cover" />
+          </span>
           <div className="p-10">
             <h2 className="text-[24px] leading-[1.25] font-medium text-[#333]">
               <Link href={`/actualites/${a.slug}`} className="hover:text-[#670CD7]">

@@ -6,6 +6,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Site IUP-Santé : slider de l'accueil refait (double voile violet puis violet-vert, zoom lent, textes en cascade, flèches, glissement au doigt, barre de progression et pause) ; au survol des photos, une lumière tamisée suit la souris ; barre de défilement au vert du logo.
 - Espace étudiant ouvert depuis la fiche de l'étudiant (D-105) : « Ouvrir l'espace étudiant » envoie une invitation par e-mail pour créer le compte (ou relie tout de suite le compte existant d'un membre de l'établissement) ; le compte est relié au dossier à l'acceptation ; invitation à renvoyer ou annuler, accès à retirer. Envoi groupé depuis la liste des étudiants (« Ouvrir les espaces étudiants » : bilan de la liste filtrée, envoi par lots avec avancement, dossiers sans adresse signalés) ; 5 tests d'intégration.
 - Fiche de l'étudiant › Absences : carte « Séances appelées » retirée.
 - Relevé de notes et attestation de réussite demandables depuis l'espace étudiant (D-106) : la scolarité délivre la demande en remettant le document déjà émis depuis les délibérations. L'étudiant est prévenu (application et e-mail) dès qu'un relevé, une attestation ou un diplôme est émis à son nom.
@@ -17,6 +18,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Corrigé
 
+- Application sur téléphone : la barre du haut dépassait l'écran et élargissait toute la page (assistant compris). Campus et année académique passent sur une ligne à part, les menus et l'assistant restent dans l'écran, les fenêtres et formulaires s'adaptent, l'iPhone ne zoome plus sur les champs. Écrans du back-office, des portails et du site mesurés à 390 px.
 - Cartes d'étudiant d'une année passée : la génération était refusée (« pas d'inscription active pour l'année académique en cours ») car l'année de travail était vérifiée au lieu de celle de la classe choisie, et les inscriptions terminées des promotions importées étaient écartées. La liste « Étudiant » de l'écran suit aussi l'année choisie.
 - Intitulés corrigés par fichier (D-102) repris par les délibérations déjà validées (D-104) : la recopie des nouveaux codes d'UE dans les résultats verrouillés était refusée et annulait tout le renommage, si bien que les relevés refaits gardaient les codes. Seuls les codes d'UE peuvent changer dans un résultat verrouillé, et seulement pendant le renommage ; notes et décisions restent figées.
 
