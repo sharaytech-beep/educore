@@ -34,6 +34,11 @@ commentaire de l'enseignant ; l'enseignant ouvre « Rendus » pour voir toute la
 problème ; l'enseignant de la matière répond depuis sa page Réclamations (non fondée, ou fondée avec la note
 corrigée, que la direction des études approuve) ; l'étudiant voit l'état et la réponse sous la note.
 
+**Télécharger l'application** : page publique `/application` du site. Sur Android, le bouton utilise l'invitation
+d'installation de Chrome (gardée par `PwaRegister` sans bloquer la proposition native) ; sur iPhone, Apple n'offre
+aucune installation par bouton : la page guide pas à pas par le menu Partager de Safari ; ouverte dans le navigateur
+intégré de WhatsApp ou Facebook, elle demande d'ouvrir le lien dans Safari ou Chrome ; sur ordinateur, un code QR.
+
 **Redirection après connexion** : un compte sans rôle de personnel (seulement étudiant, enseignant ou parent) arrive
 sur son portail ; un membre du personnel garde le back-office, avec les entrées « Mes espaces » s'il est aussi
 enseignant ou étudiant, et passe d'un espace à l'autre par le menu du compte.

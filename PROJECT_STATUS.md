@@ -3,7 +3,7 @@
 > À mettre à jour par Claude Code à chaque étape importante. C'est le point de reprise de chaque nouvelle session.
 
 **Dernière mise à jour :** 17 décembre 2026
-**Module en cours :** 17 (espace étudiant) : compte ouvert depuis la fiche ou en groupe (D-105), relevé et attestation demandables (D-106), exercices à rendre (D-107), réclamations sur les notes (D-108) ; page « Télécharger l'application » du site (Android et iPhone) en cours ; suite : vérifier le parcours de l'espace étudiant à l'écran
+**Module en cours :** 17 (espace étudiant) : compte ouvert depuis la fiche ou en groupe (D-105), relevé et attestation demandables (D-106), exercices à rendre (D-107), réclamations sur les notes (D-108) ; page « Télécharger l'application » du site (Android et iPhone) faite ; suite : vérifier le parcours de l'espace étudiant à l'écran
 **Prochain prompt à lancer :** refonte visuelle du site public d'IUP-Santé (demandes du 13/12/2026), puis module 22 (suite)
 **Dépôt :** https://github.com/sharaytech-beep/educore (branche `main`)
 

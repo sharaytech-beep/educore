@@ -18,6 +18,7 @@ export const SITE_PATHS = [
   '/admission',
   '/bibliotheque-numerique',
   '/videos',
+  '/application',
   // Fichiers du site (images, brochures PDF).
   '/site',
   ...FORMATIONS.map((f) => `/${f.slug}`),

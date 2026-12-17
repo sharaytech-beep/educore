@@ -93,9 +93,12 @@ export function SiteHeader() {
           >
             {T('Demande d’admission')}
           </Link>
-          <div className="mt-4 flex gap-5 text-[14px] text-[#670CD7]">
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[14px] text-[#670CD7]">
             <Link href="/bibliotheque-numerique" onClick={() => setOpen(false)}>
               {T('Bibliothèque numérique')}
+            </Link>
+            <Link href="/application" onClick={() => setOpen(false)}>
+              {T('Application mobile')}
             </Link>
             <Link href="/connexion" onClick={() => setOpen(false)} className="font-semibold">
               EDUCORE

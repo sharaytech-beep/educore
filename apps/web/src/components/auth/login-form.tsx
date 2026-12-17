@@ -102,6 +102,11 @@ export function LoginForm({ next }: { next?: string }) {
         Étudiants, parents et enseignants : utilisez le compte reçu par e-mail de votre
         établissement.
       </p>
+      <p className="text-center text-xs">
+        <Link href="/application" className="font-medium text-primary hover:underline">
+          Installer l’application sur mon téléphone
+        </Link>
+      </p>
     </form>
   );
 }
