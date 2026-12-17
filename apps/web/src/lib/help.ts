@@ -65,6 +65,7 @@ export const HELP_SECTIONS: HelpSection[] = [
         head: ['Groupe du menu', 'Principales entrées'],
         rows: [
           ['Pilotage', 'Tableau de bord, Rapports'],
+          ['Administration', 'Établissement, Utilisateurs, Rôles et permissions, Journal d’audit'],
           ['Scolarité', 'Admissions, Relevés et diplômes, Étudiants, Documents'],
           [
             'Pédagogie',
@@ -73,7 +74,6 @@ export const HELP_SECTIONS: HelpSection[] = [
           ['Finances', 'Facturation et paiements'],
           ['Ressources humaines', 'Personnel, Congés, Rémunérations'],
           ['Communication', 'Annonces, messagerie, modèles de messages'],
-          ['Administration', 'Établissement, Utilisateurs, Rôles et permissions, Journal d’audit'],
           ['Mon espace', 'Mes congés, Signaler un incident, Mon compte, Aide'],
         ],
       },
