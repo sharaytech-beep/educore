@@ -116,7 +116,7 @@ export function usePortal(): { kind: PortalKind; me: PortalMeDto } {
 
 /**
  * Cadre des portails (prompt 17) : pensé d'abord pour le téléphone. En-tête compact (établissement, notifications,
- * compte), barre d'onglets fixée en bas sur mobile, onglets en haut sur grand écran.
+ * compte), barre d'onglets fixée en bas sur mobile, menu à gauche sur grand écran (comme le back-office).
  */
 export function PortalShell({
   kind,
@@ -161,115 +161,177 @@ export function PortalShell({
     <div style={brandStyle(institution?.brand)} className="min-h-screen bg-surface text-navy">
       <ToastProvider>
         <PortalContext.Provider value={{ kind, me: portal }}>
-          <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
-            <span
-              className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-primary to-accent"
-              aria-hidden
-            />
-            <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4">
-              <Link href={PORTAL_HOME[kind]} className="flex min-w-0 flex-1 items-center gap-2.5">
-                {institution?.emblemUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={institution.emblemUrl}
-                    alt=""
-                    className="size-9 shrink-0 rounded-lg object-contain"
-                  />
-                ) : (
-                  <EducoreMark className="size-9 shrink-0" />
-                )}
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold">
-                    {institution?.name ?? 'EDUCORE'}
-                  </span>
-                  <span className="block truncate text-xs text-muted">{PORTAL_LABELS[kind]}</span>
-                </span>
-              </Link>
-              <NotificationBell />
-              <Menu
-                label="Mon compte"
-                trigger={() => (
-                  <span className="flex size-9 items-center justify-center rounded-full bg-primary-light text-xs font-semibold text-primary">
-                    {`${me.user.firstName.charAt(0)}${me.user.lastName.charAt(0)}`.toUpperCase()}
-                  </span>
-                )}
-              >
-                {(close) => (
-                  <>
-                    <p className="px-2.5 pb-1.5 pt-1 text-xs text-muted">
-                      {me.user.firstName} {me.user.lastName}
-                    </p>
-                    {portal.portals
-                      .filter((p) => p !== kind)
-                      .map((p) => (
-                        <MenuItem
-                          key={p}
-                          icon={<Users className="size-4" />}
-                          onClick={() => {
-                            close();
-                            router.push(PORTAL_HOME[p]);
-                          }}
-                        >
-                          {PORTAL_LABELS[p]}
-                        </MenuItem>
-                      ))}
-                    {staff && (
-                      <MenuItem
-                        icon={<LayoutDashboard className="size-4" />}
-                        onClick={() => {
-                          close();
-                          router.push('/');
-                        }}
-                      >
-                        Back-office
-                      </MenuItem>
-                    )}
-                    <MenuItem
-                      icon={<UserCircle className="size-4" />}
-                      onClick={() => {
-                        close();
-                        router.push('/mon-compte');
-                      }}
-                    >
-                      Mon compte
-                    </MenuItem>
-                    <MenuItem
-                      icon={<LogOut className="size-4" />}
-                      onClick={() => {
-                        close();
-                        void logout();
-                      }}
-                    >
-                      Se déconnecter
-                    </MenuItem>
-                  </>
-                )}
-              </Menu>
+          {/* Grand écran : menu à gauche, comme le back-office. */}
+          <aside
+            className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-[#D1D5DB] bg-[#E5E7EB] text-black md:flex"
+            aria-label={PORTAL_LABELS[kind]}
+          >
+            <div className="flex h-16 shrink-0 items-center gap-3 border-b border-black/10 px-4">
+              <EducoreMark className="size-9 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold tracking-[0.2em]">EDUCORE</p>
+                <p className="truncate text-[11px] text-black/60">{PORTAL_LABELS[kind]}</p>
+              </div>
             </div>
-            {/* Grand écran : tous les onglets en haut. */}
-            <nav
-              className="mx-auto hidden max-w-5xl gap-1 overflow-x-auto px-4 md:flex"
-              aria-label={PORTAL_LABELS[kind]}
-            >
-              {[...tabs, ...COMMON].map((t) => (
-                <Link
-                  key={t.href}
-                  href={withChild(t.href)}
-                  aria-current={active(t.href) ? 'page' : undefined}
-                  className={cn(
-                    'whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors',
-                    active(t.href)
-                      ? 'border-primary text-primary'
-                      : 'border-transparent text-muted hover:text-navy',
+            {institution && (
+              <div className="shrink-0 px-3 pt-4">
+                <div className="flex h-20 items-center justify-center overflow-hidden rounded-xl border-b-4 border-accent bg-white px-3 py-2 shadow-sm">
+                  {institution.logoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- logo servi par l'API après contrôle d'accès
+                    <img
+                      src={institution.logoUrl}
+                      alt={`Logo de ${institution.name}`}
+                      className="max-h-16 max-w-full object-contain"
+                    />
+                  ) : (
+                    <span className="text-center text-sm font-semibold leading-tight text-navy">
+                      {institution.name}
+                    </span>
                   )}
-                >
-                  {t.label}
-                </Link>
+                </div>
+              </div>
+            )}
+            <nav className="scroll-brand flex-1 space-y-6 overflow-y-auto px-3 py-5">
+              {[
+                { label: PORTAL_LABELS[kind], items: tabs },
+                { label: 'Communication', items: COMMON },
+              ].map((group) => (
+                <div key={group.label}>
+                  <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-black/50">
+                    {group.label}
+                  </p>
+                  <ul className="space-y-1">
+                    {group.items.map((t) => (
+                      <li key={t.href}>
+                        <Link
+                          href={withChild(t.href)}
+                          aria-current={active(t.href) ? 'page' : undefined}
+                          className={cn(
+                            'relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors [&_svg]:size-[18px] [&_svg]:shrink-0 [&_svg]:text-[#670CD7]',
+                            active(t.href)
+                              ? 'bg-white font-semibold text-black shadow-sm'
+                              : 'text-black hover:bg-black/5',
+                          )}
+                        >
+                          {active(t.href) && (
+                            <span
+                              className="absolute inset-y-1.5 left-0 w-1 rounded-r bg-accent"
+                              aria-hidden
+                            />
+                          )}
+                          {t.icon}
+                          <span>{t.label}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ))}
             </nav>
-          </header>
+            <div className="shrink-0 border-t border-black/10 p-3">
+              <button
+                type="button"
+                onClick={() => void logout()}
+                className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-black/70 hover:bg-black/5 hover:text-black"
+              >
+                <LogOut className="size-[18px]" aria-hidden />
+                Se déconnecter
+              </button>
+            </div>
+          </aside>
 
-          <main className="mx-auto max-w-5xl px-4 pb-28 pt-5 md:pb-10">{children}</main>
+          <div className="md:pl-64">
+            <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
+              <span
+                className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-primary to-accent"
+                aria-hidden
+              />
+              <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 md:h-16 md:px-8">
+                <Link href={PORTAL_HOME[kind]} className="flex min-w-0 flex-1 items-center gap-2.5">
+                  {institution?.emblemUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={institution.emblemUrl}
+                      alt=""
+                      className="size-9 shrink-0 rounded-lg object-contain"
+                    />
+                  ) : (
+                    <EducoreMark className="size-9 shrink-0" />
+                  )}
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold">
+                      {institution?.name ?? 'EDUCORE'}
+                    </span>
+                    <span className="block truncate text-xs text-muted">{PORTAL_LABELS[kind]}</span>
+                  </span>
+                </Link>
+                <NotificationBell />
+                <Menu
+                  label="Mon compte"
+                  trigger={() => (
+                    <span className="flex size-9 items-center justify-center rounded-full bg-primary-light text-xs font-semibold text-primary">
+                      {`${me.user.firstName.charAt(0)}${me.user.lastName.charAt(0)}`.toUpperCase()}
+                    </span>
+                  )}
+                >
+                  {(close) => (
+                    <>
+                      <p className="px-2.5 pb-1.5 pt-1 text-xs text-muted">
+                        {me.user.firstName} {me.user.lastName}
+                      </p>
+                      {portal.portals
+                        .filter((p) => p !== kind)
+                        .map((p) => (
+                          <MenuItem
+                            key={p}
+                            icon={<Users className="size-4" />}
+                            onClick={() => {
+                              close();
+                              router.push(PORTAL_HOME[p]);
+                            }}
+                          >
+                            {PORTAL_LABELS[p]}
+                          </MenuItem>
+                        ))}
+                      {staff && (
+                        <MenuItem
+                          icon={<LayoutDashboard className="size-4" />}
+                          onClick={() => {
+                            close();
+                            router.push('/');
+                          }}
+                        >
+                          Back-office
+                        </MenuItem>
+                      )}
+                      <MenuItem
+                        icon={<UserCircle className="size-4" />}
+                        onClick={() => {
+                          close();
+                          router.push('/mon-compte');
+                        }}
+                      >
+                        Mon compte
+                      </MenuItem>
+                      <MenuItem
+                        icon={<LogOut className="size-4" />}
+                        onClick={() => {
+                          close();
+                          void logout();
+                        }}
+                      >
+                        Se déconnecter
+                      </MenuItem>
+                    </>
+                  )}
+                </Menu>
+              </div>
+            </header>
+
+            <main className="mx-auto max-w-6xl px-4 pb-28 pt-5 md:px-8 md:pb-10 md:pt-8">
+              {children}
+            </main>
+          </div>
 
           {/* Mobile : barre d'onglets fixée en bas, « Plus » pour le reste. */}
           <nav
