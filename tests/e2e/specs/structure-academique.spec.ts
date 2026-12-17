@@ -18,9 +18,9 @@ test.beforeEach(async ({ page }) => {
 test('le directeur parcourt la structure et ouvre la maquette', async ({ page }) => {
   await page
     .getByRole('complementary', { name: 'Navigation principale' })
-    .getByRole('link', { name: 'Structure académique' })
+    .getByRole('link', { name: 'Filières et classes' })
     .click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Structure académique' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Filières et classes' })).toBeVisible();
   await expect(page.getByText('Licence Génie logiciel').first()).toBeVisible();
 
   await page.getByRole('link', { name: 'Maquettes' }).click();

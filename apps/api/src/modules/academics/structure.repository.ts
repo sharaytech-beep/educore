@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { CourseType, Prisma } from '@educore/database';
+import type { CourseType, Prisma, TenantTransactionClient } from '@educore/database';
 import { PrismaService } from '../../core/database/prisma.service';
 
 type Order = Record<string, 'asc' | 'desc'>[];
@@ -38,6 +38,76 @@ export const classInclude = {
 @Injectable()
 export class StructureRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  tx<T>(fn: (tx: TenantTransactionClient) => Promise<T>): Promise<T> {
+    return this.prisma.tx(fn);
+  }
+
+  // ─── Création simplifiée d'une filière (D-110) ───
+
+  /** Diplômes, archivés compris (leurs codes restent réservés). */
+  allDegrees() {
+    return this.prisma.db.degree.findMany({ where: alive, orderBy: [{ createdAt: 'asc' }] });
+  }
+
+  /** Écrit une filière, ses niveaux et ses classes (dans la transaction de l'appelant). */
+  async createProgramTree(
+    tx: TenantTransactionClient,
+    data: {
+      program: Omit<Prisma.ProgramUncheckedCreateInput, 'institutionId'>;
+      levels: Array<{
+        code: string;
+        name: string;
+        rank: number;
+        classes: Array<{
+          academicYearId: string;
+          campusId?: string | null;
+          capacity?: number | null;
+          code: string;
+          name: string;
+        }>;
+      }>;
+    },
+    institutionId: string,
+    createdById: string | null,
+  ) {
+    const program = await tx.program.create({
+      data: { ...data.program, institutionId, createdById },
+      include: programInclude,
+    });
+    let classes = 0;
+    for (const { classes: groups, ...level } of data.levels) {
+      const row = await tx.level.create({
+        data: { ...level, programId: program.id, institutionId, createdById },
+      });
+      if (groups.length === 0) continue;
+      await tx.academicClass.createMany({
+        data: groups.map((c) => ({
+          ...c,
+          programId: program.id,
+          levelId: row.id,
+          institutionId,
+          createdById,
+        })),
+      });
+      classes += groups.length;
+    }
+    return { program, classes };
+  }
+
+  createDegreeIn(tx: TenantTransactionClient, data: Prisma.DegreeUncheckedCreateInput) {
+    return tx.degree.create({ data });
+  }
+
+  programKeys() {
+    return this.prisma.db.program.findMany({ where: alive, select: { code: true, name: true } });
+  }
+
+  classCodes(academicYearId: string) {
+    return this.prisma.db.academicClass
+      .findMany({ where: { academicYearId, ...alive }, select: { code: true } })
+      .then((rows) => rows.map((r) => r.code));
+  }
 
   // ─── Diplômes ───
 

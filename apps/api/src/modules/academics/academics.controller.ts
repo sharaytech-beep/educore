@@ -29,7 +29,9 @@ import {
   gradingRuleSchema,
   gradingSimulationSchema,
   levelSchema,
+  programImportSchema,
   programListQuerySchema,
+  programSetupSchema,
   programSchema,
   resolveGradingRuleQuerySchema,
   specializationSchema,
@@ -59,7 +61,9 @@ import {
   type GradingRuleListQuery,
   type GradingSimulationInput,
   type LevelInput,
+  type ProgramImportInput,
   type ProgramInput,
+  type ProgramSetupInput,
   type ProgramListQuery,
   type ResolveGradingRuleQuery,
   type SpecializationInput,
@@ -87,6 +91,7 @@ import { AcademicsPermissions as P } from './academics.permissions';
 import { CurriculaService } from './curricula.service';
 import { CurriculumLabelsService } from './curriculum-labels.service';
 import { GradingRulesService } from './grading-rules.service';
+import { ProgramSetupService } from './program-setup.service';
 import { StructureService } from './structure.service';
 
 const idPipe = new ZodValidationPipe(uuidSchema);
@@ -155,7 +160,35 @@ export class ProgramsController {
   constructor(
     private readonly structure: StructureService,
     private readonly labels: CurriculumLabelsService,
+    private readonly setup: ProgramSetupService,
   ) {}
+
+  /** Filière complète en une fois : diplôme du type choisi, niveaux et classes de l'année (D-110). */
+  @RequirePermission(P.manage)
+  @Post('setup')
+  setupProgram(@Body(new ZodValidationPipe(programSetupSchema)) body: ProgramSetupInput) {
+    return this.setup.create(body);
+  }
+
+  @RequirePermission(P.manage)
+  @Get('import/template')
+  async importTemplate(@Res() res: Response): Promise<void> {
+    sendXlsxBuffer(res, 'modele-filieres', await this.setup.template());
+  }
+
+  /** Import des filières : aperçu, puis enregistrement avec `apply=true` (D-110). */
+  @RequirePermission(P.manage)
+  @Post('import')
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 2 } }),
+  )
+  importPrograms(
+    @UploadedFile() file: UploadedImage | undefined,
+    @Body(new ZodValidationPipe(programImportSchema)) body: ProgramImportInput,
+  ) {
+    return this.setup.import(file, body);
+  }
 
   /** Intitulés des UE et matières de la formation, à compléter (D-102). */
   @RequirePermission(P.curriculum)

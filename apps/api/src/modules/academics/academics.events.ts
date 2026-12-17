@@ -5,6 +5,7 @@ export const AcademicsEvents = {
   degreeArchived: 'academics.degree.archived',
   degreeRestored: 'academics.degree.restored',
   programCreated: 'academics.program.created',
+  programsImported: 'academics.program.imported',
   programUpdated: 'academics.program.updated',
   programArchived: 'academics.program.archived',
   programRestored: 'academics.program.restored',

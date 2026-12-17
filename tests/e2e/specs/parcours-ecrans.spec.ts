@@ -19,6 +19,7 @@ const pages = [
   '/etablissement/signataires',
   '/etablissement/modules',
   '/academique',
+  '/academique/diplomes',
   '/academique/matieres',
   '/academique/maquettes',
   '/academique/classes',

@@ -12,8 +12,8 @@ export default function Page() {
         title="Règles de calcul"
         description="Barèmes, compensation et règles de validation, versionnés et paramétrés par établissement, diplôme ou formation."
         breadcrumbs={[
-          { label: 'Pédagogie' },
-          { label: 'Structure académique', href: '/academique' },
+          { label: 'Scolarité' },
+          { label: 'Filières et classes', href: '/academique' },
           { label: 'Règles de calcul' },
         ]}
       />

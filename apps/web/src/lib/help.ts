@@ -66,10 +66,13 @@ export const HELP_SECTIONS: HelpSection[] = [
         rows: [
           ['Pilotage', 'Tableau de bord, Rapports'],
           ['Administration', 'Établissement, Utilisateurs, Rôles et permissions, Journal d’audit'],
-          ['Scolarité', 'Admissions, Relevés et diplômes, Étudiants, Documents'],
+          [
+            'Scolarité',
+            'Filières et classes, Étudiants, Admissions, Relevés et diplômes, Documents',
+          ],
           [
             'Pédagogie',
-            'Structure académique, Enseignants, Emplois du temps, Présences, Notes, Délibérations, Stages, Bibliothèque numérique',
+            'Enseignants, Emplois du temps, Présences, Notes, Délibérations, Stages, Bibliothèque numérique',
           ],
           ['Finances', 'Facturation et paiements'],
           ['Ressources humaines', 'Personnel, Congés, Rémunérations'],
@@ -141,20 +144,23 @@ export const HELP_SECTIONS: HelpSection[] = [
   },
   {
     id: 'structure',
-    title: 'Décrire l’offre de formation',
-    summary: 'Diplômes, formations, matières, maquettes, classes et règles de calcul.',
+    title: 'Filières et classes',
+    summary: 'Créer ou importer les filières, ajouter les classes, voir les étudiants.',
     any: ['academics.structure.read'],
     routes: ['/academique'],
     blocks: [
       p(
-        'L’organisation pédagogique se décrit dans **Pédagogie › Structure académique**, de haut en bas : diplôme, formation, niveau, puis classe et maquette. Rien d’utilisé n’est supprimé : un élément se retire en l’archivant.',
+        'Tout se trouve dans **Scolarité › Filières et classes** : chaque filière y est affichée avec ses niveaux, ses classes et ses étudiants. Cliquez sur un nom pour le changer, puis sur Entrée.',
       ),
       steps(
-        '**Diplômes et formations** : créez le diplôme (par exemple Licence, système LMD, deux semestres par niveau), puis ses formations avec leurs niveaux (L1, L2, L3) et leurs spécialités. Le champ **Habilitation et accréditation** d’une formation contient le texte officiel (arrêté, référence ANAQ-Sup) recopié sur l’attestation de réussite.',
-        '**Matières** : le catalogue des matières (éléments constitutifs), avec leur code.',
-        '**Maquettes** : pour une formation et une année, les semestres, les UE et leurs matières, avec crédits et coefficients. L’écran signale une UE dont les crédits ne correspondent pas à ceux de ses matières. Une maquette se duplique vers l’année suivante.',
-        '**Classes** : le groupe d’étudiants d’une année (formation, niveau, spécialité, **campus**, capacité). Les notes, emplois du temps et présences sont rattachés à la classe.',
-        '**Règles de calcul** : la règle qui transforme les notes en moyennes, crédits et décisions (voir « Comment les notes sont calculées »). Toute modification crée une nouvelle version, avec un motif obligatoire.',
+        '**Nouvelle filière** : écrivez le nom et choisissez le type. Licence : 3 ans et 6 bulletins ; formation de 10 mois : un seul bulletin. Les niveaux et les classes sont créés tout seuls.',
+        '**Importer des filières** : téléchargez le modèle Excel, remplissez une ligne par filière, déposez le fichier, vérifiez puis enregistrez.',
+        '**Classe** : ce bouton, à droite de chaque niveau, ajoute une classe pour l’année choisie en haut de la page.',
+        '**Importer des étudiants** : choisissez l’année et la classe, puis déposez la liste Excel.',
+        '**Désactiver** : une filière que vous n’ouvrez pas encore (un master, par exemple) n’est plus proposée. Rien n’est perdu : elle se restaure en bas de la page.',
+      ),
+      p(
+        'Les autres onglets servent aux réglages détaillés : **Maquettes** (semestres, UE, matières, crédits), **Matières**, **Règles de calcul** et **Diplômes et niveaux** (spécialités, habilitation recopiée sur l’attestation de réussite).',
       ),
       p(
         'Le **simulateur** de l’onglet Règles de calcul permet de saisir des notes fictives sur une maquette : il affiche les moyennes, les crédits, la décision et l’explication pas à pas, sans rien enregistrer.',
@@ -305,7 +311,7 @@ export const HELP_SECTIONS: HelpSection[] = [
     routes: ['/academique/regles'],
     blocks: [
       p(
-        'EDUCORE applique la règle enregistrée dans **Structure académique › Règles de calcul**. Elle est la même pour tous les étudiants d’une formation et toute modification est versée à l’historique. Voici la règle en vigueur à IUP-Santé : notes sur 20, deux décimales, sans arrondi.',
+        'EDUCORE applique la règle enregistrée dans **Filières et classes › Règles de calcul**. Elle est la même pour tous les étudiants d’une formation et toute modification est versée à l’historique. Voici la règle en vigueur à IUP-Santé : notes sur 20, deux décimales, sans arrondi.',
       ),
       h('La note d’une UE'),
       list(

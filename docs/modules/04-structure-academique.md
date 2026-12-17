@@ -5,9 +5,13 @@ Référence : PRD §6.4, §7 et §8.4 ; prompt `docs/prompts/04-structure-academ
 
 ## 1. Ce que fait le module
 
-Menu **Pédagogie → Structure académique** (`/academique`), cinq onglets :
+Menu **Scolarité → Filières et classes** (`/academique`), six onglets :
 
-- **Diplômes et formations** : arborescence diplômes → formations → niveaux. Un diplôme fixe le système (LMD,
+- **Filières et classes** (D-110) : filières, niveaux, classes et effectifs de l'année. Création en une fois
+  (`POST /programs/setup`), import Excel (`GET /programs/import/template`, `POST /programs/import`, `apply=false` pour
+  l'aperçu), noms modifiables sur place, désactivation. Règles pures dans `program-setup.ts`, testées dans
+  `program-setup.spec.ts`.
+- **Diplômes et niveaux** (`/academique/diplomes`) : arborescence diplômes → formations → niveaux. Un diplôme fixe le système (LMD,
   classique, modulaire) et le découpage d'un niveau (ex. 2 semestres). Une formation a ses niveaux (L1, L2…) et ses
   spécialités. Archivage et restauration ; aucun élément utilisé n'est supprimé.
 - **Maquettes** (`/academique/maquettes`) : une maquette par formation (et spécialité) et par année. Éditeur

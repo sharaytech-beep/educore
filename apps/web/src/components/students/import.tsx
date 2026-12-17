@@ -2,6 +2,7 @@
 
 import type { ImportMode, ImportPreview, ImportResult, ImportRowReport } from '@educore/validation';
 import { Download, Eye, FileUp } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -12,13 +13,15 @@ import { Table, Td, Th, THead, Tr } from '@/components/ui/table';
 import { useToast } from '@/components/ui/toast';
 import { apiForm } from '@/lib/api-client';
 import { downloadFile } from '@/lib/download';
-import { useYearOptions } from './shared';
+import { useClasses, useYearOptions } from './shared';
 
 /** Import d'une liste d'étudiants : modèle, aperçu ligne par ligne, puis import tout ou rien ou ligne par ligne. */
 export function StudentsImport() {
   const toast = useToast();
   const { years, selected } = useYearOptions();
-  const [yearId, setYearId] = useState('');
+  const params = useSearchParams();
+  const [yearId, setYearId] = useState(params.get('annee') ?? '');
+  const [classId, setClassId] = useState(params.get('classe') ?? '');
   const [file, setFile] = useState<File | null>(null);
   const [mode, setMode] = useState<ImportMode>('all_or_nothing');
   const [preview, setPreview] = useState<ImportPreview | null>(null);
@@ -27,10 +30,12 @@ export function StudentsImport() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'preview' | 'import' | null>(null);
   const academicYearId = yearId || selected?.id || '';
+  const classes = useClasses(academicYearId);
 
   function form() {
     const data = new FormData();
     if (academicYearId) data.append('academicYearId', academicYearId);
+    if (classId) data.append('classId', classId);
     data.append('mode', mode);
     data.append('file', file!);
     return data;
@@ -73,7 +78,7 @@ export function StudentsImport() {
     <div className="space-y-6">
       <Card
         title="Importer une liste d’étudiants"
-        description="Remplissez le modèle Excel (une ligne par étudiant). Indiquez le code de la classe pour inscrire directement."
+        description="Remplissez le modèle Excel (une ligne par étudiant). Choisissez leur classe ici, ou indiquez son code dans le fichier si la liste mélange plusieurs classes."
         actions={
           <Button
             variant="secondary"
@@ -84,16 +89,35 @@ export function StudentsImport() {
           </Button>
         }
       >
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2">
           <SelectField
             label="Année des inscriptions"
             value={academicYearId}
-            onChange={(e) => setYearId(e.target.value)}
-            hint="Utilisée pour les lignes qui indiquent une classe."
+            onChange={(e) => {
+              setYearId(e.target.value);
+              setClassId('');
+              setPreview(null);
+            }}
           >
             {years.map((y) => (
               <option key={y.id} value={y.id}>
                 {y.name}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField
+            label="Classe des étudiants"
+            value={classId}
+            onChange={(e) => {
+              setClassId(e.target.value);
+              setPreview(null);
+            }}
+            hint="Pour toutes les lignes sans « Code de la classe »."
+          >
+            <option value="">Indiquée dans le fichier</option>
+            {classes.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
               </option>
             ))}
           </SelectField>

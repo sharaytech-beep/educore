@@ -206,6 +206,218 @@ export const updateSpecializationSchema = specializationSchema.partial();
 export type SpecializationInput = z.infer<typeof specializationSchema>;
 export type UpdateSpecializationInput = z.infer<typeof updateSpecializationSchema>;
 
+// ─── Création simplifiée d'une filière (D-110) ─────────────────────────────────
+
+/**
+ * Types de formation proposés à la création d'une filière : ils fixent le diplôme, les niveaux et donc le nombre de
+ * bulletins. Ce ne sont que des valeurs de départ : le diplôme et les niveaux restent modifiables en base.
+ */
+export const PROGRAM_FORMATS = ['licence', 'one_year', 'two_years', 'master'] as const;
+export type ProgramFormat = (typeof PROGRAM_FORMATS)[number];
+
+export interface ProgramFormatPreset {
+  label: string;
+  summary: string;
+  degree: Omit<DegreeInput, 'description'> & { cycle: string };
+  type: ProgramType;
+  levels: Array<{ code: string; name: string }>;
+}
+
+export const PROGRAM_FORMAT_PRESETS: Record<ProgramFormat, ProgramFormatPreset> = {
+  licence: {
+    label: 'Licence',
+    summary: '3 ans · 6 semestres · 6 bulletins',
+    degree: {
+      code: 'LIC',
+      name: 'Licence',
+      cycle: 'Licence',
+      system: 'lmd',
+      periodKind: 'semester',
+      periodsPerLevel: 2,
+    },
+    type: 'university',
+    levels: [
+      { code: 'L1', name: 'Licence 1' },
+      { code: 'L2', name: 'Licence 2' },
+      { code: 'L3', name: 'Licence 3' },
+    ],
+  },
+  one_year: {
+    label: 'Formation de 10 mois',
+    summary: '10 mois · 1 seul bulletin',
+    degree: {
+      code: 'F10M',
+      name: 'Formation de 10 mois',
+      cycle: 'Formation professionnelle',
+      system: 'classic',
+      periodKind: 'year',
+      periodsPerLevel: 1,
+    },
+    type: 'professional',
+    levels: [{ code: 'AN1', name: 'Année unique' }],
+  },
+  two_years: {
+    label: 'Formation de 2 ans',
+    summary: '2 ans · 1 bulletin par an',
+    degree: {
+      code: 'F2A',
+      name: 'Formation de 2 ans',
+      cycle: 'Formation professionnelle',
+      system: 'classic',
+      periodKind: 'year',
+      periodsPerLevel: 1,
+    },
+    type: 'professional',
+    levels: [
+      { code: 'AN1', name: '1re année' },
+      { code: 'AN2', name: '2e année' },
+    ],
+  },
+  master: {
+    label: 'Master',
+    summary: '2 ans · 4 semestres · 4 bulletins',
+    degree: {
+      code: 'MAST',
+      name: 'Master',
+      cycle: 'Master',
+      system: 'lmd',
+      periodKind: 'semester',
+      periodsPerLevel: 2,
+    },
+    type: 'university',
+    levels: [
+      { code: 'M1', name: 'Master 1' },
+      { code: 'M2', name: 'Master 2' },
+    ],
+  },
+};
+
+/** Bulletins attendus sur tout le cursus, dans l'ordre : 6 pour une licence, un seul pour une formation de 10 mois. */
+export function programBulletins(
+  degree: { periodKind: PeriodKind; periodsPerLevel: number },
+  levels: Array<{ id: string; name: string; rank: number }>,
+): Array<{ levelId: string; periodIndex: number; label: string }> {
+  const sorted = [...levels].sort((a, b) => a.rank - b.rank);
+  const single = sorted.length * degree.periodsPerLevel === 1;
+  return sorted.flatMap((level) =>
+    Array.from({ length: degree.periodsPerLevel }, (_, i) => i + 1).map((periodIndex) => ({
+      levelId: level.id,
+      periodIndex,
+      label: single
+        ? 'Bulletin unique'
+        : degree.periodKind === 'semester'
+          ? periodLabel(degree.periodKind, degree.periodsPerLevel, level.rank, periodIndex)
+          : degree.periodsPerLevel === 1
+            ? level.name
+            : `${level.name} · ${periodLabel(degree.periodKind, degree.periodsPerLevel, level.rank, periodIndex)}`,
+    })),
+  );
+}
+
+/**
+ * Niveaux qui manquent à une licence ou à un master (ex. L1 et L2 quand seule la L3 a été reprise) : sans eux, le
+ * cursus n'a pas tous ses bulletins.
+ */
+export function missingLevels(
+  degree: { name: string; cycle: string | null; periodKind: PeriodKind; periodsPerLevel: number },
+  levels: Array<{ code: string; rank: number }>,
+): LevelInput[] {
+  if (degree.periodKind !== 'semester' || degree.periodsPerLevel !== 2) return [];
+  const family = `${degree.name} ${degree.cycle ?? ''}`.toLowerCase();
+  const format = family.includes('licence')
+    ? 'licence'
+    : family.includes('master')
+      ? 'master'
+      : null;
+  if (!format) return [];
+  return PROGRAM_FORMAT_PRESETS[format].levels
+    .map((level, i) => ({ ...level, rank: i + 1 }))
+    .filter(
+      (wanted) =>
+        !levels.some(
+          (l) => l.rank === wanted.rank || l.code.toLowerCase() === wanted.code.toLowerCase(),
+        ),
+    );
+}
+
+const SMALL_WORDS = new Set([
+  'a',
+  'au',
+  'aux',
+  'd',
+  'de',
+  'des',
+  'du',
+  'en',
+  'et',
+  'l',
+  'la',
+  'le',
+  'les',
+  'option',
+  'pour',
+]);
+
+/** Code proposé d'après le nom : « Licence en Biologie Médicale » → LBM. */
+export function suggestProgramCode(name: string): string {
+  const words = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .split(/[^A-Za-z0-9]+/)
+    .filter((w) => w && !SMALL_WORDS.has(w.toLowerCase()));
+  if (words.length === 0) return '';
+  const initials = words.length === 1 ? words[0]!.slice(0, 4) : words.map((w) => w[0]).join('');
+  return initials.toUpperCase().slice(0, 12);
+}
+
+export const programSetupSchema = z.object({
+  name: required(200),
+  code: code.max(12, '12 caractères au maximum.'),
+  format: z.enum(PROGRAM_FORMATS, { error: 'Choisissez le type de formation.' }),
+  /** Année des classes créées ; absente : aucune classe. */
+  academicYearId: optionalUuid,
+  /** Nombre de classes par niveau (0 : aucune). */
+  classesPerLevel: int('Classes par niveau', 0, 10).default(1),
+  campusId: optionalUuid,
+  capacity: int('Capacité', 1, 5000).nullish(),
+});
+export type ProgramSetupInput = z.infer<typeof programSetupSchema>;
+
+export const PROGRAM_IMPORT_COLUMNS = [
+  { key: 'name', header: 'Nom de la filière', required: true },
+  { key: 'code', header: 'Code', required: false },
+  { key: 'format', header: 'Type de formation', required: true },
+  { key: 'classes', header: 'Classes par niveau', required: false },
+  { key: 'capacity', header: 'Places par classe', required: false },
+] as const;
+
+export const programImportSchema = z.object({
+  apply: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  academicYearId: uuidSchema.optional(),
+});
+export type ProgramImportInput = z.infer<typeof programImportSchema>;
+
+export interface ProgramImportRowDto {
+  line: number;
+  name: string;
+  code: string;
+  format: ProgramFormat | null;
+  classes: number;
+  /** create : sera créée ; exists : déjà enregistrée, ignorée ; error : à corriger. */
+  status: 'create' | 'exists' | 'error';
+  errors: string[];
+}
+
+export interface ProgramImportResultDto {
+  applied: boolean;
+  created: number;
+  classesCreated: number;
+  rows: ProgramImportRowDto[];
+}
+
 // ─── Catalogue des matières ────────────────────────────────────────────────────
 
 export const subjectSchema = z.object({

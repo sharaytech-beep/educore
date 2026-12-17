@@ -562,6 +562,35 @@ describe('import', () => {
     expect(ousmane.body.data[0].enrollment.className).toBe('SI L1 B');
   });
 
+  it('inscrit dans la classe choisie à l’écran les lignes sans code, et compte les effectifs', async () => {
+    const classes = await regA.get('/api/v1/classes').query({ academicYearId: ids.year });
+    const klass = classes.body.data.find((c: { code: string }) => c.code === 'SI-L1-B');
+    const count = async () =>
+      (await regA.get('/api/v1/students/class-counts').query({ academicYearId: ids.year })).body
+        .classes[klass.id] ?? 0;
+    const before = await count();
+    const file = await xlsx([['Sarr', 'Coumba', '05/06/2004', '', 'F', '', '', '', '', '']]);
+    const res = await regA
+      .post('/api/v1/students/import')
+      .field('academicYearId', ids.year!)
+      .field('classId', klass.id)
+      .attach('file', file, 'etudiants.xlsx');
+    expect(res.body).toMatchObject({ created: 1, enrolled: 1 });
+    expect(await count()).toBe(before + 1);
+
+    // Une classe d'un autre établissement est introuvable ; les effectifs ne sortent pas de l'établissement.
+    const other = await dgB
+      .post('/api/v1/students/import/preview')
+      .field('academicYearId', ids.year!)
+      .field('classId', klass.id)
+      .attach('file', file, 'etudiants.xlsx');
+    expect(other.status).toBe(404);
+    const leaked = await dgB
+      .get('/api/v1/students/class-counts')
+      .query({ academicYearId: ids.year });
+    expect(leaked.body).toEqual({ classes: {}, unassigned: {} });
+  });
+
   it('refuse un fichier qui ne suit pas le modèle', async () => {
     const res = await regA
       .post('/api/v1/students/import/preview')

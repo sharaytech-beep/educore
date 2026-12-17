@@ -344,6 +344,19 @@ export class StudentsRepository {
     });
   }
 
+  /** Inscriptions actives d'une année regroupées par formation et classe. */
+  enrollmentCounts(academicYearId: string, scope: Prisma.StudentWhereInput | null) {
+    return this.prisma.db.studentEnrollment.groupBy({
+      by: ['programId', 'classId'],
+      where: {
+        academicYearId,
+        status: 'active',
+        student: { AND: [{ deletedAt: null }, ...(scope ? [scope] : [])] },
+      },
+      _count: { _all: true },
+    });
+  }
+
   // ─── Tuteurs ─────────────────────────────────────────────────────────────────
 
   searchGuardians(q: string) {

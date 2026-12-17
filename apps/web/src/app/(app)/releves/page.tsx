@@ -11,7 +11,7 @@ export default function Page() {
     <div className="space-y-6">
       <PageHeader
         title="Relevés et diplômes"
-        description="Choisissez l’année, le niveau puis la filière : relevés de chaque semestre, attestations et diplômes (depuis la délibération de l’année)."
+        description="Choisissez l’année puis la filière et la classe : relevés de chaque semestre, attestations et diplômes (depuis la délibération de l’année)."
         breadcrumbs={[{ label: 'Scolarité' }, { label: 'Relevés et diplômes' }]}
       />
       <Suspense>

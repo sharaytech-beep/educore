@@ -75,10 +75,10 @@ export function StudentsList() {
   const canUpdate = useCan('students.student.update');
   const { years, selected } = useYearOptions();
   const programs = usePrograms();
-  const [academicYearId, setYear] = useState('');
-  const [programId, setProgram] = useState('');
+  const [academicYearId, setYear] = useState(params.get('annee') ?? '');
+  const [programId, setProgram] = useState(params.get('formation') ?? '');
   const [levelId, setLevel] = useState('');
-  const [classId, setClass] = useState('');
+  const [classId, setClass] = useState(params.get('classe') ?? '');
   const [status, setStatus] = useState(params.get('statut') ?? '');
   const yearId = academicYearId || selected?.id || '';
   const classes = useClasses(yearId, programId, levelId);

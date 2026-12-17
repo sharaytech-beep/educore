@@ -5,6 +5,7 @@ import {
   DELIBERATION_SESSIONS,
   DELIBERATION_SESSION_LABELS,
   DELIBERATION_STATUS_LABELS,
+  programBulletins,
   type AssessmentComponentsDto,
   type ClassDto,
   type DeliberationDetail,
@@ -33,7 +34,7 @@ import {
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { useYearOptions } from '@/components/academics/shared';
+import { programOptions, useAcademicTree, useYearOptions } from '@/components/academics/shared';
 import { CursusDocuments } from '@/components/deliberations/attestations';
 import { RedoDocumentsButton } from '@/components/deliberations/redo-documents';
 import { useCan } from '@/components/providers/me-provider';
@@ -201,8 +202,14 @@ export function DeliberationsList({ documents = false }: { documents?: boolean }
       ) : levels.length === 0 ? (
         <EmptyState icon={<Gavel className="size-5" />} title="Aucune classe cette année">
           Les délibérations sont rangées par niveau et par filière. Créez les classes de l’année (
-          Académique → Classes) ou importez une promotion passée.
+          Scolarité → Filières et classes) ou importez une promotion passée.
         </EmptyState>
+      ) : documents ? (
+        <BulletinsByProgram
+          classes={classes}
+          byClass={byClass}
+          onOpen={(c) => go({ niveau: c.levelName, classe: c.id, onglet: 'releves' })}
+        />
       ) : (
         // Toutes les filières de l'année, rangées par niveau : un seul clic pour ouvrir une filière.
         <div className="space-y-6">
@@ -237,6 +244,99 @@ export function DeliberationsList({ documents = false }: { documents?: boolean }
           onSaved={(d) => router.push(`/deliberations/${d.id}`)}
         />
       )}
+    </div>
+  );
+}
+
+/**
+ * Relevés et diplômes : une carte par filière avec tous les bulletins de son cursus (6 pour une licence, un seul pour
+ * une formation de 10 mois). Un bulletin vert est prêt à imprimer ; il ouvre la classe du niveau.
+ */
+function BulletinsByProgram({
+  classes,
+  byClass,
+  onOpen,
+}: {
+  classes: ClassDto[];
+  byClass: Map<string, DeliberationDto[]>;
+  onOpen: (klass: ClassDto) => void;
+}) {
+  const tree = useAcademicTree();
+  const known = new Map(programOptions(tree.data).map((p) => [p.id, p]));
+  const programs = [...new Map(classes.map((c) => [c.programId, c.programName])).entries()].sort(
+    ([, a], [, b]) => a.localeCompare(b, 'fr'),
+  );
+  if (tree.loading && !tree.data) return <Loading />;
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-2">
+      {programs.map(([programId, name]) => {
+        const own = classes.filter((c) => c.programId === programId);
+        const program = known.get(programId);
+        // Filière désactivée sans aucun résultat : rien à imprimer, on ne l'affiche pas.
+        if (!program && own.every((c) => !byClass.get(c.id)?.length)) return null;
+        const bulletins = program ? programBulletins(program.degree, program.levels) : [];
+        // Filière désactivée : seuls les niveaux de ses classes sont connus.
+        const levels =
+          program?.levels.map((l) => ({ id: l.id, name: l.name })) ??
+          [...new Map(own.map((c) => [c.levelId, c.levelName])).entries()]
+            .map(([id, levelName]) => ({ id, name: levelName }))
+            .sort((a, b) => a.name.localeCompare(b.name, 'fr', { numeric: true }));
+        return (
+          <Card
+            key={programId}
+            title={name}
+            description={
+              bulletins.length === 0
+                ? undefined
+                : bulletins.length === 1
+                  ? 'Un seul bulletin'
+                  : `${bulletins.length} bulletins`
+            }
+          >
+            <ul className="divide-y divide-line">
+              {levels.map((level) => {
+                const groups = own.filter((c) => c.levelId === level.id);
+                return (
+                  <li key={level.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
+                    <p className="text-sm font-semibold text-navy">{level.name}</p>
+                    {groups.length === 0 && (
+                      <p className="text-sm text-muted">Aucune classe cette année.</p>
+                    )}
+                    {groups.map((c) => {
+                      const ready = (byClass.get(c.id) ?? []).filter(
+                        (d) =>
+                          d.kind === 'period' &&
+                          (d.status === 'validated' || d.status === 'published'),
+                      );
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => onOpen(c)}
+                          className="flex w-full flex-wrap items-center gap-2 rounded-lg border border-line px-3 py-2 text-left text-sm transition hover:border-primary hover:bg-primary-light"
+                        >
+                          <span className="min-w-0 flex-1 text-navy">{c.name}</span>
+                          {bulletins
+                            .filter((b) => b.levelId === level.id)
+                            .map((b) => {
+                              const done = ready.some((d) => d.periodIndex === b.periodIndex);
+                              return (
+                                <Badge key={b.periodIndex} tone={done ? 'success' : 'neutral'}>
+                                  {b.label} {done ? '· prêt' : '· pas encore prêt'}
+                                </Badge>
+                              );
+                            })}
+                          <ChevronRight className="size-4 text-primary" aria-hidden />
+                        </button>
+                      );
+                    })}
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+        );
+      })}
     </div>
   );
 }

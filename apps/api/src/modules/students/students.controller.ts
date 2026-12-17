@@ -63,6 +63,7 @@ import { StudentsPermissions as P } from './students.permissions';
 import { StudentsService } from './students.service';
 
 const idPipe = new ZodValidationPipe(uuidSchema);
+const yearPipe = new ZodValidationPipe(z.object({ academicYearId: uuidSchema }));
 const listPipe = new ZodValidationPipe(studentListQuerySchema);
 const upload = (maxMb: number) =>
   FileInterceptor('file', { limits: { fileSize: maxMb * 1024 * 1024, files: 1, fields: 5 } });
@@ -80,6 +81,13 @@ export class StudentsController {
   @Get()
   list(@Query(listPipe) query: StudentListQuery) {
     return this.students.list(query);
+  }
+
+  /** Effectifs par classe d'une année (écran « Filières et classes »), dans la portée de l'utilisateur. */
+  @RequirePermission(P.read)
+  @Get('class-counts')
+  classCounts(@Query(yearPipe) query: { academicYearId: string }) {
+    return this.students.classCounts(query.academicYearId);
   }
 
   @RequirePermission(P.export)
@@ -167,7 +175,7 @@ export class StudentsController {
     @UploadedFile() file: UploadedImage | undefined,
     @Body(new ZodValidationPipe(importModeSchema)) body: z.infer<typeof importModeSchema>,
   ) {
-    return this.importer.preview(file, body.academicYearId);
+    return this.importer.preview(file, body.academicYearId, body.classId);
   }
 
   @RequirePermission(P.import)
@@ -178,7 +186,7 @@ export class StudentsController {
     @UploadedFile() file: UploadedImage | undefined,
     @Body(new ZodValidationPipe(importModeSchema)) body: z.infer<typeof importModeSchema>,
   ) {
-    return this.importer.commit(file, body.mode, body.academicYearId);
+    return this.importer.commit(file, body.mode, body.academicYearId, body.classId);
   }
 
   @RequirePermission(P.create)

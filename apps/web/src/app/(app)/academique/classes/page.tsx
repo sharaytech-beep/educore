@@ -12,8 +12,8 @@ export default function Page() {
         title="Classes"
         description="Groupes d’étudiants par année, formation et niveau."
         breadcrumbs={[
-          { label: 'Pédagogie' },
-          { label: 'Structure académique', href: '/academique' },
+          { label: 'Scolarité' },
+          { label: 'Filières et classes', href: '/academique' },
           { label: 'Classes' },
         ]}
       />

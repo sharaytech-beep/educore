@@ -24,6 +24,7 @@ import {
   type StudentListQuery,
   type UpdateGuardianLinkInput,
   type UpdateStudentInput,
+  type ClassCountsDto,
 } from '@educore/validation';
 import type {
   GuardianRelationship,
@@ -470,6 +471,16 @@ export class StudentsService implements OnModuleInit {
   }
 
   /** Effectif d'une classe (contrôle de capacité des salles, module 10). */
+  async classCounts(academicYearId: string): Promise<ClassCountsDto> {
+    const rows = await this.repository.enrollmentCounts(academicYearId, await this.scope.where());
+    const counts: ClassCountsDto = { classes: {}, unassigned: {} };
+    for (const r of rows) {
+      if (r.classId) counts.classes[r.classId] = (counts.classes[r.classId] ?? 0) + r._count._all;
+      else counts.unassigned[r.programId] = r._count._all;
+    }
+    return counts;
+  }
+
   classHeadcount(classId: string): Promise<number> {
     return this.repository.classHeadcount(classId);
   }

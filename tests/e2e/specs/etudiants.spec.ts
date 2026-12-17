@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
 test('la scolarité retrouve un étudiant et ouvre sa fiche', async ({ page }) => {
   await page
     .getByRole('complementary', { name: 'Navigation principale' })
-    .getByRole('link', { name: 'Étudiants' })
+    .getByRole('link', { name: 'Étudiants', exact: true })
     .click();
   await expect(page.getByRole('heading', { level: 1, name: 'Étudiants' })).toBeVisible();
   await page.getByPlaceholder('Nom, matricule, téléphone ou e-mail…').fill('Aminata');

@@ -330,8 +330,8 @@ export function CurriculumEditor({ id }: { id: string }) {
         title={`Maquette ${title}`}
         description={`Année ${data.academicYearName} · ${data.unitCount} UE · ${data.subjectCount} matières · ${data.totalCredits} crédits`}
         breadcrumbs={[
-          { label: 'Pédagogie' },
-          { label: 'Structure académique', href: '/academique' },
+          { label: 'Scolarité' },
+          { label: 'Filières et classes', href: '/academique' },
           { label: 'Maquettes', href: '/academique/maquettes' },
           { label: `${data.programName} ${data.academicYearName}` },
         ]}

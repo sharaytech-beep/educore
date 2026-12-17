@@ -12,8 +12,8 @@ export default function Page() {
         title="Matières"
         description="Catalogue des matières enseignées et de leurs valeurs par défaut."
         breadcrumbs={[
-          { label: 'Pédagogie' },
-          { label: 'Structure académique', href: '/academique' },
+          { label: 'Scolarité' },
+          { label: 'Filières et classes', href: '/academique' },
           { label: 'Matières' },
         ]}
       />

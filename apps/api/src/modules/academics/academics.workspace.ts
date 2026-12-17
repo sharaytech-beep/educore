@@ -27,7 +27,7 @@ export class AcademicsWorkspace implements OnModuleInit {
           id: p.id,
           title: p.name,
           subtitle: [p.code, p.degreeName].join(' · '),
-          href: `/academique?formation=${p.id}`,
+          href: `/academique/diplomes?formation=${p.id}`,
         })),
     });
     this.registry.addSearch({

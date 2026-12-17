@@ -532,6 +532,108 @@ describe('règles de calcul versionnées et simulateur', () => {
   });
 });
 
+describe('filières : création en une fois et import Excel (D-110)', () => {
+  const sheet = async (rows: (string | number)[][]) => {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('Filières');
+    ws.addRow([
+      'Nom de la filière',
+      'Code',
+      'Type de formation',
+      'Classes par niveau',
+      'Places par classe',
+    ]);
+    rows.forEach((r) => ws.addRow(r));
+    return Buffer.from(await wb.xlsx.writeBuffer());
+  };
+  const send = (agent: Agent, file: Buffer, apply: boolean) =>
+    agent
+      .post('/api/v1/programs/import')
+      .field('apply', String(apply))
+      .field('academicYearId', ids.y27!)
+      .attach('file', file, 'filieres.xlsx');
+  const classesOf = async (programId: string) =>
+    (await dgA.get(`/api/v1/classes?pageSize=100&sort=code&programId=${programId}`)).body.data as {
+      code: string;
+      capacity: number | null;
+    }[];
+
+  it('crée une licence : diplôme existant repris, 3 niveaux et les classes de l’année', async () => {
+    const res = await dgA.post('/api/v1/programs/setup').send({
+      name: 'Licence en Biologie Médicale',
+      code: 'LBMX',
+      format: 'licence',
+      academicYearId: ids.y27,
+      classesPerLevel: 2,
+      capacity: 40,
+    });
+    expect(res.status).toBe(201);
+    expect(res.body.classes).toBe(6);
+    ids.setup = res.body.id;
+    const program = (await dgA.get(`/api/v1/programs/${ids.setup}`)).body;
+    expect(program.degree.id).toBe(ids.degree);
+    expect(program.levels.map((l: { code: string }) => l.code)).toEqual(['L1', 'L2', 'L3']);
+    expect((await classesOf(ids.setup!)).map((c) => c.code)).toEqual([
+      'LBMX-L1-A',
+      'LBMX-L1-B',
+      'LBMX-L2-A',
+      'LBMX-L2-B',
+      'LBMX-L3-A',
+      'LBMX-L3-B',
+    ]);
+    const again = await dgA
+      .post('/api/v1/programs/setup')
+      .send({ name: 'Autre', code: 'lbmx', format: 'licence' });
+    expect(again.status).toBe(409);
+  });
+
+  it('fournit un modèle et affiche un aperçu sans rien enregistrer', async () => {
+    const template = await dgA.get('/api/v1/programs/import/template').buffer(true);
+    expect(template.status).toBe(200);
+    const file = await sheet([
+      ['Délégué Médical X', '', 'Formation de 10 mois', '', 30],
+      ['Licence en Biologie Médicale', '', 'Licence'],
+      ['Filière sans type', 'FST', 'BTS'],
+    ]);
+    const preview = await send(dgA, file, false);
+    expect(preview.status).toBe(200);
+    expect(preview.body.applied).toBe(false);
+    expect(preview.body.rows.map((r: { status: string }) => r.status)).toEqual([
+      'create',
+      'exists',
+      'error',
+    ]);
+    expect(preview.body.rows[0]).toMatchObject({ code: 'DMX', classes: 1 });
+    expect((await send(dgA, file, true)).status).toBe(422);
+    expect((await dgA.get('/api/v1/programs?q=DMX')).body.meta.total).toBe(0);
+  });
+
+  it('importe : une formation de 10 mois n’a qu’un niveau et une période', async () => {
+    const file = await sheet([['Délégué Médical X', '', 'Formation de 10 mois', '', 30]]);
+    const res = await send(dgA, file, true);
+    expect(res.body).toMatchObject({ applied: true, created: 1, classesCreated: 1 });
+    const id = (await dgA.get('/api/v1/programs?q=DMX')).body.data[0].id as string;
+    const program = (await dgA.get(`/api/v1/programs/${id}`)).body;
+    expect(program.levels).toHaveLength(1);
+    expect(program.degree).toMatchObject({ periodKind: 'year', periodsPerLevel: 1 });
+    expect(await classesOf(id)).toMatchObject([{ code: 'DMX-AN1', capacity: 30 }]);
+    // Le même fichier une deuxième fois ne crée rien.
+    expect((await send(dgA, file, true)).body).toMatchObject({ created: 0 });
+  });
+
+  it('refuse la scolarité (403) et l’année d’un autre établissement (404)', async () => {
+    const file = await sheet([['Isolée', 'ISO', 'Licence']]);
+    expect((await send(regA, file, false)).status).toBe(403);
+    expect((await regA.get('/api/v1/programs/import/template')).status).toBe(403);
+    expect(
+      (await regA.post('/api/v1/programs/setup').send({ name: 'X', code: 'X', format: 'licence' }))
+        .status,
+    ).toBe(403);
+    expect((await send(dgB, file, true)).status).toBe(404);
+    expect((await dgB.get('/api/v1/programs?q=ISO')).body.meta.total).toBe(0);
+  });
+});
+
 describe('isolation et permissions', () => {
   it('un autre établissement ne voit rien de la structure de A (404)', async () => {
     for (const path of [

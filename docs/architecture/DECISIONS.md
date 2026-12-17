@@ -1465,3 +1465,26 @@ général étant verrouillé, retirer les permissions rôle par rôle ne suffisa
   employé, les types de congé et les jours fériés (ils ne servent qu'au décompte). Les données sont conservées.
 
 **Conséquences.** Les rôles existants ne changent pas. Un module absent des choix de l'établissement reste activé.
+
+## D-110 — Filières et classes : création simplifiée et import Excel (Acceptée le 17/12/2026, demande du client)
+
+**Contexte.** Diplôme, formation, niveau et classe se créaient un par un dans « Pédagogie › Structure académique » : le
+client ne trouvait pas l'écran. Il attend 6 bulletins pour une licence et un seul pour une formation de 10 mois.
+
+**Décision.**
+
+- Écran unique **Scolarité › Filières et classes** (`/academique`) : filières, niveaux, classes et effectifs de
+  l'année, noms modifiables sur place, désactivation (archivage existant, aucune donnée supprimée). Les réglages
+  détaillés restent dans les onglets ; l'arborescence passe sur `/academique/diplomes`.
+- Quatre types de départ (`PROGRAM_FORMAT_PRESETS`) : licence (3 niveaux de 2 semestres), formation de 10 mois (1
+  niveau, 1 période), formation de 2 ans (2 niveaux, 1 période), master (2 niveaux de 2 semestres). Ils ne font que
+  remplir `degrees` et `levels`, qui restent modifiables : le nombre de bulletins est toujours calculé depuis la base
+  (`programBulletins`).
+- Un diplôme actif de même famille et de même découpage est repris, sinon il est créé.
+- Import Excel des filières : aperçu, puis tout ou rien dans une seule transaction. Une filière déjà enregistrée (même
+  nom ou même code) est ignorée, jamais modifiée.
+- Import des étudiants : classe choisie à l'écran pour les lignes sans « Code de la classe ».
+- « Relevés et diplômes » range les documents par filière, avec tous les bulletins attendus et leur état.
+
+**Conséquences.** Aucune table ni permission nouvelle : `academics.structure.manage` pour créer et importer,
+`students.student.read` (avec sa portée) pour les effectifs.

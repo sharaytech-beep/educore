@@ -12,8 +12,8 @@ export default function Page() {
         title="Maquettes pédagogiques"
         description="Programme de chaque formation pour une année : unités d’enseignement, matières, coefficients et crédits."
         breadcrumbs={[
-          { label: 'Pédagogie' },
-          { label: 'Structure académique', href: '/academique' },
+          { label: 'Scolarité' },
+          { label: 'Filières et classes', href: '/academique' },
           { label: 'Maquettes' },
         ]}
       />

@@ -111,6 +111,20 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
     label: 'Scolarité',
     items: [
       {
+        label: 'Filières et classes',
+        href: '/academique',
+        icon: 'academics',
+        any: ['academics.structure.read'],
+        module: 'academics',
+      },
+      {
+        label: 'Étudiants',
+        href: '/etudiants',
+        icon: 'students',
+        any: ['students.student.read'],
+        module: 'students',
+      },
+      {
         label: 'Admissions',
         href: '/admissions',
         icon: 'admissions',
@@ -123,13 +137,6 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
         icon: 'transcripts',
         any: ['deliberations.deliberation.read'],
         module: 'deliberations',
-      },
-      {
-        label: 'Étudiants',
-        href: '/etudiants',
-        icon: 'students',
-        any: ['students.student.read'],
-        module: 'students',
       },
       {
         label: 'Documents',
@@ -148,13 +155,6 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
   {
     label: 'Pédagogie',
     items: [
-      {
-        label: 'Structure académique',
-        href: '/academique',
-        icon: 'academics',
-        any: ['academics.structure.read'],
-        module: 'academics',
-      },
       {
         label: 'Enseignants',
         href: '/enseignants',

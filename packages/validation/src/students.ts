@@ -340,7 +340,15 @@ export const importModeSchema = z.object({
   mode: z.enum(IMPORT_MODES).default('all_or_nothing'),
   /** Année des inscriptions créées pour les lignes qui indiquent une classe. */
   academicYearId: uuidSchema.optional(),
+  /** Classe où inscrire les lignes sans « Code de la classe ». */
+  classId: uuidSchema.optional(),
 });
+
+/** Effectif d'une filière pour une année : par classe, et inscrits pas encore affectés à une classe. */
+export interface ClassCountsDto {
+  classes: Record<string, number>;
+  unassigned: Record<string, number>;
+}
 
 export interface ImportRowReport {
   line: number;

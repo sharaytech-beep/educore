@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { StudentsImport } from '@/components/students/import';
 import { StudentsTabs } from '@/components/students/shared';
 import { PageHeader } from '@/components/ui/page-header';
@@ -18,7 +19,9 @@ export default function Page() {
         ]}
       />
       <StudentsTabs />
-      <StudentsImport />
+      <Suspense>
+        <StudentsImport />
+      </Suspense>
     </div>
   );
 }

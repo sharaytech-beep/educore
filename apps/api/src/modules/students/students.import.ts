@@ -177,8 +177,13 @@ export class StudentsImportService {
   private async check(
     rows: ParsedRow[],
     academicYearId: string | undefined,
+    classId?: string,
   ): Promise<CheckedRow[]> {
     const classes = await this.classesByCode(academicYearId);
+    const target = classId ? await this.structure.getClass(classId) : null;
+    if (target && target.academicYearId !== academicYearId)
+      throw bad('La classe choisie n’appartient pas à l’année choisie.');
+    if (target) classes.set(target.code.toUpperCase(), target);
     const perClass = new Map<string, number>();
     const seen = new Map<string, number>();
     const checked: CheckedRow[] = [];
@@ -212,9 +217,9 @@ export class StudentsImportService {
         else {
           klass = classes.get(raw.classCode.toUpperCase()) ?? null;
           if (!klass) errors.push(`Classe « ${raw.classCode} » inconnue pour cette année.`);
-          else perClass.set(klass.id, (perClass.get(klass.id) ?? 0) + 1);
         }
-      }
+      } else klass = target;
+      if (klass) perClass.set(klass.id, (perClass.get(klass.id) ?? 0) + 1);
       const duplicates: string[] = [];
       if (parsed.success) {
         const key =
@@ -266,8 +271,9 @@ export class StudentsImportService {
   async preview(
     upload: UploadedImage | undefined,
     academicYearId?: string,
+    classId?: string,
   ): Promise<ImportPreview> {
-    const checked = await this.check(await this.parse(upload), academicYearId);
+    const checked = await this.check(await this.parse(upload), academicYearId, classId);
     const valid = checked.filter((r) => r.student).length;
     return {
       total: checked.length,
@@ -281,8 +287,9 @@ export class StudentsImportService {
     upload: UploadedImage | undefined,
     mode: ImportMode,
     academicYearId?: string,
+    classId?: string,
   ): Promise<ImportResult> {
-    const checked = await this.check(await this.parse(upload), academicYearId);
+    const checked = await this.check(await this.parse(upload), academicYearId, classId);
     const invalid = checked.filter((r) => !r.student);
     if (mode === 'all_or_nothing' && invalid.length > 0) {
       throw new ApiException(
