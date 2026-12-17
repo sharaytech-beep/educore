@@ -8,13 +8,71 @@ import { getLang, getT } from '../i18n/server';
 import { articleDate } from './format';
 import { HomeSlider } from './slider';
 
+/** Un battement de l'électrocardiogramme (181 unités de large, ligne de base à y = 65). */
+const BEAT = 'h32 l9,-30 l13,59 l13,-50 l8,21 h19 l13,-62 l13,108 l13,-46 h24 l7,-30 l9,53 l8,-23';
+const BEATS = 7;
+
+/**
+ * Tracé d'électrocardiogramme qui touche le slogan par son point et file jusqu'au bord de l'écran.
+ * Le tracé est dessiné deux fois : une ligne douce, et une ligne vive que révèle une lumière mobile (globals.css).
+ */
+function Heartbeat({ side }: { side: 'left' | 'right' }) {
+  const width = 181 * BEATS + 50;
+  const left = side === 'left';
+  const path = `M0,65 ${Array(BEATS).fill(BEAT).join(' ')} h50`;
+  const dot = left ? width - 5 : 5;
+  const trace = (className: string) => (
+    <svg
+      viewBox={`0 0 ${width} 124`}
+      className={`absolute top-0 h-full w-auto max-w-none overflow-visible ${left ? 'right-0' : 'left-0'} ${className}`}
+    >
+      <path
+        d={path}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={4.5}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      <circle cx={dot} cy={65} r={5.5} fill="currentColor" />
+    </svg>
+  );
+  return (
+    <div className="relative h-11 min-w-0 flex-1 overflow-x-clip sm:h-16 lg:h-[84px]" aria-hidden>
+      {trace('text-white/55')}
+      <div className={`site-ecg-light absolute inset-0 ${left ? '' : 'site-ecg-light-late'}`}>
+        {trace('text-white')}
+      </div>
+    </div>
+  );
+}
+
+/** Bande du slogan : signature des brochures de l'école, en blanc, entre deux électrocardiogrammes. */
 export async function SloganBand() {
   const T = await getT();
+  const lang = await getLang();
+  const slogan = T('Venez vite travailler pour la santé !');
   return (
-    <div className="border-b-[14px] border-[#0ABA00] bg-[#670CD7] py-3 text-center">
-      <p className="font-[Brotherhood,var(--font-roboto)] text-[30px] font-bold text-white [font-synthesis:none] md:text-[40px]">
-        {T('Venez vite travailler pour la santé !')}
-      </p>
+    <div className="overflow-hidden border-b-[14px] border-[#0ABA00] bg-[#670CD7] py-4">
+      <div className="flex items-center gap-2 sm:gap-4">
+        <Heartbeat side="left" />
+        <p className="site-ecg-slogan relative shrink-0 text-center">
+          {lang === 'fr' ? (
+            <img
+              src={img('slogan-sante.svg')}
+              alt={slogan}
+              width={1266}
+              height={172}
+              className="h-auto w-[56vw] max-w-[520px] sm:w-[46vw]"
+            />
+          ) : (
+            <span className="font-[family-name:var(--font-rocksalt)] text-[15px] text-white sm:text-[24px] lg:text-[30px]">
+              {slogan}
+            </span>
+          )}
+        </p>
+        <Heartbeat side="right" />
+      </div>
     </div>
   );
 }
@@ -292,11 +350,21 @@ export async function KeyFigures() {
             ))}
           </dl>
         </div>
-        <img
-          src={img('2025-08-IUP-sante-3-600x600.webp')}
-          alt={T("Étudiantes de l'IUP-Santé")}
-          className="mx-auto aspect-square w-full max-w-[520px] object-contain"
-        />
+        {/* L'image d'origine contient l'anneau et le texte, figés : on n'en garde que la photo ronde du centre. */}
+        <div className="relative mx-auto aspect-square w-full max-w-[520px]">
+          <div
+            className="site-ring absolute top-[7.1%] left-[5.9%] size-[88.2%] rounded-full"
+            aria-hidden
+          >
+            <span className="site-ring-spark" />
+          </div>
+          <img
+            src={img('2025-08-IUP-sante-3-600x600.webp')}
+            alt={T("Étudiantes de l'IUP-Santé")}
+            className="absolute inset-0 size-full [clip-path:circle(27%_at_50%_51.1%)]"
+          />
+          <RotatingBadge light className="absolute top-[2.4%] left-[71.5%] size-[25.5%]" />
+        </div>
       </div>
     </section>
   );
