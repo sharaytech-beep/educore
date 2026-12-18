@@ -71,25 +71,12 @@ export function SiteHeader({ visitor = null }: { visitor?: string | null }) {
           aria-label={T('Menu mobile')}
         >
           {MENU.map((item) => (
-            <div key={item.label} className="border-b border-[#eee] py-2">
-              <Link
-                href={item.href}
-                onClick={() => setOpen(false)}
-                className="block py-2 font-[family-name:var(--font-poppins)] text-[16px] font-medium text-black"
-              >
-                {T(item.label)}
-              </Link>
-              {item.children?.map((child) => (
-                <Link
-                  key={child.href + child.label}
-                  href={child.href}
-                  onClick={() => setOpen(false)}
-                  className="block py-1.5 pl-4 text-[14px] text-[#54595F]"
-                >
-                  {T(child.label)}
-                </Link>
-              ))}
-            </div>
+            <MobileSection
+              key={item.label}
+              item={item}
+              active={active(item.href)}
+              onNavigate={() => setOpen(false)}
+            />
           ))}
           <Link
             href="/admission"
@@ -113,6 +100,79 @@ export function SiteHeader({ visitor = null }: { visitor?: string | null }) {
         </nav>
       )}
     </header>
+  );
+}
+
+/**
+ * Rubrique du menu mobile (Institut, Formations…) : repliée par défaut, elle se déplie d'un toucher ; les
+ * formations restent rangées par groupe. Fond gris clair au survol, comme le reste de l'interface.
+ */
+function MobileSection({
+  item,
+  active,
+  onNavigate,
+}: {
+  item: MenuItem;
+  active: boolean;
+  onNavigate: () => void;
+}) {
+  const T = useTr();
+  const [expanded, setExpanded] = useState(active);
+  const children = item.children ?? [];
+  const groups = [...new Set(children.map((c) => c.group ?? ''))];
+  const rowCls = 'rounded-lg transition-colors hover:bg-[#F3F5F9] focus-visible:bg-[#F3F5F9]';
+  const childLink = (c: (typeof children)[number]) => (
+    <Link
+      key={c.href + c.label}
+      href={c.href}
+      onClick={onNavigate}
+      className={`block px-3 py-2 text-[14px] text-[#54595F] hover:text-[#670CD7] ${rowCls}`}
+    >
+      {T(c.label)}
+    </Link>
+  );
+
+  return (
+    <div className="border-b border-[#eee] py-1">
+      <div className="flex items-center">
+        <Link
+          href={item.href}
+          onClick={onNavigate}
+          className={`flex-1 px-3 py-3 font-[family-name:var(--font-poppins)] text-[16px] font-medium ${
+            active ? 'text-[#670CD7]' : 'text-black'
+          } ${rowCls}`}
+        >
+          {T(item.label)}
+        </Link>
+        {children.length > 0 && (
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-label={`${expanded ? T('Replier') : T('Déplier')} ${T(item.label)}`}
+            onClick={() => setExpanded((v) => !v)}
+            className={`grid size-11 place-items-center text-[#670CD7] ${rowCls}`}
+          >
+            <ChevronDown
+              className={`size-5 transition-transform ${expanded ? 'rotate-180' : ''}`}
+            />
+          </button>
+        )}
+      </div>
+      {expanded && children.length > 0 && (
+        <div className="mb-2 ml-3 border-l-2 border-[#F4EEFD] pl-2">
+          {groups.length > 1
+            ? groups.map((g) => (
+                <div key={g} className="pt-1">
+                  <p className="px-3 pt-2 pb-1 text-[12px] font-semibold tracking-wide text-[#670CD7] uppercase">
+                    {T(g)}
+                  </p>
+                  {children.filter((c) => (c.group ?? '') === g).map(childLink)}
+                </div>
+              ))
+            : children.map(childLink)}
+        </div>
+      )}
+    </div>
   );
 }
 

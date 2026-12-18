@@ -648,6 +648,8 @@ export const EN: Record<string, string> = {
   'Fermer le menu': 'Close menu',
   'Ouvrir le menu': 'Open menu',
   'Menu mobile': 'Mobile menu',
+  Replier: 'Collapse',
+  Déplier: 'Expand',
   'Venez vite travailler pour la santé !': 'Come and work for health!',
   Présentation: 'Overview',
   'Avec + 10 ans d’expérience, IUP-Santé occupe aujourd’hui une place de leader dans la formation des professionnels de la santé.':
