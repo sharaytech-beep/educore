@@ -1,12 +1,13 @@
 /* eslint-disable @next/next/no-img-element -- images du site servies telles quelles depuis public/site */
 import { ArrowRight, House, Phone } from 'lucide-react';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { getMe } from '@/lib/session';
 import { FORMATIONS } from '../content/formations';
 import { FOOTER_HOME, FOOTER_LINKS, SITE } from '../content/site';
 import { LangProvider, LangSwitch } from '../i18n/client';
 import { HoverLight } from './hover-light';
+import { SiteMotion } from './site-motion';
 import { getLang, getT } from '../i18n/server';
 import { DICTS, translateFee } from '../i18n/dict';
 import { AnnouncementTicker } from './announcements';
@@ -190,21 +191,26 @@ export async function PageBanner({
   const T = await getT();
   return (
     <section className="relative overflow-hidden bg-[#670CD7]">
-      <img src={image} alt="" className="absolute inset-0 size-full object-cover" />
+      <img src={image} alt="" className="site-kenburns absolute inset-0 size-full object-cover" />
       <div className="absolute inset-0 bg-[#670CD7]/75" />
+      <div className="absolute inset-0 bg-[linear-gradient(115deg,rgb(35_1_78/0.35)_0%,transparent_50%,rgb(10_186_0/0.18)_100%)]" />
       <div className="relative mx-auto flex min-h-[300px] max-w-[1140px] items-center justify-between gap-6 px-4 py-14 text-white">
         <div className="max-w-3xl">
-          <h1 className="font-[family-name:var(--font-poppins)] text-[32px] leading-[1.25] font-semibold">
+          <h1
+            className="site-rise font-[family-name:var(--font-poppins)] text-[32px] leading-[1.25] font-semibold"
+            style={{ '--rise-delay': '120ms' } as CSSProperties}
+          >
             {typeof title === 'string' ? T(title) : title}
           </h1>
           <div className="mt-4 flex items-center gap-1.5" aria-hidden>
             <span className="size-1 rounded-full bg-[#0ABA00]" />
             <span className="size-1 rounded-full bg-[#0ABA00]" />
-            <span className="h-[3px] w-24 rounded bg-[#0ABA00]" />
+            <span className="site-draw h-[3px] w-24 rounded bg-[#0ABA00]" />
           </div>
           <nav
             aria-label={T("Fil d'Ariane")}
-            className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[17px]"
+            className="site-rise mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[17px]"
+            style={{ '--rise-delay': '320ms' } as CSSProperties}
           >
             <Link href="/accueil" className="flex items-center gap-1.5 hover:underline">
               <House className="size-4 fill-white" /> IUP-Santé
@@ -420,6 +426,7 @@ export async function SiteShell({ children }: { children: ReactNode }) {
     <LangProvider lang={lang}>
       <div className="iup-site bg-white font-[family-name:var(--font-roboto)] leading-[1.6] text-[#54595F]">
         <HoverLight />
+        <SiteMotion />
         <div className="sticky top-0 z-40">
           <TopBar />
           <SiteHeader visitor={visitor} />

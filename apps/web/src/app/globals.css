@@ -301,27 +301,144 @@ html:has(.lp-scroll) {
 }
 
 /* ─── Site public IUP-Santé : effets (apparitions, halos, en-têtes vivants) ─── */
-/* Les éléments `data-reveal` ne sont masqués que si le script d'apparition tourne (classe posée sur <html>). */
-html.site-reveal [data-reveal] {
-  opacity: 0;
-  transform: translate3d(0, 28px, 0);
+/* Apparition au défilement (site-motion.tsx) : le script pose `data-reveal` sur les blocs encore sous l'écran,
+   puis `data-revealed` quand ils entrent, et `data-reveal="done"` une fois posés (les survols reprennent la main). */
+[data-reveal]:not([data-reveal='done']) {
   transition:
-    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.05s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    clip-path 1.3s cubic-bezier(0.77, 0, 0.18, 1);
   transition-delay: var(--reveal-delay, 0ms);
 }
-html.site-reveal [data-reveal='left'] {
-  transform: translate3d(-36px, 0, 0);
+[data-reveal='up']:not([data-revealed]) {
+  opacity: 0;
+  transform: translate3d(0, 34px, 0);
+  filter: blur(6px);
 }
-html.site-reveal [data-reveal='right'] {
-  transform: translate3d(36px, 0, 0);
+[data-reveal='left']:not([data-revealed]) {
+  opacity: 0;
+  transform: translate3d(-56px, 0, 0);
+  filter: blur(6px);
 }
-html.site-reveal [data-reveal='zoom'] {
-  transform: scale(0.94);
+[data-reveal='right']:not([data-revealed]) {
+  opacity: 0;
+  transform: translate3d(56px, 0, 0);
+  filter: blur(6px);
 }
-html.site-reveal [data-reveal].is-visible {
-  opacity: 1;
-  transform: none;
+/* Images : rideau qui se lève sur le contenu du bloc (le bloc lui-même reste mesurable par l'observateur),
+   la photo se pose en dézoomant. */
+[data-reveal='unveil']:not([data-reveal='done']) > :is(img, :has(img)) {
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 1.3s cubic-bezier(0.77, 0, 0.18, 1) var(--reveal-delay, 0ms);
+}
+[data-reveal='unveil']:not([data-revealed]) > :is(img, :has(img)) {
+  clip-path: inset(100% 0 0 0);
+}
+/* Voiles et textes posés sur la photo : ils arrivent en fondu une fois le rideau levé. */
+[data-reveal='unveil']:not([data-reveal='done']) > :not(img, :has(img)) {
+  transition:
+    opacity 0.8s ease calc(var(--reveal-delay, 0ms) + 450ms),
+    translate 0.9s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--reveal-delay, 0ms) + 450ms);
+}
+[data-reveal='unveil']:not([data-revealed]) > :not(img, :has(img)) {
+  opacity: 0;
+  translate: 0 14px;
+}
+/* Image seule : fondu, du flou au net, en se posant. */
+[data-reveal='zoom']:not([data-revealed]) {
+  opacity: 0;
+  filter: blur(8px);
+  scale: 1.08;
+}
+[data-reveal='zoom']:not([data-reveal='done']) {
+  transition:
+    opacity 1s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+    filter 1s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+    scale 1.6s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
+}
+[data-reveal]:not([data-reveal='done']) [data-reveal-media] {
+  transition:
+    scale 1.8s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+    filter 0.9s ease,
+    transform 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-reveal]:not([data-revealed]) [data-reveal-media] {
+  scale: 1.18;
+}
+
+/* Changement de page : la nouvelle page entre en fondu, du flou au net. */
+.site-page-in {
+  animation: site-page-in 0.85s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@keyframes site-page-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+    filter: blur(8px);
+  }
+}
+/* Barre de chargement entre deux pages : violet → vert, avec une lueur en tête. */
+.site-nav-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 70;
+  height: 3px;
+  pointer-events: none;
+}
+.site-nav-progress > span {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(90deg, #670cd7, #8d4df0 55%, #0aba00);
+  box-shadow:
+    0 0 10px rgb(10 186 0 / 0.7),
+    0 0 4px rgb(103 12 215 / 0.6);
+}
+.site-nav-progress[data-state='loading'] > span {
+  animation: site-nav-load 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+}
+.site-nav-progress[data-state='done'] > span {
+  width: 100%;
+  opacity: 0;
+  transition:
+    width 0.3s ease-out,
+    opacity 0.35s ease 0.3s;
+}
+@keyframes site-nav-load {
+  from {
+    width: 0;
+  }
+  8% {
+    width: 35%;
+  }
+  to {
+    width: 88%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    clip-path: none !important;
+    scale: none !important;
+  }
+  [data-reveal] > * {
+    clip-path: none !important;
+    opacity: 1 !important;
+    translate: none !important;
+  }
+  [data-reveal-media] {
+    scale: none !important;
+  }
+  .site-page-in {
+    animation: none;
+  }
+  .site-nav-progress {
+    display: none;
+  }
 }
 
 @keyframes site-progress {
