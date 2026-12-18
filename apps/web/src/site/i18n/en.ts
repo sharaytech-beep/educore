@@ -705,6 +705,9 @@ export const EN: Record<string, string> = {
   'Toutes les vidéos': 'All videos',
   'Voir la chaîne YouTube': 'View the YouTube channel',
   'En images': 'In pictures',
+  'Fiers de nos diplômés': 'Proud of our graduates',
+  'Des professionnels de santé prêts pour le terrain':
+    'Healthcare professionals ready for the field',
   'Nos vidéos': 'Our videos',
   'Voir toutes les vidéos': 'See all videos',
   'S’abonner à la chaîne YouTube': 'Subscribe to the YouTube channel',

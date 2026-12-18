@@ -135,7 +135,18 @@ async function TopBar() {
           </Link>
           <span className="text-[#0ABA00]">|</span>
           {/* Entrée dans l'application EDUCORE (connexion du personnel, des étudiants, des enseignants et des parents). */}
-          <Link href="/connexion" className="font-semibold hover:underline">
+          <Link
+            href="/connexion"
+            className="inline-flex items-center gap-1.5 font-semibold hover:underline"
+          >
+            <img
+              src="/icons/icon.svg"
+              alt=""
+              aria-hidden
+              width={18}
+              height={18}
+              className="size-[18px] rounded-[5px] ring-1 ring-white/40"
+            />
             EDUCORE
           </Link>
           <span className="text-[#0ABA00]">|</span>

@@ -217,11 +217,18 @@ export const SLIDES = [
     href: '/admission',
   },
   {
-    title: 'Apprendre en pratiquant',
-    subtitle: 'Salles de simulation et travaux pratiques',
-    image: slide('simulation-et-stethoscope'),
-    position: '78% 30%',
+    title: 'Fiers de nos diplômés',
+    subtitle: 'Des professionnels de santé prêts pour le terrain',
+    image: slide('diplomees'),
+    position: '50% 25%',
     href: '/formations',
+  },
+  {
+    title: 'Réussir ensemble',
+    subtitle: 'Un encadrement proche de chaque étudiant',
+    image: slide('etudiantes-en-cours'),
+    position: '45% 35%',
+    href: '/institut',
   },
   {
     title: 'Une communauté, une passion',
@@ -238,11 +245,11 @@ export const SLIDES = [
     href: '/formations',
   },
   {
-    title: 'Réussir ensemble',
-    subtitle: 'Un encadrement proche de chaque étudiant',
-    image: slide('etudiantes-en-cours'),
-    position: '45% 35%',
-    href: '/institut',
+    title: 'Apprendre en pratiquant',
+    subtitle: 'Salles de simulation et travaux pratiques',
+    image: slide('simulation-et-stethoscope'),
+    position: '60% 30%',
+    href: '/formations',
   },
 ];
 

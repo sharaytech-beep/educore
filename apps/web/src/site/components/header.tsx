@@ -93,7 +93,19 @@ export function SiteHeader({ visitor = null }: { visitor?: string | null }) {
             <Link href="/application" onClick={() => setOpen(false)}>
               {T('Application mobile')}
             </Link>
-            <Link href="/connexion" onClick={() => setOpen(false)} className="font-semibold">
+            <Link
+              href="/connexion"
+              onClick={() => setOpen(false)}
+              className="inline-flex items-center gap-1.5 font-semibold"
+            >
+              <img
+                src="/icons/icon.svg"
+                alt=""
+                aria-hidden
+                width={18}
+                height={18}
+                className="size-[18px] rounded-[5px]"
+              />
               {visitor ? T('Mon espace EDUCORE') : 'EDUCORE'}
             </Link>
           </div>
