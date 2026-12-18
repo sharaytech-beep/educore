@@ -5,8 +5,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 /**
  * Mouvement du site public :
- * - apparition des blocs au défilement (textes qui montent, cartes en cascade, colonnes par les côtés,
- *   images dévoilées en rideau avec un zoom qui se pose) ; aucun balisage à poser dans les pages ;
+ * - apparition des blocs au défilement avec parallaxe (« Parallax fade appear ») : textes qui montent, cartes en
+ *   cascade, colonnes par les côtés, images dévoilées en rideau, puis chaque bloc flotte à sa vitesse ;
+ * - boutons remplis de gauche à droite au survol (« Fill Left to Right ») ;
+ * - aucun balisage à poser dans les pages ;
  * - barre de chargement violet → vert pendant le passage d'une page à l'autre.
  * Rien ne bouge si le visiteur a demandé moins d'animations (prefers-reduced-motion).
  */
@@ -109,12 +111,29 @@ function useScrollReveal(pathname: string) {
       });
       if (entering.length) reveal(entering);
     };
+    /**
+     * Parallaxe : chaque bloc flotte selon sa distance au centre de l'écran, les images plus que les textes.
+     * Toutes les mesures d'abord, puis toutes les écritures (pas de recalcul de mise en page à chaque bloc).
+     */
+    const parallax = () => {
+      const vh = window.innerHeight;
+      const range = window.innerWidth < 768 ? 16 : 30;
+      const moves: Array<[HTMLElement, number]> = [];
+      document.querySelectorAll<HTMLElement>('[data-depth]').forEach((el) => {
+        const box = el.getBoundingClientRect();
+        if (box.bottom < -200 || box.top > vh + 200) return;
+        const offset = (box.top + box.height / 2 - vh / 2) * Number(el.dataset.depth);
+        moves.push([el, Math.max(-range, Math.min(range, offset))]);
+      });
+      moves.forEach(([el, y]) => el.style.setProperty('--py', `${y.toFixed(1)}px`));
+    };
     let frame = 0;
     const onScroll = () => {
       if (frame) return;
       frame = window.requestAnimationFrame(() => {
         frame = 0;
         catchUp();
+        parallax();
       });
     };
 
@@ -125,6 +144,7 @@ function useScrollReveal(pathname: string) {
           const effect = effectFor(el, firstScan);
           if (!effect) return;
           el.setAttribute('data-reveal', effect);
+          if (effect !== 'zoom') el.dataset.depth = effect === 'unveil' ? '0.07' : '0.04';
           if (effect === 'unveil') {
             el.querySelectorAll('img').forEach((m) => m.setAttribute('data-reveal-media', ''));
           }
@@ -136,7 +156,9 @@ function useScrollReveal(pathname: string) {
       });
     };
     scan(true);
+    parallax();
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
 
     // Contenu arrivé plus tard (listes chargées, onglets) : animé s'il est encore sous l'écran.
     let timer = 0;
@@ -151,6 +173,7 @@ function useScrollReveal(pathname: string) {
       mo.disconnect();
       observer.disconnect();
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
       window.cancelAnimationFrame(frame);
       window.clearTimeout(timer);
       // Un bloc en cours d'animation est rendu tout de suite à son état final.
@@ -161,6 +184,57 @@ function useScrollReveal(pathname: string) {
           el.setAttribute('data-reveal', 'done');
           el.style.removeProperty('--reveal-delay');
         });
+    };
+  }, [pathname]);
+}
+
+/** Couleur de remplissage d'un bouton selon son fond : le vert se remplit de violet, le reste de vert ou de violet. */
+function fillOf(el: HTMLElement): { base: string; fill: string } | null {
+  const cs = getComputedStyle(el);
+  if (cs.position === 'fixed' || cs.display === 'none') return null;
+  const [r = 0, g = 0, b = 0, a = 1] = (cs.backgroundColor.match(/[\d.]+/g) ?? []).map(Number);
+  if (!cs.backgroundColor.startsWith('rgb') || a < 0.6) return null;
+  const box = el.getBoundingClientRect();
+  if (box.width < 64 || box.height < 26 || box.height > 72 || !el.textContent?.trim()) return null;
+  const green = g > r + 40 && g > b + 40;
+  const violet = b > g + 60 && r > g;
+  return { base: cs.backgroundColor, fill: green ? '#670CD7' : violet ? '#0ABA00' : '#670CD7' };
+}
+
+/** Boutons du site (« Fill Left to Right ») : repérés à leur fond plein, sans balisage dans les pages. */
+function useButtonFill(pathname: string) {
+  useEffect(() => {
+    const site = document.querySelector('.iup-site');
+    if (!site) return;
+    const check = (el: HTMLElement) => {
+      if (el.hasAttribute('data-fill-checked') || el.closest('[data-no-fill]')) return;
+      const colours = fillOf(el);
+      // Bouton encore masqué (menu fermé) : on le regardera quand il sera visible.
+      if (!colours && el.getBoundingClientRect().width === 0) return;
+      el.setAttribute('data-fill-checked', '');
+      if (!colours) return;
+      el.style.setProperty('--fill-base', colours.base);
+      el.style.setProperty('--fill', colours.fill);
+      el.setAttribute('data-fill', '');
+    };
+    const scan = () => site.querySelectorAll<HTMLElement>('a, button').forEach(check);
+    scan();
+    let timer = 0;
+    const mo = new MutationObserver(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(scan, 150);
+    });
+    mo.observe(site, { childList: true, subtree: true });
+    // Filet : un bouton apparu sans changement du document (menu ouvert) est repéré au premier passage de la souris.
+    const over = (e: PointerEvent) => {
+      const el = e.target instanceof Element ? e.target.closest<HTMLElement>('a, button') : null;
+      if (el && site.contains(el)) check(el);
+    };
+    site.addEventListener('pointerover', over as EventListener);
+    return () => {
+      mo.disconnect();
+      window.clearTimeout(timer);
+      site.removeEventListener('pointerover', over as EventListener);
     };
   }, [pathname]);
 }
@@ -210,6 +284,7 @@ function useNavProgress(pathname: string) {
 export function SiteMotion() {
   const pathname = usePathname();
   useScrollReveal(pathname);
+  useButtonFill(pathname);
   const nav = useNavProgress(pathname);
   if (nav === 'idle') return null;
   return (

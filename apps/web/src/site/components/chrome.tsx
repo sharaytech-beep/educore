@@ -6,7 +6,6 @@ import { getMe } from '@/lib/session';
 import { FORMATIONS } from '../content/formations';
 import { FOOTER_HOME, FOOTER_LINKS, SITE } from '../content/site';
 import { LangProvider, LangSwitch } from '../i18n/client';
-import { HoverLight } from './hover-light';
 import { SiteMotion } from './site-motion';
 import { getLang, getT } from '../i18n/server';
 import { DICTS, translateFee } from '../i18n/dict';
@@ -425,7 +424,6 @@ export async function SiteShell({ children }: { children: ReactNode }) {
   return (
     <LangProvider lang={lang}>
       <div className="iup-site bg-white font-[family-name:var(--font-roboto)] leading-[1.6] text-[#54595F]">
-        <HoverLight />
         <SiteMotion />
         <div className="sticky top-0 z-40">
           <TopBar />

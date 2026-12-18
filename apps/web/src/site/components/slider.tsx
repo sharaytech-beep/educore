@@ -12,16 +12,29 @@ const SWIPE = 45;
 const delay = (ms: number) => ({ '--rise-delay': `${ms}ms` }) as CSSProperties;
 
 /**
- * Diaporama de l'accueil : zoom lent, double voile (violet nuit qui monte du bas, puis violet et vert du logo), textes
+ * Diaporama de l'accueil, en « double slider » : la nouvelle diapositive se dévoile précédée d'un voile aux couleurs
+ * du logo, sa photo glisse en contre-mouvement, l'ancienne s'éloigne dessous. Zoom lent, double voile (violet nuit qui monte du bas, puis violet et vert du logo), textes
  * en cascade, flèches, glissement au doigt. La barre de progression commande le défilement : il s'arrête avec elle
  * (pause, survol, clavier) et reste manuel si le visiteur a réduit les animations.
  */
 export function HomeSlider() {
-  const [index, setIndex] = useState(0);
+  const [{ index, prev, dir }, setShow] = useState<{
+    index: number;
+    prev: number | null;
+    dir: 1 | -1;
+  }>({ index: 0, prev: null, dir: 1 });
   const [paused, setPaused] = useState(false);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const T = useTr();
-  const go = (step: number) => setIndex((i) => (i + step + SLIDES.length) % SLIDES.length);
+  const go = (step: number) =>
+    setShow((s) => ({
+      index: (s.index + step + SLIDES.length) % SLIDES.length,
+      prev: s.index,
+      dir: step > 0 ? 1 : -1,
+    }));
+  const goTo = (i: number) =>
+    setShow((s) => (i === s.index ? s : { index: i, prev: s.index, dir: i > s.index ? 1 : -1 }));
+  const way = dir > 0 ? 'next' : 'prev';
 
   return (
     <section
@@ -45,22 +58,35 @@ export function HomeSlider() {
     >
       {SLIDES.map((s, i) => {
         const active = i === index;
+        const leaving = i === prev && !active;
         const rise = active ? 'site-rise' : '';
+        // Diapositive qui entre (au-dessus), qui sort (dessous), ou cachée.
+        const motion = active
+          ? `z-[2] ${prev === null ? '' : `site-ds-in-${way}`}`
+          : leaving
+            ? `z-[1] site-ds-out-${way} pointer-events-none`
+            : 'pointer-events-none opacity-0';
         return (
-          <div
-            key={s.title}
-            className={`absolute inset-0 transition-opacity duration-[1200ms] ease-in-out ${active ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
-            aria-hidden={!active}
-          >
-            <img
-              src={s.image}
-              alt=""
-              fetchPriority={i === 0 ? 'high' : 'auto'}
-              className="site-kenburns size-full object-cover"
-            />
+          <div key={s.title} className={`absolute inset-0 ${motion}`} aria-hidden={!active}>
+            <div className="site-ds-img absolute inset-0">
+              <img
+                src={s.image}
+                alt=""
+                fetchPriority={i === 0 ? 'high' : 'auto'}
+                className="site-kenburns size-full object-cover"
+              />
+            </div>
             {/* Voile 1 : violet nuit, dense en bas pour le texte. Voile 2 : couleurs du logo, en biais. */}
             <div className="absolute inset-0 bg-gradient-to-t from-[#23014E]/90 via-[#23014E]/40 to-[#23014E]/10" />
             <div className="absolute inset-0 bg-[linear-gradient(115deg,rgb(103_12_215/0.45)_0%,rgb(103_12_215/0.12)_45%,rgb(10_186_0/0.28)_100%)]" />
+            {/* Second plan du « double slider » : voile violet → vert qui ouvre la marche puis s'efface. */}
+            {active && prev !== null && (
+              <div
+                key={`${index}-${prev}`}
+                className={`site-ds-panel site-ds-panel-${way} absolute inset-0`}
+                aria-hidden
+              />
+            )}
             <div className="absolute inset-x-0 bottom-[92px] flex flex-col items-center px-5 text-center text-white md:bottom-[112px]">
               <h2
                 className={`${rise} max-w-4xl font-[family-name:var(--font-roboto)] text-[32px] leading-[1.15] font-black tracking-wide text-balance [text-shadow:0_2px_14px_rgba(35,1,78,0.6)] md:text-[54px]`}
@@ -106,20 +132,20 @@ export function HomeSlider() {
           type="button"
           aria-label={T(label)}
           onClick={() => go(step)}
-          className={`absolute top-1/2 ${side} hidden size-12 -translate-y-1/2 place-items-center rounded-full bg-white/15 text-white ring-1 ring-white/35 backdrop-blur-sm transition hover:bg-[#0ABA00] hover:ring-[#0ABA00] md:grid`}
+          className={`absolute top-1/2 ${side} z-[3] hidden size-12 -translate-y-1/2 place-items-center rounded-full bg-white/15 text-white ring-1 ring-white/35 backdrop-blur-sm transition hover:bg-[#0ABA00] hover:ring-[#0ABA00] md:grid`}
         >
           <Icon className="size-6" aria-hidden />
         </button>
       ))}
 
-      <div className="absolute inset-x-0 bottom-6 flex items-center justify-center gap-2 md:bottom-9">
+      <div className="absolute inset-x-0 bottom-6 z-[3] flex items-center justify-center gap-2 md:bottom-9">
         {SLIDES.map((s, i) => (
           <button
             key={s.title}
             type="button"
             aria-label={`${T('Diapositive')} ${i + 1} : ${T(s.title)}`}
             aria-current={i === index}
-            onClick={() => setIndex(i)}
+            onClick={() => goTo(i)}
             className="w-12 py-3 md:w-16"
           >
             <span className="block h-1 overflow-hidden rounded-full bg-white/35">
