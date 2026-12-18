@@ -11,7 +11,9 @@ import {
   type CurriculumSummary,
   type LevelDto,
   type PaginatedResult,
+  type ProgramDetail,
   type ProgramDto,
+  type SpecializationDto,
 } from '@educore/validation';
 import {
   FileSpreadsheet,
@@ -271,7 +273,17 @@ function ProgramCard({
   const toast = useToast();
   const router = useRouter();
   const canBuildCurriculum = useCan('academics.curriculum.manage');
-  const [creatingCurriculum, setCreatingCurriculum] = useState(false);
+  /** `null` : programme commun ; liste : spécialités encore sans programme. */
+  const [creatingCurriculum, setCreatingCurriculum] = useState<{
+    only?: SpecializationDto[];
+  } | null>(null);
+  // Spécialités lues seulement quand un programme existe déjà : il peut en manquer pour les autres.
+  const detail = useApi<ProgramDetail>(
+    canBuildCurriculum && openYear && curricula.length > 0 ? `/programs/${program.id}` : null,
+  );
+  const freeSpecializations = (detail.data?.specializations ?? []).filter(
+    (s) => !s.archivedAt && !curricula.some((c) => c.specializationId === s.id),
+  );
   const [adding, setAdding] = useState<LevelDto | null>(null);
   const [stopping, setStopping] = useState(false);
   const [completing, setCompleting] = useState(false);
@@ -388,12 +400,23 @@ function ProgramCard({
           {curricula.length === 0 && canBuildCurriculum && openYear && (
             <button
               type="button"
-              onClick={() => setCreatingCurriculum(true)}
+              onClick={() => setCreatingCurriculum({})}
               className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-warning px-3 py-1 font-medium text-navy hover:border-primary hover:bg-primary-light hover:text-primary"
               title="Sans programme des cours, pas de notes, de délibération ni de bulletin"
             >
               <Plus className="size-4" aria-hidden />
               Créer le programme des cours
+            </button>
+          )}
+          {curricula.length > 0 && freeSpecializations.length > 0 && openYear && (
+            <button
+              type="button"
+              onClick={() => setCreatingCurriculum({ only: freeSpecializations })}
+              className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-line px-3 py-1 font-medium text-primary hover:border-primary hover:bg-primary-light"
+              title={`Sans programme : ${freeSpecializations.map((s) => s.name).join(', ')}`}
+            >
+              <Plus className="size-4" aria-hidden />
+              Programme d’une autre spécialité
             </button>
           )}
           {curricula.length === 0 && !canBuildCurriculum && year && (
@@ -514,8 +537,8 @@ function ProgramCard({
         )}
       </Dialog>
       <Dialog
-        open={creatingCurriculum}
-        onClose={() => setCreatingCurriculum(false)}
+        open={creatingCurriculum !== null}
+        onClose={() => setCreatingCurriculum(null)}
         title={`Programme des cours — ${program.name}`}
       >
         {creatingCurriculum && openYear && (
@@ -524,7 +547,8 @@ function ProgramCard({
             years={[openYear]}
             defaultYearId={openYear.id}
             defaultProgramId={program.id}
-            onCancel={() => setCreatingCurriculum(false)}
+            only={creatingCurriculum.only}
+            onCancel={() => setCreatingCurriculum(null)}
             onSaved={(id) => router.push(`/academique/maquettes/${id}`)}
           />
         )}

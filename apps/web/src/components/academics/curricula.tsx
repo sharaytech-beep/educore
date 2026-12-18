@@ -6,6 +6,7 @@ import {
   type CurriculumSubjectDto,
   type PaginatedResult,
   type ProgramDetail,
+  type SpecializationDto,
   type SubjectDto,
   type TeachingUnitDto,
 } from '@educore/validation';
@@ -38,6 +39,7 @@ export function NewCurriculumForm({
   years,
   defaultYearId,
   defaultProgramId,
+  only,
   onCancel,
   onSaved,
 }: {
@@ -45,19 +47,22 @@ export function NewCurriculumForm({
   years: { id: string; name: string }[];
   defaultYearId: string;
   defaultProgramId: string;
+  /** Spécialités encore sans programme : le tronc commun n'est alors plus proposé. */
+  only?: SpecializationDto[];
   onCancel: () => void;
   onSaved: (id: string) => void;
 }) {
   const [programId, setProgramId] = useState(defaultProgramId || programs[0]?.id || '');
   const program = useApi<ProgramDetail>(programId ? `/programs/${programId}` : null);
-  const specializations = (program.data?.specializations ?? []).filter((s) => !s.archivedAt);
+  const specializations =
+    only ?? (program.data?.specializations ?? []).filter((s) => !s.archivedAt);
   const initialYear = years.some((y) => y.id === defaultYearId)
     ? defaultYearId
     : (years[0]?.id ?? '');
 
   return (
     <EntityForm
-      initial={{ academicYearId: initialYear, specializationId: '', notes: '' }}
+      initial={{ academicYearId: initialYear, specializationId: only?.[0]?.id ?? '', notes: '' }}
       path="/curricula"
       method="POST"
       transform={(f) => ({
@@ -101,7 +106,7 @@ export function NewCurriculumForm({
             onChange={(e) => set('specializationId', e.target.value)}
             error={fieldError(error, 'specializationId')}
           >
-            <option value="">Tronc commun (toute la formation)</option>
+            {!only && <option value="">Tronc commun (toute la formation)</option>}
             {specializations.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
