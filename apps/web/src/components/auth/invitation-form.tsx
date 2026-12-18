@@ -13,8 +13,9 @@ export interface InvitationPreview {
   email: string;
   roleName: string;
   accountExists: boolean;
-  /** Invitation à l'espace étudiant : identité reprise du dossier. */
+  /** Identité déjà connue (dossier étudiant, fiche enseignant ou du personnel) : pas à ressaisir. */
   holder?: { firstName: string; lastName: string } | null;
+  holderKind?: 'student' | 'staff' | null;
 }
 
 export function AcceptInvitationForm({
@@ -24,6 +25,7 @@ export function AcceptInvitationForm({
   token: string;
   preview: InvitationPreview;
 }) {
+  const student = preview.holderKind === 'student' || (preview.holder && !preview.holderKind);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [password, setPassword] = useState('');
@@ -62,7 +64,7 @@ export function AcceptInvitationForm({
     return (
       <div className="space-y-4">
         <Alert tone="success">
-          {preview.holder
+          {preview.holder && student
             ? 'Votre compte est créé : connectez-vous avec votre adresse e-mail et votre mot de passe pour ouvrir votre espace étudiant.'
             : `Bienvenue ! Vous avez rejoint ${preview.institutionName}.`}
         </Alert>
@@ -82,8 +84,15 @@ export function AcceptInvitationForm({
           <strong>
             {preview.holder.firstName} {preview.holder.lastName}
           </strong>{' '}
-          ! Choisissez votre mot de passe pour ouvrir votre espace étudiant. Vous vous connecterez
-          avec <strong>{preview.email}</strong>.
+          !{' '}
+          {preview.accountExists
+            ? student
+              ? 'Acceptez pour ouvrir votre espace étudiant.'
+              : `Rôle proposé : ${preview.roleName}.`
+            : student
+              ? 'Choisissez votre mot de passe pour ouvrir votre espace étudiant.'
+              : `Choisissez votre mot de passe pour rejoindre ${preview.institutionName} (${preview.roleName}).`}{' '}
+          Vous vous connecterez avec <strong>{preview.email}</strong>.
         </Alert>
       ) : (
         <Alert tone="info">

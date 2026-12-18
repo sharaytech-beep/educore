@@ -147,6 +147,34 @@ export class InvitationRepository {
     return result.count === 1;
   }
 
+  /**
+   * Fiche enseignant, sinon fiche du personnel, enregistrée à cette adresse dans l'établissement courant :
+   * la personne invitée n'a pas à ressaisir le nom que l'établissement connaît déjà.
+   */
+  async staffIdentityByEmail(
+    email: string,
+    client: Client = this.prisma.db,
+  ): Promise<{ firstName: string; lastName: string } | null> {
+    const where = { email: { equals: email, mode: 'insensitive' as const }, deletedAt: null };
+    const select = { firstName: true, lastName: true };
+    const orderBy = { createdAt: 'asc' as const };
+    return (
+      (await client.teacher.findFirst({ where, select, orderBy })) ??
+      (await client.employee.findFirst({ where, select, orderBy }))
+    );
+  }
+
+  /** Relie le nouveau compte aux fiches enseignant et personnel de la même adresse qui n'en ont pas encore. */
+  async linkStaff(tx: TenantTransactionClient, email: string, userId: string): Promise<void> {
+    const where = {
+      email: { equals: email, mode: 'insensitive' as const },
+      userId: null,
+      deletedAt: null,
+    };
+    await tx.teacher.updateMany({ where, data: { userId } });
+    await tx.employee.updateMany({ where, data: { userId } });
+  }
+
   findUserByEmail(tx: TenantTransactionClient, email: string) {
     return tx.user.findUnique({ where: { email } });
   }

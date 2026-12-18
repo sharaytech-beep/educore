@@ -30,8 +30,13 @@ export interface InvitationPreview {
   email: string;
   roleName: string;
   accountExists: boolean;
-  /** Invitation à l'espace étudiant : nom et prénom repris du dossier, la personne ne les ressaisit pas. */
+  /**
+   * Nom et prénom déjà connus de l'établissement (dossier étudiant, fiche enseignant ou fiche du personnel) :
+   * la personne ne les ressaisit pas.
+   */
   holder: { firstName: string; lastName: string } | null;
+  /** `student` : invitation à l'espace étudiant. */
+  holderKind: 'student' | 'staff' | null;
 }
 
 /**
@@ -324,6 +329,9 @@ export class InvitationService {
       const invitation = await this.repository.findByTokenHash(tokenHash);
       if (!invitation || !this.isUsable(invitation)) throw INVALID;
       const user = await this.repository.findUserIdByEmail(invitation.email);
+      const staff = invitation.student
+        ? null
+        : await this.repository.staffIdentityByEmail(invitation.email);
       return {
         institutionName: invitation.institution.name,
         email: invitation.email,
@@ -331,7 +339,8 @@ export class InvitationService {
         accountExists: Boolean(user),
         holder: invitation.student
           ? { firstName: invitation.student.firstName, lastName: invitation.student.lastName }
-          : null,
+          : staff,
+        holderKind: invitation.student ? 'student' : staff ? 'staff' : null,
       };
     });
   }
@@ -358,9 +367,12 @@ export class InvitationService {
           );
         }
         if (!user) {
-          // Espace étudiant : l'identité vient du dossier.
-          const firstName = invitation.student?.firstName ?? input.firstName;
-          const lastName = invitation.student?.lastName ?? input.lastName;
+          // Identité reprise du dossier étudiant, sinon de la fiche enseignant ou du personnel.
+          const known =
+            invitation.student ??
+            (await this.repository.staffIdentityByEmail(invitation.email, tx));
+          const firstName = known?.firstName ?? input.firstName;
+          const lastName = known?.lastName ?? input.lastName;
           const details = [
             ...(!firstName ? [{ path: 'firstName', message: 'Ce champ est obligatoire.' }] : []),
             ...(!lastName ? [{ path: 'lastName', message: 'Ce champ est obligatoire.' }] : []),
@@ -398,6 +410,9 @@ export class InvitationService {
         });
         if (invitation.studentId) {
           await this.linkStudent(tx, invitation.studentId, user.id);
+        } else {
+          // Fiche enseignant ou du personnel à la même adresse : reliée au compte (appel, notes, congés).
+          await this.repository.linkStaff(tx, invitation.email, user.id);
         }
         await this.audit.log(
           {
