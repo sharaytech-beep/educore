@@ -690,6 +690,11 @@ html:has(.lp-scroll) {
   }
 }
 /* Barre de défilement de la page : vert du logo, sur le site public seulement. */
+/* Rien ne dépasse sur les côtés du site (photos agrandies avant leur apparition, rideaux, halos) : sans cela, sur
+   iPhone, la page glisse de côté. « clip » ne crée pas de zone de défilement : l'en-tête collant continue de marcher. */
+.iup-site {
+  overflow-x: clip;
+}
 html:has(.iup-site) {
   scrollbar-color: #0aba00 #eefbee;
 }
