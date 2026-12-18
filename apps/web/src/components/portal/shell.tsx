@@ -4,6 +4,7 @@ import { PORTAL_HOMES, type PortalChildDto, type PortalMeDto } from '@educore/va
 import {
   Briefcase,
   BookOpen,
+  ChevronLeft,
   CalendarDays,
   ClipboardCheck,
   FileText,
@@ -33,6 +34,7 @@ import { apiFetch } from '@/lib/api-client';
 import { brandStyle } from '@/lib/theme';
 import { EducoreMark } from '@/components/ui/educore-mark';
 import { cn } from '@/lib/utils';
+import { BottomSheet, PullToRefresh } from './app-chrome';
 
 export type PortalKind = 'student' | 'teacher' | 'guardian';
 
@@ -154,6 +156,16 @@ export function PortalShell({
   const active = (href: string) =>
     href === PORTAL_HOME[kind] ? pathname === href : pathname.startsWith(href);
   const secondary = [...tabs.filter((t) => !t.primary), ...COMMON];
+  const isHome = pathname === PORTAL_HOME[kind];
+  // Titre de l'écran sur téléphone : la rubrique la plus précise qui correspond à l'adresse.
+  const current = [...tabs, ...COMMON]
+    .filter((t) => t.href !== PORTAL_HOME[kind] && pathname.startsWith(t.href))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+
+  function back() {
+    if (window.history.length > 1) router.back();
+    else router.push(withChild(PORTAL_HOME[kind]));
+  }
 
   async function logout() {
     await apiFetch('/auth/logout', { method: 'POST' });
@@ -162,7 +174,10 @@ export function PortalShell({
   }
 
   return (
-    <div style={brandStyle(institution?.brand)} className="min-h-screen bg-surface text-navy">
+    <div
+      style={brandStyle(institution?.brand)}
+      className="app-portal min-h-screen bg-surface text-navy"
+    >
       <ToastProvider>
         <PortalContext.Provider value={{ kind, me: portal }}>
           {/* Grand écran : menu à gauche, comme le back-office. */}
@@ -251,7 +266,29 @@ export function PortalShell({
                 aria-hidden
               />
               <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 md:h-16 md:px-8">
-                <Link href={PORTAL_HOME[kind]} className="flex min-w-0 flex-1 items-center gap-2.5">
+                {/* Téléphone, hors accueil : retour et titre de l'écran, comme dans une application. */}
+                {!isHome && (
+                  <div className="flex min-w-0 flex-1 items-center gap-1 md:hidden">
+                    <button
+                      type="button"
+                      onClick={back}
+                      aria-label="Retour"
+                      className="app-press -ml-2 flex size-10 shrink-0 items-center justify-center rounded-full text-navy active:bg-surface"
+                    >
+                      <ChevronLeft className="size-6" />
+                    </button>
+                    <span className="truncate text-[17px] font-semibold text-navy">
+                      {current?.label ?? PORTAL_LABELS[kind]}
+                    </span>
+                  </div>
+                )}
+                <Link
+                  href={PORTAL_HOME[kind]}
+                  className={cn(
+                    'min-w-0 flex-1 items-center gap-2.5',
+                    isHome ? 'flex' : 'hidden md:flex',
+                  )}
+                >
                   {institution?.emblemUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -333,34 +370,19 @@ export function PortalShell({
             </header>
 
             <main className="mx-auto max-w-6xl px-4 pb-28 pt-5 md:px-8 md:pb-10 md:pt-8">
-              {children}
+              <div key={pathname} className="app-page">
+                {children}
+              </div>
             </main>
+            <PullToRefresh />
           </div>
 
-          {/* Mobile : barre d'onglets fixée en bas, « Plus » pour le reste. */}
+          {/* Mobile : barre d'onglets fixée en bas (onglet actif sur une pastille), « Plus » ouvre un panneau. */}
           <nav
-            className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+            className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
             aria-label={`${PORTAL_LABELS[kind]} (mobile)`}
           >
-            {moreOpen && (
-              <div className="grid grid-cols-3 gap-2 border-b border-line p-3">
-                {secondary.map((t) => (
-                  <Link
-                    key={t.href}
-                    href={withChild(t.href)}
-                    onClick={() => setMoreOpen(false)}
-                    className={cn(
-                      'flex flex-col items-center gap-1 rounded-lg p-2 text-xs',
-                      active(t.href) ? 'bg-primary-light text-primary' : 'text-navy',
-                    )}
-                  >
-                    {t.icon}
-                    {t.label}
-                  </Link>
-                ))}
-              </div>
-            )}
-            <div className="flex">
+            <div className="flex px-1 pt-1.5 pb-1">
               {tabs
                 .filter((t) => t.primary)
                 .map((t) => (
@@ -370,28 +392,92 @@ export function PortalShell({
                     onClick={() => setMoreOpen(false)}
                     aria-current={active(t.href) ? 'page' : undefined}
                     className={cn(
-                      'flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium',
-                      active(t.href) ? 'text-primary' : 'text-muted',
+                      'app-press flex min-w-0 flex-1 flex-col items-center gap-1 text-[11px]',
+                      active(t.href) ? 'font-semibold text-primary' : 'font-medium text-muted',
                     )}
                   >
-                    {t.icon}
-                    {t.short ?? t.label}
+                    <span
+                      className={cn(
+                        'flex h-8 w-14 items-center justify-center rounded-full transition-colors',
+                        active(t.href) && 'bg-primary-light',
+                      )}
+                    >
+                      {t.icon}
+                    </span>
+                    <span className="truncate">{t.short ?? t.label}</span>
                   </Link>
                 ))}
               <button
                 type="button"
-                onClick={() => setMoreOpen((o) => !o)}
+                onClick={() => setMoreOpen(true)}
                 aria-expanded={moreOpen}
                 className={cn(
-                  'flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium',
-                  moreOpen ? 'text-primary' : 'text-muted',
+                  'app-press flex min-w-0 flex-1 flex-col items-center gap-1 text-[11px]',
+                  moreOpen || secondary.some((t) => active(t.href))
+                    ? 'font-semibold text-primary'
+                    : 'font-medium text-muted',
                 )}
               >
-                <MoreHorizontal className="size-5" aria-hidden />
+                <span
+                  className={cn(
+                    'flex h-8 w-14 items-center justify-center rounded-full transition-colors',
+                    (moreOpen || secondary.some((t) => active(t.href))) && 'bg-primary-light',
+                  )}
+                >
+                  <MoreHorizontal className="size-5" aria-hidden />
+                </span>
                 Plus
               </button>
             </div>
           </nav>
+
+          <BottomSheet open={moreOpen} onClose={() => setMoreOpen(false)} title="Tous les services">
+            <div className="mb-4 flex items-center gap-3 rounded-2xl bg-surface p-3">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-white">
+                {`${me.user.firstName.charAt(0)}${me.user.lastName.charAt(0)}`.toUpperCase()}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold text-navy">
+                  {me.user.firstName} {me.user.lastName}
+                </span>
+                <span className="block truncate text-xs text-muted">
+                  {institution?.name ?? PORTAL_LABELS[kind]}
+                </span>
+              </span>
+            </div>
+            <div className="grid grid-cols-4 gap-x-2 gap-y-4">
+              {secondary.map((t) => (
+                <Link
+                  key={t.href}
+                  href={withChild(t.href)}
+                  onClick={() => setMoreOpen(false)}
+                  aria-current={active(t.href) ? 'page' : undefined}
+                  className="app-press flex flex-col items-center gap-1.5 text-center text-[11px] leading-tight font-medium text-navy"
+                >
+                  <span
+                    className={cn(
+                      'flex size-12 items-center justify-center rounded-2xl [&_svg]:size-[22px]',
+                      active(t.href) ? 'bg-primary text-white' : 'bg-primary-light text-primary',
+                    )}
+                  >
+                    {t.icon}
+                  </span>
+                  {t.label}
+                </Link>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setMoreOpen(false);
+                void logout();
+              }}
+              className="app-press mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-line py-3 text-sm font-medium text-danger"
+            >
+              <LogOut className="size-4" aria-hidden />
+              Se déconnecter
+            </button>
+          </BottomSheet>
         </PortalContext.Provider>
       </ToastProvider>
     </div>
@@ -401,9 +487,12 @@ export function PortalShell({
 /** Titre de page des portails. */
 export function PortalTitle({ title, description }: { title: string; description?: ReactNode }) {
   return (
-    <div className="mb-5">
-      <h1 className="text-xl font-semibold tracking-tight text-navy sm:text-2xl">{title}</h1>
-      {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+    <div className="mb-4 md:mb-5">
+      {/* Téléphone : le titre est déjà dans la barre du haut ; il reste lu par les lecteurs d'écran. */}
+      <h1 className="sr-only text-xl font-semibold tracking-tight text-navy sm:text-2xl md:not-sr-only">
+        {title}
+      </h1>
+      {description && <p className="text-sm text-muted md:mt-1">{description}</p>}
     </div>
   );
 }

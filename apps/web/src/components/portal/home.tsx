@@ -98,6 +98,30 @@ function Quiet({ children }: { children: ReactNode }) {
   return <p className="py-2 text-sm text-muted">{children}</p>;
 }
 
+/** Raccourci rond du haut de l'accueil sur téléphone, comme dans les applications. */
+function QuickAction({ href, icon, label }: { href: string; icon: ReactNode; label: string }) {
+  return (
+    <Link
+      href={href}
+      className="app-press flex w-[68px] shrink-0 flex-col items-center gap-1.5 text-center text-[11px] leading-tight font-medium text-navy"
+    >
+      <span className="flex size-12 items-center justify-center rounded-full bg-white text-primary shadow-card ring-1 ring-line">
+        {icon}
+      </span>
+      {label}
+    </Link>
+  );
+}
+
+const STUDENT_SHORTCUTS = [
+  { href: '/etudiant/cours', icon: BookOpen, label: 'Cours' },
+  { href: '/etudiant/absences', icon: ClipboardCheck, label: 'Justifier' },
+  { href: '/etudiant/documents', icon: FileText, label: 'Documents' },
+  { href: '/etudiant/finances', icon: Wallet, label: 'Payer' },
+  { href: '/etudiant/notes', icon: GraduationCap, label: 'Bulletins' },
+  { href: '/etudiant/profil', icon: UserRound, label: 'Profil' },
+];
+
 function Tile({ href, icon, label }: { href: string; icon: ReactNode; label: string }) {
   return (
     <Link
@@ -298,7 +322,15 @@ function NotificationsBlock() {
 function Placement({ student }: { student: PortalStudentDto }) {
   const e = student.enrollment;
   return (
-    <Card className="bg-navy p-4 text-white">
+    <Card className="relative overflow-hidden border-0 bg-gradient-to-br from-navy via-navy to-primary p-4 text-white">
+      <span
+        className="pointer-events-none absolute -top-10 -right-8 size-32 rounded-full bg-white/10"
+        aria-hidden
+      />
+      <span
+        className="pointer-events-none absolute -right-4 -bottom-12 size-24 rounded-full bg-white/5"
+        aria-hidden
+      />
       <p className="text-xs uppercase tracking-wide text-white/60">Matricule {student.matricule}</p>
       {e ? (
         <>
@@ -331,6 +363,15 @@ export function StudentHome() {
     <div className="space-y-4">
       <Greeting />
       <Placement student={student} />
+      {/* Téléphone : raccourcis en haut, à portée de pouce ; ils défilent de côté si l'écran est étroit. */}
+      <div
+        className="-mx-4 flex gap-1 overflow-x-auto px-3 pb-1 [scrollbar-width:none] md:hidden"
+        data-no-pull
+      >
+        {STUDENT_SHORTCUTS.map(({ href, icon: Icon, label }) => (
+          <QuickAction key={href} href={href} icon={<Icon className="size-5" />} label={label} />
+        ))}
+      </div>
       <div className="grid gap-4 md:grid-cols-2">
         <NextCourses studentId={student.id} href="/etudiant/emploi-du-temps" />
         <LatestGrades studentId={student.id} href="/etudiant/notes" />
@@ -338,7 +379,7 @@ export function StudentHome() {
         <FinanceBlock studentId={student.id} href="/etudiant/finances" />
       </div>
       <NotificationsBlock />
-      <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+      <div className="hidden grid-cols-6 gap-3 md:grid">
         <Tile href="/etudiant/cours" icon={<BookOpen className="size-5" />} label="Cours" />
         <Tile
           href="/etudiant/absences"

@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch, type ApiError } from './api-client';
 
+/** Événement qui demande à chaque `useApi` affiché de relire sa ressource. */
+export const REFRESH_EVENT = 'educore:refresh';
+
 /**
  * Lecture d'une ressource de l'API depuis un composant client : chargement, erreur, rechargement.
  * `path` null : rien n'est chargé (paramètre pas encore connu).
@@ -31,6 +34,13 @@ export function useApi<T>(path: string | null) {
       cancelled = true;
     };
   }, [path, version]);
+
+  // « Tirer pour actualiser » (portails sur téléphone) : toutes les données affichées se rechargent.
+  useEffect(() => {
+    const refresh = () => setVersion((v) => v + 1);
+    window.addEventListener(REFRESH_EVENT, refresh);
+    return () => window.removeEventListener(REFRESH_EVENT, refresh);
+  }, []);
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);
   /** Remplace la donnée affichée par la réponse d'une action (évite un rechargement). */

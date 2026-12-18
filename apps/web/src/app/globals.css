@@ -694,3 +694,67 @@ html:has(.iup-site) {
     animation: none;
   }
 }
+
+/* ─── Portails sur téléphone : comportement d'application (transitions, panneau du bas, appui) ─── */
+@keyframes app-page-in {
+  from {
+    opacity: 0;
+    transform: translate3d(14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes app-sheet-up {
+  from {
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes app-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (max-width: 767px) {
+  .app-portal {
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
+  }
+  .app-portal .app-page {
+    animation: app-page-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .app-portal .app-sheet {
+    animation: app-sheet-up 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .app-portal .app-backdrop {
+    animation: app-fade-in 0.2s ease-out both;
+  }
+  .app-portal :is(a, button) {
+    touch-action: manipulation;
+  }
+  .app-portal .app-press {
+    transition: transform 0.12s ease;
+  }
+  .app-portal .app-press:active {
+    transform: scale(0.95);
+  }
+  .app-portal nav,
+  .app-portal header {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-portal .app-page,
+  .app-portal .app-sheet,
+  .app-portal .app-backdrop {
+    animation: none;
+  }
+}
