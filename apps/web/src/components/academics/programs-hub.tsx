@@ -3,16 +3,28 @@
 import {
   missingLevels,
   programBulletins,
+  programFormatOf,
   type AcademicTreeDegree,
   type AcademicYearOption,
   type ClassCountsDto,
   type ClassDto,
+  type CurriculumSummary,
   type LevelDto,
   type PaginatedResult,
   type ProgramDto,
 } from '@educore/validation';
-import { FileSpreadsheet, FileText, GraduationCap, Plus, Power, Users } from 'lucide-react';
+import {
+  FileSpreadsheet,
+  FileText,
+  GraduationCap,
+  LayoutList,
+  Pencil,
+  Plus,
+  Power,
+  Users,
+} from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { RowActions } from '@/components/institution/row-actions';
 import { useCan } from '@/components/providers/me-provider';
@@ -26,7 +38,8 @@ import { Card, EmptyState, LoadError, Loading } from '@/components/ui/states';
 import { useToast } from '@/components/ui/toast';
 import { apiFetch, type ApiError } from '@/lib/api-client';
 import { useApi } from '@/lib/use-api';
-import { QuickClassForm, QuickProgramForm } from './programs-forms';
+import { NewCurriculumForm } from './curricula';
+import { ProgramFormatForm, QuickClassForm, QuickProgramForm } from './programs-forms';
 import { ProgramsImportDialog } from './programs-import';
 import { programOptions, useAcademicTree, useYearOptions } from './shared';
 
@@ -81,6 +94,9 @@ export function ProgramsHub() {
   const counts = useApi<ClassCountsDto>(
     canReadStudents && yearId ? `/students/class-counts?academicYearId=${yearId}` : null,
   );
+  const curricula = useApi<PaginatedResult<CurriculumSummary>>(
+    yearId ? `/curricula?academicYearId=${yearId}&pageSize=100` : null,
+  );
   const everything = useApi<PaginatedResult<ProgramDto>>(
     '/programs?includeArchived=true&pageSize=100&sort=name',
   );
@@ -91,6 +107,7 @@ export function ProgramsHub() {
     tree.reload();
     classes.reload();
     counts.reload();
+    curricula.reload();
     everything.reload();
   };
 
@@ -165,7 +182,9 @@ export function ProgramsHub() {
               program={p}
               classes={(classes.data ?? []).filter((c) => c.programId === p.id)}
               counts={counts.data}
+              curricula={(curricula.data?.data ?? []).filter((c) => c.programId === p.id)}
               year={year}
+              openYear={openYear}
               editable={canManage}
               canEditClasses={canManage && openYear !== undefined}
               onChanged={reload}
@@ -230,7 +249,9 @@ function ProgramCard({
   program,
   classes,
   counts,
+  curricula,
   year,
+  openYear,
   editable,
   canEditClasses,
   onChanged,
@@ -239,15 +260,22 @@ function ProgramCard({
   classes: ClassDto[];
   /** Absent : l'utilisateur ne lit pas les dossiers des étudiants. */
   counts: ClassCountsDto | null;
+  /** Programmes des cours (maquettes) de la filière pour l'année affichée. */
+  curricula: CurriculumSummary[];
   year: AcademicYearOption | undefined;
+  openYear: AcademicYearOption | undefined;
   editable: boolean;
   canEditClasses: boolean;
   onChanged: () => void;
 }) {
   const toast = useToast();
+  const router = useRouter();
+  const canBuildCurriculum = useCan('academics.curriculum.manage');
+  const [creatingCurriculum, setCreatingCurriculum] = useState(false);
   const [adding, setAdding] = useState<LevelDto | null>(null);
   const [stopping, setStopping] = useState(false);
   const [completing, setCompleting] = useState(false);
+  const [changingType, setChangingType] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const bulletins = programBulletins(program.degree, program.levels);
@@ -335,6 +363,42 @@ function ProgramCard({
             <FileText className="size-4 text-muted" aria-hidden />
             {bulletins.length === 1 ? '1 seul bulletin' : `${bulletins.length} bulletins`}
           </span>
+          {editable && (
+            <button
+              type="button"
+              onClick={() => setChangingType(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1 font-medium text-primary hover:border-primary hover:bg-primary-light"
+            >
+              <Pencil className="size-4" aria-hidden />
+              Changer le type
+            </button>
+          )}
+          {curricula.map((c) => (
+            <Link
+              key={c.id}
+              href={`/academique/maquettes/${c.id}`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1 font-medium text-primary hover:border-primary hover:bg-primary-light"
+              title="UE, matières, coefficients et crédits de l’année"
+            >
+              <LayoutList className="size-4" aria-hidden />
+              Programme des cours{c.specializationName ? ` (${c.specializationName})` : ''}
+              <span className="font-normal text-muted">· {plural(c.unitCount, 'UE')}</span>
+            </Link>
+          ))}
+          {curricula.length === 0 && canBuildCurriculum && openYear && (
+            <button
+              type="button"
+              onClick={() => setCreatingCurriculum(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-warning px-3 py-1 font-medium text-navy hover:border-primary hover:bg-primary-light hover:text-primary"
+              title="Sans programme des cours, pas de notes, de délibération ni de bulletin"
+            >
+              <Plus className="size-4" aria-hidden />
+              Créer le programme des cours
+            </button>
+          )}
+          {curricula.length === 0 && !canBuildCurriculum && year && (
+            <Badge tone="warning">Pas de programme des cours en {year.name}</Badge>
+          )}
           {unassigned > 0 && (
             <Badge tone="warning">{plural(unassigned, 'étudiant')} sans classe</Badge>
           )}
@@ -444,6 +508,39 @@ function ProgramCard({
             onCancel={() => setAdding(null)}
             onSaved={() => {
               setAdding(null);
+              onChanged();
+            }}
+          />
+        )}
+      </Dialog>
+      <Dialog
+        open={creatingCurriculum}
+        onClose={() => setCreatingCurriculum(false)}
+        title={`Programme des cours — ${program.name}`}
+      >
+        {creatingCurriculum && openYear && (
+          <NewCurriculumForm
+            programs={[program]}
+            years={[openYear]}
+            defaultYearId={openYear.id}
+            defaultProgramId={program.id}
+            onCancel={() => setCreatingCurriculum(false)}
+            onSaved={(id) => router.push(`/academique/maquettes/${id}`)}
+          />
+        )}
+      </Dialog>
+      <Dialog
+        open={changingType}
+        onClose={() => setChangingType(false)}
+        title={`Type de formation — ${program.name}`}
+      >
+        {changingType && (
+          <ProgramFormatForm
+            program={program}
+            current={programFormatOf(program.degree, program.levels)}
+            onCancel={() => setChangingType(false)}
+            onSaved={() => {
+              setChangingType(false);
               onChanged();
             }}
           />

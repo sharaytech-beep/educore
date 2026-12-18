@@ -9,7 +9,7 @@ Menu **Scolarité → Filières et classes** (`/academique`), six onglets :
 
 - **Filières et classes** (D-110) : filières, niveaux, classes et effectifs de l'année. Création en une fois
   (`POST /programs/setup`), import Excel (`GET /programs/import/template`, `POST /programs/import`, `apply=false` pour
-  l'aperçu), noms modifiables sur place, désactivation. Règles pures dans `program-setup.ts`, testées dans
+  l'aperçu), changement de type (`POST /programs/:id/format`), noms modifiables sur place, désactivation. Règles pures dans `program-setup.ts`, testées dans
   `program-setup.spec.ts`.
 - **Diplômes et niveaux** (`/academique/diplomes`) : arborescence diplômes → formations → niveaux. Un diplôme fixe le système (LMD,
   classique, modulaire) et le découpage d'un niveau (ex. 2 semestres). Une formation a ses niveaux (L1, L2…) et ses

@@ -621,6 +621,50 @@ describe('filières : création en une fois et import Excel (D-110)', () => {
     expect((await send(dgA, file, true)).body).toMatchObject({ created: 0 });
   });
 
+  it('change le type : 2 ans → 10 mois → licence, sans toucher au diplôme partagé', async () => {
+    const create = (code: string) =>
+      dgA.post('/api/v1/programs/setup').send({
+        name: `Type ${code}`,
+        code,
+        format: 'two_years',
+        academicYearId: ids.y27,
+        classesPerLevel: 1,
+      });
+    const [id, other] = [(await create('TYA')).body.id, (await create('TYB')).body.id];
+    const path = `/api/v1/programs/${id}/format`;
+    expect((await regA.post(path).send({ format: 'one_year' })).status).toBe(403);
+    expect((await dgB.post(path).send({ format: 'one_year' })).status).toBe(404);
+    expect((await dgA.post(path).send({ format: 'bts' })).status).toBe(400);
+
+    const single = await dgA.post(path).send({ format: 'one_year' });
+    expect(single.status).toBe(200);
+    const read = async (programId: string) =>
+      (await dgA.get(`/api/v1/programs/${programId}`)).body as {
+        degree: { id: string; periodsPerLevel: number };
+        levels: { name: string }[];
+      };
+    const one = await read(id);
+    expect(one.levels.map((l) => l.name)).toEqual(['Année unique']);
+    // La classe vide de la 2e année part avec son niveau ; celle de la 1re année reste.
+    expect((await classesOf(id)).map((c) => c.code)).toEqual(['TYA-AN1']);
+    const shared = await read(other);
+    expect(shared.levels).toHaveLength(2);
+    expect(shared.degree.id).not.toBe(one.degree.id);
+
+    expect((await dgA.post(path).send({ format: 'licence' })).status).toBe(200);
+    const licence = await read(id);
+    expect(licence.degree.id).toBe(ids.degree);
+    expect(licence.levels.map((l) => l.name)).toEqual(['Licence 1', 'Licence 2', 'Licence 3']);
+  });
+
+  it('refuse de changer le type d’une filière qui a des maquettes (409)', async () => {
+    const res = await dgA
+      .post(`/api/v1/programs/${ids.program}/format`)
+      .send({ format: 'one_year' });
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('PROGRAM_HAS_CURRICULA');
+  });
+
   it('refuse la scolarité (403) et l’année d’un autre établissement (404)', async () => {
     const file = await sheet([['Isolée', 'ISO', 'Licence']]);
     expect((await send(regA, file, false)).status).toBe(403);

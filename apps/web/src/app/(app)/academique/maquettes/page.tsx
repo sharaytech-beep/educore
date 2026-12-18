@@ -1,25 +1,6 @@
-import type { Metadata } from 'next';
-import { Suspense } from 'react';
-import { CurriculaList } from '@/components/academics/curricula';
-import { PageHeader } from '@/components/ui/page-header';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'Maquettes pédagogiques' };
-
+/** Les programmes des cours s'ouvrent depuis la carte de chaque filière (Filières et classes). */
 export default function Page() {
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Maquettes pédagogiques"
-        description="Programme de chaque formation pour une année : unités d’enseignement, matières, coefficients et crédits."
-        breadcrumbs={[
-          { label: 'Scolarité' },
-          { label: 'Filières et classes', href: '/academique' },
-          { label: 'Maquettes' },
-        ]}
-      />
-      <Suspense>
-        <CurriculaList />
-      </Suspense>
-    </div>
-  );
+  redirect('/academique');
 }

@@ -604,7 +604,10 @@ function CheckPanel({ d }: { d: DeliberationDetail }) {
         </Alert>
       )}
       {c.missingCurriculum && (
-        <Alert tone="error">Aucune maquette pour cette classe (Académique → Maquettes).</Alert>
+        <Alert tone="error">
+          Aucun programme des cours pour cette classe : créez-le depuis Filières et classes, sur la
+          carte de la filière.
+        </Alert>
       )}
       {c.students === 0 && <Alert tone="warning">Aucun étudiant inscrit dans cette classe.</Alert>}
       {c.pendingAssessments.length > 0 && (

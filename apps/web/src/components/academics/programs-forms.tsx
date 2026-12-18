@@ -63,6 +63,93 @@ function CampusField({
   );
 }
 
+/** Types de formation, avec la durée et le nombre de bulletins de chacun. */
+function FormatChoice({
+  value,
+  onChange,
+}: {
+  value: ProgramFormat | null;
+  onChange: (format: ProgramFormat) => void;
+}) {
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-medium text-navy">Type de formation *</legend>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {PROGRAM_FORMATS.map((f) => (
+          <label
+            key={f}
+            className={cn(
+              'flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm',
+              value === f ? 'border-primary bg-primary-light' : 'border-line hover:border-primary',
+            )}
+          >
+            <input
+              type="radio"
+              name="format"
+              checked={value === f}
+              onChange={() => onChange(f)}
+              className="mt-0.5 accent-[#670CD7]"
+            />
+            <span>
+              <span className="block font-semibold text-navy">
+                {PROGRAM_FORMAT_PRESETS[f].label}
+              </span>
+              <span className="text-muted">{PROGRAM_FORMAT_PRESETS[f].summary}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Change le type d'une filière existante : le nombre de bulletins suit. */
+export function ProgramFormatForm({
+  program,
+  current,
+  onSaved,
+  onCancel,
+}: {
+  program: ProgramDto;
+  /** Type actuel, s'il correspond à l'un des types proposés. */
+  current: ProgramFormat | null;
+  onSaved: () => void;
+  onCancel: () => void;
+}) {
+  const toast = useToast();
+  const [format, setFormat] = useState<ProgramFormat | null>(current);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!format || format === current) return onCancel();
+    setBusy(true);
+    setError(null);
+    const res = await apiFetch(`/programs/${program.id}/format`, {
+      method: 'POST',
+      body: { format },
+    });
+    setBusy(false);
+    if (!res.ok) return setError(res.error);
+    toast.success(`« ${program.name} » : ${PROGRAM_FORMAT_PRESETS[format].summary}.`);
+    onSaved();
+  }
+
+  return (
+    <form onSubmit={(e) => void submit(e)} className="space-y-5" noValidate>
+      {error && <Alert tone="error">{error.message}</Alert>}
+      <FormatChoice value={format} onChange={setFormat} />
+      <p className="text-sm text-muted">
+        Les niveaux et le nombre de bulletins changent tout de suite. Les classes vides d’un niveau
+        qui disparaît sont retirées. Si un niveau qui disparaît a déjà des étudiants, des
+        candidatures ou des frais, le changement est refusé et rien n’est perdu.
+      </p>
+      <FormButtons busy={busy} onCancel={onCancel} label="Changer le type" />
+    </form>
+  );
+}
+
 /** Nom, type de formation, nombre de classes : le reste (diplôme, niveaux, bulletins) suit le type choisi. */
 export function QuickProgramForm({
   year,
@@ -126,36 +213,7 @@ export function QuickProgramForm({
           error={fieldError(error, 'code')}
         />
       </div>
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium text-navy">Type de formation *</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {PROGRAM_FORMATS.map((f) => (
-            <label
-              key={f}
-              className={cn(
-                'flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm',
-                format === f
-                  ? 'border-primary bg-primary-light'
-                  : 'border-line hover:border-primary',
-              )}
-            >
-              <input
-                type="radio"
-                name="format"
-                checked={format === f}
-                onChange={() => setFormat(f)}
-                className="mt-0.5 accent-[#670CD7]"
-              />
-              <span>
-                <span className="block font-semibold text-navy">
-                  {PROGRAM_FORMAT_PRESETS[f].label}
-                </span>
-                <span className="text-muted">{PROGRAM_FORMAT_PRESETS[f].summary}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <FormatChoice value={format} onChange={setFormat} />
       {year && (
         <div className="grid gap-4 sm:grid-cols-2">
           <SelectField

@@ -99,6 +99,81 @@ export class StructureRepository {
     return tx.degree.create({ data });
   }
 
+  /** Niveaux d'une filière avec tout ce qui s'y rattache, pour savoir lesquels peuvent être retirés (D-110). */
+  levelsWithUsage(programId: string) {
+    return this.prisma.db.level.findMany({
+      where: { programId, ...alive },
+      orderBy: { rank: 'asc' },
+      include: {
+        _count: {
+          select: {
+            teachingUnits: { where: alive },
+            campaignPrograms: true,
+            applications: true,
+            studentEnrollments: true,
+            feeStructures: { where: alive },
+          },
+        },
+        classes: {
+          where: alive,
+          select: {
+            id: true,
+            _count: {
+              select: {
+                studentEnrollments: true,
+                teachingAssignments: true,
+                schedules: true,
+                scheduleSessions: true,
+                courseMaterials: true,
+                rotationPlans: true,
+              },
+            },
+          },
+        },
+      },
+    });
+  }
+
+  /** Nouveau type d'une filière : niveaux retirés (avec leurs classes vides), repris et ajoutés, puis diplôme. */
+  async applyProgramFormat(
+    tx: TenantTransactionClient,
+    programId: string,
+    data: {
+      program: Pick<Prisma.ProgramUncheckedUpdateInput, 'degreeId' | 'type'>;
+      removedLevelIds: string[];
+      keptLevels: Array<{ id: string; code: string; name: string; rank: number }>;
+      addedLevels: Array<{ code: string; name: string; rank: number }>;
+    },
+    institutionId: string,
+    userId: string | null,
+  ): Promise<void> {
+    const gone = { deletedAt: new Date(), updatedById: userId };
+    if (data.removedLevelIds.length > 0) {
+      await tx.academicClass.updateMany({
+        where: { levelId: { in: data.removedLevelIds }, ...alive },
+        data: gone,
+      });
+      await tx.level.updateMany({ where: { id: { in: data.removedLevelIds } }, data: gone });
+    }
+    for (const { id, ...level } of data.keptLevels) {
+      await tx.level.update({ where: { id }, data: { ...level, updatedById: userId } });
+    }
+    if (data.addedLevels.length > 0) {
+      await tx.level.createMany({
+        data: data.addedLevels.map((level) => ({
+          ...level,
+          programId,
+          institutionId,
+          createdById: userId,
+        })),
+      });
+    }
+    await tx.program.update({
+      where: { id: programId },
+      data: { ...data.program, updatedById: userId },
+    });
+  }
+
   programKeys() {
     return this.prisma.db.program.findMany({ where: alive, select: { code: true, name: true } });
   }

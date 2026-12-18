@@ -6,6 +6,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Filières et classes : l'onglet « Maquettes » disparaît ; chaque carte de filière porte « Programme des cours » (UE, matières, coefficients, crédits de l'année) ou « Créer le programme des cours » quand il manque. Les maquettes existantes et l'éditeur sont inchangés ; l'ancienne adresse ramène à Filières et classes. Slogan du site un peu plus petit.
+- Filières et classes : « Changer le type » d'une filière existante (ex. délégué médical de 2 ans à 10 mois, un seul bulletin). Relevés et diplômes : tous les bulletins d'une promotion ensemble, même répartis sur plusieurs années.
 - Scolarité › « Filières et classes » (D-110) : toutes les filières sur un écran avec leurs classes et leurs effectifs ; création en une fois (nom et type : licence, 10 mois, 2 ans, master), classe ajoutée en deux clics, noms modifiables sur place, filière désactivée ou restaurée, import Excel des filières avec aperçu. Import des étudiants directement dans une classe. « Relevés et diplômes » rangé par filière avec ses bulletins attendus (6 pour une licence, 1 pour une formation de 10 mois).
 - Application sur téléphone, interface refaite : barre de navigation en bas de l'écran selon les droits, tableau de bord condensé (chiffres sur deux colonnes, rubriques dépliables), tableaux affichés en cartes, filtres repliés derrière un bouton, emploi du temps en liste, assistant en plein panneau. Présentation sur ordinateur inchangée.
 - Site IUP-Santé : bande du slogan avec la signature manuscrite des brochures, en blanc, entre deux électrocardiogrammes parcourus par une lumière ; « Chiffres clés » : l'anneau mauve tourne avec une petite lueur et le texte tourne autour de la flèche.

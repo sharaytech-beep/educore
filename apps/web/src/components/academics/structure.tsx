@@ -123,7 +123,8 @@ export function AcademicStructure() {
           <Card>
             <EmptyState title="Choisissez un élément" icon={<Layers className="size-5" />}>
               Sélectionnez un diplôme ou une formation dans l’arborescence pour voir et gérer ses
-              niveaux et spécialités. Les maquettes se construisent dans l’onglet « Maquettes ».
+              niveaux et spécialités. Le programme des cours (maquette) s’ouvre depuis la carte de
+              chaque filière, dans Filières et classes.
             </EmptyState>
           </Card>
         )}

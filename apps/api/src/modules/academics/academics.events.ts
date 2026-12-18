@@ -7,6 +7,7 @@ export const AcademicsEvents = {
   programCreated: 'academics.program.created',
   programsImported: 'academics.program.imported',
   programUpdated: 'academics.program.updated',
+  programFormatChanged: 'academics.program.format_changed',
   programArchived: 'academics.program.archived',
   programRestored: 'academics.program.restored',
   levelCreated: 'academics.level.created',

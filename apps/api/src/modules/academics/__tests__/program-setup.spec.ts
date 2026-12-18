@@ -1,16 +1,53 @@
 import {
   missingLevels,
   programBulletins,
+  programFormatOf,
   PROGRAM_FORMAT_PRESETS,
   suggestProgramCode,
 } from '@educore/validation';
 import { describe, expect, it } from 'vitest';
-import { classNames, freeCode, matchDegree, readFormat, readProgramRows } from '../program-setup';
+import {
+  classNames,
+  freeCode,
+  matchDegree,
+  planFormat,
+  readFormat,
+  readProgramRows,
+} from '../program-setup';
 
 const levels = (format: keyof typeof PROGRAM_FORMAT_PRESETS) =>
   PROGRAM_FORMAT_PRESETS[format].levels.map((l, i) => ({ id: l.code, name: l.name, rank: i + 1 }));
 const bulletins = (format: keyof typeof PROGRAM_FORMAT_PRESETS) =>
   programBulletins(PROGRAM_FORMAT_PRESETS[format].degree, levels(format)).map((b) => b.label);
+
+describe('changement de type', () => {
+  it('reconnaît le type actuel ; aucun pour 2 ans découpés en semestres', () => {
+    for (const format of ['licence', 'one_year', 'two_years', 'master'] as const) {
+      const { degree } = PROGRAM_FORMAT_PRESETS[format];
+      expect(programFormatOf(degree, levels(format))).toBe(format);
+    }
+    const pro = {
+      name: 'Diplôme professionnel',
+      periodKind: 'semester',
+      periodsPerLevel: 2,
+    } as const;
+    expect(programFormatOf(pro, [1, 2])).toBeNull();
+  });
+
+  it('2 ans → 10 mois : la 1re année est reprise, la 2e retirée', () => {
+    const plan = planFormat('one_year', levels('two_years'));
+    expect(plan.kept.map((l) => [l.id, l.name])).toEqual([['AN1', 'Année unique']]);
+    expect(plan.removed.map((l) => l.id)).toEqual(['AN2']);
+    expect(plan.added).toEqual([]);
+  });
+
+  it('une Licence 3 seule reste la 3e année ; L1 et L2 sont ajoutées', () => {
+    const plan = planFormat('licence', [{ id: 'x', rank: 3 }]);
+    expect(plan.kept).toEqual([{ id: 'x', code: 'L3', name: 'Licence 3', rank: 3, moved: false }]);
+    expect(plan.added.map((l) => l.rank)).toEqual([1, 2]);
+    expect(plan.removed).toEqual([]);
+  });
+});
 
 describe('bulletins attendus selon le type de formation', () => {
   it('licence : 6 semestres ; 10 mois : un seul ; 2 ans : un par an ; master : 4', () => {

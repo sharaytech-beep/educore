@@ -6,6 +6,7 @@ import {
   DELIBERATION_SESSION_LABELS,
   DELIBERATION_STATUS_LABELS,
   programBulletins,
+  type AcademicYearOption,
   type AssessmentComponentsDto,
   type ClassDto,
   type DeliberationDetail,
@@ -208,7 +209,11 @@ export function DeliberationsList({ documents = false }: { documents?: boolean }
         <BulletinsByProgram
           classes={classes}
           byClass={byClass}
-          onOpen={(c) => go({ niveau: c.levelName, classe: c.id, onglet: 'releves' })}
+          years={years}
+          year={year}
+          onOpen={(c) =>
+            go({ annee: c.academicYearId, niveau: c.levelName, classe: c.id, onglet: 'releves' })
+          }
         />
       ) : (
         // Toutes les filières de l'année, rangées par niveau : un seul clic pour ouvrir une filière.
@@ -248,17 +253,76 @@ export function DeliberationsList({ documents = false }: { documents?: boolean }
   );
 }
 
+/** « 2022-2023 » → 2022 ; `null` si le nom ne contient pas d'année. */
+const startYear = (name: string | undefined) => {
+  const found = /\d{4}/.exec(name ?? '');
+  return found ? Number(found[0]) : null;
+};
+
+/** Classes et délibérations d'autres années, pour suivre une promotion d'une année à l'autre. */
+function useOtherYears(yearIds: string[]) {
+  const key = yearIds.join(',');
+  const [state, setState] = useState<{
+    key: string;
+    failed: boolean;
+    classes: ClassDto[];
+    byClass: Map<string, DeliberationDto[]>;
+  }>({ key: '', failed: false, classes: [], byClass: new Map() });
+  useEffect(() => {
+    if (!key) return;
+    let live = true;
+    void Promise.all(
+      key
+        .split(',')
+        .map((id) =>
+          Promise.all([
+            apiFetch<PaginatedResult<ClassDto>>(
+              `/classes?pageSize=100&sort=name&includeArchived=true&academicYearId=${id}`,
+            ),
+            apiFetch<PaginatedResult<DeliberationDto>>(
+              `/deliberations?pageSize=100&academicYearId=${id}`,
+            ),
+          ]),
+        ),
+    ).then((results) => {
+      if (!live) return;
+      const byClass = new Map<string, DeliberationDto[]>();
+      const classes: ClassDto[] = [];
+      let failed = false;
+      for (const [classesRes, rowsRes] of results) {
+        if (classesRes.ok) classes.push(...classesRes.data.data);
+        if (rowsRes.ok) {
+          for (const d of rowsRes.data.data) {
+            byClass.set(d.classId, [...(byClass.get(d.classId) ?? []), d]);
+          }
+        }
+        failed ||= !classesRes.ok || !rowsRes.ok;
+      }
+      setState({ key, failed, classes, byClass });
+    });
+    return () => {
+      live = false;
+    };
+  }, [key]);
+  return { ...state, loading: key !== '' && state.key !== key };
+}
+
 /**
  * Relevés et diplômes : une carte par filière avec tous les bulletins de son cursus (6 pour une licence, un seul pour
- * une formation de 10 mois). Un bulletin vert est prêt à imprimer ; il ouvre la classe du niveau.
+ * une formation de 10 mois). Un bulletin vert est prêt à imprimer ; il ouvre la classe du niveau. Un niveau sans classe
+ * dans l'année choisie est cherché dans l'année où la même promotion l'a suivi (L1 en 2022-2023 → L2 en 2023-2024).
  */
 function BulletinsByProgram({
   classes,
-  byClass,
+  byClass: currentByClass,
+  years,
+  year,
   onOpen,
 }: {
   classes: ClassDto[];
   byClass: Map<string, DeliberationDto[]>;
+  years: AcademicYearOption[];
+  year: AcademicYearOption | undefined;
   onOpen: (klass: ClassDto) => void;
 }) {
   const tree = useAcademicTree();
@@ -266,6 +330,30 @@ function BulletinsByProgram({
   const programs = [...new Map(classes.map((c) => [c.programId, c.programName])).entries()].sort(
     ([, a], [, b]) => a.localeCompare(b, 'fr'),
   );
+  const start = startYear(year?.name);
+  const latest = Math.max(...years.map((y) => startYear(y.name) ?? 0));
+  /** Année où la promotion du premier niveau présent a suivi (ou suivra) le niveau de rang `rank`. */
+  const cohortYear = (programId: string, rank: number) => {
+    const program = known.get(programId);
+    if (!program || start === null) return null;
+    const present = program.levels.filter((l) =>
+      classes.some((c) => c.programId === programId && c.levelId === l.id),
+    );
+    if (present.length === 0) return null;
+    const from = start + rank - Math.min(...present.map((l) => l.rank));
+    return { from, year: years.find((y) => startYear(y.name) === from) };
+  };
+  const wantedYears = [
+    ...new Set(
+      programs.flatMap(([programId]) =>
+        (known.get(programId)?.levels ?? [])
+          .filter((l) => !classes.some((c) => c.levelId === l.id))
+          .flatMap((l) => cohortYear(programId, l.rank)?.year?.id ?? []),
+      ),
+    ),
+  ].sort();
+  const others = useOtherYears(wantedYears);
+  const byClass = new Map([...others.byClass, ...currentByClass]);
   if (tree.loading && !tree.data) return <Loading />;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-2">
@@ -277,9 +365,9 @@ function BulletinsByProgram({
         const bulletins = program ? programBulletins(program.degree, program.levels) : [];
         // Filière désactivée : seuls les niveaux de ses classes sont connus.
         const levels =
-          program?.levels.map((l) => ({ id: l.id, name: l.name })) ??
+          program?.levels.map((l) => ({ id: l.id, name: l.name, rank: l.rank })) ??
           [...new Map(own.map((c) => [c.levelId, c.levelName])).entries()]
-            .map(([id, levelName]) => ({ id, name: levelName }))
+            .map(([id, levelName]) => ({ id, name: levelName, rank: 0 }))
             .sort((a, b) => a.name.localeCompare(b.name, 'fr', { numeric: true }));
         return (
           <Card
@@ -295,12 +383,37 @@ function BulletinsByProgram({
           >
             <ul className="divide-y divide-line">
               {levels.map((level) => {
-                const groups = own.filter((c) => c.levelId === level.id);
+                const here = own.filter((c) => c.levelId === level.id);
+                const cohort = here.length === 0 ? cohortYear(programId, level.rank) : null;
+                const groups =
+                  here.length > 0
+                    ? here
+                    : others.classes.filter(
+                        (c) => c.levelId === level.id && c.academicYearId === cohort?.year?.id,
+                      );
+                const yearName = cohort
+                  ? (cohort.year?.name ?? `${cohort.from}-${cohort.from + 1}`)
+                  : year?.name;
                 return (
                   <li key={level.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
-                    <p className="text-sm font-semibold text-navy">{level.name}</p>
+                    <p className="text-sm font-semibold text-navy">
+                      {level.name}
+                      <span className="ml-2 font-normal text-muted">{yearName}</span>
+                    </p>
                     {groups.length === 0 && (
-                      <p className="text-sm text-muted">Aucune classe cette année.</p>
+                      <p className="text-sm text-muted">
+                        {!cohort
+                          ? 'Aucune classe cette année.'
+                          : !cohort.year
+                            ? cohort.from > latest
+                              ? `À venir en ${yearName}.`
+                              : `L’année ${yearName} n’existe pas encore dans l’application : créez-la dans Établissement.`
+                            : others.loading
+                              ? 'Chargement…'
+                              : others.failed
+                                ? `Les classes de ${yearName} n’ont pas pu être lues.`
+                                : `Pas encore de classe en ${yearName}.`}
+                      </p>
                     )}
                     {groups.map((c) => {
                       const ready = (byClass.get(c.id) ?? []).filter(
@@ -813,7 +926,8 @@ function CreateDialog({
         />
         {form.classId && periods.length === 0 && (
           <Alert tone="warning">
-            La maquette de cette classe n’a pas d’UE : créez-la d’abord (Académique → Maquettes).
+            La maquette de cette classe n’a pas d’UE : créez-la d’abord (Filières et classes → «
+            Programme des cours » sur la carte de la filière).
           </Alert>
         )}
         {error && !error.details && <Alert tone="error">{error.message}</Alert>}
@@ -847,7 +961,7 @@ function StudentSearch() {
   );
   return (
     <Card className="space-y-3">
-      <div className="filter-row flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-64 flex-1">
           <Field
             label="Rechercher un étudiant"

@@ -63,10 +63,10 @@ export async function SloganBand() {
               alt={slogan}
               width={1266}
               height={172}
-              className="h-auto w-[56vw] max-w-[520px] sm:w-[46vw]"
+              className="h-auto w-[46vw] max-w-[420px] sm:w-[36vw]"
             />
           ) : (
-            <span className="font-[family-name:var(--font-rocksalt)] text-[15px] text-white sm:text-[24px] lg:text-[30px]">
+            <span className="font-[family-name:var(--font-rocksalt)] text-[13px] text-white sm:text-[20px] lg:text-[24px]">
               {slogan}
             </span>
           )}

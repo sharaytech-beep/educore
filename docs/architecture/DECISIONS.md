@@ -1484,7 +1484,13 @@ client ne trouvait pas l'écran. Il attend 6 bulletins pour une licence et un se
 - Import Excel des filières : aperçu, puis tout ou rien dans une seule transaction. Une filière déjà enregistrée (même
   nom ou même code) est ignorée, jamais modifiée.
 - Import des étudiants : classe choisie à l'écran pour les lignes sans « Code de la classe ».
-- « Relevés et diplômes » range les documents par filière, avec tous les bulletins attendus et leur état.
+- « Relevés et diplômes » range les documents par filière, avec tous les bulletins attendus et leur état. Une promotion
+  se lit d'un coup : un niveau sans classe dans l'année choisie est cherché dans l'année où la même promotion l'a suivi
+  (L1 en 2022-2023 → L2 en 2023-2024 → L3 en 2024-2025), d'après l'année de début lue dans le nom de l'année.
+- Type d'une filière modifiable (`POST /programs/:id/format`) : la filière passe sur le diplôme du nouveau type, celui
+  qu'elle partageait avec d'autres n'est pas touché. Les niveaux en trop sont retirés (soft delete) avec leurs classes
+  vides. Refus (409) si la filière a des maquettes ou si un niveau retiré a des inscriptions, des candidatures, une
+  campagne d'admission, des frais ou des cours.
 
 **Conséquences.** Aucune table ni permission nouvelle : `academics.structure.manage` pour créer et importer,
 `students.student.read` (avec sa portée) pour les effectifs.

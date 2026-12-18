@@ -340,6 +340,25 @@ export function missingLevels(
     );
 }
 
+/** Type proposé qui donne les mêmes bulletins que cette filière ; `null` si aucun (ex. 2 ans en semestres). */
+export function programFormatOf(
+  degree: { name: string; cycle?: string | null; periodKind: PeriodKind; periodsPerLevel: number },
+  levels: unknown[],
+): ProgramFormat | null {
+  return (
+    PROGRAM_FORMATS.find((format) => {
+      const preset = PROGRAM_FORMAT_PRESETS[format];
+      return (
+        preset.levels.length === levels.length &&
+        preset.degree.periodKind === degree.periodKind &&
+        preset.degree.periodsPerLevel === degree.periodsPerLevel &&
+        (preset.degree.system === 'classic' ||
+          `${degree.name} ${degree.cycle ?? ''}`.toLowerCase().includes(format))
+      );
+    }) ?? null
+  );
+}
+
 const SMALL_WORDS = new Set([
   'a',
   'au',
@@ -382,6 +401,12 @@ export const programSetupSchema = z.object({
   capacity: int('Capacité', 1, 5000).nullish(),
 });
 export type ProgramSetupInput = z.infer<typeof programSetupSchema>;
+
+/** Nouveau type d'une filière existante : diplôme, niveaux et nombre de bulletins suivent. */
+export const programFormatSchema = z.object({
+  format: z.enum(PROGRAM_FORMATS, { error: 'Choisissez le type de formation.' }),
+});
+export type ProgramFormatInput = z.infer<typeof programFormatSchema>;
 
 export const PROGRAM_IMPORT_COLUMNS = [
   { key: 'name', header: 'Nom de la filière', required: true },

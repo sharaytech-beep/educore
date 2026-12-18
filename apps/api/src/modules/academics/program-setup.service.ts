@@ -11,6 +11,7 @@ import {
   type ProgramImportRowDto,
   type ProgramSetupInput,
 } from '@educore/validation';
+import type { Degree, TenantTransactionClient } from '@educore/database';
 import ExcelJS from 'exceljs';
 import { AuditService } from '../../core/audit/audit.service';
 import {
@@ -24,11 +25,13 @@ import { readWorkbook } from '../../core/export/xlsx-read';
 import type { UploadedImage } from '../../core/storage/storage.service';
 import { SitesService } from '../institution/sites.service';
 import { AcademicsEvents } from './academics.events';
+import { CurriculaRepository } from './curricula.repository';
 import {
   classNames,
   freeCode,
   matchDegree,
   normalize,
+  planFormat,
   readFormat,
   readProgramRows,
 } from './program-setup';
@@ -37,6 +40,8 @@ import { StructureService } from './structure.service';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_ROWS = 200;
+
+const hasAny = (counts: Record<string, number>) => Object.values(counts).some((n) => n > 0);
 
 const bad = (message: string) =>
   new ApiException(HttpStatus.BAD_REQUEST, 'IMPORT_FILE_INVALID', message);
@@ -50,6 +55,7 @@ export class ProgramSetupService {
   constructor(
     private readonly repository: StructureRepository,
     private readonly structure: StructureService,
+    private readonly curricula: CurriculaRepository,
     private readonly sites: SitesService,
     private readonly audit: AuditService,
   ) {}
@@ -61,6 +67,108 @@ export class ProgramSetupService {
     }
     const [created] = await this.write([input]);
     return created!;
+  }
+
+  /**
+   * Change le type d'une filière (ex. 10 mois au lieu de 2 ans) : le diplôme partagé avec d'autres filières n'est pas
+   * touché, la filière passe sur celui du nouveau type. Rien d'utilisé n'est retiré : sinon l'opération est refusée.
+   */
+  async changeFormat(id: string, format: ProgramFormat): Promise<{ id: string }> {
+    const before = await this.structure.program(id);
+    const institutionId = currentInstitutionId();
+    const userId = currentUserId();
+    const preset = PROGRAM_FORMAT_PRESETS[format];
+    const [levels, degrees, curricula] = await Promise.all([
+      this.repository.levelsWithUsage(id),
+      this.repository.allDegrees(),
+      this.curricula.countForProgram(id),
+    ]);
+    const plan = planFormat(format, levels);
+    const sameDegree = matchDegree(format, degrees)?.id === before.degreeId;
+    if (curricula > 0 && (!sameDegree || plan.removed.length > 0)) {
+      throw conflict(
+        'PROGRAM_HAS_CURRICULA',
+        'Cette filière a déjà des maquettes : son type ne peut plus changer.',
+      );
+    }
+    const used = plan.removed.filter(
+      (l) => hasAny(l._count) || l.classes.some((c) => hasAny(c._count)),
+    );
+    if (used.length > 0) {
+      throw conflict(
+        'LEVEL_IN_USE',
+        `Ce type n’a pas de niveau « ${used.map((l) => l.name).join(' », « ')} », déjà utilisé par des étudiants, des candidatures, des frais ou des cours.`,
+      );
+    }
+    try {
+      await this.repository.tx(async (tx) => {
+        const degree = await this.degreeFor(tx, format, degrees);
+        await this.repository.applyProgramFormat(
+          tx,
+          id,
+          {
+            program: { degreeId: degree.id, type: preset.type },
+            removedLevelIds: plan.removed.map((l) => l.id),
+            // Même diplôme : les noms choisis par l'école sont gardés.
+            keptLevels: plan.kept
+              .filter((l) => !sameDegree || l.moved)
+              .map(({ id: levelId, code, name, rank }) => ({ id: levelId, code, name, rank })),
+            addedLevels: plan.added,
+          },
+          institutionId,
+          userId,
+        );
+        await this.audit.log(
+          {
+            action: AcademicsEvents.programFormatChanged,
+            entity: 'program',
+            entityId: id,
+            before: {
+              degreeId: before.degreeId,
+              type: before.type,
+              levels: levels.map((l) => l.name),
+              emptyClassesRemoved: plan.removed.flatMap((l) => l.classes.map((c) => c.id)),
+            },
+            after: { format, degreeId: degree.id, levels: preset.levels.map((l) => l.name) },
+          },
+          tx,
+        );
+      });
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw conflict('LEVEL_TAKEN', 'Deux niveaux auraient le même code : réessayez.');
+      }
+      throw error;
+    }
+    return { id };
+  }
+
+  /** Diplôme du type choisi : repris s'il existe, sinon créé (et ajouté à la liste `degrees`). */
+  private async degreeFor(
+    tx: TenantTransactionClient,
+    format: ProgramFormat,
+    degrees: Degree[],
+  ): Promise<Degree> {
+    const found = matchDegree(format, degrees);
+    if (found) return found;
+    const preset = PROGRAM_FORMAT_PRESETS[format].degree;
+    const degree = await this.repository.createDegreeIn(tx, {
+      ...preset,
+      code: freeCode(preset.code, new Set(degrees.map((d) => d.code.toLowerCase()))),
+      institutionId: currentInstitutionId(),
+      createdById: currentUserId(),
+    });
+    degrees.push(degree);
+    await this.audit.log(
+      {
+        action: AcademicsEvents.degreeCreated,
+        entity: 'degree',
+        entityId: degree.id,
+        after: preset,
+      },
+      tx,
+    );
+    return degree;
   }
 
   /** Enregistre les filières dans une seule transaction : tout ou rien. */
@@ -81,31 +189,12 @@ export class ProgramSetupService {
       if (id) await this.sites.getCampus(id);
     }
     const degrees = await this.repository.allDegrees();
-    const degreeCodes = new Set(degrees.map((d) => d.code.toLowerCase()));
     try {
       return await this.repository.tx(async (tx) => {
         const result: Array<{ id: string; classes: number }> = [];
         for (const input of inputs) {
           const preset = PROGRAM_FORMAT_PRESETS[input.format];
-          let degree = matchDegree(input.format, degrees);
-          if (!degree) {
-            degree = await this.repository.createDegreeIn(tx, {
-              ...preset.degree,
-              code: freeCode(preset.degree.code, degreeCodes),
-              institutionId,
-              createdById: userId,
-            });
-            degrees.push(degree);
-            await this.audit.log(
-              {
-                action: AcademicsEvents.degreeCreated,
-                entity: 'degree',
-                entityId: degree.id,
-                after: preset.degree,
-              },
-              tx,
-            );
-          }
+          const degree = await this.degreeFor(tx, input.format, degrees);
           const yearId = input.academicYearId;
           const codes = yearId ? codesByYear.get(yearId) : undefined;
           const { program, classes } = await this.repository.createProgramTree(

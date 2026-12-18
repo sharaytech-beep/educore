@@ -29,6 +29,7 @@ import {
   gradingRuleSchema,
   gradingSimulationSchema,
   levelSchema,
+  programFormatSchema,
   programImportSchema,
   programListQuerySchema,
   programSetupSchema,
@@ -61,6 +62,7 @@ import {
   type GradingRuleListQuery,
   type GradingSimulationInput,
   type LevelInput,
+  type ProgramFormatInput,
   type ProgramImportInput,
   type ProgramInput,
   type ProgramSetupInput,
@@ -188,6 +190,17 @@ export class ProgramsController {
     @Body(new ZodValidationPipe(programImportSchema)) body: ProgramImportInput,
   ) {
     return this.setup.import(file, body);
+  }
+
+  /** Nouveau type (licence, 10 mois…) d'une filière : diplôme, niveaux et nombre de bulletins suivent (D-110). */
+  @RequirePermission(P.manage)
+  @Post(':id/format')
+  @HttpCode(HttpStatus.OK)
+  changeFormat(
+    @Param('id', idPipe) id: string,
+    @Body(new ZodValidationPipe(programFormatSchema)) body: ProgramFormatInput,
+  ) {
+    return this.setup.changeFormat(id, body.format);
   }
 
   /** Intitulés des UE et matières de la formation, à compléter (D-102). */

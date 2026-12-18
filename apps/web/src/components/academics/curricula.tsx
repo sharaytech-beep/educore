@@ -4,14 +4,12 @@ import {
   COURSE_TYPE_LABELS,
   type CurriculumDetail,
   type CurriculumSubjectDto,
-  type CurriculumSummary,
   type PaginatedResult,
   type ProgramDetail,
   type SubjectDto,
   type TeachingUnitDto,
 } from '@educore/validation';
 import { AlertTriangle, Copy, LayoutList, Lock, Pencil, Plus, Trash2, Type } from 'lucide-react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { EntityForm } from '@/components/institution/campuses';
@@ -23,167 +21,19 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { PageHeader } from '@/components/ui/page-header';
-import { Pagination } from '@/components/ui/pagination';
 import { CheckboxField, SelectField } from '@/components/ui/select';
 import { Card, EmptyState, LoadError, Loading } from '@/components/ui/states';
 import { Table, THead, Td, Th, Tr } from '@/components/ui/table';
 import { useToast } from '@/components/ui/toast';
 import { apiFetch, fieldError, type ApiError } from '@/lib/api-client';
 import { useApi } from '@/lib/use-api';
-import { useListQuery } from '@/components/institution/list-toolbar';
 import { CurriculumLabelsDialog } from './curriculum-labels';
-import { frNumber, programOptions, useAcademicTree, useYearOptions } from './shared';
+import { frNumber, programOptions, useYearOptions } from './shared';
 
 const decimal = (v: string | number) => Number(String(v).replace(',', '.'));
 
-// ─── Liste ─────────────────────────────────────────────────────────────────────
-
-/** Maquettes : une par formation (et spécialité) et par année académique. */
-export function CurriculaList() {
-  const canManage = useCan('academics.curriculum.manage');
-  const router = useRouter();
-  const { years, selected, loaded } = useYearOptions();
-  const tree = useAcademicTree();
-  const programs = programOptions(tree.data);
-  const [yearId, setYearId] = useState('');
-  const [programId, setProgramId] = useState('');
-  useEffect(() => {
-    if (!yearId && selected) setYearId(selected.id);
-  }, [selected, yearId]);
-  const list = useListQuery({ academicYearId: yearId, programId });
-  const { data, error, loading, reload } = useApi<PaginatedResult<CurriculumSummary>>(
-    loaded ? `/curricula?${list.query}` : null,
-  );
-  const [creating, setCreating] = useState(false);
-
-  return (
-    <Card
-      title="Maquettes pédagogiques"
-      description="Chaque maquette fixe, pour une année, les UE et matières d’une formation avec leurs coefficients, crédits et volumes horaires."
-      actions={
-        canManage && (
-          <Button
-            icon={<Plus className="size-4" />}
-            onClick={() => setCreating(true)}
-            disabled={programs.length === 0}
-          >
-            Nouvelle maquette
-          </Button>
-        )
-      }
-      className="space-y-4"
-    >
-      <div className="filter-row flex flex-wrap items-end gap-3">
-        <div className="w-44">
-          <SelectField
-            label="Année"
-            value={yearId}
-            onChange={(e) => {
-              setYearId(e.target.value);
-              list.setPage(1);
-            }}
-          >
-            <option value="">Toutes</option>
-            {years.map((y) => (
-              <option key={y.id} value={y.id}>
-                {y.name}
-              </option>
-            ))}
-          </SelectField>
-        </div>
-        <div className="w-64">
-          <SelectField
-            label="Formation"
-            value={programId}
-            onChange={(e) => {
-              setProgramId(e.target.value);
-              list.setPage(1);
-            }}
-          >
-            <option value="">Toutes</option>
-            {programs.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </SelectField>
-        </div>
-      </div>
-
-      {(loading || !loaded) && !data ? (
-        <Loading />
-      ) : error ? (
-        <LoadError message={error.message} onRetry={reload} />
-      ) : !data || data.data.length === 0 ? (
-        <EmptyState title="Aucune maquette" icon={<LayoutList className="size-5" />}>
-          Créez la maquette d’une formation pour cette année, ou dupliquez celle d’une année
-          précédente.
-        </EmptyState>
-      ) : (
-        <>
-          <Table>
-            <THead>
-              <Tr>
-                <Th>Formation</Th>
-                <Th>Spécialité</Th>
-                <Th>Année</Th>
-                <Th align="right">UE</Th>
-                <Th align="right">Matières</Th>
-                <Th align="right">Crédits</Th>
-                <Th />
-              </Tr>
-            </THead>
-            <tbody>
-              {data.data.map((c) => (
-                <Tr key={c.id}>
-                  <Td>
-                    <Link
-                      href={`/academique/maquettes/${c.id}`}
-                      className="font-medium text-navy hover:text-primary"
-                    >
-                      {c.programName}
-                    </Link>
-                  </Td>
-                  <Td>{c.specializationName ?? 'Tronc commun'}</Td>
-                  <Td>
-                    {c.academicYearName} {c.readOnly && <Badge>Clôturée</Badge>}
-                  </Td>
-                  <Td align="right">{c.unitCount}</Td>
-                  <Td align="right">{c.subjectCount}</Td>
-                  <Td align="right">{c.totalCredits}</Td>
-                  <Td align="right">
-                    <Link
-                      href={`/academique/maquettes/${c.id}`}
-                      className="text-sm font-medium text-primary hover:underline"
-                    >
-                      Ouvrir
-                    </Link>
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-          <Pagination meta={data.meta} onPage={list.setPage} unit="maquette(s)" />
-        </>
-      )}
-
-      <Dialog open={creating} onClose={() => setCreating(false)} title="Nouvelle maquette">
-        {creating && (
-          <NewCurriculumForm
-            programs={programs}
-            years={years.filter((y) => y.status !== 'closed')}
-            defaultYearId={yearId}
-            defaultProgramId={programId}
-            onCancel={() => setCreating(false)}
-            onSaved={(id) => router.push(`/academique/maquettes/${id}`)}
-          />
-        )}
-      </Dialog>
-    </Card>
-  );
-}
-
-function NewCurriculumForm({
+/** Création du programme des cours (maquette) d’une filière pour une année, depuis Filières et classes. */
+export function NewCurriculumForm({
   programs,
   years,
   defaultYearId,
@@ -327,13 +177,12 @@ export function CurriculumEditor({ id }: { id: string }) {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={`Maquette ${title}`}
+        title={`Programme des cours — ${title}`}
         description={`Année ${data.academicYearName} · ${data.unitCount} UE · ${data.subjectCount} matières · ${data.totalCredits} crédits`}
         breadcrumbs={[
           { label: 'Scolarité' },
           { label: 'Filières et classes', href: '/academique' },
-          { label: 'Maquettes', href: '/academique/maquettes' },
-          { label: `${data.programName} ${data.academicYearName}` },
+          { label: `Programme des cours ${data.programName} ${data.academicYearName}` },
         ]}
         actions={
           canEdit && (

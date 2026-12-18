@@ -157,10 +157,11 @@ export const HELP_SECTIONS: HelpSection[] = [
         '**Importer des filières** : téléchargez le modèle Excel, remplissez une ligne par filière, déposez le fichier, vérifiez puis enregistrez.',
         '**Classe** : ce bouton, à droite de chaque niveau, ajoute une classe pour l’année choisie en haut de la page.',
         '**Importer des étudiants** : choisissez l’année et la classe, puis déposez la liste Excel.',
+        '**Changer le type** : une filière enregistrée en 2 ans alors qu’elle dure 10 mois ? Choisissez le bon type, ses bulletins suivent.',
         '**Désactiver** : une filière que vous n’ouvrez pas encore (un master, par exemple) n’est plus proposée. Rien n’est perdu : elle se restaure en bas de la page.',
       ),
       p(
-        'Les autres onglets servent aux réglages détaillés : **Maquettes** (semestres, UE, matières, crédits), **Matières**, **Règles de calcul** et **Diplômes et niveaux** (spécialités, habilitation recopiée sur l’attestation de réussite).',
+        'Sur chaque carte de filière, le bouton **Programme des cours** ouvre la maquette de l’année (semestres, UE, matières, coefficients, crédits) ; s’il n’existe pas encore, **Créer le programme des cours** le crée. Sans lui, pas de notes, de délibération ni de bulletin. Les autres onglets servent aux réglages détaillés : **Matières**, **Règles de calcul** et **Diplômes et niveaux** (spécialités, habilitation recopiée sur l’attestation de réussite).',
       ),
       p(
         'Le **simulateur** de l’onglet Règles de calcul permet de saisir des notes fictives sur une maquette : il affiche les moyennes, les crédits, la décision et l’explication pas à pas, sans rien enregistrer.',

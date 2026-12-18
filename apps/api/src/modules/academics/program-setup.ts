@@ -56,6 +56,34 @@ export function matchDegree<T extends DegreeLike>(format: ProgramFormat, degrees
   );
 }
 
+/**
+ * Passage des niveaux d'une filière à un autre type : un niveau garde son rang s'il existe dans le nouveau type (une
+ * Licence 3 seule reste la 3e année), sinon il prend la première place libre ; le reste est retiré ou ajouté.
+ */
+export function planFormat<T extends { id: string; rank: number }>(
+  format: ProgramFormat,
+  levels: T[],
+): {
+  removed: T[];
+  kept: Array<{ id: string; code: string; name: string; rank: number; moved: boolean }>;
+  added: Array<{ code: string; name: string; rank: number }>;
+} {
+  const wanted = PROGRAM_FORMAT_PRESETS[format].levels.map((l, i) => ({ ...l, rank: i + 1 }));
+  const sorted = [...levels].sort((a, b) => a.rank - b.rank);
+  const others = sorted.filter((l) => !wanted.some((w) => w.rank === l.rank));
+  const places = wanted.map((w) => ({
+    wanted: w,
+    level: sorted.find((l) => l.rank === w.rank) ?? others.shift(),
+  }));
+  return {
+    removed: others,
+    kept: places.flatMap(({ wanted: w, level }) =>
+      level ? [{ id: level.id, ...w, moved: level.rank !== w.rank }] : [],
+    ),
+    added: places.flatMap(({ wanted: w, level }) => (level ? [] : [w])),
+  };
+}
+
 /** Premier code libre : CODE, CODE-2, CODE-3… (sans tenir compte des majuscules). Le code retenu est réservé. */
 export function freeCode(wanted: string, taken: Set<string>, max = 20): string {
   let code = wanted;
