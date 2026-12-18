@@ -522,7 +522,13 @@ html:has(.lp-scroll) {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(90deg, #23014e 0%, #4a0aa0 55%, #670cd7 100%);
+  /* Rideau à 50 % d'opacité : l'image reste visible à travers. */
+  background: linear-gradient(
+    90deg,
+    rgb(35 1 78 / 0.5) 0%,
+    rgb(74 10 160 / 0.5) 55%,
+    rgb(103 12 215 / 0.5) 100%
+  );
   box-shadow:
     inset 3px 0 0 #0aba00,
     inset -3px 0 0 #0aba00;

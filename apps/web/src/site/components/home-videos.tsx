@@ -29,7 +29,7 @@ export async function HomeVideos() {
               {T('Nos vidéos')}
             </h2>
             <span aria-hidden className="mt-4 block h-1 w-20 rounded-full bg-[#0ABA00]" />
-            <p className="mt-4 text-[16px] leading-[1.6] text-[#54595F]">
+            <p className="mt-4 text-left text-[16px] leading-[1.6] text-[#54595F]">
               {T(
                 'Cours pratiques, cérémonies et vie du campus : découvrez l’IUP-Santé en vidéo sur sa chaîne YouTube.',
               )}

@@ -405,6 +405,16 @@ export function ContactDock({ data }: { data: BotData }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+  // Sur téléphone, les bulles n'apparaissent qu'une fois la page défilée : en haut, elles masqueraient le diaporama.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 160);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  const hideTop =
+    scrolled || panel ? '' : 'max-md:pointer-events-none max-md:translate-y-6 max-md:opacity-0';
 
   return (
     <>
@@ -442,11 +452,13 @@ export function ContactDock({ data }: { data: BotData }) {
         aria-label={t.whatsapp.button}
         aria-expanded={panel === 'wa'}
         title={t.whatsapp.button}
-        className="fixed bottom-5 left-4 z-50 grid size-14 place-items-center rounded-full bg-[#25D366] text-white shadow-[0_14px_30px_rgba(37,211,102,0.45)] transition hover:-translate-y-0.5 hover:scale-105"
+        className={`fixed bottom-5 left-4 z-50 grid size-14 place-items-center rounded-full bg-[#25D366] text-white shadow-[0_14px_30px_rgba(37,211,102,0.45)] transition duration-300 hover:-translate-y-0.5 hover:scale-105 ${hideTop}`}
       >
         {panel === 'wa' ? <X className="size-6" /> : <WhatsAppIcon className="size-8" />}
       </button>
-      <div className="fixed right-4 bottom-5 z-50 flex items-center gap-3">
+      <div
+        className={`fixed right-4 bottom-5 z-50 flex items-center gap-3 transition duration-300 ${hideTop}`}
+      >
         <button
           type="button"
           onClick={() => setPanel((p) => (p === 'bot' ? null : 'bot'))}
