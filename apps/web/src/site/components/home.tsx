@@ -1,11 +1,10 @@
 /* eslint-disable @next/next/no-img-element -- images du site servies telles quelles depuis public/site */
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
-import { ARTICLES } from '../content/articles';
 import { CAMPUS_LIFE, COUNTERS, HOME_FORMATIONS, RESEARCH, img } from '../content/site';
 import { Eyebrow, RotatingBadge, Title } from './chrome';
 import { getLang, getT } from '../i18n/server';
-import { articleDate } from './format';
+import { HomeVideos } from './home-videos';
 import { HomeSlider } from './slider';
 
 /** Un battement de l'électrocardiogramme (265 unités de large, ligne de base à y = 65). */
@@ -83,8 +82,6 @@ export async function SloganBand() {
 
 export async function HomePage() {
   const T = await getT();
-  const lang = await getLang();
-  const [lead, ...others] = ARTICLES;
   return (
     <>
       <HomeSlider />
@@ -190,7 +187,7 @@ export async function HomePage() {
               <span className="site-light relative block overflow-hidden ">
                 <img src={r.image} alt={T(r.tag)} className="aspect-square w-full object-cover" />
               </span>
-              <div className="flex min-h-[84px] items-center justify-between gap-4 bg-[#670CD7] px-5 py-4 text-[16px] leading-[1.4] text-white">
+              <div className="flex min-h-[84px] items-center justify-between gap-4 bg-[#670CD7] px-5 py-4 text-[16px] leading-[1.4] text-white transition-colors duration-300 group-hover:bg-[#0ABA00]">
                 <span>{T(r.label)}</span>
                 <ArrowRight className="size-7 shrink-0 stroke-[1.5] transition group-hover:translate-x-1" />
               </div>
@@ -257,43 +254,8 @@ export async function HomePage() {
         </div>
       </section>
 
-      {/* Actualités */}
-      {lead && (
-        <section className="bg-[#F6F6F6] py-16">
-          <div className="mx-auto max-w-[1140px] px-4">
-            <Eyebrow>{T('En savoir plus')}</Eyebrow>
-            <Title className="mt-4">{T('Actualités')}</Title>
-            <div className="mt-6 grid gap-10 md:grid-cols-2">
-              <Link href={`/actualites/${lead.slug}`} className="group">
-                <span className="site-light relative block overflow-hidden rounded-[10px] border border-[#ddd]">
-                  <img src={img(lead.cover)} alt="" className="aspect-[4/3] w-full object-cover" />
-                </span>
-                <p className="mt-6 text-[24px] leading-[1.25] font-medium text-[#333] group-hover:text-[#670CD7]">
-                  {T(lead.title)}
-                </p>
-                <p className="mt-3 text-[13px] text-[#999]">{articleDate(lead.date, lang)}</p>
-              </Link>
-              <ul>
-                {others.map((a) => (
-                  <li key={a.slug} className="border-b border-[#670CD7] py-5 first:pt-0">
-                    <Link href={`/actualites/${a.slug}`} className="group flex gap-4">
-                      <span className="site-light relative block overflow-hidden size-20 shrink-0">
-                        <img src={img(a.cover)} alt="" className="size-full object-cover" />
-                      </span>
-                      <div>
-                        <p className="text-[14px] leading-[1.25] font-medium text-[#0ABA00] group-hover:underline">
-                          {T(a.title)}
-                        </p>
-                        <p className="mt-2 text-[13px] text-[#999]">{articleDate(a.date, lang)}</p>
-                      </div>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </section>
-      )}
+      {/* Vidéos de la chaîne YouTube */}
+      <HomeVideos />
 
       <KeyFigures />
     </>

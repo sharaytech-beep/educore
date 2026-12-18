@@ -704,6 +704,12 @@ export const EN: Record<string, string> = {
   'Reprendre le défilement': 'Resume slideshow',
   'Toutes les vidéos': 'All videos',
   'Voir la chaîne YouTube': 'View the YouTube channel',
+  'En images': 'In pictures',
+  'Nos vidéos': 'Our videos',
+  'Voir toutes les vidéos': 'See all videos',
+  'S’abonner à la chaîne YouTube': 'Subscribe to the YouTube channel',
+  'Cours pratiques, cérémonies et vie du campus : découvrez l’IUP-Santé en vidéo sur sa chaîne YouTube.':
+    'Practical classes, ceremonies and campus life: discover IUP-Santé on video on its YouTube channel.',
   "Demande d'Admission": 'Application for Admission',
   'Direction & Gouvernance': 'Management & Governance',
   'Mission – Vision – Valeurs': 'Mission – Vision – Values',

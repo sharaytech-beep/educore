@@ -21,9 +21,12 @@ const thumb = (id: string, size: 'hq' | 'mq' = 'hq') =>
 export function VideoGallery({
   videos,
   layout = 'side',
+  tone = 'light',
 }: {
   videos: GalleryVideo[];
   layout?: 'side' | 'grid';
+  /** Fond de la section : `dark` met en blanc le titre de la vidéo en cours de lecture. */
+  tone?: 'light' | 'dark';
 }) {
   const { t } = useT();
   const [current, setCurrent] = useState(0);
@@ -75,7 +78,9 @@ export function VideoGallery({
         )}
       </div>
       {playing && (
-        <p className="mt-4 font-[family-name:var(--font-poppins)] text-[18px] leading-[1.25] font-extrabold text-[#4C075D]">
+        <p
+          className={`mt-4 font-[family-name:var(--font-poppins)] text-[18px] leading-[1.25] font-extrabold ${tone === 'dark' ? 'text-white' : 'text-[#4C075D]'}`}
+        >
           {video.title}
         </p>
       )}
