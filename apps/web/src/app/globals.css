@@ -515,44 +515,24 @@ html:has(.lp-scroll) {
     animation: site-progress 7s linear both;
   }
 }
-/* Diaporama « Curtain Reveal » (slider.tsx) : les deux pans se ferment depuis les côtés sur la diapositive affichée
-   (0 → 0,65 s), puis s'ouvrent depuis le centre pendant que la nouvelle scène se dévoile ; le texte suit. */
+/* Diaporama « Curtain » (slider.tsx) : un seul pan de rideau traverse l'image de gauche à droite. Il entre par la gauche
+   et couvre la diapositive affichée (0 → 0,75 s), puis repart par la droite en découvrant derrière lui la nouvelle
+   scène ; le texte suit. */
 .site-curtain {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 50.5%;
+  inset: 0;
   pointer-events: none;
+  background: linear-gradient(90deg, #23014e 0%, #4a0aa0 55%, #670cd7 100%);
+  box-shadow:
+    inset 3px 0 0 #0aba00,
+    inset -3px 0 0 #0aba00;
+  animation: site-curtain 1.7s cubic-bezier(0.76, 0, 0.24, 1) both;
 }
-.site-curtain-left {
-  left: 0;
-  background: linear-gradient(90deg, #23014e 0%, #4a0aa0 70%, #670cd7 100%);
-  box-shadow: inset -3px 0 0 #0aba00;
-  animation: site-curtain-left 1.7s cubic-bezier(0.76, 0, 0.24, 1) both;
-}
-.site-curtain-right {
-  right: 0;
-  background: linear-gradient(90deg, #670cd7 0%, #4a0aa0 30%, #23014e 100%);
-  box-shadow: inset 3px 0 0 #0aba00;
-  animation: site-curtain-right 1.7s cubic-bezier(0.76, 0, 0.24, 1) both;
-}
-@keyframes site-curtain-left {
+@keyframes site-curtain {
   0% {
     transform: translateX(-100%);
   }
-  40%,
-  52% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-100%);
-  }
-}
-@keyframes site-curtain-right {
-  0% {
-    transform: translateX(100%);
-  }
-  40%,
+  44%,
   52% {
     transform: translateX(0);
   }
@@ -560,22 +540,22 @@ html:has(.lp-scroll) {
     transform: translateX(100%);
   }
 }
-/* La nouvelle scène reste cachée tant que le rideau est fermé, puis s'ouvre avec lui depuis le centre. */
+/* La nouvelle scène reste cachée tant que le rideau la couvre, puis se découvre de gauche à droite, au bord du rideau. */
 .site-curtain-in .site-curtain-scene {
   animation: site-curtain-scene 1.7s cubic-bezier(0.76, 0, 0.24, 1) both;
 }
 @keyframes site-curtain-scene {
   0%,
   52% {
-    clip-path: inset(0 50% 0 50%);
+    clip-path: inset(0 100% 0 0);
   }
   100% {
     clip-path: inset(0 0 0 0);
   }
 }
-/* Le texte de la nouvelle diapositive arrive une fois le rideau ouvert. */
+/* Le texte de la nouvelle diapositive arrive une fois le rideau passé. */
 .site-curtain-in .site-rise {
-  animation-delay: calc(var(--rise-delay, 0ms) + 1000ms);
+  animation-delay: calc(var(--rise-delay, 0ms) + 1300ms);
 }
 @media (prefers-reduced-motion: reduce) {
   .site-curtain {

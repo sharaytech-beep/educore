@@ -6,6 +6,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Site IUP-Santé : transition du diaporama en « Curtain » (un seul pan de rideau traverse l’image de gauche à droite et découvre la diapositive suivante) au lieu du double rideau.
 - Site IUP-Santé : liens texte en « Slide Underline » — au survol, un trait de la couleur du lien glisse de gauche à droite sous le texte (menu principal, barre du haut, pied de page) ; boutons, cartes à photo et icônes non concernés.
 - Portails sur téléphone, comportement d'application : barre du haut avec bouton retour et titre de l'écran, onglets du bas à pastille, « Plus » ouvre un panneau qui monte du bas (services, déconnexion), tirer vers le bas pour actualiser, transition douce entre les écrans. Accueil étudiant : bandeau en dégradé et raccourcis ronds en haut. Site public : barre violette et en-tête restent visibles en haut sur téléphone, en-tête plus compact. Ordinateur inchangé.
 - Filières et classes : l'onglet « Maquettes » disparaît ; chaque carte de filière porte « Programme des cours » (UE, matières, coefficients, crédits de l'année) ou « Créer le programme des cours » quand il manque. Les maquettes existantes et l'éditeur sont inchangés ; l'ancienne adresse ramène à Filières et classes. Slogan du site un peu plus petit. Une filière à spécialités propose ensuite « Programme d’une autre spécialité » pour chaque spécialité encore sans programme.

@@ -12,9 +12,9 @@ const SWIPE = 45;
 const delay = (ms: number) => ({ '--rise-delay': `${ms}ms` }) as CSSProperties;
 
 /**
- * Diaporama de l'accueil, transition « Curtain Reveal » : deux pans de rideau aux couleurs du logo se ferment sur la
- * diapositive affichée, puis s'ouvrent depuis le centre sur la suivante, dont le texte arrive une fois le rideau
- * ouvert. Zoom lent, double voile (violet nuit qui monte du bas, puis violet et vert du logo), textes
+ * Diaporama de l'accueil, transition « Curtain » : un pan de rideau aux couleurs du logo entre par la gauche, couvre la
+ * diapositive affichée, puis repart par la droite en découvrant la suivante, dont le texte arrive une fois le rideau
+ * passé. Zoom lent, double voile (violet nuit qui monte du bas, puis violet et vert du logo), textes
  * en cascade, flèches, glissement au doigt. La barre de progression commande le défilement : il s'arrête avec elle
  * (pause, survol, clavier) et reste manuel si le visiteur a réduit les animations.
  */
@@ -63,7 +63,7 @@ export function HomeSlider() {
             : 'pointer-events-none opacity-0';
         return (
           <div key={s.title} className={`absolute inset-0 ${motion}`} aria-hidden={!active}>
-            {/* Scène : photo et voiles, dévoilés depuis le centre quand le rideau s'ouvre. */}
+            {/* Scène : photo et voiles, découverts de gauche à droite quand le rideau repart. */}
             <div className="site-curtain-scene absolute inset-0">
               <img
                 src={s.image}
@@ -76,13 +76,8 @@ export function HomeSlider() {
               <div className="absolute inset-0 bg-gradient-to-t from-[#23014E]/90 via-[#23014E]/40 to-[#23014E]/10" />
               <div className="absolute inset-0 bg-[linear-gradient(115deg,rgb(103_12_215/0.45)_0%,rgb(103_12_215/0.12)_45%,rgb(10_186_0/0.28)_100%)]" />
             </div>
-            {/* Les deux pans du rideau. */}
-            {curtain && (
-              <div key={`${index}-${prev}`} aria-hidden>
-                <div className="site-curtain site-curtain-left" />
-                <div className="site-curtain site-curtain-right" />
-              </div>
-            )}
+            {/* Le rideau. */}
+            {curtain && <div key={`${index}-${prev}`} className="site-curtain" aria-hidden />}
             <div className="absolute inset-x-0 bottom-[92px] flex flex-col items-center px-5 text-center text-white md:bottom-[112px]">
               <h2
                 className={`${rise} max-w-4xl font-[family-name:var(--font-roboto)] text-[32px] leading-[1.15] font-black tracking-wide text-balance [text-shadow:0_2px_14px_rgba(35,1,78,0.6)] md:text-[54px]`}
