@@ -53,7 +53,7 @@ export async function CampusContent() {
           </article>
         ))}
       </div>
-      <h2 id="vie-etudiante" className="mt-12 scroll-mt-32 text-[30px] font-medium text-[#333]">
+      <h2 id="vie-etudiante" className="mt-12 scroll-mt-40 text-[30px] font-medium text-[#333]">
         {T('Vie étudiante')}
       </h2>
       <GreenRule />

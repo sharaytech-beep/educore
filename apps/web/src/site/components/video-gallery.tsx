@@ -40,7 +40,7 @@ export function VideoGallery({
   };
 
   const player = (
-    <div id="lecteur" className="scroll-mt-28">
+    <div id="lecteur" className="scroll-mt-40">
       <div className="relative aspect-video overflow-hidden rounded-[22px] bg-[#1E0B3D] shadow-[0_18px_40px_rgba(37,19,45,0.18)]">
         {playing ? (
           <iframe

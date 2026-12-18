@@ -101,8 +101,8 @@ async function TopBar() {
   const [phone, whatsapp] = SITE.phones;
   return (
     <div className="border-t-2 border-[#0ABA00] bg-[#670CD7] text-white">
-      <div className="mx-auto flex min-h-[48px] max-w-[1140px] flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-1.5 font-[family-name:var(--font-poppins)] text-[14px]">
-        <div className="flex items-center gap-5 font-semibold">
+      <div className="mx-auto flex min-h-[40px] max-w-[1140px] md:min-h-[48px] flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-1.5 font-[family-name:var(--font-poppins)] text-[14px]">
+        <div className="flex items-center gap-3 font-semibold sm:gap-5">
           {phone && (
             <a
               href={`tel:${phone.replace(/\s/g, '')}`}
@@ -111,7 +111,7 @@ async function TopBar() {
               <Phone className="size-4" aria-hidden /> {phone}
             </a>
           )}
-          <span className="text-[#0ABA00]">|</span>
+          <span className="hidden text-[#0ABA00] sm:inline">|</span>
           {whatsapp && (
             <a
               href={`https://wa.me/${whatsapp.replace(/\D/g, '')}`}
@@ -119,7 +119,8 @@ async function TopBar() {
               rel="noreferrer"
               className="flex items-center gap-1.5 hover:underline"
             >
-              <Social icon="whatsapp" className="size-4" /> {whatsapp}
+              <Social icon="whatsapp" className="size-4" />
+              <span className="sr-only sm:not-sr-only">{whatsapp}</span>
             </a>
           )}
           <span className="hidden text-[#0ABA00] sm:inline">|</span>
@@ -419,8 +420,10 @@ export async function SiteShell({ children }: { children: ReactNode }) {
     <LangProvider lang={lang}>
       <div className="iup-site bg-white font-[family-name:var(--font-roboto)] leading-[1.6] text-[#54595F]">
         <HoverLight />
-        <TopBar />
-        <SiteHeader visitor={visitor} />
+        <div className="sticky top-0 z-40">
+          <TopBar />
+          <SiteHeader visitor={visitor} />
+        </div>
         <main>{children}</main>
         <Newsletter />
         <Footer />

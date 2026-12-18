@@ -19,10 +19,10 @@ export function SiteHeader({ visitor = null }: { visitor?: string | null }) {
   const active = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <header className="sticky top-0 z-40 bg-white shadow-[0_1px_0_rgba(0,0,0,0.04)]">
-      <div className="mx-auto flex h-[86px] max-w-[1140px] items-center justify-between px-4">
+    <header className="relative z-40 bg-white shadow-[0_1px_0_rgba(0,0,0,0.04)]">
+      <div className="mx-auto flex h-[64px] max-w-[1140px] items-center justify-between px-4 lg:h-[86px]">
         <Link href="/accueil" aria-label={T('IUP-Santé, accueil')}>
-          <img src={SITE.logo} alt="IUP-Santé" className="h-[70px] w-auto" />
+          <img src={SITE.logo} alt="IUP-Santé" className="h-[50px] w-auto lg:h-[70px]" />
         </Link>
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label={T('Menu principal')}>
@@ -67,7 +67,7 @@ export function SiteHeader({ visitor = null }: { visitor?: string | null }) {
 
       {open && (
         <nav
-          className="max-h-[75vh] overflow-y-auto border-t border-[#eee] bg-white px-4 pb-6 lg:hidden"
+          className="max-h-[calc(100dvh-140px)] overflow-y-auto border-t border-[#eee] bg-white px-4 pb-6 lg:hidden"
           aria-label={T('Menu mobile')}
         >
           {MENU.map((item) => (
