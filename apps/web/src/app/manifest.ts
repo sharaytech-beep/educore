@@ -11,7 +11,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
-    background_color: '#F3F5F9',
+    // Écran de démarrage d'Android : même fond que les écrans d'accueil qui suivent.
+    background_color: '#FBF9FF',
     theme_color: '#1E0B3D',
     icons: [
       { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },

@@ -6,6 +6,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Application installée : trois écrans d’accueil à faire défiler à la première ouverture (« Apprendre aujourd’hui pour un meilleur demain », « Votre scolarité dans la poche », « Restez informé à chaque instant »), avec vraies photos de l’établissement, « Passer », « Se connecter » et « Demande d’admission ». Vus une seule fois par téléphone ; un utilisateur déjà connecté va directement dans son espace. Écran de démarrage Android sur le même fond violet clair. Site et ordinateur inchangés.
 - Site IUP-Santé : rideau du diaporama à 50 % d’opacité (l’image reste visible à travers) ; sur téléphone, les bulles WhatsApp et assistant n’apparaissent qu’après un premier défilement (elles masquaient le bas du diaporama) ; introduction de « Nos vidéos » alignée à gauche.
 - Site IUP-Santé : icône EDUCORE devant le lien « EDUCORE » (barre du haut et menu sur téléphone). Diaporama de l’accueil à six photos : nouvelle diapositive « Fiers de nos diplômés » et photo de simulation plus large.
 - Site IUP-Santé, accueil : la section Actualités (photo et trois articles) devient « Nos vidéos » : les quatre dernières vidéos de la chaîne YouTube (lecteur et liste) sur fond clair, bouton « Voir toutes les vidéos » vers la page Vidéos et lien d’abonnement à la chaîne. Cartes « Recherche » : la bande violette passe au vert au survol.

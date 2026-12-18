@@ -1025,3 +1025,20 @@ html:has(.iup-site) {
     animation: none;
   }
 }
+
+/* Écrans d'accueil de l'application installée (components/auth/app-welcome.tsx) : seulement dans l'application
+   (display-mode standalone) ou avec ?bienvenue=1, et plus jamais une fois vus sur ce téléphone. */
+.app-welcome {
+  display: none;
+}
+@media (display-mode: standalone) {
+  .app-welcome {
+    display: flex;
+  }
+}
+html[data-welcome='force'] .app-welcome {
+  display: flex;
+}
+html[data-welcome='seen'] .app-welcome {
+  display: none;
+}

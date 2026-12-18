@@ -33,7 +33,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="fr" className={carlito.variable}>
+    // suppressHydrationWarning : les écrans d'accueil de l'application posent data-welcome avant le chargement.
+    <html lang="fr" className={carlito.variable} suppressHydrationWarning>
       <body className="min-h-screen font-sans">
         {children}
         <PwaRegister />
