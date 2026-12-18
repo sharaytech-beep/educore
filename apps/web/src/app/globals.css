@@ -515,92 +515,74 @@ html:has(.lp-scroll) {
     animation: site-progress 7s linear both;
   }
 }
-/* Diaporama « double slider » (slider.tsx) : la diapositive entrante se dévoile (rideau), sa photo glisse plus
-   lentement en sens inverse, un voile violet → vert ouvre la marche ; la sortante recule et s'assombrit dessous. */
-.site-ds-in-next {
-  animation: site-ds-in-next 1.2s cubic-bezier(0.77, 0, 0.18, 1) both;
-}
-.site-ds-in-prev {
-  animation: site-ds-in-prev 1.2s cubic-bezier(0.77, 0, 0.18, 1) both;
-}
-@keyframes site-ds-in-next {
-  from {
-    clip-path: inset(0 0 0 100%);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-@keyframes site-ds-in-prev {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-.site-ds-in-next .site-ds-img {
-  animation: site-ds-img-in-next 1.2s cubic-bezier(0.77, 0, 0.18, 1) both;
-}
-.site-ds-in-prev .site-ds-img {
-  animation: site-ds-img-in-prev 1.2s cubic-bezier(0.77, 0, 0.18, 1) both;
-}
-.site-ds-out-next .site-ds-img {
-  animation: site-ds-img-out-next 1.2s cubic-bezier(0.77, 0, 0.18, 1) both;
-}
-.site-ds-out-prev .site-ds-img {
-  animation: site-ds-img-out-prev 1.2s cubic-bezier(0.77, 0, 0.18, 1) both;
-}
-@keyframes site-ds-img-in-next {
-  from {
-    translate: 35% 0;
-  }
-}
-@keyframes site-ds-img-in-prev {
-  from {
-    translate: -35% 0;
-  }
-}
-@keyframes site-ds-img-out-next {
-  to {
-    translate: -22% 0;
-    filter: brightness(0.45);
-  }
-}
-@keyframes site-ds-img-out-prev {
-  to {
-    translate: 22% 0;
-    filter: brightness(0.45);
-  }
-}
-.site-ds-panel {
+/* Diaporama « Curtain Reveal » (slider.tsx) : les deux pans se ferment depuis les côtés sur la diapositive affichée
+   (0 → 0,65 s), puis s'ouvrent depuis le centre pendant que la nouvelle scène se dévoile ; le texte suit. */
+.site-curtain {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50.5%;
   pointer-events: none;
-  background: linear-gradient(115deg, #23014e 0%, #670cd7 55%, #0aba00 100%);
 }
-.site-ds-panel-next {
-  transform-origin: left;
-  animation: site-ds-panel 1.25s cubic-bezier(0.77, 0, 0.18, 1) 0.18s both;
+.site-curtain-left {
+  left: 0;
+  background: linear-gradient(90deg, #23014e 0%, #4a0aa0 70%, #670cd7 100%);
+  box-shadow: inset -3px 0 0 #0aba00;
+  animation: site-curtain-left 1.7s cubic-bezier(0.76, 0, 0.24, 1) both;
 }
-.site-ds-panel-prev {
-  transform-origin: right;
-  animation: site-ds-panel 1.25s cubic-bezier(0.77, 0, 0.18, 1) 0.18s both;
+.site-curtain-right {
+  right: 0;
+  background: linear-gradient(90deg, #670cd7 0%, #4a0aa0 30%, #23014e 100%);
+  box-shadow: inset 3px 0 0 #0aba00;
+  animation: site-curtain-right 1.7s cubic-bezier(0.76, 0, 0.24, 1) both;
 }
-@keyframes site-ds-panel {
-  from {
-    transform: scaleX(1);
+@keyframes site-curtain-left {
+  0% {
+    transform: translateX(-100%);
   }
-  to {
-    transform: scaleX(0);
+  40%,
+  52% {
+    transform: translateX(0);
   }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+@keyframes site-curtain-right {
+  0% {
+    transform: translateX(100%);
+  }
+  40%,
+  52% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+/* La nouvelle scène reste cachée tant que le rideau est fermé, puis s'ouvre avec lui depuis le centre. */
+.site-curtain-in .site-curtain-scene {
+  animation: site-curtain-scene 1.7s cubic-bezier(0.76, 0, 0.24, 1) both;
+}
+@keyframes site-curtain-scene {
+  0%,
+  52% {
+    clip-path: inset(0 50% 0 50%);
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+  }
+}
+/* Le texte de la nouvelle diapositive arrive une fois le rideau ouvert. */
+.site-curtain-in .site-rise {
+  animation-delay: calc(var(--rise-delay, 0ms) + 1000ms);
 }
 @media (prefers-reduced-motion: reduce) {
-  .site-ds-in-next,
-  .site-ds-in-prev,
-  .site-ds-img {
-    animation: none !important;
-  }
-  .site-ds-panel {
+  .site-curtain {
     display: none;
+  }
+  .site-curtain-in .site-curtain-scene {
+    animation: none;
   }
 }
 

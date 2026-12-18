@@ -67,6 +67,14 @@ function effectFor(el: HTMLElement, firstScan: boolean): string | null {
   return 'up';
 }
 
+/** Vrai si un parent coupe ce qui dépasse : un bloc qui flotterait y serait rogné (ex. bande du slogan). */
+function insideClip(el: HTMLElement) {
+  for (let p = el.parentElement; p && !p.matches(ROOTS); p = p.parentElement) {
+    if (getComputedStyle(p).overflowY !== 'visible') return true;
+  }
+  return false;
+}
+
 function useScrollReveal(pathname: string) {
   useLayoutEffect(() => {
     if (reducedMotion()) return;
@@ -144,7 +152,9 @@ function useScrollReveal(pathname: string) {
           const effect = effectFor(el, firstScan);
           if (!effect) return;
           el.setAttribute('data-reveal', effect);
-          if (effect !== 'zoom') el.dataset.depth = effect === 'unveil' ? '0.07' : '0.04';
+          if (effect !== 'zoom' && !insideClip(el)) {
+            el.dataset.depth = effect === 'unveil' ? '0.07' : '0.04';
+          }
           if (effect === 'unveil') {
             el.querySelectorAll('img').forEach((m) => m.setAttribute('data-reveal-media', ''));
           }

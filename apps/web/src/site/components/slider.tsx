@@ -12,29 +12,23 @@ const SWIPE = 45;
 const delay = (ms: number) => ({ '--rise-delay': `${ms}ms` }) as CSSProperties;
 
 /**
- * Diaporama de l'accueil, en « double slider » : la nouvelle diapositive se dévoile précédée d'un voile aux couleurs
- * du logo, sa photo glisse en contre-mouvement, l'ancienne s'éloigne dessous. Zoom lent, double voile (violet nuit qui monte du bas, puis violet et vert du logo), textes
+ * Diaporama de l'accueil, transition « Curtain Reveal » : deux pans de rideau aux couleurs du logo se ferment sur la
+ * diapositive affichée, puis s'ouvrent depuis le centre sur la suivante, dont le texte arrive une fois le rideau
+ * ouvert. Zoom lent, double voile (violet nuit qui monte du bas, puis violet et vert du logo), textes
  * en cascade, flèches, glissement au doigt. La barre de progression commande le défilement : il s'arrête avec elle
  * (pause, survol, clavier) et reste manuel si le visiteur a réduit les animations.
  */
 export function HomeSlider() {
-  const [{ index, prev, dir }, setShow] = useState<{
-    index: number;
-    prev: number | null;
-    dir: 1 | -1;
-  }>({ index: 0, prev: null, dir: 1 });
+  const [{ index, prev }, setShow] = useState<{ index: number; prev: number | null }>({
+    index: 0,
+    prev: null,
+  });
   const [paused, setPaused] = useState(false);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const T = useTr();
   const go = (step: number) =>
-    setShow((s) => ({
-      index: (s.index + step + SLIDES.length) % SLIDES.length,
-      prev: s.index,
-      dir: step > 0 ? 1 : -1,
-    }));
-  const goTo = (i: number) =>
-    setShow((s) => (i === s.index ? s : { index: i, prev: s.index, dir: i > s.index ? 1 : -1 }));
-  const way = dir > 0 ? 'next' : 'prev';
+    setShow((s) => ({ index: (s.index + step + SLIDES.length) % SLIDES.length, prev: s.index }));
+  const goTo = (i: number) => setShow((s) => (i === s.index ? s : { index: i, prev: s.index }));
 
   return (
     <section
@@ -60,15 +54,17 @@ export function HomeSlider() {
         const active = i === index;
         const leaving = i === prev && !active;
         const rise = active ? 'site-rise' : '';
-        // Diapositive qui entre (au-dessus), qui sort (dessous), ou cachée.
+        const curtain = active && prev !== null;
+        // Diapositive qui entre (au-dessus), qui sort (dessous, le temps que le rideau se ferme), ou cachée.
         const motion = active
-          ? `z-[2] ${prev === null ? '' : `site-ds-in-${way}`}`
+          ? `z-[2] ${curtain ? 'site-curtain-in' : ''}`
           : leaving
-            ? `z-[1] site-ds-out-${way} pointer-events-none`
+            ? 'z-[1] pointer-events-none'
             : 'pointer-events-none opacity-0';
         return (
           <div key={s.title} className={`absolute inset-0 ${motion}`} aria-hidden={!active}>
-            <div className="site-ds-img absolute inset-0">
+            {/* Scène : photo et voiles, dévoilés depuis le centre quand le rideau s'ouvre. */}
+            <div className="site-curtain-scene absolute inset-0">
               <img
                 src={s.image}
                 alt=""
@@ -76,17 +72,16 @@ export function HomeSlider() {
                 className="site-kenburns size-full object-cover"
                 style={{ objectPosition: s.position }}
               />
+              {/* Voile 1 : violet nuit, dense en bas pour le texte. Voile 2 : couleurs du logo, en biais. */}
+              <div className="absolute inset-0 bg-gradient-to-t from-[#23014E]/90 via-[#23014E]/40 to-[#23014E]/10" />
+              <div className="absolute inset-0 bg-[linear-gradient(115deg,rgb(103_12_215/0.45)_0%,rgb(103_12_215/0.12)_45%,rgb(10_186_0/0.28)_100%)]" />
             </div>
-            {/* Voile 1 : violet nuit, dense en bas pour le texte. Voile 2 : couleurs du logo, en biais. */}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#23014E]/90 via-[#23014E]/40 to-[#23014E]/10" />
-            <div className="absolute inset-0 bg-[linear-gradient(115deg,rgb(103_12_215/0.45)_0%,rgb(103_12_215/0.12)_45%,rgb(10_186_0/0.28)_100%)]" />
-            {/* Second plan du « double slider » : voile violet → vert qui ouvre la marche puis s'efface. */}
-            {active && prev !== null && (
-              <div
-                key={`${index}-${prev}`}
-                className={`site-ds-panel site-ds-panel-${way} absolute inset-0`}
-                aria-hidden
-              />
+            {/* Les deux pans du rideau. */}
+            {curtain && (
+              <div key={`${index}-${prev}`} aria-hidden>
+                <div className="site-curtain site-curtain-left" />
+                <div className="site-curtain site-curtain-right" />
+              </div>
             )}
             <div className="absolute inset-x-0 bottom-[92px] flex flex-col items-center px-5 text-center text-white md:bottom-[112px]">
               <h2

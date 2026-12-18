@@ -53,7 +53,11 @@ export async function SloganBand() {
   const lang = await getLang();
   const slogan = T('Venez vite travailler pour la santé !');
   return (
-    <div className="overflow-hidden border-b-[14px] border-[#0ABA00] bg-[#670CD7] py-4">
+    // data-no-reveal : bande figée, hors apparitions et parallaxe (le slogan chevauchait le trait vert).
+    <div
+      data-no-reveal
+      className="overflow-hidden border-b-[7px] border-[#0ABA00] bg-[#670CD7] py-4"
+    >
       <div className="flex items-center gap-2 sm:gap-4">
         <Heartbeat side="left" />
         <p className="site-ecg-slogan relative shrink-0 text-center">
@@ -186,7 +190,7 @@ export async function HomePage() {
               <span className="site-light relative block overflow-hidden ">
                 <img src={r.image} alt={T(r.tag)} className="aspect-square w-full object-cover" />
               </span>
-              <div className="flex min-h-[120px] items-start justify-between gap-4 bg-[#670CD7] p-5 text-[16px] text-white">
+              <div className="flex min-h-[84px] items-center justify-between gap-4 bg-[#670CD7] px-5 py-4 text-[16px] leading-[1.4] text-white">
                 <span>{T(r.label)}</span>
                 <ArrowRight className="size-7 shrink-0 stroke-[1.5] transition group-hover:translate-x-1" />
               </div>

@@ -45,7 +45,7 @@ export const SITE = {
     {
       name: 'Campus Thiés',
       address: 'Cité Malick SY villa 110, Thiés',
-      phones: ['+221 78 768 18 18', '+221 33 999 16 13'],
+      phones: ['+221 33 999 16 13', '+221 78 768 18 18'],
       whatsapp: '221787681818',
     },
   ],
