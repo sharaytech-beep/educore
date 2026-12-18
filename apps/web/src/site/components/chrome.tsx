@@ -102,7 +102,7 @@ async function TopBar() {
   return (
     <div className="border-t-2 border-[#0ABA00] bg-[#670CD7] text-white">
       <div className="mx-auto flex min-h-[40px] max-w-[1140px] md:min-h-[48px] flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-1.5 font-[family-name:var(--font-poppins)] text-[14px]">
-        <div className="flex items-center gap-3 font-semibold sm:gap-5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] font-semibold sm:gap-5 sm:text-[14px]">
           {phone && (
             <a
               href={`tel:${phone.replace(/\s/g, '')}`}
@@ -120,7 +120,7 @@ async function TopBar() {
               className="flex items-center gap-1.5 hover:underline"
             >
               <Social icon="whatsapp" className="size-4" />
-              <span className="sr-only sm:not-sr-only">{whatsapp}</span>
+              <span>{whatsapp}</span>
             </a>
           )}
           <span className="hidden text-[#0ABA00] sm:inline">|</span>

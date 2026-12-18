@@ -35,6 +35,13 @@ function WhatsAppIcon({ className }: { className?: string }) {
   );
 }
 
+/** Numéro WhatsApp lisible : 221784746060 → +221 78 474 60 60. */
+function waDisplay(n: string) {
+  const d = n.replace(/\D/g, '');
+  const m = /^221(\d{2})(\d{3})(\d{2})(\d{2})$/.exec(d);
+  return m ? `+221 ${m[1]} ${m[2]} ${m[3]} ${m[4]}` : `+${d}`;
+}
+
 /** Choix du campus avant d'ouvrir WhatsApp avec un message déjà écrit. */
 function CampusChoice({ data, t }: { data: BotData; t: Dict }) {
   return (
@@ -52,7 +59,7 @@ function CampusChoice({ data, t }: { data: BotData; t: Dict }) {
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-[14px] font-semibold text-[#2A0B52]">{c.name}</span>
-            <span className="block text-[12.5px] text-[#54595F]">{c.phones[0]}</span>
+            <span className="block text-[12.5px] text-[#54595F]">{waDisplay(c.whatsapp)}</span>
           </span>
           <ArrowRight className="size-4 text-[#18862F] transition group-hover:translate-x-0.5" />
         </a>
