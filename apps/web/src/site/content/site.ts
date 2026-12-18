@@ -204,24 +204,45 @@ export const GALLERY = [
   { src: photo('campus-binome'), alt: 'Étudiants révisant en binôme' },
 ];
 
+/** Photos du diaporama de l'accueil (WebP allégé, public/images/iupsante/slider). */
+const slide = (name: string) => `/images/iupsante/slider/${name}.webp`;
+
+/** Diaporama de l'accueil. `position` : partie de la photo gardée quand l'écran la recadre (téléphone). */
 export const SLIDES = [
   {
     title: 'Rentrée Académique 2026 - 2027',
     subtitle: 'Lundi 05 Octobre 2026',
-    image: img('2025-07-0J9A0954-1-1536x1035.webp'),
+    image: slide('etudiants-devant-institut'),
+    position: '50% 72%',
     href: '/admission',
   },
   {
-    title: 'Remise des diplômes',
-    subtitle: '2025 – 2026',
-    image: img('2025-11-slider-IUP-1536x864.webp'),
-    href: '/actualites',
+    title: 'Apprendre en pratiquant',
+    subtitle: 'Salles de simulation et travaux pratiques',
+    image: slide('simulation-et-stethoscope'),
+    position: '78% 30%',
+    href: '/formations',
   },
   {
-    title: 'Magal de Touba 2026',
-    subtitle: '2025 – 2026',
-    image: img('2025-11-Iupsante-image-1-1-1536x1024.webp'),
-    href: '/actualites',
+    title: 'Une communauté, une passion',
+    subtitle: 'Venez vite travailler pour la santé !',
+    image: slide('vue-du-ciel-iup'),
+    position: '50% 85%',
+    href: '/campus',
+  },
+  {
+    title: 'Des formations tournées vers le terrain',
+    subtitle: 'Licences et masters en santé',
+    image: slide('travaux-pratiques-oxygene'),
+    position: '40% 35%',
+    href: '/formations',
+  },
+  {
+    title: 'Réussir ensemble',
+    subtitle: 'Un encadrement proche de chaque étudiant',
+    image: slide('etudiantes-en-cours'),
+    position: '45% 35%',
+    href: '/institut',
   },
 ];
 

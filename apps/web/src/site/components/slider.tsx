@@ -74,6 +74,7 @@ export function HomeSlider() {
                 alt=""
                 fetchPriority={i === 0 ? 'high' : 'auto'}
                 className="site-kenburns size-full object-cover"
+                style={{ objectPosition: s.position }}
               />
             </div>
             {/* Voile 1 : violet nuit, dense en bas pour le texte. Voile 2 : couleurs du logo, en biais. */}
