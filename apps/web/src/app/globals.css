@@ -625,6 +625,41 @@ html:has(.lp-scroll) {
 .group:hover .site-light img {
   transform: scale(1.07);
 }
+/* Liens texte (« Slide Underline ») : au survol, un trait glisse de gauche à droite sous le texte, dans la couleur du
+   lien (y compris sur plusieurs lignes). Exclus : boutons (fond, data-fill), cartes à photo, icônes seules. */
+.iup-site
+  a:not(
+    [data-fill],
+    [class*='bg-'],
+    [class*='rounded-full'],
+    :has(img, .site-light, video, iframe),
+    [aria-label]:has(> svg:only-child)
+  ) {
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-origin: content-box;
+  background-position: left bottom;
+  background-repeat: no-repeat;
+  background-size: 0% 1.5px;
+  transition:
+    background-size 0.45s cubic-bezier(0.65, 0, 0.35, 1),
+    color 0.3s ease;
+}
+.iup-site
+  a:not(
+    [data-fill],
+    [class*='bg-'],
+    [class*='rounded-full'],
+    :has(img, .site-light, video, iframe),
+    [aria-label]:has(> svg:only-child)
+  ):is(:hover, :focus-visible) {
+  text-decoration: none;
+  background-size: 100% 1.5px;
+}
+/* Menu principal : le trait passe sous l'intitulé du menu ouvert. */
+.iup-site .group:hover > a:not([class*='bg-']) {
+  background-size: 100% 1.5px;
+}
 /* Boutons (« Fill Left to Right ») : au survol, une couleur remplit le bouton de gauche à droite.
    site-motion.tsx pose data-fill et les couleurs (--fill-base : fond d'origine, --fill : couleur de remplissage). */
 [data-fill] {
@@ -662,6 +697,7 @@ html:has(.lp-scroll) {
   color: #fff;
 }
 @media (prefers-reduced-motion: reduce) {
+  .iup-site a,
   .site-light::after,
   [data-fill]::before {
     transition-duration: 0.01s;
